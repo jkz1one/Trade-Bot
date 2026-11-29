@@ -276,6 +276,38 @@ def test_cpu_comparison_cannot_expand_available_affinity(cpus, tmp_path, monkeyp
     assert not output.exists()
 
 
+@pytest.mark.parametrize('memory_mib', [0, 512, 4096, True, 2048.0])
+def test_invalid_memory_allowance_is_rejected_before_state_creation(memory_mib, tmp_path):
+    with pytest.raises(ValueError, match='MEMORY_MUST_BE'):
+        soak.run(tmp_path / 'new', 335, 112, memory_mib=memory_mib)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('cpus,memory_mib', [(1, 1024), (2, 2048)])
+def test_memory_allowance_reaches_actual_child_bootstrap(tmp_path, monkeypatch, cpus, memory_mib):
+    if len(soak.os.sched_getaffinity(0)) < cpus:
+        pytest.skip('This local bootstrap check requires two available CPUs')
+    root = tmp_path / 'source'
+    for folder in ('tests', 'scripts', 'examples', 'app/mixed'):
+        (root / folder).mkdir(parents=True)
+    for name in ('paper_health.py', 'sqlite_copy.py'):
+        (root / 'app/mixed' / name).write_text('')
+    # The real isolated subprocess runs this stub instead of a trading workload.
+    # It verifies parameter transport; it does not qualify runtime or memory use.
+    (root / 'tests/soak_worker.py').write_text(
+        'import json,os\n'
+        'def run(output,seconds,seed_mib,**kwargs):\n'
+        '    data=dict(status="PASSED",logical_cpus=len(os.sched_getaffinity(0)),**kwargs)\n'
+        '    (output/"progress.json").write_text(json.dumps(data))\n')
+    monkeypatch.setattr(soak, 'ROOT', root)
+    monkeypatch.setattr(soak, 'validate', lambda *a: {'application_manifest_sha256': 'stub'})
+    result = soak.run(tmp_path / 'run', 335, 112, cpus=cpus, memory_mib=memory_mib)
+    progress = json.loads((tmp_path / 'run/progress.json').read_text())
+    assert result['status'] == 'PASSED'
+    assert progress['memory_limit_bytes'] == result['memory_limit_bytes'] == memory_mib * 1024**2
+    assert progress['logical_cpus'] == result['logical_cpus'] == cpus
+
+
 @pytest.mark.parametrize("cpus, percent", [(1, 60.0), (2, 30.0)])
 def test_cpu_window_includes_reaped_child_and_excludes_setup(cpus, percent):
     from soak_worker import cpu_window

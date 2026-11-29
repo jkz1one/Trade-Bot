@@ -67,7 +67,14 @@ def validate(output, seconds, seed_mib):
     }
 
 
-def run(output, seconds, seed_mib, *, cpus=1, max_feed_recoveries=0, profile_opening_restore=False):
+def memory_bytes(memory_mib):
+    if type(memory_mib) is not int or memory_mib not in (1024, 2048):
+        raise ValueError('MEMORY_MUST_BE_1024_OR_2048_MIB')
+    return memory_mib * 1024**2
+
+
+def run(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, max_feed_recoveries=0, profile_opening_restore=False):
+    memory_limit = memory_bytes(memory_mib)
     identity = validate(output, seconds, seed_mib)
     if type(profile_opening_restore) is not bool:
         raise ValueError("BOOLEAN_OPENING_PROFILE_REQUIRED")
@@ -84,6 +91,8 @@ def run(output, seconds, seed_mib, *, cpus=1, max_feed_recoveries=0, profile_ope
         **identity,
         "seconds": seconds,
         "seed_mib": seed_mib,
+        "logical_cpus": cpus,
+        "memory_limit_bytes": memory_limit,
         "max_feed_recoveries": max_feed_recoveries,
         "worker_cpu_affinity": affinity,
         "network": "ISOLATED",
@@ -115,7 +124,7 @@ def run(output, seconds, seed_mib, *, cpus=1, max_feed_recoveries=0, profile_ope
         + str(seconds)
         + ","
         + str(seed_mib)
-        + f",max_feed_recoveries={max_feed_recoveries},profile_opening_restore={profile_opening_restore})"
+        + f",memory_limit_bytes={memory_limit},max_feed_recoveries={max_feed_recoveries},profile_opening_restore={profile_opening_restore})"
     )
     env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL") if key in os.environ}
     env.update(
@@ -174,14 +183,16 @@ def run(output, seconds, seed_mib, *, cpus=1, max_feed_recoveries=0, profile_ope
     return result
 
 
-def repeat(output, seconds, seed_mib, *, cpus=1, profile_opening_restore=False):
+def repeat(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, profile_opening_restore=False):
     """Three fresh worker processes/accounts; retain every attempt and fail fast."""
+    memory_limit = memory_bytes(memory_mib)
     identity = validate(output, seconds, seed_mib)
     if seconds > 335:
         raise ValueError('REPEATED_ENTRY_MAXIMUM_335_SECONDS')
     output.mkdir(mode=0o700)
     result = {'version': 'paper-entry-series-v1', 'status': 'RUNNING', **identity,
               'repetitions': 3, 'seconds_each': seconds, 'seed_mib': seed_mib,
+              'logical_cpus': cpus, 'memory_limit_bytes': memory_limit,
               'trials': [], 'provider_calls': False, 'live_enabled': False}
 
     def save_series():
@@ -197,7 +208,7 @@ def repeat(output, seconds, seed_mib, *, cpus=1, profile_opening_restore=False):
         for index in range(1, 4):
             result['active_trial'] = index
             save_series()
-            value = run(output / f'trial-{index}', seconds, seed_mib, cpus=cpus,
+            value = run(output / f'trial-{index}', seconds, seed_mib, cpus=cpus, memory_mib=memory_mib,
                         profile_opening_restore=profile_opening_restore)
             result['trials'].append({'trial': index, 'status': value['status'],
                                      'child_exit_code': value.get('child_exit_code')})
@@ -233,6 +244,8 @@ if __name__ == "__main__":
     parser.add_argument("--seed-mib", type=int, default=68)
     parser.add_argument("--cpus", type=int, choices=(1, 2), default=1,
                         help="Logical CPUs for the worker and children (nominal profile: 1)")
+    parser.add_argument('--memory-mib', type=int, choices=(1024, 2048), default=1024,
+                        help='Sampled worker-tree RSS ceiling; Docker separately enforces its cgroup limit')
     parser.add_argument("--max-feed-recoveries", type=int, choices=range(4), default=0,
                         help="Reviewed flat feed recoveries in this disposable run")
     parser.add_argument("--profile-opening-restore", action="store_true",
@@ -244,10 +257,10 @@ if __name__ == "__main__":
         if args.repeat_entry:
             if args.max_feed_recoveries:
                 raise ValueError('REPEATED_ENTRY_RECOVERY_MUST_BE_ZERO')
-            value = repeat(args.output, args.seconds, args.seed_mib, cpus=args.cpus,
+            value = repeat(args.output, args.seconds, args.seed_mib, cpus=args.cpus, memory_mib=args.memory_mib,
                            profile_opening_restore=args.profile_opening_restore)
         else:
-            value = run(args.output, args.seconds, args.seed_mib, cpus=args.cpus,
+            value = run(args.output, args.seconds, args.seed_mib, cpus=args.cpus, memory_mib=args.memory_mib,
                         max_feed_recoveries=args.max_feed_recoveries, profile_opening_restore=args.profile_opening_restore)
     except (OSError, ValueError) as exc:
         value = {"status": "UNAVAILABLE", "reason": str(exc), "live_enabled": False}

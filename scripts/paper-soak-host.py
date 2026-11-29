@@ -4,6 +4,7 @@
 import argparse
 import fcntl
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -25,6 +26,10 @@ LABEL = 'trade-bot.offline-soak-v1'
 SECONDS = 21480
 PROFILES = {'entry': 335, 'entry-repeat': 1005, 'duration': SECONDS}
 MEMORY = 1024**3
+_resource_spec = importlib.util.spec_from_file_location(
+    'paper_resources', Path(__file__).with_name('paper-resources.py'))
+resources = importlib.util.module_from_spec(_resource_spec)
+_resource_spec.loader.exec_module(resources)
 BUILD_INPUTS = ('Dockerfile.paper-soak', 'Dockerfile.paper-soak.dockerignore',
                 'requirements-runtime.lock', 'requirements-build.lock', 'requirements-dev.lock',
                 'pyproject.toml', 'README.md', 'app', 'tests', 'scripts', 'examples')
@@ -32,10 +37,14 @@ RUN_ARGS = ['--output', '/evidence/run', '--seconds', str(SECONDS), '--seed-mib'
             '--cpus', '1', '--profile-opening-restore']
 
 
-def run_args(profile):
+def run_args(profile, resource_profile=resources.BASELINE):
     if profile not in PROFILES:
         raise ValueError('KNOWN_QUALIFICATION_PROFILE_REQUIRED')
     args = list(RUN_ARGS)
+    contract = resources.limits(resource_profile)
+    args[args.index('--cpus') + 1] = str(contract['cpus'])
+    if resource_profile != resources.BASELINE:
+        args.extend(['--memory-mib', str(contract['memory_bytes'] // 1024**2)])
     args[args.index('--seconds') + 1] = str(335 if profile == 'entry-repeat' else PROFILES[profile])
     if profile == 'entry-repeat':
         args.append('--repeat-entry')
@@ -73,20 +82,25 @@ def idle(checkout):
         raise ValueError('SCHEDULER_NOT_PAUSED_OR_REVIEW_HELD')
 
 
-def create_args(name, release, image, data, *, profile='duration'):
+def create_args(name, release, image, data, *, profile='duration', resource_profile=resources.BASELINE):
+    contract = resources.limits(resource_profile)
     return ['docker', 'create', '--name', name, '--label', LABEL + '=true',
             '--label', 'trade-bot.offline-soak.release=' + release,
             '--network', 'none', '--read-only', '--cap-drop', 'ALL',
             '--security-opt', 'no-new-privileges', '--user', '0:0', '--init',
-            '--cpus', '1', '--memory', str(MEMORY), '--memory-swap', str(MEMORY),
-            '--pids-limit', '128', '--restart', 'no',
+            '--cpus', str(contract['cpus']), '--memory', str(contract['memory_bytes']),
+            '--memory-swap', str(contract['memory_swap_bytes']),
+            '--pids-limit', str(contract['pids_limit']), '--restart', 'no',
             '--log-driver', 'local', '--log-opt', 'max-size=10m', '--log-opt', 'max-file=2',
             '--tmpfs', '/tmp:rw,nosuid,nodev,noexec,size=268435456',
-            '--mount', f'type=bind,src={data},dst=/evidence', image, *run_args(profile)]
+            '--mount', f'type=bind,src={data},dst=/evidence', image,
+            *run_args(profile, resource_profile)]
 
 
-def start(checkout, *, profile):
-    run_args(profile)  # Reject unknown profiles before creating evidence or a container.
+def start(checkout, *, profile, resource_profile):
+    run_args(profile, resource_profile)  # Reject unknown profiles before any mutation.
+    if profile == 'duration':
+        raise ValueError('DURATION_PROMOTION_GATE_NOT_IMPLEMENTED')
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
     checkout = checkout.resolve(strict=True)
@@ -98,6 +112,7 @@ def start(checkout, *, profile):
         if command(['git', '-C', str(ROOT), 'status', '--porcelain']):
             raise ValueError('CLEAN_CANDIDATE_REQUIRED')
         idle(checkout)
+        capacity = resources.require_capacity(resource_profile)
         EVIDENCE.mkdir(mode=0o700, parents=True, exist_ok=True)
         if EVIDENCE.is_symlink() or EVIDENCE.resolve() != EVIDENCE:
             raise ValueError('CANONICAL_EVIDENCE_DIRECTORY_REQUIRED')
@@ -107,12 +122,14 @@ def start(checkout, *, profile):
         data = output / 'data'
         data.mkdir(mode=0o700)
         shutil.copyfile(__file__, output / 'check.py')
+        shutil.copyfile(resources.__file__, output / 'paper-resources.py')
         manifest = {str(p.relative_to(ROOT / 'app')): hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in sorted((ROOT / 'app').rglob('*'))
                     if p.is_file() and '__pycache__' not in p.parts}
-        receipt = {'version': 'paper-soak-host-v1', 'release': release, 'name': name,
+        receipt = {'version': 'paper-soak-host-v2', 'release': release, 'name': name,
                    'status': 'BUILDING', 'created_at': datetime.now(UTC).isoformat(),
                    'profile': profile, 'seconds': PROFILES[profile], 'seed_mib': 112, 'data': str(data),
+                   'resources': resources.limits(resource_profile), 'host_capacity_at_build': capacity,
                    'application_manifest_sha256': hashlib.sha256(
                        json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
                    'connected_health': 'UNVERIFIED', 'synthetic': True,
@@ -135,7 +152,9 @@ def start(checkout, *, profile):
                 raise ValueError('IMMUTABLE_IMAGE_REQUIRED')
             receipt['image_id'] = image
             idle(checkout)  # Building must not conceal a newly launched worker.
-            container = command(create_args(name, release, image, data, profile=profile))
+            receipt['host_capacity_at_launch'] = resources.require_capacity(resource_profile)
+            container = command(create_args(name, release, image, data, profile=profile,
+                                            resource_profile=resource_profile))
             if not re.fullmatch(r'[0-9a-f]{64}', container):
                 raise ValueError('CONTAINER_ID_REQUIRED')
             receipt.update(status='CREATED', container_id=container)
@@ -302,7 +321,19 @@ def memory_pressure(memory):
             'failure_causality': 'UNDETERMINED'}
 
 
+def receipt_resources(receipt):
+    if receipt.get('version') in (None, 'paper-soak-host-v1') and 'resources' not in receipt:
+        return resources.limits(resources.BASELINE)
+    if receipt.get('version') != 'paper-soak-host-v2':
+        raise ValueError('RESOURCE_RECEIPT_VERSION_REQUIRED')
+    return resources.checked(receipt.get('resources'))
+
+
 def isolation_matches(item, receipt):
+    try:
+        contract = receipt_resources(receipt)
+    except ValueError:
+        return False
     profile = receipt.get('profile', 'duration')  # Older retained receipts were duration only.
     if profile not in PROFILES or receipt.get('seconds', PROFILES[profile]) != PROFILES[profile]:
         return False
@@ -311,13 +342,15 @@ def isolation_matches(item, receipt):
     labels = config.get('Labels') or {}
     return (item['Id'] == receipt['container_id'] and item['Name'] == '/' + receipt['name']
             and item['Image'] == receipt['image_id'] and config['Image'] == receipt['image_id']
-            and config['User'] == '0:0' and config['Cmd'] == run_args(profile)
+            and config['User'] == '0:0' and config['Cmd'] == run_args(profile, contract['profile'])
             and config['Entrypoint'] == ['python', '-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py']
             and labels.get(LABEL) == 'true'
             and labels.get('trade-bot.offline-soak.release') == receipt['release']
             and host['NetworkMode'] == 'none' and host['ReadonlyRootfs']
-            and host['NanoCpus'] == 1000000000 and host['Memory'] == MEMORY
-            and host['MemorySwap'] == MEMORY and host['PidsLimit'] == 128
+            and host['NanoCpus'] == contract['cpus'] * 1000000000
+            and host['Memory'] == contract['memory_bytes']
+            and host['MemorySwap'] == contract['memory_swap_bytes']
+            and host['PidsLimit'] == contract['pids_limit']
             and host['RestartPolicy']['Name'] == 'no'
             and not host['Privileged'] and not host.get('CapAdd') and host['CapDrop'] == ['ALL']
             and any(x in ('no-new-privileges', 'no-new-privileges:true')
@@ -346,6 +379,7 @@ def classify(item, receipt, summary, progress):
 def completion(receipt, summary, progress):
     """Evidence checks shared by single runs and each independently retained trial."""
     elapsed = progress.get('elapsed_seconds')
+    contract = receipt_resources(receipt)
     profile = receipt.get('profile', 'duration')
     seconds = PROFILES[profile]
     duration = 'OBSERVED' if profile == 'duration' else 'NOT_RUN'
@@ -355,7 +389,11 @@ def completion(receipt, summary, progress):
              and summary.get('application_manifest_sha256') == receipt['application_manifest_sha256']
              and summary.get('wall_clock_soak') == progress.get('wall_clock_full_duration') == duration
              and type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= seconds
-             and progress.get('planned_seconds') == seconds and progress.get('logical_cpus') == 1
+             and progress.get('planned_seconds') == seconds
+             and progress.get('logical_cpus') == contract['cpus']
+             and (receipt.get('version') != 'paper-soak-host-v2' or (
+                 summary.get('memory_limit_bytes') == progress.get('memory_limit_bytes') == contract['memory_bytes']
+                 and summary.get('logical_cpus') == contract['cpus']))
              and progress.get('final_accounting') == 'VERIFIED_FLAT'
              and progress.get('children_reaped') is True
              and progress.get('native_snapshot_failures') == 0
@@ -444,6 +482,7 @@ def repeat_status(output, item, receipt):
         outcome, reason = 'ENTRY_SERIES_PASSED', None
     return {'status': outcome, 'reason': reason, 'observed_at': datetime.now(UTC).isoformat(),
             'qualification_profile': 'entry-repeat', 'planned_seconds': 1005,
+            'resource_contract': receipt.get('resources', resources.limits(resources.BASELINE)),
             'evidence_directory': str(output), 'release': receipt['release'], 'image_id': receipt['image_id'],
             'worker': {k: state.get(k) for k in ('Status', 'Running', 'StartedAt', 'FinishedAt', 'ExitCode', 'OOMKilled')},
             'restart_count': item['RestartCount'], 'active_trial': active, 'progress_age_seconds': age, 'trials': trials,
@@ -484,6 +523,7 @@ def status(output):
         outcome, reason = 'FAILED', 'RETAINED_PUBLICATION_FAILURE'
     return {'status': outcome, 'reason': reason, 'observed_at': observed_at.isoformat(),
             'qualification_profile': receipt.get('profile', 'duration'),
+            'resource_contract': receipt.get('resources', resources.limits(resources.BASELINE)),
             'planned_seconds': receipt.get('seconds', SECONDS),
             'evidence_directory': str(output), 'release': receipt['release'], 'image_id': receipt['image_id'],
             'worker': {k: item['State'].get(k) for k in
@@ -511,11 +551,12 @@ if __name__ == '__main__':
     launch = sub.add_parser('start')
     launch.add_argument('--checkout', type=Path, required=True)
     launch.add_argument('--profile', choices=tuple(PROFILES), required=True,
-                        help='entry: 335 seconds; entry-repeat: three fresh entry trials; duration: full window')
+                        help='entry: 335 seconds; entry-repeat: three fresh trials; duration: blocked pending promotion gate')
+    launch.add_argument('--resource-profile', choices=resources.PROFILES, required=True)
     sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
     try:
-        result = start(args.checkout, profile=args.profile) if args.operation == 'start' else status(args.evidence)
+        result = start(args.checkout, profile=args.profile, resource_profile=args.resource_profile) if args.operation == 'start' else status(args.evidence)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         result = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__,
                   'reason': str(exc)[:160], 'live_enabled': False}

@@ -12,6 +12,7 @@ from test_combined_session_feed import combined
 from test_contract_catalog import captures
 from test_dashboard_snapshot import owner
 from test_paper_soak_host import evidence as evidence  # noqa: PLC0414
+from test_paper_soak_host import upgraded_evidence
 
 SPEC = importlib.util.spec_from_file_location('paper_publisher_replay',
     Path(__file__).resolve().parents[1] / 'scripts/paper-publisher-replay.py')
@@ -123,13 +124,18 @@ def test_child_refuses_unqualified_sources_and_existing_outputs(tmp_path, damage
     assert {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()} == before
 
 
-def test_replay_container_keeps_limits_and_mounts_only_source_readonly(evidence):
+@pytest.mark.parametrize('upgraded', [False, True])
+def test_replay_container_keeps_limits_and_mounts_only_source_readonly(evidence, upgraded):
     host = probe.launcher()
+    if upgraded:
+        upgraded_evidence(evidence)
     receipt = evidence[1]
+    contract = host.receipt_resources(receipt)
     args = probe.create_args(host, 'new-probe', receipt, Path('/retained/owner'),
                              Path('/new/data'), Path('/new/probe.py'))
-    for key, value in {'--network': 'none', '--cpus': '1', '--memory': str(host.MEMORY),
-                       '--memory-swap': str(host.MEMORY), '--pids-limit': '128',
+    for key, value in {'--network': 'none', '--cpus': str(contract['cpus']),
+                       '--memory': str(contract['memory_bytes']),
+                       '--memory-swap': str(contract['memory_swap_bytes']), '--pids-limit': '128',
                        '--restart': 'no', '--cap-drop': 'ALL', '--entrypoint': 'python'}.items():
         assert args[args.index(key) + 1] == value
     assert '--read-only' in args and '--privileged' not in args
@@ -142,10 +148,13 @@ def test_replay_container_keeps_limits_and_mounts_only_source_readonly(evidence)
 
 
 @pytest.mark.parametrize('timeout', [False, True])
+@pytest.mark.parametrize('upgraded', [False, True])
 def test_host_uses_existing_image_and_never_controls_old_worker_or_scheduler(
-    evidence, tmp_path, monkeypatch, timeout
+    evidence, tmp_path, monkeypatch, timeout, upgraded
 ):
     host = probe.launcher()
+    if upgraded:
+        upgraded_evidence(evidence)
     root = tmp_path / 'proofs'
     saved = root / 'retained'
     source = saved / 'data/run/owner'
@@ -184,19 +193,25 @@ def test_host_uses_existing_image_and_never_controls_old_worker_or_scheduler(
     monkeypatch.setattr(host, 'LOCK', tmp_path / 'lock')
     monkeypatch.setattr(host, 'command', command)
     monkeypatch.setattr(host, 'idle', lambda path: calls.append(['idle', str(path)]))
+    monkeypatch.setattr(host.resources, 'require_capacity', lambda profile: calls.append(['capacity', profile]))
     monkeypatch.setattr(probe, 'launcher', lambda: host)
     monkeypatch.setattr(probe.os, 'geteuid', lambda: 0)
     monkeypatch.setattr(probe.subprocess, 'run', run)
     result = probe.start(saved, installed)
     assert result['status'] == ('REPLAY_DEADLINE' if timeout else 'REPLAY_RECORDED')
     assert result['image_id'] == receipt['image_id']
+    contract = host.receipt_resources(receipt)
+    assert result['resource_contract'] == contract
+    assert result['limits'] == {'cpus': contract['cpus'], 'memory_bytes': contract['memory_bytes'],
+                                'swap_bytes': 0, 'pids': 128}
+    assert ['capacity', contract['profile']] in calls
     assert {p: p.read_bytes() for p in saved.rglob('*') if p.is_file()} == original
     assert list(installed.iterdir()) == []
     assert not any(c[0] in {'systemctl', 'git'} or c[:2] == ['docker', 'build'] for c in calls)
     assert (Path(result['evidence_directory']) / 'probe.py').read_bytes() == Path(probe.__file__).read_bytes()
 
 
-@pytest.mark.parametrize('damage', ['running', 'image', 'mount', 'receipt', 'extra_file', 'busy'])
+@pytest.mark.parametrize('damage', ['running', 'image', 'mount', 'receipt', 'extra_file', 'busy', 'capacity'])
 def test_host_refuses_active_or_foreign_evidence_before_creating_anything(
     evidence, tmp_path, monkeypatch, damage
 ):
@@ -231,12 +246,16 @@ def test_host_refuses_active_or_foreign_evidence_before_creating_anything(
         assert args == ['docker', 'container', 'inspect', receipt['container_id']]
         return json.dumps([item])
     def idle(_):
-        assert damage == 'busy'
-        raise ValueError('SCHEDULER_NOT_PAUSED_OR_REVIEW_HELD')
+        assert damage in ('busy', 'capacity')
+        if damage == 'busy':
+            raise ValueError('SCHEDULER_NOT_PAUSED_OR_REVIEW_HELD')
+    def capacity(_):
+        raise ValueError('HOST_MEMORY_HEADROOM_REQUIRED')
     monkeypatch.setattr(host, 'EVIDENCE', root)
     monkeypatch.setattr(host, 'LOCK', tmp_path / 'lock')
     monkeypatch.setattr(host, 'command', command)
     monkeypatch.setattr(host, 'idle', idle)
+    monkeypatch.setattr(host.resources, 'require_capacity', capacity)
     monkeypatch.setattr(probe, 'launcher', lambda: host)
     monkeypatch.setattr(probe.os, 'geteuid', lambda: 0)
     with pytest.raises(ValueError):

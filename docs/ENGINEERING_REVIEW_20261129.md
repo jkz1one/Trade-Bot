@@ -41,7 +41,7 @@ This small change does **not** implement the full promotion gate described below
 | Integrity path | `ExecutionJournal.write` verifies all `execution_*` rows before each fenced mutation. `restore.advance` hashes again. This includes retained runtime timings. | Required accounting work and growing diagnostics share the critical path. Cost remains history-dependent; investigate the integrity boundary rather than accumulating cache workarounds. |
 | Last repair | `restore_transaction.py` adds TEMP triggers, authorizer invalidation and multiple fallback paths to reuse timing rows during the second scan. Local median improvement is 14–17%; precheck still scans history. | Retain as an experiment. Its benefit has not justified it as the final design. Evaluate at cache overflow and larger/more varied history, including memory cost. |
 | Test workload | `tests/soak_worker.py` emits one ENTER, then HOLD. `entry-repeat` uses three fresh accounts/processes. | Neither represents repeated entries in one long-lived owner, recovery with held/unknown orders, or cumulative history effects. |
-| Promotion | `paper-soak-host.py:start` rebuilds at every launch and accepts duration without a previous qualification receipt. `paper-release.py` checks captures/owner/snapshot, but does not require offline lifecycle/endurance evidence. | A short pass does not mechanically qualify the artifact that gets the longer test or deployment. This must be enforced in tools, not only prose. |
+| Promotion | The reviewed launcher rebuilt at every launch and accepted duration without prerequisite evidence. The resource patch now blocks new duration starts pending that mechanism. `paper-release.py` still lacks offline lifecycle/endurance prerequisites. | A short pass does not mechanically qualify the artifact that gets deployment. Complete artifact promotion; do not confuse the temporary duration block with the finished gate. |
 | Build identity | The supplied short pass and duration failure have the same source commit but different image IDs. `Dockerfile.paper-soak` uses a version tag, not a base-image digest. | This is a confounder, not proof that image differences caused failure. Build once; test/promote that artifact, and retain runtime/base/dependency identities. |
 | Capacity | Earlier soak was OOM-killed; another hit 1 GiB with many `memory.events.max` events. Latest entry failure peaked at 684,171,264 bytes with no max/OOM events. | Capacity is a real separate concern. Latest evidence does not attribute entry timeout to memory. One CPU/1 GiB is a baseline, not a required final size. |
 | Provider | The November 23 connected run delivered 3 of 344 attempts; sampled failures stopped at CONNECT. Newer synthetic feed success does not use that provider path. | Provider reliability remains a separate open blocker. Verify the pinned client, negotiated protocol and phase timing before choosing session reuse or timeout changes. |
@@ -107,7 +107,9 @@ evidence justifies additional capacity without waiting for another OOM. The late
 entry timeout still requires a code repair: it had no memory-limit event, and
 additional cores cannot eliminate serial history hashing.
 
-Budget and the exact resize plan remain the user's decision. DigitalOcean's
+The operator has now approved the proposed change within **$35/month for the
+Droplet, excluding backups/tax**. The exact compatible plan must be selected in
+the resize panel; the approved target remains 2 vCPU/4 GiB. DigitalOcean's
 [current pricing table](https://www.digitalocean.com/pricing/droplets) lists the
 **Regular Basic** 2-vCPU/4-GiB/80-GiB plan at **$24/month**. That is a verified
 reference price, not the quote for this Premium AMD host; region/plan availability,
@@ -120,11 +122,12 @@ quote whose disk allowance is at least the current disk size; the $42 advertised
 2-vCPU/4-GiB CPU-Optimized base plan has only 25 GiB and is not an in-place target
 for this approximately 50-GB disk.
 
-Current source (`db1159b`) still fixes memory to **1 GiB** in
+The reviewed source (`db1159b`) fixed memory to **1 GiB** in
 `scripts/connected-session-host.py:isolation` and `scripts/paper-soak-host.py`.
-The latter also fixes CPU to one and verifies those values in `isolation_matches`.
+The latter also fixed CPU to one and verified those values in `isolation_matches`.
 Resizing the host will not raise those container memory limits. The new allowance
-needs an explicit resource contract shared by launch, receipt and validation, with
+now has an explicit [resource contract](PAPER_RESOURCES_20261129.md) shared by
+candidate launch, receipt and validation, with
 historical 1-CPU/1-GiB evidence still interpreted under its original contract.
 Do not use an ad-hoc `docker update`, relabel old proofs, or silently change risk,
 quote-age, capital or AI-spending controls. Docker distinguishes
@@ -229,12 +232,14 @@ result. Use existing evidence and scoped tests; add instrumentation only when it
 can distinguish competing causes. Ask the user for business tradeoffs, spending,
 strategy intent or missing original documents, not routine implementation permission.
 
-Immediate implementation here is deliberately limited to requiring a named soak
-profile and making the current work order unambiguous. No trading-code change,
-new container, provider call, deployment, halt clearing or host resizing is performed.
-Full promotion enforcement and the architecture decision remain open. The capacity
-recommendation is now concrete; purchase/maintenance and resource-contract
-implementation are pending. Neither document review nor sizing qualifies runtime.
+The initial review change required a named soak profile and made the work order
+unambiguous. After the operator's capacity approval, the
+[resource implementation](PAPER_RESOURCES_20261129.md) binds candidate launcher,
+harness and evidence limits and blocks new duration launches before build pending
+promotion enforcement. No trading-code change, new container, provider call,
+deployment, halt clearing or host resizing is performed here. Full promotion and
+the architecture decision remain open. Maintenance verification is pending.
+Neither document review nor sizing qualifies runtime.
 
 ## Verification of this review change
 

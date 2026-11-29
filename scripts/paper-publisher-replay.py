@@ -115,7 +115,9 @@ def launcher():
 
 def create_args(host, name, receipt, source, data, script):
     # Reuse the existing constrained profile; replace only its executable and mounts.
-    args = host.create_args(name, receipt['release'], receipt['image_id'], data, profile='entry')
+    contract = host.receipt_resources(receipt)
+    args = host.create_args(name, receipt['release'], receipt['image_id'], data,
+                            profile='entry', resource_profile=contract['profile'])
     index = args.index(receipt['image_id'])
     return [*args[:index], '--entrypoint', 'python',
             '--mount', f'type=bind,src={source},dst=/source,readonly',
@@ -142,6 +144,8 @@ def start(evidence, checkout):
         source = evidence / 'data/run/owner'
         source_identity(source)
         host.idle(checkout)
+        contract = host.receipt_resources(receipt)
+        host.resources.require_capacity(contract['profile'])
         output = Path(tempfile.mkdtemp(prefix='trade-bot-publisher-replay-', dir=host.EVIDENCE))
         data = output / 'data'
         data.mkdir(mode=0o700)
@@ -151,7 +155,10 @@ def start(evidence, checkout):
                   'source_evidence': str(evidence), 'evidence_directory': str(output),
                   'image_id': receipt['image_id'], 'source_release': receipt['release'],
                   'source_mount': 'READ_ONLY', 'connected_health': 'UNVERIFIED', 'live_enabled': False,
-                  'limits': {'cpus': 1, 'memory_bytes': host.MEMORY, 'swap_bytes': 0, 'pids': 128}}
+                  'resource_contract': contract,
+                  'limits': {'cpus': contract['cpus'], 'memory_bytes': contract['memory_bytes'],
+                             'swap_bytes': contract['memory_swap_bytes'] - contract['memory_bytes'],
+                             'pids': contract['pids_limit']}}
         host.save(output / 'replay.json', report)
         container = None
         try:

@@ -17,6 +17,10 @@ spec = importlib.util.spec_from_file_location(
 )
 h = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(h)
+_resource_spec = importlib.util.spec_from_file_location(
+    'paper_resources', Path(__file__).with_name('paper-resources.py'))
+paper_resources = importlib.util.module_from_spec(_resource_spec)
+_resource_spec.loader.exec_module(paper_resources)
 STATE = Path("/var/lib/trade-bot-connected")
 EXPORTS = Path("/var/lib/trade-bot-dashboard-publish")
 AUTH = Path("/var/lib/trade-bot-read-auth")
@@ -281,13 +285,13 @@ def mount(source, target, readonly=True):
 
 def session_resources():
     # Runtime, collector and publisher (including children) share this quota.
-    # Use up to two available CPUs. A larger quota cannot add a core to a
-    # single-CPU host. This is a ceiling, not reserved host capacity.
-    available = len(os.sched_getaffinity(0))
-    return {"cpus": min(2, available), "available_logical_cpus": available}
+    # It is a ceiling, not reserved host capacity; review and launch also check
+    # the host's actual capacity. Auxiliary read commands keep their old limit.
+    return {**paper_resources.limits(paper_resources.PAPER),
+            "available_logical_cpus": len(os.sched_getaffinity(0))}
 
 
-def isolation(*, cpus=1):
+def isolation(*, cpus=1, memory_bytes=1024**3, memory_swap_bytes=None):
     return [
         "--init",
         "--read-only",
@@ -298,7 +302,8 @@ def isolation(*, cpus=1):
         "--security-opt",
         "no-new-privileges:true",
         "--memory",
-        "1g",
+        str(memory_bytes),
+        *(["--memory-swap", str(memory_swap_bytes)] if memory_swap_bytes is not None else []),
         "--cpus",
         str(cpus),
         "--pids-limit",
@@ -478,6 +483,7 @@ def review(image_id, phase, seconds=None, run_id=None, *, resume_flat=False, max
         )
         binding = {"native_review_sha256": native["review_sha256"]}
     else:
+        paper_resources.require_capacity(paper_resources.PAPER)
         if (
             type(seconds) is not int
             or not 1 <= seconds <= 86400
@@ -604,6 +610,7 @@ def apply(plan):
     resources = session_resources()
     if plan["binding"]["resources"] != resources:
         raise ValueError("Reviewed session resources changed")
+    paper_resources.require_capacity(paper_resources.PAPER)
     args = config_mounts(True, source=True, exports=True) + secrets(manifest)
     # OAuth directory is writable only for existing token refresh/read leases.
     # Discovery is protected; gateway exposes only the six fixed market-read tools.
@@ -626,7 +633,8 @@ def apply(plan):
         "max-size=10m",
         "--log-opt",
         "max-file=3",
-        *isolation(cpus=resources["cpus"]),
+        *isolation(cpus=resources["cpus"], memory_bytes=resources['memory_bytes'],
+                   memory_swap_bytes=resources['memory_swap_bytes']),
         "--cap-add",
         "CHOWN",
         "--cap-add",
@@ -652,6 +660,13 @@ def apply(plan):
     item = h.container(name)
     if item["Id"] != container_id or item["Image"] != image_id or not item["State"]["Running"]:
         raise RuntimeError("Session did not remain running; inspect retained container")
+    expected_limits = {'NanoCpus': resources['cpus'] * 1000000000,
+                       'Memory': resources['memory_bytes'],
+                       'MemorySwap': resources['memory_swap_bytes'],
+                       'PidsLimit': resources['pids_limit']}
+    if any(item.get('HostConfig', {}).get(k) != v for k, v in expected_limits.items()):
+        h.docker('stop', '--time', '45', container_id, timeout=55)
+        raise RuntimeError('Session resource limits differ from review; new session stopped')
     if h.workers() != plan["workers"]:
         h.docker("stop", "--time", "45", container_id, timeout=55)
         raise RuntimeError("Existing SHADOW identities changed; new session stopped")

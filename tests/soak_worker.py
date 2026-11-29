@@ -212,7 +212,9 @@ def seed_capacity(journal, mib):
         return db.execute("SELECT COUNT(*) FROM execution_runtime_timings").fetchone()[0] - before
 
 
-def run(output, seconds, seed_mib, *, max_feed_recoveries=0, profile_opening_restore=False):
+def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recoveries=0, profile_opening_restore=False):
+    if type(memory_limit_bytes) is not int or memory_limit_bytes not in (1024**3, 2 * 1024**3):
+        raise ValueError('EXPLICIT_WORKER_MEMORY_LIMIT_REQUIRED')
     from types import SimpleNamespace
 
     from app.options import engine as engine_module
@@ -287,7 +289,7 @@ def run(output, seconds, seed_mib, *, max_feed_recoveries=0, profile_opening_res
             "initial_database_bytes": initial_bytes,
         },
         "memory_enforcement": "sampled aggregate RSS ceiling; not a kernel cgroup",
-        "memory_limit_bytes": 1024**3,
+        "memory_limit_bytes": memory_limit_bytes,
         "logical_cpus": cpu_count,
         "max_feed_recoveries": max_feed_recoveries,
         "native_snapshot_calls": 0,

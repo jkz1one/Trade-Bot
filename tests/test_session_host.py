@@ -126,6 +126,11 @@ def test_session_preparation_mounts_optional_original_earnings_read_only(tmp_pat
 @pytest.fixture
 def host(tmp_path, monkeypatch):
     m = load()
+    monkeypatch.setattr(m.os, 'sched_getaffinity', lambda _: {0, 1})
+    original_read = Path.read_text
+    monkeypatch.setattr(Path, 'read_text', lambda path, *a, **k:
+        'MemTotal: 4000000 kB\nMemAvailable: 3000000 kB\n'
+        if str(path) == '/proc/meminfo' else original_read(path, *a, **k))
     calls = []
     containers = {}
     for key in ("STATE", "EXPORTS", "AUTH"):
@@ -163,6 +168,10 @@ def host(tmp_path, monkeypatch):
                 "Image": IMAGE,
                 "State": {"Running": True},
                 "Config": {"Labels": {m.LABEL: "review"}},
+                "HostConfig": {'NanoCpus': int(args[args.index('--cpus') + 1]) * 1000000000,
+                               'Memory': int(args[args.index('--memory') + 1]),
+                               'MemorySwap': int(args[args.index('--memory-swap') + 1]),
+                               'PidsLimit': int(args[args.index('--pids-limit') + 1])},
                 "RestartCount": 0,
             }
             out = "container-1\n"
@@ -218,6 +227,8 @@ def test_enrollment_and_run_mounts_keep_offline_stages_without_broker_auth(host)
     assert live[live.index("--restart") + 1] == "no"
     assert live[live.index("--network") + 1] == "bridge"
     assert live[live.index("--cpus") + 1] == str(plan["binding"]["resources"]["cpus"])
+    assert live[live.index('--memory') + 1] == str(2 * 1024**3)
+    assert live[live.index('--memory-swap') + 1] == str(2 * 1024**3)
     assert result["resources"] == plan["binding"]["resources"]
     assert result["resources"]["cpus"] == min(2, result["resources"]["available_logical_cpus"])
     assert result["resources"]["available_logical_cpus"] >= 1
@@ -358,12 +369,11 @@ def test_changed_cpu_capacity_requires_a_new_review_before_launch(host, monkeypa
     m, calls, _, _, _ = host
     monkeypatch.setattr(m.os, "sched_getaffinity", lambda pid: {0, 1})
     original = m.review(IMAGE, "run", 60, "cpu-check")
-    assert original["binding"]["resources"] == {"cpus": 2, "available_logical_cpus": 2}
+    assert original["binding"]["resources"] == {
+        **m.paper_resources.limits(m.paper_resources.PAPER), 'available_logical_cpus': 2}
     monkeypatch.setattr(m.os, "sched_getaffinity", lambda pid: {0})
-    changed = m.review(IMAGE, "run", 60, "cpu-check")
-    assert changed["review_sha256"] != original["review_sha256"]
-    assert changed["binding"]["resources"]["available_logical_cpus"] == 1
-    assert changed["binding"]["resources"]["cpus"] == 1
+    with pytest.raises(ValueError, match='REQUESTED_HOST_CPUS_UNAVAILABLE'):
+        m.review(IMAGE, "run", 60, "cpu-check")
     with pytest.raises(ValueError, match="resources changed"):
         m.apply(original)
     assert not any(c[:2] == ("run", "-d") for c in calls)
@@ -376,6 +386,44 @@ def test_modified_cpu_quota_cannot_bypass_review(host):
     with pytest.raises(ValueError, match="resources changed"):
         m.apply(plan)
     assert not any(c[:2] == ("run", "-d") for c in calls)
+
+
+@pytest.mark.parametrize('field,value', [('memory_bytes', 1024**3),
+                                        ('memory_swap_bytes', -1), ('profile', 'other')])
+def test_resource_changes_require_a_new_connected_review(host, field, value):
+    m, calls, _, _, _ = host
+    plan = m.review(IMAGE, 'run', 60, 'memory-check')
+    plan['binding']['resources'][field] = value
+    with pytest.raises(ValueError, match='resources changed'):
+        m.apply(plan)
+    assert not any(c[:2] == ('run', '-d') for c in calls)
+
+
+def test_lost_memory_headroom_blocks_launch_after_review(host, monkeypatch):
+    m, calls, _, _, _ = host
+    plan = m.review(IMAGE, 'run', 60, 'memory-check')
+    original_read = Path.read_text
+    monkeypatch.setattr(Path, 'read_text', lambda path, *a, **k:
+        'MemTotal: 4000000 kB\nMemAvailable: 1000000 kB\n'
+        if str(path) == '/proc/meminfo' else original_read(path, *a, **k))
+    with pytest.raises(ValueError, match='HOST_MEMORY_HEADROOM_REQUIRED'):
+        m.apply(plan)
+    assert not any(c[:2] == ('run', '-d') for c in calls)
+
+
+def test_resource_mismatch_stops_only_the_just_launched_worker(host, monkeypatch):
+    m, calls, containers, _, _ = host
+    plan = m.review(IMAGE, 'run', 60, 'resource-check')
+    def inspect(name, missing=False):
+        item = containers.get(name)
+        if item:
+            item['HostConfig']['Memory'] = 1024**3
+        return item
+    monkeypatch.setattr(m.h, 'container', inspect)
+    with pytest.raises(RuntimeError, match='resource limits differ'):
+        m.apply(plan)
+    assert [c for c in calls if c[0] == 'stop'] == [('stop', '--time', '45', 'container-1')]
+    assert 'trade-bot-connected-resource-check' in containers  # Evidence retained.
 
 
 @pytest.mark.parametrize(

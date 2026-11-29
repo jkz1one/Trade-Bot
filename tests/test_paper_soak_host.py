@@ -49,6 +49,48 @@ def test_requires_duration_lifecycle_and_container_completion(evidence):
     assert host.classify(*evidence) == ('PASSED', None)
 
 
+def test_duration_launch_is_blocked_before_any_build_or_host_mutation(tmp_path, monkeypatch):
+    monkeypatch.setattr(host, 'command', lambda *a, **k: pytest.fail('No command allowed'))
+    with pytest.raises(ValueError, match='DURATION_PROMOTION_GATE_NOT_IMPLEMENTED'):
+        host.start(tmp_path, profile='duration', resource_profile=host.resources.PAPER)
+    assert list(tmp_path.iterdir()) == []
+
+
+def upgraded_evidence(evidence):
+    item, receipt, summary, progress = entry_evidence(evidence)
+    contract = host.resources.limits(host.resources.PAPER)
+    receipt.update(version='paper-soak-host-v2', resources=contract)
+    item['Config']['Cmd'] = host.run_args('entry', host.resources.PAPER)
+    item['HostConfig'].update(NanoCpus=2000000000, Memory=2147483648, MemorySwap=2147483648)
+    summary.update(logical_cpus=2, memory_limit_bytes=2147483648)
+    progress.update(logical_cpus=2, memory_limit_bytes=2147483648)
+    return evidence
+
+
+def test_new_allowance_requires_matching_container_and_worker_evidence(evidence):
+    assert host.classify(*upgraded_evidence(evidence)) == ('ENTRY_GATE_PASSED', None)
+
+
+@pytest.mark.parametrize('where,key,value', [
+    ('receipt', 'resources', None), ('receipt', 'version', 'paper-soak-host-v1'),
+    ('container', 'Memory', 1073741824), ('container', 'NanoCpus', 1000000000),
+    ('container', 'MemorySwap', -1), ('summary', 'memory_limit_bytes', 1073741824),
+    ('progress', 'memory_limit_bytes', 1073741824), ('progress', 'logical_cpus', 1),
+])
+def test_old_or_mismatched_limits_cannot_qualify_the_new_envelope(evidence, where, key, value):
+    item, receipt, summary, progress = upgraded_evidence(evidence)
+    {'receipt': receipt, 'container': item['HostConfig'], 'summary': summary,
+     'progress': progress}[where][key] = value
+    assert host.classify(*evidence)[0] in ('UNVERIFIED', 'INCOMPLETE')
+
+
+def test_new_cli_requires_resource_choice_before_checkout_or_container_work(tmp_path):
+    result = subprocess.run([sys.executable, '-I', host.__file__, 'start', '--profile', 'entry',
+                             '--checkout', str(tmp_path / 'absent')], capture_output=True, text=True)
+    assert result.returncode == 2 and '--resource-profile' in result.stderr
+    assert not result.stdout and not list(tmp_path.iterdir())
+
+
 def entry_evidence(evidence):
     item, receipt, summary, progress = evidence
     receipt.update(profile='entry', seconds=335)
@@ -83,7 +125,7 @@ def test_short_profile_only_changes_duration_not_container_limits():
     short[index] = full[index]
     assert short == full
     with pytest.raises(ValueError, match='KNOWN_QUALIFICATION_PROFILE'):
-        host.start(Path('/absent'), profile='arbitrary')
+        host.start(Path('/absent'), profile='arbitrary', resource_profile=host.resources.BASELINE)
 
 
 def test_repeat_profile_preserves_short_limits_and_uses_same_image():
@@ -402,9 +444,10 @@ def test_report_reads_the_open_receipt_when_writer_replaces_path(tmp_path, monke
     assert json.loads(path.read_text())['decision_count'] == 99
 
 
-@pytest.mark.parametrize('profile', ['entry', 'duration'])
-@pytest.mark.parametrize('interruption', [None, 'build', 'second-idle', 'start'])
-def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, monkeypatch, interruption, profile):
+@pytest.mark.parametrize('profile', ['entry', 'entry-repeat'])
+@pytest.mark.parametrize('resource_profile', host.resources.PROFILES)
+@pytest.mark.parametrize('interruption', [None, 'build', 'second-idle', 'second-capacity', 'start'])
+def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, monkeypatch, interruption, profile, resource_profile):
     root = tmp_path / 'candidate'
     (root / 'app').mkdir(parents=True)
     (root / 'app/__init__.py').write_text('')
@@ -415,6 +458,14 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
     monkeypatch.setattr(host, 'EVIDENCE', tmp_path / 'proof')
     monkeypatch.setattr(host, 'LOCK', tmp_path / 'lock')
     monkeypatch.setattr(host.os, 'geteuid', lambda: 0)
+    capacity_calls = []
+    def capacity(profile):
+        capacity_calls.append(profile)
+        if interruption == 'second-capacity' and len(capacity_calls) == 2:
+            raise ValueError('HOST_MEMORY_HEADROOM_REQUIRED')
+        return {'available_logical_cpus': 2, 'total_memory_bytes': 4 * 1024**3,
+                'available_memory_bytes': 3 * 1024**3}
+    monkeypatch.setattr(host.resources, 'require_capacity', capacity)
     commands, idle_calls = [], []
     def idle(checkout):
         idle_calls.append(checkout)
@@ -442,26 +493,31 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
     monkeypatch.setattr(host, 'status', lambda _: {'status': 'RUNNING'})
     if interruption:
         with pytest.raises(ValueError):
-            host.start(installed, profile=profile)
+            host.start(installed, profile=profile, resource_profile=resource_profile)
     else:
-        assert host.start(installed, profile=profile)['status'] == 'RUNNING'
+        assert host.start(installed, profile=profile, resource_profile=resource_profile)['status'] == 'RUNNING'
     output, = host.EVIDENCE.iterdir()
     receipt = json.loads((output / 'host.json').read_text())
     assert receipt['profile'] == profile and receipt['seconds'] == host.PROFILES[profile]
+    assert receipt['version'] == 'paper-soak-host-v2'
+    assert receipt['resources'] == host.resources.limits(resource_profile)
+    assert len(capacity_calls) == (1 if interruption in ('build', 'second-idle') else 2)
     assert receipt['status'] == ('START_FAILED' if interruption else 'STARTED')
     assert (output / 'check.py').is_file()
+    assert (output / 'paper-resources.py').read_bytes() == Path(host.resources.__file__).read_bytes()
     assert (installed / 'account').read_bytes() == b'original account'
     assert len(idle_calls) == (1 if interruption == 'build' else 2)
     assert not any('systemctl' in c or 'switch' in c or 'resume' in c or 'rm' in c for c in commands)
     archive = next(c for c in commands if 'archive' in c)
     assert tuple(archive[-len(host.BUILD_INPUTS):]) == host.BUILD_INPUTS
-    if interruption in ('build', 'second-idle'):
+    if interruption in ('build', 'second-idle', 'second-capacity'):
         assert not any(c[:2] == ['docker', 'create'] for c in commands)
     if not interruption:
         original = (output / 'host.json').read_bytes()
         create = next(c for c in commands if c[:2] == ['docker', 'create'])
-        assert create[-len(host.RUN_ARGS):] == host.run_args(profile)
-        host.start(installed, profile=profile)
+        expected = host.run_args(profile, resource_profile)
+        assert create[-len(expected):] == expected
+        host.start(installed, profile=profile, resource_profile=resource_profile)
         assert len(list(host.EVIDENCE.iterdir())) == 2
         assert (output / 'host.json').read_bytes() == original
 
@@ -546,7 +602,7 @@ def test_terminal_publication_event_survives_missing_final_report(evidence, tmp_
     assert host.status(tmp_path)['reason'] == 'RETAINED_PUBLICATION_FAILURE'
 
 
-def test_standalone_reader_runs_from_stdin_without_candidate_or_application(evidence, tmp_path):
+def test_copied_reader_bundle_runs_without_candidate_or_application(evidence, tmp_path):
     path = retained_journal(evidence, tmp_path, [('2026-10-28T18:48:00+00:00',
         'CONNECTED_PUBLICATION_FAILED', '{"error_class":"MemoryError","frames":[]}')])
     item, receipt, summary, progress = evidence
@@ -559,8 +615,11 @@ def test_standalone_reader_runs_from_stdin_without_candidate_or_application(evid
     fake = tmp_path / 'docker'
     fake.write_text('#!' + sys.executable + '\nprint(' + repr(json.dumps([item])) + ')\n')
     fake.chmod(0o700)
-    result = subprocess.run([sys.executable, '-I', '-', 'status', '--evidence', str(tmp_path)],
-        input=Path(host.__file__).read_text(), cwd=tmp_path, text=True, capture_output=True,
+    checker = tmp_path / 'check.py'
+    checker.write_text(Path(host.__file__).read_text())
+    (tmp_path / 'paper-resources.py').write_text(Path(host.resources.__file__).read_text())
+    result = subprocess.run([sys.executable, '-I', str(checker), 'status', '--evidence', str(tmp_path)],
+        cwd=tmp_path, text=True, capture_output=True,
         env={'PATH': str(tmp_path)}, timeout=5)
     value = json.loads(result.stdout)
     assert result.returncode == 1 and value['status'] == 'FAILED'
