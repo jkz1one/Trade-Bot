@@ -112,7 +112,7 @@ The older `bounded-paid-refresh-v1` keeps its original cadence. Both modes enabl
 one collector wakeup after a settled ENTER decision. Selecting a mode changes the
 binding/play hash; absent fields preserve legacy hashes. The original five-second
 deadline, source advancement and read quota still apply; exhausted quota or a late
-read yields HOLD. See [daily operation](PAPER_NEXT_SESSION.md#optional-scope-paid-read-handoff)
+read yields HOLD. See [daily operation](PAPER_NEXT_SESSION.md)
 and [offline validation](PAPER_DAILY_TOOLS_PROOF.json). Do not amend an enrolled
 binding in place or assume this supplies the missing original Scope inputs.
 
@@ -127,7 +127,7 @@ Session counts distinguish returned bars, explicitly original bars and unknowns.
 DEGEN subset while retaining every enrolled symbol and all supplied Swing contracts.
 These flags are accepted by setup review and preparation only. The catalog still
 allows eight candidates total, including the Scope slot; no ninth contract or
-implicit omission is permitted. See [setup review](PAPER_NEXT_SESSION.md#read-only-scope-setup-review).
+implicit omission is permitted. See [setup review](PAPER_NEXT_SESSION.md).
 
 ```text
 python3 scripts/connected-session-host.py prepare-session \

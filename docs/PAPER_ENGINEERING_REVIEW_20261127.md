@@ -1,5 +1,9 @@
 # PAPER engineering review — November 27
 
+> Historical checkpoint. Its next-run recommendations are superseded by the
+> [November 29 review](ENGINEERING_REVIEW_20261129.md) and
+> [current operator procedure](PAPER_NEXT_SESSION.md). Retained measurements remain evidence.
+
 ## Current failure and work order
 
 November 28: duration failed at its first entry; return to repeated short qualification.

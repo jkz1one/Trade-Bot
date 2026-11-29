@@ -85,7 +85,7 @@ def create_args(name, release, image, data, *, profile='duration'):
             '--mount', f'type=bind,src={data},dst=/evidence', image, *run_args(profile)]
 
 
-def start(checkout, *, profile='duration'):
+def start(checkout, *, profile):
     run_args(profile)  # Reject unknown profiles before creating evidence or a container.
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
@@ -510,7 +510,7 @@ if __name__ == '__main__':
     sub = parser.add_subparsers(dest='operation', required=True)
     launch = sub.add_parser('start')
     launch.add_argument('--checkout', type=Path, required=True)
-    launch.add_argument('--profile', choices=tuple(PROFILES), default='duration',
+    launch.add_argument('--profile', choices=tuple(PROFILES), required=True,
                         help='entry: 335 seconds; entry-repeat: three fresh entry trials; duration: full window')
     sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()

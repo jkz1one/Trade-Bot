@@ -1,0 +1,206 @@
+# Engineering review and decisions — November 29, 2026
+
+Reviewed source: `91003a833d24d4bc6e3acc2f4d6e66a03623d3e1`, including the
+unqualified runtime candidate `fc6d41db8d7b26cf6a83d984db815b953278c381`.
+This is a source/evidence review by the implementing assistant, not independent
+certification, a new host inspection or a claim of full-system correctness.
+
+## Decision
+
+Stop treating a small local speedup plus one successful entry as release evidence.
+Keep the existing repairs and their evidence available for comparison, but withdraw
+the recommendation to advance `fc6d41d` through repeated entry into endurance.
+Its tests may supply diagnostic evidence; they do not settle the architecture,
+capacity or representative-workload gaps below. Do not restart a test already run.
+
+The next engineering deliverable is a bounded design/capacity decision for the
+entry/protection path, together with an enforceable artifact-promotion contract.
+Then implement the chosen change and its discriminating regression. Do not issue
+another six-hour test as the next action. Existing host state remains untouched.
+
+## Why the process failed
+
+The November 20 and November 27 reviews already called for causal diagnosis,
+representative load, original deadlines and immutable release evidence. The
+failure was partly execution of that plan: individual fixes were promoted before
+those broader requirements were closed, and the tooling did not enforce the order.
+Hundreds of focused tests established particular invariants, not timing reliability
+on the operator's host. Local successes did not reproduce the failing host case.
+Repeatedly appending old instructions also left several conflicting "next" steps.
+
+The current operator page and work order now replace that accumulated launch
+history. Git retains all previous procedures and evidence. The launcher now
+requires an explicit profile; it no longer defaults a missing choice to six hours.
+This small change does **not** implement the full promotion gate described below.
+
+## Findings and proof boundaries
+
+| Area | Finding from code or supplied evidence | Consequence / action |
+| --- | --- | --- |
+| Entry | `9c8161e` passed one short fixture, then the duration attempt timed out with 1.309 s left at native spawn. Quote source + 10 s bound the failed attempt. | The entry path has inadequate demonstrated margin. Preserve deadlines; investigate end-to-end source-to-acceptance work, not only the child. |
+| Integrity path | `ExecutionJournal.write` verifies all `execution_*` rows before each fenced mutation. `restore.advance` hashes again. This includes retained runtime timings. | Required accounting work and growing diagnostics share the critical path. Cost remains history-dependent; investigate the integrity boundary rather than accumulating cache workarounds. |
+| Last repair | `restore_transaction.py` adds TEMP triggers, authorizer invalidation and multiple fallback paths to reuse timing rows during the second scan. Local median improvement is 14–17%; precheck still scans history. | Retain as an experiment. Its benefit has not justified it as the final design. Evaluate at cache overflow and larger/more varied history, including memory cost. |
+| Test workload | `tests/soak_worker.py` emits one ENTER, then HOLD. `entry-repeat` uses three fresh accounts/processes. | Neither represents repeated entries in one long-lived owner, recovery with held/unknown orders, or cumulative history effects. |
+| Promotion | `paper-soak-host.py:start` rebuilds at every launch and accepts duration without a previous qualification receipt. `paper-release.py` checks captures/owner/snapshot, but does not require offline lifecycle/endurance evidence. | A short pass does not mechanically qualify the artifact that gets the longer test or deployment. This must be enforced in tools, not only prose. |
+| Build identity | The supplied short pass and duration failure have the same source commit but different image IDs. `Dockerfile.paper-soak` uses a version tag, not a base-image digest. | This is a confounder, not proof that image differences caused failure. Build once; test/promote that artifact, and retain runtime/base/dependency identities. |
+| Capacity | Earlier soak was OOM-killed; another hit 1 GiB with many `memory.events.max` events. Latest entry failure peaked at 684,171,264 bytes with no max/OOM events. | Capacity is a real separate concern. Latest evidence does not attribute entry timeout to memory. One CPU/1 GiB is a baseline, not a required final size. |
+| Provider | The November 23 connected run delivered 3 of 344 attempts; sampled failures stopped at CONNECT. Newer synthetic feed success does not use that provider path. | Provider reliability remains a separate open blocker. Verify the pinned client, negotiated protocol and phase timing before choosing session reuse or timeout changes. |
+| Publisher/report | A stopped-owner replay published successfully in 0.964 s; an earlier concurrent run failed. Full source/report copies and projection work can compete with runtime work. | Static replay clears neither contention nor long-run capacity. Attribute COPY/PROJECT/INSTALL, I/O and SQLite error codes under the real workload. |
+| Protection | Current `connected_runtime.publish` records publication failure and halts entries while keeping the owner available for protection. | Preserve this improvement. Prove it with a held position, valid/invalid quotes and storage faults; do not revert to killing protection because the display fails. |
+| Strategies | Scope/Swing input blockers and synthetic fixture coverage are distinct. A passing simulated trade does not demonstrate authentic input availability or positive expectancy. | Maintain a per-strategy feasibility/economics gate. Fix definitions/data or leave a strategy unavailable; do not bend the engine to force it through. |
+| Interface | `paper_health.evidence` now distinguishes historical session reports and current target failures. Browser acceptance and several failure states remain unverified. | Review the interface as an operator tool: current session, evidence age, unknown exposure, protection health and next action must be understandable. |
+| Specification | Product text says one position; the deployed population/work order records a two-play cap. Older "current" population descriptions also persist. | Preserve enrolled settings. Resolve future product policy explicitly before changing enrollment; do not silently use one document to alter risk. |
+
+Evidence: [failed duration opening](PAPER_DURATION_ENTRY_FAILURE_20261128.json),
+[earlier entry pass](PAPER_ENTRY_HOST_20261128.json),
+[last repair measurements and limits](PAPER_RESTORE_TRANSACTION_20261128_PROOF.json),
+[earlier process review](PAPER_PROCESS_REVIEW_20261120.json), and operator transcripts.
+Zero fills alone is not failure in ordinary PAPER operation. A known-entry fixture
+has a different contract. A running process alone is not evidence of a healthy feed.
+
+## Architecture decision to close first
+
+Objective: necessary entry and protection work must have a demonstrated bound at
+the supported history/load scale. Preserve durable reservation before handoff,
+one execution owner, original expiry, exact unknown-order reconciliation, paid
+charges, protective latches, accounting and independent rollback detection.
+The existing all-history hash is one implementation, not the product requirement.
+Changing its format requires a versioned migration and compatibility proof.
+
+| Option | Assessment | Required decision evidence |
+| --- | --- | --- |
+| Keep full-history fencing and add compute/RAM | Lowest migration risk; may be practical at a declared retained-history bound. Faster hardware does not remove growth dependence. | Original deadlines met at projected history, stable working set, operational cost/headroom and a supported growth limit. |
+| Keep adding per-table caches | May improve a specific workload; increases correctness paths and memory retention while preserving full prechecks. | Reject as the default next repair. Retain `fc6d41d` only if measured benefit, fallback behavior and complexity are preferable to the alternatives. |
+| Separate bounded execution state from historical evidence/telemetry | Preferred design direction to evaluate. Keep orders, reservations, cash, positions and unknown outcomes authoritative; retain verifiable history with explicit checkpoints. | Threat model, table/consumer map, atomic commit/crash model, same-revision tamper and rollback detection, export/recovery/migration equivalence. No deletion or asynchronous acceptance of unverified financial state. |
+| Prewarm/reuse the native child | Could reduce startup variance, but adds child lifecycle/state risk and does not remove owner digest cost. | Consider only after owner work is bounded; compare startup savings against recovery, stale lease and request-isolation complexity. |
+
+Use existing benchmarks and failure fixtures for a finite comparison at small,
+current and projected history with representative row distributions. The output
+must select an option or name one specific missing fact; do not open another
+indefinite profiling campaign. Reject a design whose required complexity is out
+of proportion to the workload. A database replacement or microservice split is
+not presumed necessary.
+
+SQLite documents one concurrent writer and the conditions for atomic commits
+across attached databases. Current journal + authority use those conditions.
+Switching both to WAL casually would lose the same cross-file crash guarantee.
+Therefore the decision includes storage semantics, not a PRAGMA-only speed tweak.
+[Transactions](https://www.sqlite.org/lang_transaction.html),
+[ATTACH atomicity](https://www.sqlite.org/lang_attach.html),
+[atomic commit](https://www.sqlite.org/atomiccommit.html).
+
+## Capacity decision
+
+Treat container allowance and physical server size separately. Host RAM percentages
+and idle load do not identify the server's total resources or peak contention.
+Obtain one read-only inventory of total/available RAM, CPUs, disk and other running
+containers; combine it with retained workload measurements. A 2-GiB isolated
+comparison is a candidate if the host has headroom, not a purchase recommendation
+or an instruction to change production. Keep image/workload/CPU constant in that
+comparison, and predeclare the latency/memory result that would change the decision.
+
+Measure anonymous memory, file/tmpfs cache, growth over repeated work, limit events,
+CPU throttling/steal or scheduling delay, I/O and pressure-stall time. If a stable
+legitimate working set needs more memory, choose adequate capacity rather than
+spending weeks defending 1 GiB. If growth is unbounded or duplicated work dominates,
+fix that design; added memory alone postpones the fault. Both changes may be needed.
+No quota throttling does not prove CPU is irrelevant, and more cores alone do not
+guarantee a faster serial owner thread.
+
+The kernel defines `memory.events.max` as approaching/exceeding the boundary with
+reclaim attempted; it is not an OOM-kill counter. PSI measures time lost to resource
+contention. The current repeat harness's automatic failure on any `max` event is
+a conservative diagnostic rule, not an established capacity SLO. Review it against
+actual pressure and latency before using it to select hardware or certify a release.
+[Linux 6.8 cgroup v2](https://docs.kernel.org/6.8/admin-guide/cgroup-v2.html),
+[PSI](https://docs.kernel.org/accounting/psi.html),
+[Docker resource limits](https://docs.docker.com/engine/containers/resource_constraints/).
+
+## Enforceable qualification contract
+
+1. **Failure/regression:** record exact image/application/config/fixture identity,
+   original clocks and the expected result. Check nominal entry, legitimate HOLD,
+   expired input and lost acknowledgment. A reproduced failure supports a repair;
+   a faster local pass only supports a measured optimization.
+2. **Representative short load:** exercise fresh starts AND repeated entries,
+   protective exits, partial/unknown outcomes and recovery in one owner; include
+   realistic history, report/publisher activity and resource limits. Keep cold/warm
+   results, failures, sample counts and tail observations. Specify the sample plan
+   before running it; three successes cannot establish p95/p99 or reliability.
+3. **Duration:** a machine-checked receipt links completed prerequisites to the
+   identical runtime artifact, workload contract and resource configuration. A
+   failed/missing/mismatched receipt blocks promotion. Long runs cover accumulation,
+   clock boundaries and sustained behavior; first-entry qualification precedes them.
+4. **Connected readiness and operation:** real read-only input/latency checks remain
+   separate from offline fixtures. Only then consider operator deployment of the
+   qualified artifact, followed by actual connected operational/lifecycle evidence.
+
+Build once, promote the same artifact. A different image may differ only in metadata,
+but equivalence must be demonstrated, not assumed from a matching Git SHA. The soak
+image also includes test dependencies; account for differences from the production
+image explicitly. Pin/update base digests deliberately and retain dependencies.
+[Docker build guidance](https://docs.docker.com/build/building/best-practices/).
+
+The existing p95 source-quote age target of five seconds at admission, original
+strict deadlines, accounting invariants and protection requirements remain the
+engineering targets. Measure acceptance separately: admission alone can succeed
+before a later handoff expires. The newer 2x spawn-budget/transport rule is an
+exploratory heuristic, not a substitute for end-to-end evidence or a guarantee.
+Representative load and meaningful user outcomes matter more than test counts.
+[Google SRE release evaluation](https://sre.google/workbook/canarying-releases/).
+
+## Review of the whole product
+
+Before adding breadth, maintain evidence for these independently assessed outcomes:
+
+- **Data:** provider/schema capabilities, original timestamps, missing/partial data,
+  entitlement and reconnect behavior. Consult the actual pinned SDK and negotiated
+  MCP protocol. The [versioned lifecycle specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)
+  is relevant only if that version is negotiated; do not apply it blindly to newer
+  protocol modes or treat documentation as proof of server behavior.
+- **Strategy:** explicit entry/invalidation/exit rules, available inputs and execution
+  feasibility, transaction costs/slippage, chronological out-of-sample and regime
+  checks, benchmark comparison and selection-bias controls. An operational fixture
+  is not research evidence. Disable/unavailable is preferable to an invented setup.
+- **State/execution:** crash recovery, exactly-once effects via durable identity and
+  reconciliation, unknown outcomes, cash/quantity conservation and protective exits.
+- **Capacity/operations:** supported history horizon, resource sizing, retained
+  incidents, controlled upgrade/recovery and actionable monitoring without manual
+  serial probes. No deletion of original account evidence to conceal growth.
+- **Interface:** current versus historical status, timestamp provenance, genuinely
+  blocked versus waiting-for-setup, stale feed versus fresh heartbeat, exposure and
+  protection state, and read-only/error/phone layouts. Include actual browser review.
+
+These are review dimensions, not a claim they all passed. Simpler understandable
+mechanisms are preferred to more bespoke machinery when guarantees are equivalent.
+[Google SRE simplicity](https://sre.google/workbook/simplicity/).
+
+## Change discipline and next decision
+
+Each substantial change records: evidence, versioned official sources, alternatives,
+expected effect, falsifier, scope, representative check, reviewed diff and measured
+result. Use existing evidence and scoped tests; add instrumentation only when it
+can distinguish competing causes. Ask the user for business tradeoffs, spending,
+strategy intent or missing original documents, not routine implementation permission.
+
+Immediate implementation here is deliberately limited to requiring a named soak
+profile and making the current work order unambiguous. No trading-code change,
+new container, provider call, deployment, halt clearing or host sizing is performed.
+Full promotion enforcement and the architecture/capacity decision remain open and
+are the next concrete engineering work, not completed by this document.
+
+## Verification of this review change
+
+- `tests/test_paper_soak_host.py`: 117 checks passed using the existing noneditable
+  Python environment. These exercise host-tool behavior with synthetic boundaries;
+  no Docker workload or connected account was launched.
+- A real CLI call with an omitted profile exits 2 during argument parsing, before
+  attempting the nonexistent checkout, and emits no launch receipt. Python's
+  [required-argument behavior](https://docs.python.org/3.12/library/argparse.html#required)
+  is the mechanism; both CLI and callable `start` now require an explicit profile.
+- Reviewed the small script diff separately from the documentation rewrite.
+  `git diff --check` and current-document local-file link checks pass. The retained
+  product-contract section is text-identical except for its historical-status title.
+  Previous operating history is linked at the exact pre-review Git commit.
+- No `app/` code, risk/deadline setting, stored proof or dependency changed. This
+  verification does not establish runtime repair, hardware sizing or release health.

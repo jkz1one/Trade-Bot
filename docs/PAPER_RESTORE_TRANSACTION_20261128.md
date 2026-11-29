@@ -1,5 +1,9 @@
 # Same-transaction restore verification and repeated entry qualification
 
+> Historical checkpoint. Its next-run recommendations are superseded by the
+> [November 29 review](ENGINEERING_REVIEW_20261129.md) and
+> [current operator procedure](PAPER_NEXT_SESSION.md). Retained measurements remain evidence.
+
 ## Failure being addressed
 
 The November 28 duration attempt failed during its first opening, after about

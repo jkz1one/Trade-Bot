@@ -1,5 +1,9 @@
 # Recovered offline system checkpoint
 
+> Historical checkpoint. Its next-run recommendations are superseded by the
+> [November 29 review](ENGINEERING_REVIEW_20261129.md) and
+> [current operator procedure](PAPER_NEXT_SESSION.md). Retained measurements remain evidence.
+
 November 28: duration failed at its first entry; return to repeated short qualification.
 
 The new `9c8161e` duration attempt exited during its first minute with native
@@ -377,7 +381,7 @@ November 20. `c03b628` deployment, reader update, stopped-account publication
 and explicit schedule resume are host-confirmed. Today failed preparation three
 times on the optional `notice` schema addition, with zero market reads and no
 worker. Prior offline passes remain narrow evidence, not connected acceptance.
-The active process work order is [R1-R4](DELIVERY_PLAN.md#november-20-work-order-repair-the-delivery-process-first).
+The active process work order is [R1-R4](https://github.com/jkz1one/Trade-Bot/blob/91003a833d24d4bc6e3acc2f4d6e66a03623d3e1/docs/DELIVERY_PLAN.md#november-20-work-order-repair-the-delivery-process-first).
 No runtime change or new suite run was made for that earlier process audit.
 [Incident and audit](PAPER_PROCESS_REVIEW_20261120.json).
 
