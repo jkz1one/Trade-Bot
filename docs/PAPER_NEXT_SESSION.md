@@ -11,19 +11,20 @@ Last confirmed installed connected release is
 `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. Preserve its account, enrollment, risk/AI
 limits, timer and review hold. `fc6d41d` is an unqualified runtime candidate.
 
-## Host-only information needed for sizing
+## Capacity inventory received; no repeat command
 
-One read-only inventory is enough for the initial hardware decision. It changes
-nothing and does not start a workload. This idle snapshot cannot identify past
-peak contention; combine it with retained cgroup/test evidence. Paste the output:
+The [November 29 inventory](PAPER_HOST_CAPACITY_20261129.json) reports one CPU,
+1.9 GiB total RAM, 1.0 GiB available with the three existing containers, no swap
+and 9.5 GiB free disk. No PAPER/soak worker appears in that snapshot; it does not
+reconfirm the timer, account or hold. The recommended next qualification envelope
+is a **2-vCPU/4-GiB host with a 2-vCPU/2-GiB worker allowance**.
 
-```bash
-date -u '+UTC: %Y-%m-%d %H:%M:%S'
-lscpu | grep -E '^(CPU\(s\)|On-line CPU|Model name|Thread\(s\)|Core\(s\)|Socket\(s\)|Hypervisor vendor):'
-free -h
-df -h / /var/lib/docker /var/lib/trade-bot-paper-soak
-docker stats --no-stream --format 'Container={{.Name}} CPU={{.CPUPerc}} Memory={{.MemUsage}} PIDs={{.PIDs}}'
-```
+The [capacity decision and official sources](ENGINEERING_REVIEW_20261129.md#capacity-decision)
+explain pricing/CPU-class tradeoffs and resize constraints. Exact plan/budget and
+maintenance require the operator's decision. Host resizing alone does not change
+the launcher's 1-GiB memory limit. Resource-contract and artifact-gate code must be
+ready before a new qualification run. No resize, shutdown, limit change, cleanup
+or new workload command is requested here. Offline architecture work can continue.
 
 Current launcher source requires an explicit `--profile`; omitted profiles fail
 before build or host mutation. This alone does not enforce promotion. Until the

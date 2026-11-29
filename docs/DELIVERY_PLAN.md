@@ -16,16 +16,17 @@ and strategy economics are separate outcomes. LIVE remains disabled.
 
 | Order | Deliverable | Decision / completion evidence |
 | --- | --- | --- |
-| 1 | Entry/protection architecture and capacity decision | Map critical state versus history/telemetry and its integrity consumers. Compare bounded execution-state design against adequately sized current fencing. Use existing failure/timing evidence and one host-capacity inventory. Select an approach with explicit invariants, migration/rollback needs, performance envelope and cost; stop adding cache mechanisms without this decision. |
+| 1 | Entry/protection architecture and capacity decision | Map critical state versus history/telemetry and its integrity consumers. Compare bounded execution-state design against adequately sized current fencing. Host inventory is received: 1 CPU/~2 GiB. Recommend 2-vCPU/4-GiB host and qualify a 2-vCPU/2-GiB worker; plan/budget and versioned resource-contract implementation remain open. Select architecture with explicit invariants, migration/rollback needs, performance envelope and cost; stop adding cache mechanisms without this decision. |
 | 2 | Enforced qualification/promotion contract | Explicit profiles, one immutable runtime artifact across stages, prerequisite receipts tied to image/config/workload, terminal result requirements and no bypass via rebuild. Include actual production-image differences. Test rejected/missing/stale/mismatched proofs before any host promotion. Explicit profile selection is implemented; the rest is open. |
 | 3 | Chosen runtime repair and representative short proof | Known original-clock failure, loaded repeated entry/protective-exit in one owner, fresh process starts, crash/unknown recovery and growing representative history. Compare mechanism/work removed, end-to-end acceptance age, latency tails, memory/pressure/I/O and accounting. A local pass that never reproduced the failure is an optimization result, not incident closure. |
 | 4 | Resource sizing and endurance | Use the chosen supported resource envelope. If stable demand needs more RAM/CPU, size it; if growth is unbounded, fix it. Only qualified identical artifacts enter wall-clock endurance, with repeated active lifecycle coverage and bounded history/report growth. No relaxed freshness/risk rules. |
 | 5 | Provider and strategy feasibility | Check actual pinned SDK/protocol and real read latency. Validate required current/history inputs per DEGEN, Swing and Scope; keep unsupported inputs explicit. Separate fixture correctness, connected feasibility and out-of-sample economics. No forced entries, silent provider/instrument substitution or threshold fitting to make a test pass. |
 | 6 | Operator interface, release and connected acceptance | Verify current/history status, feed/heartbeat distinction, exposure/protection, failures and mobile/read-only layouts in the browser. Require complete release evidence before proposing installation. Preserve original account. Then observe full connected sessions and lifecycle under the existing policies. |
 
-Independent document/source review can proceed while host-only capacity information
-is pending. Do not serialize useful offline work behind an unnecessary operator
-question. Do not trade an open runtime fault for cosmetic UI work; include the UI
+Independent architecture/source work can proceed while hosting budget and a
+maintenance window are pending. The initial capacity inventory is complete; do
+not ask the operator to repeat it. Do not serialize useful offline work behind an
+unnecessary operator question. Do not trade an open runtime fault for cosmetic UI work; include the UI
 in acceptance once its operating states are accurate.
 
 ## Evidence and stop conditions

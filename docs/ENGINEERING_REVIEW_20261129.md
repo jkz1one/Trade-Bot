@@ -91,13 +91,59 @@ Therefore the decision includes storage semantics, not a PRAGMA-only speed tweak
 
 ## Capacity decision
 
-Treat container allowance and physical server size separately. Host RAM percentages
-and idle load do not identify the server's total resources or peak contention.
-Obtain one read-only inventory of total/available RAM, CPUs, disk and other running
-containers; combine it with retained workload measurements. A 2-GiB isolated
-comparison is a candidate if the host has headroom, not a purchase recommendation
-or an instruction to change production. Keep image/workload/CPU constant in that
-comparison, and predeclare the latency/memory result that would change the decision.
+The operator supplied the [capacity inventory](PAPER_HOST_CAPACITY_20261129.json)
+at **2026-11-29 07:31:02 UTC**. It reports one logical CPU, 1.9 GiB total RAM,
+1.0 GiB available, no swap, three existing containers using approximately 434 MiB
+combined, and 9.5 GiB available on the shared root/Docker/evidence filesystem
+(81% used). No PAPER/soak worker appears. This does not inspect the scheduler,
+account or hold state. Do not request the same inventory again for this decision.
+
+**Recommendation:** use a **2-vCPU, 4-GiB host** and qualify a **2-vCPU, 2-GiB
+worker allowance**. The host target leaves nominal room for the OS, current
+services and cache beyond the worker cap; it is an initial supported-envelope
+candidate, not proof of sufficient long-run capacity. The current roughly 2-GiB
+host does not provide responsible headroom for a 2-GiB worker. Earlier OOM/pressure
+evidence justifies additional capacity without waiting for another OOM. The latest
+entry timeout still requires a code repair: it had no memory-limit event, and
+additional cores cannot eliminate serial history hashing.
+
+Budget and the exact resize plan remain the user's decision. DigitalOcean's
+[current pricing table](https://www.digitalocean.com/pricing/droplets) lists the
+**Regular Basic** 2-vCPU/4-GiB/80-GiB plan at **$24/month**. That is a verified
+reference price, not the quote for this Premium AMD host; region/plan availability,
+Premium pricing, tax and backup charges must be confirmed in its resize panel.
+Basic Premium remains shared CPU. It is a cost-conscious PAPER qualification
+option, not a guarantee of consistent CPU service. DigitalOcean recommends
+[dedicated CPUs for latency-sensitive production](https://docs.digitalocean.com/products/droplets/concepts/choosing-a-plan/).
+If predictable CPU service is the chosen requirement, obtain a dedicated-plan
+quote whose disk allowance is at least the current disk size; the $42 advertised
+2-vCPU/4-GiB CPU-Optimized base plan has only 25 GiB and is not an in-place target
+for this approximately 50-GB disk.
+
+Current source (`db1159b`) still fixes memory to **1 GiB** in
+`scripts/connected-session-host.py:isolation` and `scripts/paper-soak-host.py`.
+The latter also fixes CPU to one and verifies those values in `isolation_matches`.
+Resizing the host will not raise those container memory limits. The new allowance
+needs an explicit resource contract shared by launch, receipt and validation, with
+historical 1-CPU/1-GiB evidence still interpreted under its original contract.
+Do not use an ad-hoc `docker update`, relabel old proofs, or silently change risk,
+quote-age, capital or AI-spending controls. Docker distinguishes
+[host capacity from container limits](https://docs.docker.com/engine/containers/resource_constraints/).
+
+Host resizing requires a separate operator maintenance step: preserve the account
+and evidence, take a backup, stop services gracefully and verify them after boot.
+Prefer CPU/RAM-only resizing to keep disk/downsize flexibility; disk growth is
+permanent and existing bundled plans cannot resize into v5 configurations.
+[DigitalOcean's resize constraints](https://docs.digitalocean.com/products/droplets/how-to/resize/)
+also require a target with at least the original disk allowance. The 9.5-GiB free
+space needs an explicit build/evidence budget; this inventory does not justify
+deleting any retained images or incidents. No resize or cleanup is performed here.
+
+The next qualification uses the declared new resource envelope and immutable
+artifact. Changing CPU and RAM together evaluates that configuration; it does not
+isolate which resource caused an earlier failure. A causal comparison, if needed
+to choose between specific remaining options, changes one resource at a time and
+holds image/workload constant. Do not add an A/B campaign without such a decision.
 
 Measure anonymous memory, file/tmpfs cache, growth over repeated work, limit events,
 CPU throttling/steal or scheduling delay, I/O and pressure-stall time. If a stable
@@ -185,9 +231,10 @@ strategy intent or missing original documents, not routine implementation permis
 
 Immediate implementation here is deliberately limited to requiring a named soak
 profile and making the current work order unambiguous. No trading-code change,
-new container, provider call, deployment, halt clearing or host sizing is performed.
-Full promotion enforcement and the architecture/capacity decision remain open and
-are the next concrete engineering work, not completed by this document.
+new container, provider call, deployment, halt clearing or host resizing is performed.
+Full promotion enforcement and the architecture decision remain open. The capacity
+recommendation is now concrete; purchase/maintenance and resource-contract
+implementation are pending. Neither document review nor sizing qualifies runtime.
 
 ## Verification of this review change
 

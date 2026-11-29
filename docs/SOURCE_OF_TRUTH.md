@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.246. November 29, 2026. Engineering and qualification review.
+Version 1.247. November 29, 2026. Host inventory and capacity recommendation.
 
 The active work order is [DELIVERY_PLAN.md](DELIVERY_PLAN.md); the only current
 operator procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
@@ -16,9 +16,10 @@ The candidate and its proof remain available; no host qualification is claimed.
 | Short offline lifecycle | `9c8161e` completed one synthetic entry/exit with verified flat accounting. |
 | Duration qualification | Another image built from `9c8161e` failed at its first entry, with 1.309 s remaining for native acceptance. No full-duration pass. |
 | Memory | Earlier OOM and limit-pressure incidents remain open. Latest entry failure had no recorded memory-limit/OOM event; sizing must distinguish these cases. |
+| Host capacity | Operator inventory at 2026-11-29 07:31 UTC: 1 CPU, 1.9 GiB total/1.0 GiB available RAM, three current containers, no swap, 9.5 GiB free disk. Recommend 2-vCPU/4-GiB host and qualify a 2-vCPU/2-GiB worker; purchase/maintenance and resource-contract code are pending. [Inventory](PAPER_HOST_CAPACITY_20261129.json). |
 | Latest runtime candidate | `fc6d41d` improves local transaction medians 14–17%, but still scans history on each fenced write. Its three local short passes are not host qualification. |
 | Provider and strategies | Authentic sustained feed, strategy inputs and connected lifecycle remain separately unverified; fixture success does not establish profitability. |
-| Current change | Review/work-order correction and explicit soak-profile selection only. No trading-code patch or server mutation. |
+| Current change | Capacity inventory and recommendation recorded; explicit soak-profile selection remains the last code change. No trading-code patch or server mutation. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify
