@@ -5,6 +5,12 @@ unqualified runtime candidate `fc6d41db8d7b26cf6a83d984db815b953278c381`.
 This is a source/evidence review by the implementing assistant, not independent
 certification, a new host inspection or a claim of full-system correctness.
 
+November 30 follow-up: the [host resize is confirmed](PAPER_HOST_RESIZE_20261130.json).
+The [storage-boundary decision](PAPER_STORAGE_DECISION_20261130.md) selects separate
+diagnostic timing storage, preserving financial/recovery authority. Six bounded
+local comparison cases support that choice; runtime integration, versioned
+migration, financial-history scaling and qualification remain unfinished.
+
 ## Decision
 
 Stop treating a small local speedup plus one successful entry as release evidence.
@@ -13,9 +19,10 @@ the recommendation to advance `fc6d41d` through repeated entry into endurance.
 Its tests may supply diagnostic evidence; they do not settle the architecture,
 capacity or representative-workload gaps below. Do not restart a test already run.
 
-The next engineering deliverable is a bounded design/capacity decision for the
-entry/protection path, together with an enforceable artifact-promotion contract.
-Then implement the chosen change and its discriminating regression. Do not issue
+The design direction and capacity choice are now recorded in the follow-up above.
+The next implementation is the versioned diagnostic-storage separation and its
+reader/migration regressions, alongside the enforceable artifact-promotion contract.
+Do not mistake the prototype comparison for that implementation. Do not issue
 another six-hour test as the next action. Existing host state remains untouched.
 
 ## Why the process failed
@@ -58,7 +65,7 @@ Evidence: [failed duration opening](PAPER_DURATION_ENTRY_FAILURE_20261128.json),
 Zero fills alone is not failure in ordinary PAPER operation. A known-entry fixture
 has a different contract. A running process alone is not evidence of a healthy feed.
 
-## Architecture decision to close first
+## Architecture alternatives and preserved requirements
 
 Objective: necessary entry and protection work must have a demonstrated bound at
 the supported history/load scale. Preserve durable reservation before handoff,
@@ -66,6 +73,8 @@ one execution owner, original expiry, exact unknown-order reconciliation, paid
 charges, protective latches, accounting and independent rollback detection.
 The existing all-history hash is one implementation, not the product requirement.
 Changing its format requires a versioned migration and compatibility proof.
+The November 30 decision closes the next-repair selection from these alternatives;
+its implementation contract carries forward the requirements and remaining limits.
 
 | Option | Assessment | Required decision evidence |
 | --- | --- | --- |
@@ -237,8 +246,9 @@ unambiguous. After the operator's capacity approval, the
 [resource implementation](PAPER_RESOURCES_20261129.md) binds candidate launcher,
 harness and evidence limits and blocks new duration launches before build pending
 promotion enforcement. No trading-code change, new container, provider call,
-deployment, halt clearing or host resizing is performed here. Full promotion and
-the architecture decision remain open. Maintenance verification is pending.
+deployment or halt clearing is performed here. The operator has since supplied
+resize confirmation. Full promotion and the selected storage implementation remain
+open; the saved SHADOW health result is the remaining reboot observation requested.
 Neither document review nor sizing qualifies runtime.
 
 ## Verification of this review change

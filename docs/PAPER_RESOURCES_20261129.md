@@ -3,8 +3,10 @@
 ## Evidence, decision and limits
 
 The operator approved the proposed 2-vCPU/4-GiB host change within a $35/month
-Droplet limit, excluding backups/tax. The supplied host inventory is unchanged:
-one CPU, about 2 GiB RAM and three existing services. No resize is yet observed.
+Droplet limit, excluding backups/tax. At the time of this implementation the host
+inventory was one CPU, about 2 GiB RAM and three existing services. The subsequent
+[November 30 operator output](PAPER_HOST_RESIZE_20261130.json) confirms 2 CPUs,
+3.8 GiB total/3.1 GiB available RAM and the original installed release/review hold.
 The future worker allowance is 2 vCPU/2 GiB; the installed release and its limits
 are untouched. Maintenance instructions are only in [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
 

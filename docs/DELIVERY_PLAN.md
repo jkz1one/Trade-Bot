@@ -1,6 +1,6 @@
 # Trade-Bot delivery plan
 
-Current work order: November 29, 2026. This replaces the accumulated sequence of
+Current work order: November 30, 2026. This replaces the accumulated sequence of
 historical next-step recommendations. [Review and sources](ENGINEERING_REVIEW_20261129.md).
 [Earlier checklist and evidence](https://github.com/jkz1one/Trade-Bot/blob/91003a833d24d4bc6e3acc2f4d6e66a03623d3e1/docs/DELIVERY_PLAN.md) remain in Git; they are not launch authority.
 
@@ -16,7 +16,7 @@ and strategy economics are separate outcomes. LIVE remains disabled.
 
 | Order | Deliverable | Decision / completion evidence |
 | --- | --- | --- |
-| 1 | Entry/protection architecture and capacity decision | Map critical state versus history/telemetry and its integrity consumers. Compare bounded execution-state design against adequately sized current fencing. Operator approved 2-vCPU/4-GiB host within $35/month for the Droplet, excluding backups/tax, and a 2-vCPU/2-GiB worker allowance. Candidate resource-contract implementation is complete; resize verification is pending. Select architecture with explicit invariants, migration/rollback needs, performance envelope and cost; stop adding cache mechanisms without this decision. |
+| 1 | Entry/protection architecture and capacity decision | [Storage direction selected](PAPER_STORAGE_DECISION_20261130.md): separate diagnostic timings; preserve financial, cost, lineage and recovery records and checks. Six disposable comparison cases isolate diagnostic-growth cost. [Host resize confirmed](PAPER_HOST_RESIZE_20261130.json): 2 CPUs, 3.8 GiB RAM, original release/review hold. SHADOW's unhealthy cause still needs its saved health result. Versioned migration/reader integration and a supported financial-history envelope remain obligations; this is not runtime qualification. |
 | 2 | Enforced qualification/promotion contract | Explicit profiles, one immutable runtime artifact across stages, prerequisite receipts tied to image/config/workload, terminal result requirements and no bypass via rebuild. Include actual production-image differences. Profile selection and resource binding are implemented; new host duration starts are blocked before build until the remaining promotion checks are implemented. Test rejected/missing/stale/mismatched proofs before any host promotion. |
 | 3 | Chosen runtime repair and representative short proof | Known original-clock failure, loaded repeated entry/protective-exit in one owner, fresh process starts, crash/unknown recovery and growing representative history. Compare mechanism/work removed, end-to-end acceptance age, latency tails, memory/pressure/I/O and accounting. A local pass that never reproduced the failure is an optimization result, not incident closure. |
 | 4 | Resource sizing and endurance | Use the chosen supported resource envelope. If stable demand needs more RAM/CPU, size it; if growth is unbounded, fix it. Only qualified identical artifacts enter wall-clock endurance, with repeated active lifecycle coverage and bounded history/report growth. No relaxed freshness/risk rules. |

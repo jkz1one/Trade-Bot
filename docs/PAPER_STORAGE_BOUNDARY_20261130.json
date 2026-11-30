@@ -1,0 +1,297 @@
+{
+  "version": "telemetry-boundary-probe-v1",
+  "status": "EXPERIMENT_RECORDED",
+  "python": "3.12.14",
+  "sqlite": "3.53.1",
+  "cpu_affinity": [
+    0,
+    1
+  ],
+  "provider_calls": false,
+  "live_enabled": false,
+  "scope": "Local disposable storage experiment; no host or end-to-end timing proof",
+  "sizes_mib": [
+    0,
+    112,
+    256
+  ],
+  "samples_per_case": 5,
+  "cases": [
+    {
+      "mode": "inline",
+      "seed_mib": 0,
+      "retained_timing_rows": 0,
+      "verification_seconds": 0.0013885219996154774,
+      "samples": [
+        {
+          "owner_seconds": 0.005823712999699637,
+          "total_seconds": 0.005826235999847995,
+          "cpu_seconds": 0.001983162999999788
+        },
+        {
+          "owner_seconds": 0.006218100999831222,
+          "total_seconds": 0.006219984000381373,
+          "cpu_seconds": 0.0020438410000003238
+        },
+        {
+          "owner_seconds": 0.005438556000626704,
+          "total_seconds": 0.005439387000478746,
+          "cpu_seconds": 0.001691938000000004
+        },
+        {
+          "owner_seconds": 0.005724405000364641,
+          "total_seconds": 0.005725345999962883,
+          "cpu_seconds": 0.0019236220000000692
+        },
+        {
+          "owner_seconds": 0.005120257999806199,
+          "total_seconds": 0.005121780000081344,
+          "cpu_seconds": 0.0016093550000002566
+        }
+      ],
+      "v1_financial_fence_verified": true,
+      "retained_rows_verified": 5,
+      "median_owner_seconds": 0.005724405000364641,
+      "median_total_seconds": 0.005725345999962883
+    },
+    {
+      "mode": "detached",
+      "seed_mib": 0,
+      "retained_timing_rows": 0,
+      "verification_seconds": 0.0015226499999698717,
+      "samples": [
+        {
+          "owner_seconds": 0.005585277999671234,
+          "total_seconds": 0.006777972000236332,
+          "cpu_seconds": 0.0020884580000002373
+        },
+        {
+          "owner_seconds": 0.004930303000037384,
+          "total_seconds": 0.0060337160002745804,
+          "cpu_seconds": 0.00195481899999983
+        },
+        {
+          "owner_seconds": 0.0046634609998363885,
+          "total_seconds": 0.005809236999994027,
+          "cpu_seconds": 0.0016782750000001734
+        },
+        {
+          "owner_seconds": 0.005005244000130915,
+          "total_seconds": 0.006075719000364188,
+          "cpu_seconds": 0.0019014299999997597
+        },
+        {
+          "owner_seconds": 0.004809144999853743,
+          "total_seconds": 0.005924246000176936,
+          "cpu_seconds": 0.0017998590000001258
+        }
+      ],
+      "v1_financial_fence_verified": true,
+      "retained_rows_verified": 5,
+      "median_owner_seconds": 0.004930303000037384,
+      "median_total_seconds": 0.0060337160002745804
+    },
+    {
+      "mode": "detached",
+      "seed_mib": 112,
+      "retained_timing_rows": 30006,
+      "verification_seconds": 0.0016313300002366304,
+      "samples": [
+        {
+          "owner_seconds": 0.006485046000307193,
+          "total_seconds": 0.007711551000284089,
+          "cpu_seconds": 0.00216687599999954
+        },
+        {
+          "owner_seconds": 0.005331297999873641,
+          "total_seconds": 0.006644749999395572,
+          "cpu_seconds": 0.0018496750000007722
+        },
+        {
+          "owner_seconds": 0.006515105000289623,
+          "total_seconds": 0.008025908000490745,
+          "cpu_seconds": 0.0018825490000002887
+        },
+        {
+          "owner_seconds": 0.007834786999410426,
+          "total_seconds": 0.009028467999996792,
+          "cpu_seconds": 0.002059303999999429
+        },
+        {
+          "owner_seconds": 0.005568548000155715,
+          "total_seconds": 0.0068972680001024855,
+          "cpu_seconds": 0.0022067020000005044
+        }
+      ],
+      "v1_financial_fence_verified": true,
+      "retained_rows_verified": 30011,
+      "median_owner_seconds": 0.006485046000307193,
+      "median_total_seconds": 0.007711551000284089
+    },
+    {
+      "mode": "inline",
+      "seed_mib": 112,
+      "retained_timing_rows": 30006,
+      "verification_seconds": 0.48253469099927315,
+      "samples": [
+        {
+          "owner_seconds": 0.24817378199986706,
+          "total_seconds": 0.24817560499923275,
+          "cpu_seconds": 0.24040573199999926
+        },
+        {
+          "owner_seconds": 0.3094537840006524,
+          "total_seconds": 0.3094569490003778,
+          "cpu_seconds": 0.30151965599999997
+        },
+        {
+          "owner_seconds": 0.33646545900046476,
+          "total_seconds": 0.33646835300078237,
+          "cpu_seconds": 0.3314805010000006
+        },
+        {
+          "owner_seconds": 0.3179046719997132,
+          "total_seconds": 0.3179078370003481,
+          "cpu_seconds": 0.3121364529999999
+        },
+        {
+          "owner_seconds": 0.3376290770002015,
+          "total_seconds": 0.33763200100020185,
+          "cpu_seconds": 0.33307547900000056
+        }
+      ],
+      "v1_financial_fence_verified": true,
+      "retained_rows_verified": 30011,
+      "median_owner_seconds": 0.3179046719997132,
+      "median_total_seconds": 0.3179078370003481
+    },
+    {
+      "mode": "inline",
+      "seed_mib": 256,
+      "retained_timing_rows": 68584,
+      "verification_seconds": 1.1328795819999868,
+      "samples": [
+        {
+          "owner_seconds": 1.3223222699998587,
+          "total_seconds": 1.3223241329997109,
+          "cpu_seconds": 1.3134946630000002
+        },
+        {
+          "owner_seconds": 1.3149106310002026,
+          "total_seconds": 1.3149134450004567,
+          "cpu_seconds": 1.3105669619999993
+        },
+        {
+          "owner_seconds": 1.3641050680007538,
+          "total_seconds": 1.3641071609999926,
+          "cpu_seconds": 1.3604588820000014
+        },
+        {
+          "owner_seconds": 1.372427847999461,
+          "total_seconds": 1.3724299710002015,
+          "cpu_seconds": 1.3687434260000018
+        },
+        {
+          "owner_seconds": 1.3678338839999924,
+          "total_seconds": 1.3678365779996966,
+          "cpu_seconds": 1.3638917759999991
+        }
+      ],
+      "v1_financial_fence_verified": true,
+      "retained_rows_verified": 68589,
+      "median_owner_seconds": 1.3641050680007538,
+      "median_total_seconds": 1.3641071609999926
+    },
+    {
+      "mode": "detached",
+      "seed_mib": 256,
+      "retained_timing_rows": 68584,
+      "verification_seconds": 0.001505996000560117,
+      "samples": [
+        {
+          "owner_seconds": 0.005322831000739825,
+          "total_seconds": 0.006558428000062122,
+          "cpu_seconds": 0.002250530999997835
+        },
+        {
+          "owner_seconds": 0.005131357999744068,
+          "total_seconds": 0.006074736000300618,
+          "cpu_seconds": 0.0019195550000006278
+        },
+        {
+          "owner_seconds": 0.004420193000441941,
+          "total_seconds": 0.006373586000336218,
+          "cpu_seconds": 0.0020469789999992827
+        },
+        {
+          "owner_seconds": 0.005715137000152026,
+          "total_seconds": 0.006992395999986911,
+          "cpu_seconds": 0.0019837239999986878
+        },
+        {
+          "owner_seconds": 0.005167562000679027,
+          "total_seconds": 0.006233280000742525,
+          "cpu_seconds": 0.002202689000000646
+        }
+      ],
+      "v1_financial_fence_verified": true,
+      "retained_rows_verified": 68589,
+      "median_owner_seconds": 0.005167562000679027,
+      "median_total_seconds": 0.006373586000336218
+    }
+  ],
+  "disposable_case_databases_retained": false,
+  "fixture_financial_digest": "72524e1f84fe2c93753cb8ee84e7c5868b734ffeef0b1ad730c42b20181d7810",
+  "fixture_rows": {
+    "execution_alerts": 0,
+    "execution_commands": 0,
+    "execution_control": 1,
+    "execution_cost_policy": 0,
+    "execution_events": 12,
+    "execution_fills": 2,
+    "execution_fixture_binding": 0,
+    "execution_judgment_policy": 0,
+    "execution_model_calls": 0,
+    "execution_operator": 0,
+    "execution_option_decisions": 2,
+    "execution_option_health": 0,
+    "execution_option_progress": 1,
+    "execution_option_receipts": 0,
+    "execution_orders": 2,
+    "execution_retired_keys": 0,
+    "execution_snapshots": 3,
+    "execution_supervisor": 1
+  },
+  "paired_financial_contents_equal": true,
+  "reviewed_source_release": "b47447c7d5475cd3d5463cf1f7cfdc4c7921fb46",
+  "prior_harness_attempts": [
+    {
+      "stage": "IMPORT",
+      "result": "ModuleNotFoundError: tests",
+      "resolution": "Repository root supplied with PYTHONPATH; no experiment started"
+    },
+    {
+      "stage": "COPY_FIXTURE",
+      "result": "RESTORE_AUTHORITY_MISSING",
+      "resolution": "Copy both stopped disposable fixture databases; production restore check correctly refused missing authority"
+    },
+    {
+      "stage": "256_MIB_SEED",
+      "result": "SQLITE_FULL on local workspace",
+      "completed_cases": 4,
+      "resolution": "Release each regenerated case after retaining measurements and seed sidecar directly; final comparison reruns all six cases with this protocol"
+    }
+  ],
+  "limitations": [
+    "Local Python 3.12.14 and SQLite 3.53.1; not the Docker host or a production-image qualification.",
+    "Two-CPU affinity is not a reserved CPU allowance or cgroup memory test.",
+    "One genuine synthetic option round trip supplies financial rows; only diagnostic volume is scaled. Growing financial/strategy history and contention remain unmeasured.",
+    "Five state updates per case are mechanism observations, not a latency percentile or reliability claim.",
+    "Alternative is a disposable prototype, not a migration; no production files or runtime code were modified.",
+    "Single process sequential arms with reset caches and alternating order; storage cache and scheduling effects are not isolated.",
+    "Retained timing counts and paired financial contents are checked; corruption and crash behavior of a future sidecar implementation are not qualified."
+  ],
+  "executed_probe_sha256": "c2833f96fe1deb70fa53ca0e96e0aacbf044519590d7aaabdbe3b67ef0c784d9",
+  "checked_in_probe_sha256": "cebc737579154e8652ab70f235530096f6b031bee508fe25599c1a4510c07f13",
+  "post_experiment_change": "Import order normalized by Ruff; all non-import AST nodes unchanged."
+}
