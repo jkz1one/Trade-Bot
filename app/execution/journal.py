@@ -70,6 +70,7 @@ class ExecutionJournal:
                 "execution_commands",
                 "execution_alerts",
                 "execution_restore_binding",
+                "execution_telemetry_binding",
                 "execution_retired_keys",
                 "execution_cost_policy",
                 "execution_model_calls",
@@ -156,6 +157,21 @@ class ExecutionJournal:
         try:
             db.execute("PRAGMA foreign_keys=ON")
             fenced = restore.begin_fenced_write(db, restore.authority_path(self.path))
+            from app.execution.telemetry_store import binding
+            from app.execution.telemetry_writer import DetachedTimings
+
+            telemetry = binding(db)
+            if telemetry is not None:
+                if not fenced:
+                    raise ValueError("TELEMETRY_REQUIRES_RESTORE_FENCE")
+                if not isinstance(self.runtime_timings, DetachedTimings):
+                    if self.runtime_timings.pending:
+                        raise ValueError("TELEMETRY_OWNER_REOPEN_REQUIRED")
+                    self.runtime_timings = DetachedTimings(self.path, telemetry)
+                elif self.runtime_timings.binding != telemetry:
+                    raise ValueError("TELEMETRY_OWNER_BINDING_CHANGED")
+            elif isinstance(self.runtime_timings, DetachedTimings):
+                raise ValueError("TELEMETRY_OWNER_BINDING_CHANGED")
             timings = self.runtime_timings.flush(db)
             yield db
             if fenced:
@@ -171,6 +187,11 @@ class ExecutionJournal:
 
     def flush_timings(self):
         """Owner-close flush; read-only/report callers never flush buffered state."""
+        from app.execution.telemetry_writer import DetachedTimings
+
+        if self.writable and isinstance(self.runtime_timings, DetachedTimings):
+            self.runtime_timings.close()
+            return
         if not self.writable or not self.runtime_timings.pending:
             return
         try:

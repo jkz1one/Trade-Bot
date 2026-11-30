@@ -288,10 +288,11 @@ def test_memory_allowance_reaches_actual_child_bootstrap(tmp_path, monkeypatch, 
     if len(soak.os.sched_getaffinity(0)) < cpus:
         pytest.skip('This local bootstrap check requires two available CPUs')
     root = tmp_path / 'source'
-    for folder in ('tests', 'scripts', 'examples', 'app/mixed'):
+    for folder in ('tests', 'scripts', 'examples', 'app/mixed', 'app/execution'):
         (root / folder).mkdir(parents=True)
     for name in ('paper_health.py', 'sqlite_copy.py'):
         (root / 'app/mixed' / name).write_text('')
+    (root / 'app/execution/telemetry_store.py').write_text('')
     # The real isolated subprocess runs this stub instead of a trading workload.
     # It verifies parameter transport; it does not qualify runtime or memory use.
     (root / 'tests/soak_worker.py').write_text(

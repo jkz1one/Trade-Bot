@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.249. November 30, 2026. Resize confirmed; diagnostic-storage boundary selected.
+Version 1.250. November 30, 2026. Diagnostic-storage boundary implemented as opt-in candidate code.
 
 The active work order is [DELIVERY_PLAN.md](DELIVERY_PLAN.md); the only current
 operator procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
@@ -16,10 +16,10 @@ The candidate and its proof remain available; no host qualification is claimed.
 | Short offline lifecycle | `9c8161e` completed one synthetic entry/exit with verified flat accounting. |
 | Duration qualification | Another image built from `9c8161e` failed at its first entry, with 1.309 s remaining for native acceptance. No full-duration pass. |
 | Memory | Earlier OOM and limit-pressure incidents remain open. Latest entry failure had no recorded memory-limit/OOM event; sizing must distinguish these cases. |
-| Host capacity | Operator output at 2026-11-30 21:54 UTC confirms 2 CPUs, 3.8 GiB total/3.1 GiB available RAM, no swap and a larger root filesystem. Installed release, active timer and persisted review hold remain. SHADOW reports unhealthy; its cause is not supplied. No PAPER worker is listed. Next worker allowance remains 2 vCPU/2 GiB, not yet deployed. [Observation](PAPER_HOST_RESIZE_20261130.json). |
+| Host capacity | Operator output confirms 2 CPUs, 3.8 GiB total/3.1 GiB available RAM, no swap and a larger root filesystem. Installed release, timer and review hold remain. [Resize observation](PAPER_HOST_RESIZE_20261130.json). Later [SHADOW health output](PAPER_SHADOW_HEALTH_20261130.json) shows a current heartbeat and retained HALTED `APITimeoutError` for an old synthetic slot, with no restarts/OOM; it does not establish a new resize fault. No PAPER worker was listed. Next worker allowance is 2 vCPU/2 GiB, not deployed. |
 | Latest runtime candidate | `fc6d41d` improves local transaction medians 14–17%, but still scans history on each fenced write. Its three local short passes are not host qualification. |
 | Provider and strategies | Authentic sustained feed, strategy inputs and connected lifecycle remain separately unverified; fixture success does not establish profitability. |
-| Current change | [Storage decision](PAPER_STORAGE_DECISION_20261130.md) selects separate timing telemetry with versioned migration and financial checks preserved. Six local prototype cases isolate diagnostic-history cost; migration/runtime integration and representative lifecycle proof are still pending. [Explicit resource contract](PAPER_RESOURCES_20261129.md) remains undeployed; new host duration starts are blocked pending prerequisite enforcement. |
+| Current change | [Versioned telemetry implementation](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) adds explicit stopped migration, a separate bounded writer and honest report gaps; local fault/accounting regressions pass. Existing v1 accounts are not automatically migrated. Terminal evidence sealing, immutable promotion and loaded repeated-lifecycle proof remain open. [Resource contract](PAPER_RESOURCES_20261129.md) remains undeployed; new host duration starts are blocked pending prerequisites. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify

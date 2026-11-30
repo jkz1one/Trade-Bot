@@ -1,7 +1,10 @@
 # PAPER storage decision — November 30, 2026
 
-Status: **architecture direction selected; runtime integration and migration not
-implemented or qualified**. Reviewed source is `b47447c7d5475cd3d5463cf1f7cfdc4c7921fb46`.
+Status: **architecture direction selected; opt-in migration/writer/report code
+implemented, not host-qualified or deployed**. Initial reviewed source was
+`b47447c7d5475cd3d5463cf1f7cfdc4c7921fb46`.
+[Implementation and fault evidence](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) updates
+the delivery state; the prototype measurements below remain historical evidence.
 This closes the choice of the next repair, not the complete execution architecture
 or the failed connected session. The review is by the implementing assistant.
 
@@ -96,18 +99,24 @@ It does not justify postponing the isolated telemetry repair.
 
 ## Implementation contract
 
-1. **Explicit version boundary.** New owners use a versioned telemetry binding
+1. **Explicit version boundary.** The opt-in format uses a versioned telemetry binding
    and separate diagnostic store. Existing v1 owners continue exact old verification
    until an explicit, stopped-owner migration passes. Old code must reject the new
    schema/authority version; never silently reopen it without telemetry support.
-   Do not weaken v1 digest equality or change original source timestamps.
+   Do not weaken v1 digest equality or change original source timestamps. New owners
+   also remain v1 by default in this candidate; qualification must explicitly migrate
+   its disposable fixture. Automatic activation awaits terminal/promotion evidence.
 2. **Migration preserves evidence.** Verify the complete old journal and independent
-   authority first. Copy only the diagnostic table into a new retained archive,
-   verify its identity, row count and content, sync it, and record its manifest.
-   Recheck source identity/fence under exclusive operator ownership before atomically
-   updating the journal/authority pair to the new binding. A crash before that
-   commit leaves the old verified pair; an unreferenced archive is not adoption
-   authority. A committed migration must not reset account, owner generation,
+   authority first. Under the existing exclusive owner lease, attach a newly reserved
+   diagnostic file alongside journal and authority, verify the old fence again,
+   copy/hash the diagnostic rows and install the versioned binding in **one**
+   disk-backed DELETE/FULL transaction. SQLite's documented multi-file atomicity
+   avoids a custom two-step archive/install recovery protocol. The retained prefix
+   is protected from ordinary update/delete and its manifest is financially bound.
+   A crash before commit leaves the old pair; an unreferenced file is not adoption
+   authority and retries refuse to overwrite it. This refines the initial staged
+   archive proposal using the existing attached-transaction mechanism. A committed
+   migration must not reset account, owner generation,
    protective latches, unknown attempts, paid usage or original lineage.
 3. **Diagnostic failure is not financial failure.** Use a bounded queue and separate
    writer. Every trace carries owner identity/generation, slot/model source key,
@@ -139,7 +148,9 @@ migration before and after the atomic switch; stale or foreign telemetry identit
 missing/unfinished diagnostics and queue overflow; diagnostic disk-full while
 protecting a held position; downgrade refusal; current and historical report
 coverage; legitimate HOLD/expired input; lost acknowledgment and exact recovery.
-These are implementation obligations, not assertions that this probe passed them.
+These are implementation obligations, not assertions that the prototype passed them.
+The linked implementation record identifies completed checks and the remaining
+terminal-proof, loaded-history and host qualification boundaries.
 
 The independent authority's existing threat model detects journal-only restore
 while the authority survives. It does not resist restoring both files together or
@@ -172,7 +183,8 @@ diagnostic gaps and the scope of performance claims. The prototype accepts only 
 new output directory, refuses network-enabled execution, closes the fixture owner
 before copying its journal/authority pair and deletes only its generated case
 databases. The final experiment completed six cases/30 state updates; earlier
-harness failures remain in its receipt. No app/runtime code changed in this step.
+harness failures remain in its receipt. No app/runtime code changed in that
+prototype step; the linked subsequent implementation has its own verification.
 
 Ruff, Python parsing, receipt/data consistency, local links and `git diff --check`
 pass. The probe's import order was normalized after measurement; executed and

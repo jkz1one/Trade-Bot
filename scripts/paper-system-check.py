@@ -70,6 +70,9 @@ def run(output, *, quick=False):
     health.mkdir(parents=True)
     for name in ("paper_health.py", "sqlite_copy.py"):
         shutil.copy(ROOT / "app/mixed" / name, health / name)
+    telemetry = output / 'stage/app/execution'
+    telemetry.mkdir(parents=True)
+    shutil.copy(ROOT / 'app/execution/telemetry_store.py', telemetry / 'telemetry_store.py')
     contract = output / 'stage/app/options'
     contract.mkdir(parents=True)
     shutil.copy(ROOT / 'app/options/read_contract.json', contract / 'read_contract.json')

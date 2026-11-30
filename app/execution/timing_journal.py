@@ -26,6 +26,7 @@ class _Record:
 
 class RuntimeTimings:
     def __init__(self):
+        self.storage_metadata = {"trace_storage": "COALESCED"}
         self._pending = {}
         self._lock = Lock()
 
@@ -47,16 +48,17 @@ class RuntimeTimings:
 
     def finish(self, record, value):
         if record is None or record.owner is not self:
-            return
+            return False
         payload = json.dumps(value, sort_keys=True)
         if len(payload.encode()) > MAX_PAYLOAD_BYTES:
-            return  # An already stored RUNNING row remains explicit missing evidence.
+            return False  # A stored RUNNING row remains explicit missing evidence.
         with self._lock:
             if record not in self._pending and len(self._pending) >= MAX_PENDING:
-                return
+                return False
             record.payload = payload
             record.version += 1
             self._pending[record] = None
+        return True
 
     def flush(self, db):
         """Return acknowledgements to apply only after the outer commit succeeds."""

@@ -75,6 +75,13 @@ async def observed_worker(task, stop, metrics, *, finalize=lambda: None):
             raise pending
 
 
+def require_supported_timing_proof(report):
+    timing = report.get('runtime_timing') or {}
+    assert ((timing.get('storage') or {}).get('kind') != 'DETACHED'
+            and 'DETACHED' not in (timing.get('trace_storage') or {})), (
+        'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED')
+
+
 def reject_recorded_failure(report, *, fixture_entry_cycle=None):
     """Stop on evidence that already makes the final soak gate fail."""
     assert not report["runtime_timing"]["by_status"].get("NATIVE_ACCEPT:FAILED"), "Native acceptance failure"
@@ -523,6 +530,7 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
         assert final["run_execution"]["completed_round_trips"] >= 1, (
             "Known fixture lifecycle did not complete"
         )
+        require_supported_timing_proof(final)
         assert final["runtime_timing"]["missing_or_invalid"] == 0
         assert final["collection_timing"]["missing_or_invalid"] == 0
         assert not final["collection_timing"]["by_status"].get("FAILED"), "Capture failures"

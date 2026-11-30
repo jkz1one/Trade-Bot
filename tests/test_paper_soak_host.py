@@ -49,6 +49,20 @@ def test_requires_duration_lifecycle_and_container_completion(evidence):
     assert host.classify(*evidence) == ('PASSED', None)
 
 
+@pytest.mark.parametrize('timing', [
+    {'storage': {'kind': 'DETACHED', 'qualification_ready': False}},
+    {'storage': {'kind': 'DETACHED', 'qualification_ready': True}},
+    {'trace_storage': {'DETACHED': 2}},
+])
+def test_unsealed_detached_storage_cannot_inherit_a_legacy_pass(evidence, timing):
+    from soak_worker import require_supported_timing_proof
+
+    evidence[3]['runtime_timing'] = timing
+    assert host.classify(*evidence) == ('INCOMPLETE', 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED')
+    with pytest.raises(AssertionError, match='DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED'):
+        require_supported_timing_proof({'runtime_timing': timing})
+
+
 def test_duration_launch_is_blocked_before_any_build_or_host_mutation(tmp_path, monkeypatch):
     monkeypatch.setattr(host, 'command', lambda *a, **k: pytest.fail('No command allowed'))
     with pytest.raises(ValueError, match='DURATION_PROMOTION_GATE_NOT_IMPLEMENTED'):

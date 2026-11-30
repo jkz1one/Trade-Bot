@@ -1,0 +1,123 @@
+{
+  "version": "paper-telemetry-implementation-check-v1",
+  "recorded_at": "2026-11-30T23:20:35.477155+00:00",
+  "status": "OFFLINE_BOUNDARY_CHECKED_NOT_QUALIFIED",
+  "base_commit": "8134f4d8bfb50e0aa55680cddda9624e6a103f97",
+  "environment": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "network": "ISOLATED_DURING_TESTS",
+    "user_namespace": true,
+    "native_children": "INSTALLED_NONEDITABLE_CANDIDATE"
+  },
+  "tests": [
+    {
+      "selection": [
+        "test_detached_timings.py"
+      ],
+      "passed": 19,
+      "failed": 0,
+      "seconds": 5.51
+    },
+    {
+      "selection": [
+        "test_detached_timings.py",
+        "test_timing_journal.py",
+        "test_runtime_timing.py",
+        "test_restore_transaction.py",
+        "test_restore_encoding.py",
+        "test_option_execution.py",
+        "test_paper_session_report.py",
+        "test_dashboard_snapshot.py",
+        "test_paper_soak.py"
+      ],
+      "passed": 353,
+      "failed": 0,
+      "skipped": 1,
+      "seconds": 62.37
+    },
+    {
+      "selection": [
+        "test_detached_timings.py",
+        "test_timing_journal.py",
+        "test_runtime_timing.py",
+        "test_paper_session_report.py",
+        "test_dashboard_snapshot.py::test_cross_uid_snapshot_is_readable_by_unprivileged_dashboard_without_auth_copy"
+      ],
+      "passed": 153,
+      "failed": 0,
+      "skipped": 1,
+      "seconds": 17.44,
+      "purpose": "Final focused verification after metadata ownership and report conditional cleanup"
+    },
+    {
+      "selection": [
+        "test_paper_soak_host.py",
+        "test_paper_soak.py"
+      ],
+      "passed": 199,
+      "failed": 0,
+      "seconds": 3.49,
+      "purpose": "Explicit local and host rejection of unsealed detached telemetry; retain legacy receipt interpretation"
+    }
+  ],
+  "skip_reason": "Reader UID 10001 is not mapped in the local user namespace",
+  "initial_failures_retained": [
+    {
+      "check": "migration targeted first run",
+      "failed": 1,
+      "cause": "Stopped-owner validation treated option HEALTHY assessment as active service",
+      "resolution": "Inspect actual service state semantics and require exclusive lease plus absent supervisor owner"
+    },
+    {
+      "check": "protective-exit fixture first run",
+      "failed": 1,
+      "cause": "Fixture attempted entry-model admission while holding a position",
+      "resolution": "Use valid paid usage before entry; test unsettled costs separately without weakening admission"
+    }
+  ],
+  "legacy_guard": {
+    "source_commit": "8134f4d8bfb50e0aa55680cddda9624e6a103f97",
+    "status": "BLOCKED",
+    "reason": "RESTORE_AUTHORITY_BINDING_MISMATCH",
+    "all_three_files_unchanged": true
+  },
+  "review": {
+    "reviewer": "implementing assistant; separate completed-diff pass, not independent human audit",
+    "new_files_ruff": "PASSED",
+    "legacy_ruff_baseline_findings": 28,
+    "legacy_ruff_current_findings": 28,
+    "introduced_lint_findings": 0,
+    "git_diff_check": "PASSED",
+    "existing_product_contract": "UNCHANGED",
+    "installed_app_files_match_source": 6
+  },
+  "source_sha256": {
+    "app/execution/journal.py": "691e2a6d7529b3b5963aa6ebe69474e747603344fc1aad1cef17f46ff01e628c",
+    "app/execution/restore.py": "290d538070a7b8333b328c9739b91f72099febb2250a53346c77329c187d1a05",
+    "app/execution/telemetry_store.py": "74fd498b8c84a55b8b324b7e94d7421f456de53e61334a92626637f30205d37b",
+    "app/execution/telemetry_writer.py": "dc5ae59477079e8ae70b7b6e67135e00c3921f13844a64d0b86341882700edc9",
+    "app/execution/timing_journal.py": "8b03bcf2579221b8f4ee51e5b1b7b7cb49ddd341eaa4d8dd099dd8d7e493601e",
+    "app/options/runtime_timing.py": "35bfd67a367913c6ae5bd303ca493660ef111e961d4c7f057811b6709bf5b405",
+    "scripts/paper-session-report.py": "1211953b861610a4c9f434229e90604e15e094693733ff51530658db67063d0c",
+    "scripts/paper-soak-host.py": "6c4e8615c0e90a2e3dd896cc84b3da5caeb4526cfd881300d9e3ae3e28ca7f15",
+    "scripts/paper-soak.py": "db8eb61e0250fbfad1de9fc541895c202e315b109c53a61f074190d7a98eee49",
+    "scripts/paper-system-check.py": "0b9fc92848e41c40c605cfcf1ddb3d4d1641425bd2838372b09ffea9a589df9f",
+    "tests/soak_worker.py": "02007e6f4b60eade953d22911ff2d465cc8c7fe4846c31ebfa7c9c039efa5d6b",
+    "tests/test_detached_timings.py": "e224f87fd536c0876396af551dd493b2ab87444cb16b52b1673e61d8fbf431aa",
+    "tests/test_paper_soak.py": "268e19d4f274e36efcdace2e4220266f8c0a90be08b651962bdb674d175abc4d",
+    "tests/test_paper_soak_host.py": "2c8ee28a1148781857cc01955c7aa1310ab830db4dadff8c57bc40c77d9a47b5"
+  },
+  "host_accessed": false,
+  "deployed": false,
+  "migration_default": "EXPLICIT_ONLY_NOT_HOST_EXPOSED",
+  "live_enabled": false,
+  "remaining": [
+    "terminal telemetry sealing",
+    "immutable-artifact promotion prerequisites",
+    "migrated loaded repeated lifecycle and history envelope",
+    "host resource/endurance proof",
+    "real provider and strategy qualification"
+  ],
+  "promotion": "LOCAL_AND_HOST_COMPLETION_REJECT_DETACHED_TELEMETRY_PENDING_SEALED_PROOF"
+}

@@ -378,6 +378,10 @@ def classify(item, receipt, summary, progress):
 
 def completion(receipt, summary, progress):
     """Evidence checks shared by single runs and each independently retained trial."""
+    timing = progress.get('runtime_timing') or {}
+    if ((timing.get('storage') or {}).get('kind') == 'DETACHED'
+            or 'DETACHED' in (timing.get('trace_storage') or {})):
+        return 'INCOMPLETE', 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED'
     elapsed = progress.get('elapsed_seconds')
     contract = receipt_resources(receipt)
     profile = receipt.get('profile', 'duration')

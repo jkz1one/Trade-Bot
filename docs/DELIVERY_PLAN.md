@@ -16,17 +16,17 @@ and strategy economics are separate outcomes. LIVE remains disabled.
 
 | Order | Deliverable | Decision / completion evidence |
 | --- | --- | --- |
-| 1 | Entry/protection architecture and capacity decision | [Storage direction selected](PAPER_STORAGE_DECISION_20261130.md): separate diagnostic timings; preserve financial, cost, lineage and recovery records and checks. Six disposable comparison cases isolate diagnostic-growth cost. [Host resize confirmed](PAPER_HOST_RESIZE_20261130.json): 2 CPUs, 3.8 GiB RAM, original release/review hold. SHADOW's unhealthy cause still needs its saved health result. Versioned migration/reader integration and a supported financial-history envelope remain obligations; this is not runtime qualification. |
+| 1 | Entry/protection architecture and capacity decision | [Storage decision](PAPER_STORAGE_DECISION_20261130.md) is now [implemented as an opt-in candidate](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md), with migration/writer/reader and local fault checks. Financial, cost, lineage and recovery authority remains intact. [Host resize](PAPER_HOST_RESIZE_20261130.json) and [retained SHADOW halt](PAPER_SHADOW_HEALTH_20261130.json) are observed; no further reboot probe is needed. Supported financial-history volume, terminal sealing and loaded latency remain obligations. |
 | 2 | Enforced qualification/promotion contract | Explicit profiles, one immutable runtime artifact across stages, prerequisite receipts tied to image/config/workload, terminal result requirements and no bypass via rebuild. Include actual production-image differences. Profile selection and resource binding are implemented; new host duration starts are blocked before build until the remaining promotion checks are implemented. Test rejected/missing/stale/mismatched proofs before any host promotion. |
 | 3 | Chosen runtime repair and representative short proof | Known original-clock failure, loaded repeated entry/protective-exit in one owner, fresh process starts, crash/unknown recovery and growing representative history. Compare mechanism/work removed, end-to-end acceptance age, latency tails, memory/pressure/I/O and accounting. A local pass that never reproduced the failure is an optimization result, not incident closure. |
 | 4 | Resource sizing and endurance | Use the chosen supported resource envelope. If stable demand needs more RAM/CPU, size it; if growth is unbounded, fix it. Only qualified identical artifacts enter wall-clock endurance, with repeated active lifecycle coverage and bounded history/report growth. No relaxed freshness/risk rules. |
 | 5 | Provider and strategy feasibility | Check actual pinned SDK/protocol and real read latency. Validate required current/history inputs per DEGEN, Swing and Scope; keep unsupported inputs explicit. Separate fixture correctness, connected feasibility and out-of-sample economics. No forced entries, silent provider/instrument substitution or threshold fitting to make a test pass. |
 | 6 | Operator interface, release and connected acceptance | Verify current/history status, feed/heartbeat distinction, exposure/protection, failures and mobile/read-only layouts in the browser. Require complete release evidence before proposing installation. Preserve original account. Then observe full connected sessions and lifecycle under the existing policies. |
 
-Independent architecture/source work can proceed while the operator carries out
-the approved resize and supplies its verification. The initial inventory is complete; do
-not ask the operator to repeat it. Do not serialize useful offline work behind an
-unnecessary operator question. [Resource implementation/review](PAPER_RESOURCES_20261129.md)
+Resize and saved SHADOW health observations are complete. Continue source work;
+do not ask the operator to repeat this inventory or clear either halt. Do not
+serialize useful offline work behind an unnecessary operator question.
+[Resource implementation/review](PAPER_RESOURCES_20261129.md)
 does not qualify the entry path. Do not trade an open runtime fault for cosmetic UI work; include the UI
 in acceptance once its operating states are accurate.
 

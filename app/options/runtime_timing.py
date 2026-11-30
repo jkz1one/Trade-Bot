@@ -115,7 +115,7 @@ def root(runtime, kind, *, slot=None, packet=None):
             row = runtime._bound(db)
             value["generation"] = row["generation"]
             if queued is not None:
-                value["trace_storage"] = "COALESCED"
+                value.update(queued.storage_metadata)
                 row_id = queued.start(at.isoformat(), value)
             else:
                 db.execute("CREATE TABLE IF NOT EXISTS execution_runtime_timings("

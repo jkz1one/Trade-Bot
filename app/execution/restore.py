@@ -266,6 +266,8 @@ def _attach(db, path, *, writable):
 
 
 def _check(db):
+    from app.execution import telemetry_store
+
     binding = _binding(db)
     if not binding:
         raise ValueError("RESTORE_FENCE_BINDING_MISSING")
@@ -275,10 +277,13 @@ def _check(db):
     if tables != {"restore_authority"}:
         raise ValueError("RESTORE_AUTHORITY_SCHEMA_INVALID")
     row = db.execute("SELECT * FROM authority.restore_authority WHERE id=1").fetchone()
+    telemetry = telemetry_store.binding(db)
+    schema = telemetry_store.AUTHORITY_SCHEMA if telemetry else AUTHORITY_SCHEMA
     if (
         not row
-        or row["schema"] != AUTHORITY_SCHEMA
+        or row["schema"] != schema
         or row["authority_id"] != binding["authority_id"]
+        or (telemetry is not None and telemetry["authority_id"] != binding["authority_id"])
     ):
         raise ValueError("RESTORE_AUTHORITY_BINDING_MISMATCH")
     _select_authority(binding["authority_id"])
@@ -302,15 +307,23 @@ def begin_fenced_write(db, path):
             raise ValueError("RESTORE_FENCE_REQUIRES_DELETE_JOURNAL")
         db.execute(f"PRAGMA {schema}.synchronous=FULL")
     db.execute("BEGIN IMMEDIATE")
-    if isinstance(db, FencedConnection):
+    if isinstance(db, FencedConnection) and not db.execute(
+        "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='execution_telemetry_binding'"
+    ).fetchone():
         db._restore_snapshot = TimingSnapshot()
     _check(db)
-    if isinstance(db, FencedConnection):
+    if isinstance(db, FencedConnection) and db._restore_snapshot is not None:
         db._restore_snapshot.arm(db)
     return True
 
 
 def advance(db):
+    from app.execution import telemetry_store
+
+    telemetry = telemetry_store.binding(db)
+    expected = telemetry_store.AUTHORITY_SCHEMA if telemetry else AUTHORITY_SCHEMA
+    if db.execute("SELECT schema FROM authority.restore_authority WHERE id=1").fetchone()[0] != expected:
+        raise ValueError("RESTORE_AUTHORITY_BINDING_MISMATCH")
     db.execute("UPDATE main.execution_restore_binding SET generation=generation+1 WHERE id=1")
     binding = _binding(db)
     generation = binding["generation"]

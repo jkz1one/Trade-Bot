@@ -247,9 +247,11 @@ unambiguous. After the operator's capacity approval, the
 harness and evidence limits and blocks new duration launches before build pending
 promotion enforcement. No trading-code change, new container, provider call,
 deployment or halt clearing is performed here. The operator has since supplied
-resize confirmation. Full promotion and the selected storage implementation remain
-open; the saved SHADOW health result is the remaining reboot observation requested.
-Neither document review nor sizing qualifies runtime.
+resize confirmation and the saved SHADOW health result. The latter shows a retained
+synthetic-cycle halt with a current heartbeat, not evidence of a new resize fault.
+[Versioned storage migration/writer/report code](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md)
+and local regressions are implemented. Full promotion, terminal sealing and loaded
+runtime qualification remain open. Neither document review nor sizing qualifies runtime.
 
 ## Verification of this review change
 

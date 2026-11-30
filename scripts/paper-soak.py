@@ -115,6 +115,9 @@ def run(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, max_feed_recoveri
     health.mkdir(parents=True)
     for name in ("paper_health.py", "sqlite_copy.py"):
         shutil.copy(ROOT / "app/mixed" / name, health / name)
+    telemetry = output / "stage/app/execution"
+    telemetry.mkdir(parents=True)
+    shutil.copy(ROOT / "app/execution/telemetry_store.py", telemetry / "telemetry_store.py")
     bootstrap = (
         f"import os,sys;os.sched_setaffinity(0,{affinity!r});"
         "sys.path[:0]=" + repr([str(output / "stage"), str(output / "stage/tests")]) + ";"

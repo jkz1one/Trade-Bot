@@ -23,6 +23,11 @@ _copy_spec = importlib.util.spec_from_file_location(
 )
 _copy = importlib.util.module_from_spec(_copy_spec)
 _copy_spec.loader.exec_module(_copy)
+_telemetry_spec = importlib.util.spec_from_file_location(
+    "paper_telemetry_store", Path(__file__).resolve().parents[1] / "app/execution/telemetry_store.py"
+)
+_telemetry = importlib.util.module_from_spec(_telemetry_spec)
+_telemetry_spec.loader.exec_module(_telemetry)
 
 CODE = re.compile(r"[A-Z][A-Z0-9_]{1,95}\Z")
 STATE = Path("/var/lib/trade-bot-connected")
@@ -1240,19 +1245,20 @@ def entry_freshness(db, start, end):
     return result
 
 
-def runtime_timing_evidence(db, start, end):
+def runtime_timing_evidence(db, start, end, *, timing_db=None, telemetry_binding=None):
     """Bounded runtime diagnostics with explicit unfinished/omitted denominators."""
 
     result = {'status': 'UNAVAILABLE', 'records': 0, 'measured': 0,
               'missing_or_invalid': 0, 'omitted': 0, 'spans_omitted': 0, 'native_omitted': 0,
               'by_status': {}, 'phases': {}, 'recent': []}
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='execution_runtime_timings'").fetchone():
+    timings = db if timing_db is None else timing_db
+    if not timings.execute("SELECT 1 FROM sqlite_master WHERE name='execution_runtime_timings'").fetchone():
         result['coverage'] = runtime_timing_coverage(db, start, end)
         return result
     phases = set(RUNTIME_PHASES)
     statuses = {'COMPLETE', 'FAILED', 'INTERRUPTED'}
     has_packets = bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='execution_mixed_runtime_inputs'").fetchone())
-    total = db.execute('SELECT COUNT(*) FROM execution_runtime_timings WHERE started_at>=? AND started_at<=?',
+    total = timings.execute('SELECT COUNT(*) FROM execution_runtime_timings WHERE started_at>=? AND started_at<=?',
                        (start, end)).fetchone()[0]
     result.update(status='OBSERVED', records=total, omitted=max(0, total-20000))
     values, ages, natives, packet_ages = {}, {}, {}, []
@@ -1263,7 +1269,7 @@ def runtime_timing_evidence(db, start, end):
     def number(value, signed=False):
         return type(value) in (int, float) and math.isfinite(value) and (-86400 if signed else 0) <= value <= 86400
 
-    rows = db.execute('SELECT id,started_at,CASE WHEN length(payload_json)<=65536 THEN payload_json END AS payload '
+    rows = timings.execute('SELECT id,started_at,CASE WHEN length(payload_json)<=65536 THEN payload_json END AS payload '
         'FROM execution_runtime_timings WHERE started_at>=? AND started_at<=? ORDER BY id DESC LIMIT 20000', (start, end))
     inspected, inspected_bytes = 0, 0
     for row in rows:
@@ -1288,9 +1294,15 @@ def runtime_timing_evidence(db, start, end):
             if 'trace_start_write_seconds' in item and not number(item['trace_start_write_seconds']):
                 raise ValueError
             if ('trace_storage' in item or 'trace_start_prepare_seconds' in item) and (
-                    item.get('trace_storage') != 'COALESCED'
+                    item.get('trace_storage') not in {'COALESCED', 'DETACHED'}
                     or not number(item.get('trace_start_prepare_seconds'))
                     or 'trace_start_write_seconds' in item):
+                raise ValueError
+            detached = item.get('trace_storage') == 'DETACHED'
+            if detached and (telemetry_binding is None or any(item.get(k) != telemetry_binding[k]
+                    for k in ('authority_id', 'telemetry_id')) or item.get('telemetry_version') != _telemetry.VERSION):
+                raise ValueError
+            if telemetry_binding is not None and row['id'] > telemetry_binding['archive_max_id'] and not detached:
                 raise ValueError
             for span in item['spans']:
                 if (not isinstance(span, dict) or span.get('phase') not in phases
@@ -1377,6 +1389,40 @@ def runtime_timing_evidence(db, start, end):
     return result
 
 
+def stored_runtime_timing_evidence(db, journal_path, start, end):
+    """Financial commitments remain the denominator when diagnostics disappear."""
+    try:
+        binding = _telemetry.binding(db)
+        if binding is None:
+            return runtime_timing_evidence(db, start, end)
+        path = _telemetry.private_file(_telemetry.store_path(journal_path))
+        if path.stat().st_size > MAX_REPORT_SOURCE_BYTES:
+            raise ValueError('TELEMETRY_SOURCE_TOO_LARGE')
+        deadline = time.monotonic() + REPORT_COPY_SECONDS
+        with _telemetry.connect_store(journal_path, binding) as timings:
+            timings.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+            manifest = _telemetry.archive_manifest(timings, max_id=binding['archive_max_id'], deadline=deadline)
+            if any(binding[k] != v for k, v in manifest.items()):
+                raise ValueError('TELEMETRY_ARCHIVE_CHANGED')
+            result = runtime_timing_evidence(db, start, end, timing_db=timings, telemetry_binding=binding)
+            writers = timings.execute('SELECT COUNT(*),COALESCE(SUM(dropped),0),COALESCE(SUM(failures),0),'
+                "COALESCE(SUM(status!='CLOSED' OR pending!=0),0) FROM telemetry_writers").fetchone()
+            result['storage'] = {'kind': 'DETACHED', 'authority_id': binding['authority_id'],
+                'telemetry_id': binding['telemetry_id'], 'archive': 'CONTENT_VERIFIED',
+                'writers': writers[0], 'dropped': writers[1], 'write_failures': writers[2],
+                'writers_not_closed': writers[3], 'boundary': 'LIVE_OBSERVATION_NOT_TERMINAL_PROOF',
+                'qualification_ready': False}
+            if writers[1] or writers[2]:
+                result['status'] = 'PARTIAL'
+            return result
+    except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
+        unavailable = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+    return {'status': 'UNAVAILABLE', 'reason': unavailable,
+            'records': 0, 'measured': 0, 'missing_or_invalid': 0,
+            'coverage': runtime_timing_coverage(db, start, end),
+            'storage': {'kind': 'DETACHED', 'qualification_ready': False}}
+
+
 def report(directory, started, finished, *, scratch_directory=None):
     start = datetime.fromisoformat(started).astimezone(timezone.utc).isoformat()
     end = datetime.fromisoformat(finished).astimezone(timezone.utc).isoformat()
@@ -1447,7 +1493,7 @@ def report(directory, started, finished, *, scratch_directory=None):
                 "FROM execution_events WHERE kind='CONNECTED_PUBLICATION_FAILED' "
                 "AND occurred_at>=? AND occurred_at<=? ORDER BY rowid DESC LIMIT 10", (start, end))]
             if publication_available else [])
-        result["runtime_timing"] = runtime_timing_evidence(db, start, end)
+        result["runtime_timing"] = stored_runtime_timing_evidence(db, directory / 'owner/options.db', start, end)
         result.update(owner_diagnostics(db, start, end))
     finally:
         db.close()

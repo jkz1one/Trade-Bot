@@ -13,37 +13,33 @@ review hold. The candidate [2-CPU/2-GiB worker contract](PAPER_RESOURCES_2026112
 has not been deployed. Host resizing does not change existing Docker limits or
 qualify the trading runtime.
 
-## One remaining reboot check
+## Reboot observation resolved
 
-The dashboard and observer are running, but `trade-bot-shadow-shadow-1` reports
-unhealthy. Its health check requires stored status RUNNING and a heartbeat at
-most 90 seconds old (`app/robinhood/service.py:service_check`). A retained HALTED
-state also fails that check, so this output alone cannot identify a new reboot
-fault. Read the saved health result before choosing a repair.
+The operator supplied the [saved SHADOW health result](PAPER_SHADOW_HEALTH_20261130.json)
+at 22:46 UTC. The process has a current heartbeat, zero restarts and no reported
+OOM. It preserves HALTED with `APITimeoutError`, tied to synthetic cycle 119's
+October 13 slot. That slot is not the original error's wall-clock timestamp.
+The exact saved SHADOW release preserves halts across startup while heartbeating;
+this is sufficient to explain its unhealthy label. It is a separate legacy
+service from connected PAPER and does not establish a new resize fault.
 
-Run this read-only block in Termius and paste the output. It only reads Docker's
-saved state; it does not run the service, contact a provider, restart anything,
-resume a scheduler or clear a halt. No configuration/environment values are printed.
-
-```bash
-date -u '+UTC: %Y-%m-%d %H:%M:%S'
-docker inspect trade-bot-shadow-shadow-1 | python3 -c '
-import json, sys
-d = json.load(sys.stdin)[0]
-s = d.get("State") or {}
-h = s.get("Health") or {}
-print(json.dumps({"state": {k: s.get(k) for k in ("Status", "StartedAt", "OOMKilled", "ExitCode")}, "restarts": d.get("RestartCount"), "health": h.get("Status"), "failing_streak": h.get("FailingStreak"), "last_checks": [{"at": x.get("End"), "exit_code": x.get("ExitCode"), "output": (x.get("Output") or "")[:1800]} for x in (h.get("Log") or [])[-2:]]}, indent=2))
-'
-```
+**No further server command is requested for this finding.** Retain that halt and
+the connected PAPER review hold. Host inventory and this health observation are
+complete; don't restart services or rerun a long soak to investigate this label.
 
 ## Engineering work
 
-The [storage-boundary decision](PAPER_STORAGE_DECISION_20261130.md) selects separate
-diagnostic storage while retaining authoritative financial/recovery checks. Its
-local experiment is not an installed repair or a representative entry proof.
-Complete the versioned migration/reader work and immutable-artifact qualification
-contract, then demonstrate repeated entry, protective exit and unknown-outcome
-recovery in one owner under load and original deadlines.
+The [storage implementation](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) now includes
+explicit stopped-owner migration, a separate bounded writer and report handling.
+Local regressions cover migration interruption, financial tampering/rollback,
+paid usage, uncertain orders, protective exit during diagnostic failure and mixed
+account publication. This is candidate code, not an installed repair or a loaded
+entry-latency qualification. Existing accounts retain v1 until an explicit migration.
+
+Next complete terminal evidence sealing and immutable-artifact promotion checks,
+then exercise the migrated format with repeated entry/protective exit/recovery
+under representative history, original deadlines and the approved resources.
+Migration is not exposed as an operator command by this change.
 
 New host duration starts remain blocked until promotion prerequisites exist.
 No new soak, deployment or resume is requested by this procedure. Zero fills alone
