@@ -60,7 +60,7 @@ class RuntimeTimings:
             self._pending[record] = None
         return True
 
-    def flush(self, db):
+    def flush(self, db, *, propagate_errors=False):
         """Return acknowledgements to apply only after the outer commit succeeds."""
         with self._lock:
             pending = [(r, r.version, r.row_id, r.at, r.payload)
@@ -96,6 +96,8 @@ class RuntimeTimings:
                 db.execute("RELEASE runtime_timing_flush")
             finally:
                 self.rolled_back(pending)
+            if propagate_errors:
+                raise
             return ()  # Diagnostic storage must not roll back the owner's valid work.
 
     def committed(self, acknowledged):

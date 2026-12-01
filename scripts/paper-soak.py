@@ -7,7 +7,6 @@ import importlib.metadata
 import importlib.util
 import json
 import os
-import shutil
 import signal
 import subprocess
 import sys
@@ -73,9 +72,23 @@ def memory_bytes(memory_mib):
     return memory_mib * 1024**2
 
 
-def run(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, max_feed_recoveries=0, profile_opening_restore=False):
+def run(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, max_feed_recoveries=0,
+        profile_opening_restore=False, qualification_contract=None, trial=None):
     memory_limit = memory_bytes(memory_mib)
     identity = validate(output, seconds, seed_mib)
+    if qualification_contract is not None:
+        proof_spec = importlib.util.spec_from_file_location('soak_proof', ROOT / 'scripts/paper-soak-proof.py')
+        proof = importlib.util.module_from_spec(proof_spec)
+        proof_spec.loader.exec_module(proof)
+        host = proof.module('paper-soak-host')
+        host.checked_manifest(qualification_contract)
+        if (qualification_contract['application_manifest_sha256'] != identity['application_manifest_sha256']
+                or qualification_contract['artifact_inputs_sha256'] != host.artifact_inputs(ROOT)
+                or qualification_contract['resources']['cpus'] != cpus
+                or qualification_contract['resources']['memory_bytes'] != memory_limit
+                or seed_mib != 112 or max_feed_recoveries != 0 or not profile_opening_restore
+                or seconds != (335 if trial else host.PROFILES[qualification_contract['profile']])):
+            raise ValueError('QUALIFICATION_LAUNCH_CONTRACT_MISMATCH')
     if type(profile_opening_restore) is not bool:
         raise ValueError("BOOLEAN_OPENING_PROFILE_REQUIRED")
     if type(max_feed_recoveries) is not int or not 0 <= max_feed_recoveries <= 3:
@@ -105,29 +118,22 @@ def run(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, max_feed_recoveri
     }
     summary = output / "summary.json"
     summary.write_text(json.dumps(result, indent=2) + "\n")
-    for name in ("tests", "scripts", "examples"):
-        shutil.copytree(
-            ROOT / name,
-            output / "stage" / name,
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-        )
-    health = output / "stage/app/mixed"
-    health.mkdir(parents=True)
-    for name in ("paper_health.py", "sqlite_copy.py"):
-        shutil.copy(ROOT / "app/mixed" / name, health / name)
-    telemetry = output / "stage/app/execution"
-    telemetry.mkdir(parents=True)
-    shutil.copy(ROOT / "app/execution/telemetry_store.py", telemetry / "telemetry_store.py")
     bootstrap = (
-        f"import os,sys;os.sched_setaffinity(0,{affinity!r});"
-        "sys.path[:0]=" + repr([str(output / "stage"), str(output / "stage/tests")]) + ";"
+        f"import os,sys,importlib.util;os.sched_setaffinity(0,{affinity!r});"
+        # Tests are immutable in the image. Do not add ROOT (which would shadow
+        # the noneditable installed application) or copy executable code into RW evidence.
+        "sys.path[:0]=" + repr([str(ROOT / "tests")]) + ";"
+        "s=importlib.util.spec_from_file_location('soak_proof',"
+        + repr(str(ROOT / 'scripts/paper-soak-proof.py')) + ");"
+        "p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();"
         "from pathlib import Path;from soak_worker import run;run(Path("
         + repr(str(output))
         + "),"
         + str(seconds)
         + ","
         + str(seed_mib)
-        + f",memory_limit_bytes={memory_limit},max_feed_recoveries={max_feed_recoveries},profile_opening_restore={profile_opening_restore})"
+        + f",memory_limit_bytes={memory_limit},max_feed_recoveries={max_feed_recoveries},profile_opening_restore={profile_opening_restore}"
+        + (f",qualification_contract={qualification_contract!r},trial={trial!r}" if qualification_contract else '') + ")"
     )
     env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL") if key in os.environ}
     env.update(
@@ -186,7 +192,8 @@ def run(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, max_feed_recoveri
     return result
 
 
-def repeat(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, profile_opening_restore=False):
+def repeat(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, profile_opening_restore=False,
+           qualification_contract=None):
     """Three fresh worker processes/accounts; retain every attempt and fail fast."""
     memory_limit = memory_bytes(memory_mib)
     identity = validate(output, seconds, seed_mib)
@@ -212,7 +219,9 @@ def repeat(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, profile_openin
             result['active_trial'] = index
             save_series()
             value = run(output / f'trial-{index}', seconds, seed_mib, cpus=cpus, memory_mib=memory_mib,
-                        profile_opening_restore=profile_opening_restore)
+                        profile_opening_restore=profile_opening_restore,
+                        **({'qualification_contract': qualification_contract, 'trial': index}
+                           if qualification_contract else {}))
             result['trials'].append({'trial': index, 'status': value['status'],
                                      'child_exit_code': value.get('child_exit_code')})
             if value['status'] != 'PASSED':
@@ -241,6 +250,7 @@ def repeat(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, profile_openin
 
 
 if __name__ == "__main__":
+    os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seconds", type=int, default=NOMINAL_SECONDS)
@@ -255,16 +265,20 @@ if __name__ == "__main__":
                         help="Measure journal verification CPU and elapsed time during the first approved opening")
     parser.add_argument('--repeat-entry', action='store_true',
                         help='Run three fresh short lifecycles sequentially; retain and stop on failure')
+    parser.add_argument('--qualification-contract', type=Path,
+                        help='Host-owned read-only artifact manifest; migrate only this new disposable owner')
     args = parser.parse_args()
     try:
+        manifest = json.loads(args.qualification_contract.read_text()) if args.qualification_contract else None
         if args.repeat_entry:
             if args.max_feed_recoveries:
                 raise ValueError('REPEATED_ENTRY_RECOVERY_MUST_BE_ZERO')
             value = repeat(args.output, args.seconds, args.seed_mib, cpus=args.cpus, memory_mib=args.memory_mib,
-                           profile_opening_restore=args.profile_opening_restore)
+                           profile_opening_restore=args.profile_opening_restore, qualification_contract=manifest)
         else:
             value = run(args.output, args.seconds, args.seed_mib, cpus=args.cpus, memory_mib=args.memory_mib,
-                        max_feed_recoveries=args.max_feed_recoveries, profile_opening_restore=args.profile_opening_restore)
+                        max_feed_recoveries=args.max_feed_recoveries, profile_opening_restore=args.profile_opening_restore,
+                        qualification_contract=manifest)
     except (OSError, ValueError) as exc:
         value = {"status": "UNAVAILABLE", "reason": str(exc), "live_enabled": False}
     print(json.dumps(value, sort_keys=True))

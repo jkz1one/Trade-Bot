@@ -293,10 +293,12 @@ def test_memory_allowance_reaches_actual_child_bootstrap(tmp_path, monkeypatch, 
     for name in ('paper_health.py', 'sqlite_copy.py'):
         (root / 'app/mixed' / name).write_text('')
     (root / 'app/execution/telemetry_store.py').write_text('')
+    (root / 'scripts/paper-soak-proof.py').write_text(
+        (soak.ROOT / 'scripts/paper-soak-proof.py').read_text())
     # The real isolated subprocess runs this stub instead of a trading workload.
     # It verifies parameter transport; it does not qualify runtime or memory use.
     (root / 'tests/soak_worker.py').write_text(
-        'import json,os\n'
+        'import json,os,app,tests.soak_worker\n'
         'def run(output,seconds,seed_mib,**kwargs):\n'
         '    data=dict(status="PASSED",logical_cpus=len(os.sched_getaffinity(0)),**kwargs)\n'
         '    (output/"progress.json").write_text(json.dumps(data))\n')

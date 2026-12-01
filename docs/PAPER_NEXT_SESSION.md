@@ -38,10 +38,12 @@ entry-latency qualification. Existing accounts retain v1 until an explicit migra
 
 The [terminal timing verifier](PAPER_TERMINAL_EVIDENCE_20261130.md) now seals and
 rechecks stopped evidence against caller-retained pins and artifact expectations.
-It does not attest a running image or qualify a trading lifecycle. Next wire that
-verifier into immutable-artifact promotion, then exercise the migrated format with
-repeated entry/protective exit/recovery
-under representative history, original deadlines and the approved resources.
+The [offline artifact handoff](PAPER_QUALIFICATION_HANDOFF_20261130.md) now requires
+independent stopped verification before reusing the same image for repeated-entry
+trials. Docker orchestration has local simulated fault checks; no new host proof
+is claimed. Next complete repeated entry/protective exit/recovery in one loaded
+owner, growing financial history and the production-image handoff, under the
+original deadlines and approved resources.
 Migration is not exposed as an operator command by this change.
 
 New host duration starts remain blocked until promotion prerequisites exist.

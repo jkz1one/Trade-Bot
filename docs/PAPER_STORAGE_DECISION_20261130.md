@@ -6,7 +6,8 @@ implemented, not host-qualified or deployed**. Initial reviewed source was
 [Implementation and fault evidence](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) updates
 the delivery state; the prototype measurements below remain historical evidence.
 [Terminal timing sealing and re-verification](PAPER_TERMINAL_EVIDENCE_20261130.md)
-are also implemented as an internal API; host promotion integration remains open.
+are also implemented. The [offline artifact handoff](PAPER_QUALIFICATION_HANDOFF_20261130.md)
+now consumes that API; host attestation and production promotion remain open.
 This closes the choice of the next repair, not the complete execution architecture
 or the failed connected session. The review is by the implementing assistant.
 

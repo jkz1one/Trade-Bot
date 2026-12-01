@@ -5,6 +5,11 @@ Base commit: `58843f5c10c49a25859a73a4afa7314ae8d5a6a8`.
 The implementing assistant reviewed the completed diff separately; this is not an
 independent audit. [Machine-readable checks](PAPER_TERMINAL_EVIDENCE_20261130.json).
 
+Follow-up: [offline handoff integration](PAPER_QUALIFICATION_HANDOFF_20261130.md)
+now consumes this API. It distinguishes fully recorded, handled subphase rejections
+from failed/interrupted roots; trading health remains a separate workload check.
+The checks below describe the initial implementation, not a new host qualification.
+
 ## Problem and selected boundary
 
 The new detached timing store deliberately cannot authorize financial operations.

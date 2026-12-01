@@ -11,10 +11,12 @@ import os
 import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -35,6 +37,64 @@ BUILD_INPUTS = ('Dockerfile.paper-soak', 'Dockerfile.paper-soak.dockerignore',
                 'pyproject.toml', 'README.md', 'app', 'tests', 'scripts', 'examples')
 RUN_ARGS = ['--output', '/evidence/run', '--seconds', str(SECONDS), '--seed-mib', '112',
             '--cpus', '1', '--profile-opening-restore']
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+def artifact_inputs(root):
+    """Identity of the in-image application, fixtures, scripts and pinned dependencies."""
+    files = {}
+    for name in ('app', 'tests', 'scripts', 'examples', 'requirements-runtime.lock',
+                 'requirements-build.lock', 'requirements-dev.lock', 'pyproject.toml', 'README.md'):
+        path = root / name
+        for item in sorted(path.rglob('*')) if path.is_dir() else [path]:
+            if item.is_file() and '__pycache__' not in item.parts and item.suffix != '.pyc':
+                files[str(item.relative_to(root))] = hashlib.sha256(item.read_bytes()).hexdigest()
+    return digest(files)
+
+
+def workload(manifest):
+    return digest({k: manifest[k] for k in ('artifact_inputs_sha256', 'profile', 'resources')}
+                  | {'seconds': PROFILES[manifest['profile']], 'seed_mib': 112,
+                     'storage': 'DETACHED', 'feed_recoveries': 0, 'opening_profile': True})
+
+
+def checked_manifest(value):
+    keys = {'run_id', 'profile', 'release', 'image_id', 'application_manifest_sha256',
+            'artifact_inputs_sha256', 'workload_sha256', 'resources'}
+    if not isinstance(value, dict) or set(value) != keys or value.get('profile') not in PROFILES:
+        raise ValueError('QUALIFICATION_MANIFEST_REQUIRED')
+    patterns = {'run_id': r'[a-zA-Z0-9_-]{1,80}', 'release': r'[0-9a-f]{40}',
+                'image_id': r'sha256:[0-9a-f]{64}'}
+    patterns.update({k: r'[0-9a-f]{64}' for k in keys if k.endswith('_sha256')})
+    if any(not isinstance(value[k], str) or not re.fullmatch(p, value[k]) for k, p in patterns.items()):
+        raise ValueError('QUALIFICATION_MANIFEST_INVALID')
+    resources.checked(value['resources'])
+    if value['workload_sha256'] != workload(value):
+        raise ValueError('QUALIFICATION_WORKLOAD_CHANGED')
+    return value
+
+
+def inspect_image(receipt):
+    image, = json.loads(command(['docker', 'image', 'inspect', receipt['image_id']]))
+    if (image['Id'] != receipt['image_id'] or
+            (image['Config'].get('Labels') or {}).get('trade-bot.offline-soak.release') != receipt['release']):
+        raise ValueError('ARTIFACT_IMAGE_IDENTITY_MISMATCH')
+
+
+def reusable_artifact(output, release, inputs, resource_profile):
+    output = output.resolve(strict=True)
+    previous = json.loads((output / 'host.json').read_text())
+    if (previous.get('version') != 'paper-soak-host-v3' or previous.get('release') != release
+            or previous.get('artifact_inputs_sha256') != inputs or previous.get('profile') != 'entry'
+            or previous.get('resources') != resources.limits(resource_profile)
+            or status(output)['status'] != 'ENTRY_GATE_PASSED'):
+        raise ValueError('VERIFIED_MATCHING_ENTRY_ARTIFACT_REQUIRED')
+    inspect_image(previous)
+    return previous
 
 
 def run_args(profile, resource_profile=resources.BASELINE):
@@ -66,6 +126,11 @@ def save(path, value):
         os.fsync(stream.fileno())
     temporary.chmod(0o600)
     os.replace(temporary, path)
+    fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def idle(checkout):
@@ -82,9 +147,10 @@ def idle(checkout):
         raise ValueError('SCHEDULER_NOT_PAUSED_OR_REVIEW_HELD')
 
 
-def create_args(name, release, image, data, *, profile='duration', resource_profile=resources.BASELINE):
+def create_args(name, release, image, data, *, profile='duration', resource_profile=resources.BASELINE,
+                manifest=None):
     contract = resources.limits(resource_profile)
-    return ['docker', 'create', '--name', name, '--label', LABEL + '=true',
+    args = ['docker', 'create', '--name', name, '--label', LABEL + '=true',
             '--label', 'trade-bot.offline-soak.release=' + release,
             '--network', 'none', '--read-only', '--cap-drop', 'ALL',
             '--security-opt', 'no-new-privileges', '--user', '0:0', '--init',
@@ -93,14 +159,19 @@ def create_args(name, release, image, data, *, profile='duration', resource_prof
             '--pids-limit', str(contract['pids_limit']), '--restart', 'no',
             '--log-driver', 'local', '--log-opt', 'max-size=10m', '--log-opt', 'max-file=2',
             '--tmpfs', '/tmp:rw,nosuid,nodev,noexec,size=268435456',
-            '--mount', f'type=bind,src={data},dst=/evidence', image,
-            *run_args(profile, resource_profile)]
+            '--mount', f'type=bind,src={data},dst=/evidence']
+    if manifest is not None:
+        args += ['--mount', f'type=bind,src={manifest},dst=/qualification.json,readonly']
+    return args + [image, *run_args(profile, resource_profile)] + (
+        ['--qualification-contract', '/qualification.json'] if manifest is not None else [])
 
 
-def start(checkout, *, profile, resource_profile):
+def start(checkout, *, profile, resource_profile, reuse_artifact=None):
     run_args(profile, resource_profile)  # Reject unknown profiles before any mutation.
     if profile == 'duration':
         raise ValueError('DURATION_PROMOTION_GATE_NOT_IMPLEMENTED')
+    if profile == 'entry-repeat' and reuse_artifact is None:
+        raise ValueError('VERIFIED_ENTRY_ARTIFACT_REQUIRED')
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
     checkout = checkout.resolve(strict=True)
@@ -111,6 +182,8 @@ def start(checkout, *, profile, resource_profile):
             raise ValueError('COMMIT_ID_REQUIRED')
         if command(['git', '-C', str(ROOT), 'status', '--porcelain']):
             raise ValueError('CLEAN_CANDIDATE_REQUIRED')
+        inputs = artifact_inputs(ROOT)
+        prior_artifact = reusable_artifact(reuse_artifact, release, inputs, resource_profile) if reuse_artifact else None
         idle(checkout)
         capacity = resources.require_capacity(resource_profile)
         EVIDENCE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -126,35 +199,50 @@ def start(checkout, *, profile, resource_profile):
         manifest = {str(p.relative_to(ROOT / 'app')): hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in sorted((ROOT / 'app').rglob('*'))
                     if p.is_file() and '__pycache__' not in p.parts}
-        receipt = {'version': 'paper-soak-host-v2', 'release': release, 'name': name,
+        receipt = {'version': 'paper-soak-host-v3', 'release': release, 'name': name,
                    'status': 'BUILDING', 'created_at': datetime.now(UTC).isoformat(),
                    'profile': profile, 'seconds': PROFILES[profile], 'seed_mib': 112, 'data': str(data),
                    'resources': resources.limits(resource_profile), 'host_capacity_at_build': capacity,
                    'application_manifest_sha256': hashlib.sha256(
                        json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
+                   'artifact_inputs_sha256': inputs,
+                   'artifact_source': str(reuse_artifact) if reuse_artifact else None,
+                   'checkout': str(checkout),
                    'connected_health': 'UNVERIFIED', 'synthetic': True,
                    'provider_calls': False, 'model_service_calls': False, 'live_enabled': False}
         save(output / 'host.json', receipt)
         try:
             # Only committed files enter the build. No working-directory secrets.
-            archive = output / 'source.tar'
-            command(['git', '-C', str(ROOT), 'archive', '--format=tar', '-o', str(archive),
-                     release, *BUILD_INPUTS])
-            with archive.open('rb') as source, (output / 'build.log').open('w') as log:
-                build = subprocess.run(
-                    ['docker', 'build', '-f', 'Dockerfile.paper-soak', '--iidfile',
-                     str(output / 'image-id'), '--build-arg', 'TRADE_BOT_RELEASE=' + release, '-'],
-                    stdin=source, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
-            if build.returncode:
-                raise ValueError('IMAGE_BUILD_FAILED')
-            image = (output / 'image-id').read_text().strip()
+            if prior_artifact:
+                image = prior_artifact['image_id']
+            else:
+                archive = output / 'source.tar'
+                command(['git', '-C', str(ROOT), 'archive', '--format=tar', '-o', str(archive),
+                         release, *BUILD_INPUTS])
+                with archive.open('rb') as source, (output / 'build.log').open('w') as log:
+                    build = subprocess.run(
+                        ['docker', 'build', '-f', 'Dockerfile.paper-soak', '--iidfile',
+                         str(output / 'image-id'), '--build-arg', 'TRADE_BOT_RELEASE=' + release, '-'],
+                        stdin=source, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
+                if build.returncode:
+                    raise ValueError('IMAGE_BUILD_FAILED')
+                image = (output / 'image-id').read_text().strip()
             if not re.fullmatch(r'sha256:[0-9a-f]{64}', image):
                 raise ValueError('IMMUTABLE_IMAGE_REQUIRED')
             receipt['image_id'] = image
+            inspect_image(receipt)
+            manifest = {k: receipt[k] for k in ('profile', 'release', 'image_id',
+                        'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
+            manifest['run_id'] = name
+            manifest['workload_sha256'] = workload(manifest)
+            checked_manifest(manifest)
+            save(output / 'manifest.json', manifest)
+            receipt['manifest_sha256'] = digest(manifest)
             idle(checkout)  # Building must not conceal a newly launched worker.
             receipt['host_capacity_at_launch'] = resources.require_capacity(resource_profile)
             container = command(create_args(name, release, image, data, profile=profile,
-                                            resource_profile=resource_profile))
+                                            resource_profile=resource_profile,
+                                            manifest=output / 'manifest.json'))
             if not re.fullmatch(r'[0-9a-f]{64}', container):
                 raise ValueError('CONTAINER_ID_REQUIRED')
             receipt.update(status='CREATED', container_id=container)
@@ -177,6 +265,160 @@ def load_optional(path):
         return value if isinstance(value, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def source_pins(output, receipt):
+    """Bounded read-only pins; paths are fixed by the workload, never a receipt list."""
+    root = output / 'data/run'
+    directories = [root / f'trial-{i}' for i in range(1, 4)] if receipt['profile'] == 'entry-repeat' else [root]
+    names = ('summary.json', 'progress.json', 'report.json', 'entry-diagnostic.json',
+             'terminal.json', 'policy.json', 'schemas.json', 'owner/runtime.json',
+             'owner/options.db', 'owner/options.db.authority.db', 'owner/options.db.timings.db', 'owner/venue.db')
+    paths = [d / n for d in directories for n in names]
+    if receipt['profile'] == 'entry-repeat':
+        paths.append(root / 'series.json')
+    pins, deadline = {}, time.monotonic() + 30
+    for path in paths:
+        if path.resolve() != path.absolute():
+            raise ValueError('QUALIFICATION_SOURCE_SYMLINK_REFUSED')
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'rb') as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > 512 * 1024**2:
+                raise ValueError('QUALIFICATION_SOURCE_SIZE_OR_TYPE')
+            value, size = hashlib.sha256(), 0
+            while block := stream.read(65536):
+                size += len(block)
+                if time.monotonic() > deadline or size > 512 * 1024**2:
+                    raise ValueError('QUALIFICATION_PIN_LIMIT')
+                value.update(block)
+            pins[str(path.relative_to(output))] = {'sha256': value.hexdigest(), 'bytes': size}
+    return pins
+
+
+def bound_manifest(output, receipt):
+    manifest = checked_manifest(json.loads((output / 'manifest.json').read_text()))
+    expected = {k: receipt[k] for k in ('profile', 'release', 'image_id',
+                'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
+    expected['run_id'] = receipt['name']
+    if (digest(manifest) != receipt.get('manifest_sha256')
+            or receipt['data'] != str(output / 'data')
+            or any(manifest[k] != v for k, v in expected.items())):
+        raise ValueError('QUALIFICATION_MANIFEST_CHANGED')
+    return manifest
+
+
+def worker_identity(item):
+    return {k: item['State'].get(k) for k in
+            ('Status', 'Running', 'StartedAt', 'FinishedAt', 'ExitCode', 'OOMKilled')} | {
+                'container_id': item['Id'], 'image_id': item['Image'], 'restart_count': item['RestartCount']}
+
+
+def pinned_terminal(output, receipt, *, item=None):
+    """A worker cannot write this pin: it lives outside the RW evidence bind."""
+    if receipt.get('version') != 'paper-soak-host-v3' or not receipt.get('qualification_sha256'):
+        return False
+    try:
+        proof = json.loads((output / 'qualification.json').read_text())
+        manifest = bound_manifest(output, receipt)
+        if item is None:
+            item, = json.loads(command(['docker', 'container', 'inspect', receipt['container_id']]))
+        return (digest(proof) == receipt['qualification_sha256']
+                and proof['manifest'] == manifest and proof['container_id'] == receipt['container_id']
+                and proof['worker'] == worker_identity(item)
+                and proof['status'] == 'STOPPED_TIMING_VERIFIED'
+                and proof['sources'] == source_pins(output, receipt))
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def qualify(output):
+    """Verify stopped evidence using the exact image; never install, resume or restart."""
+    output = output.resolve(strict=True)
+    with LOCK.open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        receipt = json.loads((output / 'host.json').read_text())
+        if receipt.get('version') != 'paper-soak-host-v3':
+            raise ValueError('NEW_PINNED_ARTIFACT_REQUIRED')
+        manifest = bound_manifest(output, receipt)
+        if pinned_terminal(output, receipt):
+            return status(output)
+        # This private precheck does not publish a pass. The public status needs
+        # successful independent verification plus unchanged source pins below.
+        precheck = status(output, _terminal_verified=True)
+        if precheck['status'] not in ('ENTRY_GATE_PASSED', 'ENTRY_SERIES_PASSED'):
+            raise ValueError('STOPPED_COMPLETE_LIFECYCLE_REQUIRED')
+        original_item, = json.loads(command(['docker', 'container', 'inspect', receipt['container_id']]))
+        if original_item['State']['Running'] or original_item['State']['Status'] != 'exited':
+            raise ValueError('STOPPED_COMPLETE_LIFECYCLE_REQUIRED')
+        idle(Path(receipt['checkout']))
+        resources.require_capacity(receipt['resources']['profile'])
+        inspect_image(receipt)
+        before = source_pins(output, receipt)
+        checked = []
+        for trial in (range(1, 4) if receipt['profile'] == 'entry-repeat' else [None]):
+            relative = 'run' + (f'/trial-{trial}' if trial else '')
+            directory = output / 'data' / relative
+            terminal = json.loads((directory / 'progress.json').read_text()).get('terminal') or {}
+            pin, window = terminal.get('receipt_sha256'), terminal.get('window') or {}
+            if not isinstance(pin, str) or not re.fullmatch(r'[0-9a-f]{64}', pin):
+                raise ValueError('WORKER_TERMINAL_PIN_REQUIRED')
+            cli = ['-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak-proof.py',
+                   '--output', '/evidence/' + relative, '--manifest', '/qualification.json',
+                   '--pin', pin, '--start', window['start'], '--end', window['end']]
+            if trial:
+                cli += ['--trial', str(trial)]
+            name = receipt['name'] + '-verify-' + uuid.uuid4().hex[:8]
+            args = create_args(name, receipt['release'], receipt['image_id'], Path(receipt['data']),
+                               profile=receipt['profile'], resource_profile=receipt['resources']['profile'],
+                               manifest=output / 'manifest.json')
+            index = args.index(receipt['image_id'])
+            args = [a + ',readonly' if a == f"type=bind,src={receipt['data']},dst=/evidence" else a
+                    for a in args[:index]] + ['--entrypoint', 'python', receipt['image_id'], *cli]
+            container = command(args)
+            check_receipt = receipt | {'name': name, 'container_id': container}
+            inspected, = json.loads(command(['docker', 'container', 'inspect', container]))
+            if not isolation_matches(inspected, check_receipt, verification=cli):
+                raise ValueError('VERIFIER_ISOLATION_MISMATCH')
+            log_path = output / (name + '.log')
+            try:
+                with log_path.open('w') as log:
+                    result = subprocess.run(['docker', 'start', '-a', container], stdout=log,
+                                            stderr=subprocess.STDOUT, text=True, timeout=60, check=False)
+            except (OSError, subprocess.SubprocessError, KeyboardInterrupt):
+                # A client timeout does not stop a Docker container. Stop only
+                # the verifier we just created, retaining its log and identity.
+                command(['docker', 'stop', '--time', '1', container])
+                raise
+            inspected, = json.loads(command(['docker', 'container', 'inspect', container]))
+            state = inspected['State']
+            if (result.returncode or state['Status'] != 'exited' or state['ExitCode'] != 0
+                    or state['Running'] or state['OOMKilled'] or inspected['RestartCount']
+                    or not isolation_matches(inspected, check_receipt, verification=cli)):
+                raise ValueError('TERMINAL_VERIFIER_FAILED')
+            value = json.loads(log_path.read_text())
+            expected_fields = {k: manifest[k] for k in ('profile', 'release', 'image_id',
+                                'application_manifest_sha256', 'workload_sha256', 'resources')}
+            expected_fields['run_id'] = manifest['run_id'] + (f'-trial-{trial}' if trial else '')
+            if (value.get('status') != 'TERMINAL_TIMING_VERIFIED' or value.get('receipt_sha256') != pin
+                    or value.get('source_modified') is not False or value.get('window') != window
+                    or any((value.get('contract') or {}).get(k) != v for k, v in expected_fields.items())):
+                raise ValueError('TERMINAL_VERIFIER_RECEIPT_INVALID')
+            checked.append({'trial': trial, 'verifier_container_id': container,
+                            'receipt_sha256': pin, 'contract': value['contract'], 'window': value['window']})
+        if before != source_pins(output, receipt):
+            raise ValueError('QUALIFICATION_SOURCE_CHANGED_DURING_VERIFICATION')
+        final_item, = json.loads(command(['docker', 'container', 'inspect', receipt['container_id']]))
+        if worker_identity(final_item) != worker_identity(original_item):
+            raise ValueError('SOURCE_WORKER_CHANGED_DURING_VERIFICATION')
+        proof = {'status': 'STOPPED_TIMING_VERIFIED', 'manifest': manifest,
+                 'container_id': receipt['container_id'], 'trials': checked, 'sources': before,
+                 'worker': worker_identity(final_item),
+                 'duration_promotion': 'BLOCKED_PENDING_LOADED_LIFECYCLES', 'connected_health': 'UNVERIFIED'}
+        save(output / 'qualification.json', proof)
+        receipt['qualification_sha256'] = digest(proof)
+        save(output / 'host.json', receipt)
+        return status(output)
 
 
 def session_report(directory, observed_at=None, *, finished):
@@ -324,12 +566,12 @@ def memory_pressure(memory):
 def receipt_resources(receipt):
     if receipt.get('version') in (None, 'paper-soak-host-v1') and 'resources' not in receipt:
         return resources.limits(resources.BASELINE)
-    if receipt.get('version') != 'paper-soak-host-v2':
+    if receipt.get('version') not in ('paper-soak-host-v2', 'paper-soak-host-v3'):
         raise ValueError('RESOURCE_RECEIPT_VERSION_REQUIRED')
     return resources.checked(receipt.get('resources'))
 
 
-def isolation_matches(item, receipt):
+def isolation_matches(item, receipt, *, verification=None):
     try:
         contract = receipt_resources(receipt)
     except ValueError:
@@ -340,10 +582,23 @@ def isolation_matches(item, receipt):
     host, config = item['HostConfig'], item['Config']
     binds = [m for m in item['Mounts'] if m['Type'] != 'tmpfs']
     labels = config.get('Labels') or {}
+    expected_args = run_args(profile, contract['profile'])
+    expected_entry = ['python', '-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py']
+    modern = receipt.get('version') == 'paper-soak-host-v3'
+    if modern:
+        expected_args += ['--qualification-contract', '/qualification.json']
+    if verification is not None:
+        expected_args, expected_entry = verification, ['python']
+    expected_binds = [{'Type': 'bind', 'RW': verification is None, 'Source': receipt['data'], 'Destination': '/evidence'}]
+    if modern:
+        expected_binds.append({'Type': 'bind', 'RW': False, 'Source': str(Path(receipt['data']).parent / 'manifest.json'),
+                               'Destination': '/qualification.json'})
+    binds_match = len(binds) == len(expected_binds) and all(
+        any(all(m.get(k) == v for k, v in expected.items()) for m in binds) for expected in expected_binds)
     return (item['Id'] == receipt['container_id'] and item['Name'] == '/' + receipt['name']
             and item['Image'] == receipt['image_id'] and config['Image'] == receipt['image_id']
-            and config['User'] == '0:0' and config['Cmd'] == run_args(profile, contract['profile'])
-            and config['Entrypoint'] == ['python', '-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py']
+            and config['User'] == '0:0' and config['Cmd'] == expected_args
+            and config['Entrypoint'] == expected_entry
             and labels.get(LABEL) == 'true'
             and labels.get('trade-bot.offline-soak.release') == receipt['release']
             and host['NetworkMode'] == 'none' and host['ReadonlyRootfs']
@@ -355,11 +610,10 @@ def isolation_matches(item, receipt):
             and not host['Privileged'] and not host.get('CapAdd') and host['CapDrop'] == ['ALL']
             and any(x in ('no-new-privileges', 'no-new-privileges:true')
                     for x in host['SecurityOpt'])
-            and len(binds) == 1 and binds[0]['Type'] == 'bind' and binds[0]['RW']
-            and binds[0]['Source'] == receipt['data'] and binds[0]['Destination'] == '/evidence')
+            and binds_match)
 
 
-def classify(item, receipt, summary, progress):
+def classify(item, receipt, summary, progress, *, terminal_verified=False):
     if not isolation_matches(item, receipt):
         return 'UNVERIFIED', 'CONTAINER_IDENTITY_OR_ISOLATION_MISMATCH'
     state = item['State']
@@ -373,13 +627,14 @@ def classify(item, receipt, summary, progress):
         return 'INCOMPLETE', 'CONTAINER_NOT_COMPLETED'
     if state['ExitCode'] != 0 or 'FAILED' in (summary.get('status'), progress.get('status')):
         return 'FAILED', 'SOAK_EXIT_OR_ASSERTION_FAILURE'
-    return completion(receipt, summary, progress)
+    return completion(receipt, summary, progress, terminal_verified=terminal_verified)
 
 
-def completion(receipt, summary, progress):
+def completion(receipt, summary, progress, *, terminal_verified=False):
     """Evidence checks shared by single runs and each independently retained trial."""
     timing = progress.get('runtime_timing') or {}
-    if ((timing.get('storage') or {}).get('kind') == 'DETACHED'
+    if not terminal_verified and (receipt.get('version') == 'paper-soak-host-v3'
+            or (timing.get('storage') or {}).get('kind') == 'DETACHED'
             or 'DETACHED' in (timing.get('trace_storage') or {})):
         return 'INCOMPLETE', 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED'
     elapsed = progress.get('elapsed_seconds')
@@ -395,7 +650,7 @@ def completion(receipt, summary, progress):
              and type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= seconds
              and progress.get('planned_seconds') == seconds
              and progress.get('logical_cpus') == contract['cpus']
-             and (receipt.get('version') != 'paper-soak-host-v2' or (
+             and (receipt.get('version') not in ('paper-soak-host-v2', 'paper-soak-host-v3') or (
                  summary.get('memory_limit_bytes') == progress.get('memory_limit_bytes') == contract['memory_bytes']
                  and summary.get('logical_cpus') == contract['cpus']))
              and progress.get('final_accounting') == 'VERIFIED_FLAT'
@@ -428,7 +683,7 @@ def entry_margin(diagnostic):
             'margin_seconds': budget - elapsed, 'minimum_budget_to_transport_ratio': 2}
 
 
-def repeat_status(output, item, receipt):
+def repeat_status(output, item, receipt, *, terminal_verified=False):
     root = output / 'data/run'
     series = load_optional(root / 'series.json')
     trials = []
@@ -440,7 +695,8 @@ def repeat_status(output, item, receipt):
         if not summary:
             trials.append({'trial': index, 'status': 'NOT_STARTED'})
             continue
-        phase, reason = completion(receipt | {'profile': 'entry'}, summary, progress)
+        phase, reason = completion(receipt | {'profile': 'entry'}, summary, progress,
+                                   terminal_verified=terminal_verified)
         margin = entry_margin(diagnostic)
         if phase == 'ENTRY_GATE_PASSED' and margin['status'] != 'MET':
             phase, reason = 'INCOMPLETE', 'ENTRY_MARGIN_NOT_QUALIFIED'
@@ -493,7 +749,7 @@ def repeat_status(output, item, receipt):
             'connected_health': 'UNVERIFIED', 'live_enabled': False, 'state_modified': False}
 
 
-def status(output):
+def status(output, *, _terminal_verified=False):
     receipt = json.loads((output / 'host.json').read_text())
     if 'container_id' not in receipt:
         return {'status': 'INCOMPLETE', 'launch_status': receipt['status'], 'evidence_directory': str(output)}
@@ -501,13 +757,14 @@ def status(output):
     if len(items) != 1:
         raise ValueError('EXACT_CONTAINER_REQUIRED')
     item = items[0]
+    verified = _terminal_verified or pinned_terminal(output, receipt, item=item)
     if receipt.get('profile') == 'entry-repeat':
-        return repeat_status(output, item, receipt)
+        return repeat_status(output, item, receipt, terminal_verified=verified)
     progress_path = Path(receipt['data']) / 'run/progress.json'
     summary = load_optional(progress_path.with_name('summary.json'))
     progress = load_optional(progress_path)
     diagnostic = load_optional(progress_path.with_name('entry-diagnostic.json'))
-    outcome, reason = classify(item, receipt, summary, progress)
+    outcome, reason = classify(item, receipt, summary, progress, terminal_verified=verified)
     if outcome == 'ENTRY_GATE_PASSED' and not (
         diagnostic.get('status') == 'RECORDED' and diagnostic.get('decision_status') == 'OPEN'
         and diagnostic.get('stored_status') == 'COMPLETE'
@@ -557,10 +814,17 @@ if __name__ == '__main__':
     launch.add_argument('--profile', choices=tuple(PROFILES), required=True,
                         help='entry: 335 seconds; entry-repeat: three fresh trials; duration: blocked pending promotion gate')
     launch.add_argument('--resource-profile', choices=resources.PROFILES, required=True)
+    launch.add_argument('--reuse-artifact', type=Path,
+                        help='Verified entry evidence; reuse its immutable image without rebuilding (required for entry-repeat)')
     sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
+    sub.add_parser('qualify').add_argument('--evidence', type=Path, required=True,
+                                         help='Independently recheck a stopped v3 run inside its image')
     args = parser.parse_args()
     try:
-        result = start(args.checkout, profile=args.profile, resource_profile=args.resource_profile) if args.operation == 'start' else status(args.evidence)
+        os.umask(0o077)
+        result = (start(args.checkout, profile=args.profile, resource_profile=args.resource_profile,
+                        reuse_artifact=args.reuse_artifact) if args.operation == 'start'
+                  else qualify(args.evidence) if args.operation == 'qualify' else status(args.evidence))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         result = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__,
                   'reason': str(exc)[:160], 'live_enabled': False}

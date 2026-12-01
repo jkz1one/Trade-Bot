@@ -5,6 +5,8 @@ import multiprocessing
 import os
 import shutil
 import sqlite3
+from threading import Event, Thread
+import time
 from contextlib import closing, contextmanager
 from datetime import timedelta
 from decimal import Decimal
@@ -92,6 +94,56 @@ def test_detached_trace_never_uses_a_financial_commit(tmp_path):
     result = observe(s.journal)
     assert result['trace_storage'] == {'DETACHED': 1, 'COALESCED': 1}
     assert result['measured'] == 2 and result['storage']['writers_not_closed'] == 0
+
+
+@pytest.mark.parametrize('release_reader', [True, False])
+def test_diagnostic_reader_contention_is_bounded_without_acknowledging_uncommitted_rows(
+        tmp_path, monkeypatch, release_reader):
+    s = seed(tmp_path)
+    binding = store.migrate_stopped(s.journal.path, now=NOW)
+    writer = DetachedTimings(s.journal.path, binding)
+    monkeypatch.setattr(writer, '_notify', lambda: None)
+    record = writer.start(NOW.isoformat(), {'status': 'COMPLETE', **writer.storage_metadata})
+    busy = Event()
+    original = telemetry_writer.connect_store
+
+    @contextmanager
+    def observed(*args, **kwargs):
+        try:
+            with original(*args, **kwargs) as db:
+                yield db
+        except sqlite3.OperationalError as exc:
+            if exc.sqlite_errorcode == sqlite3.SQLITE_BUSY:
+                busy.set()
+            raise
+
+    monkeypatch.setattr(telemetry_writer, 'connect_store', observed)
+    with store.connect_store(s.journal.path, binding) as reader:
+        # This genuine read transaction blocks the writer's DELETE-mode commit.
+        assert reader.execute('SELECT COUNT(*) FROM execution_runtime_timings').fetchone()[0] == 1
+        worker = Thread(target=writer._write_once, kwargs={'closing': True})
+        started = time.monotonic()
+        worker.start()
+        assert busy.wait(2), 'Expected an actual SQLite lock conflict'
+        assert record.row_id is None  # Never acknowledge a failed COMMIT.
+        if not release_reader:
+            worker.join(2)
+            assert not worker.is_alive()
+            assert 0.5 <= time.monotonic() - started < 2
+            assert writer.health()['failures'] == 1 and writer.pending
+    worker.join(2)
+    assert not worker.is_alive()
+    if release_reader:
+        assert writer.health()['failures'] == 0
+        assert not writer.pending and record.row_id is not None
+        with store.connect_store(s.journal.path, binding) as db:
+            assert db.execute('SELECT COUNT(*) FROM execution_runtime_timings').fetchone()[0] == 2
+            assert tuple(db.execute('SELECT status,failures,pending FROM telemetry_writers').fetchone()) == ('CLOSED', 0, 0)
+    else:
+        writer._write_once(closing=True)
+        # Later persistence cannot erase the earlier exhausted write budget.
+        with store.connect_store(s.journal.path, binding) as db:
+            assert tuple(db.execute('SELECT status,failures,pending FROM telemetry_writers').fetchone()) == ('CLOSED', 1, 0)
 
 
 @pytest.mark.parametrize('change', ['financial', 'rollback', 'binding', 'downgrade'])

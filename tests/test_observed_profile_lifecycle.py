@@ -77,7 +77,8 @@ def market_reader(at, policy, *, right='CALL', exit_symbol=None):
 
 
 @pytest.mark.parametrize('right', ['CALL', 'PUT'])
-def test_production_profile_two_options_fill_and_exit_independently(tmp_path, captures, schemas, monkeypatch, right):
+@pytest.mark.parametrize('storage', ['inline', 'detached'])
+def test_production_profile_two_options_fill_and_exit_independently(tmp_path, captures, schemas, monkeypatch, right, storage):
     settings, policy = combined(captures)
     key = tmp_path / 'synthetic-key'
     key.write_text('offline-test-never-transmitted')
@@ -94,6 +95,10 @@ def test_production_profile_two_options_fill_and_exit_independently(tmp_path, ca
 
     window_start = times[0].isoformat()
     initialize(owner, settings, clock=lambda: times[0])
+    if storage == 'detached':
+        from app.execution.telemetry_store import migrate_stopped
+
+        migrate_stopped(owner / 'options.db', now=times[0])
     requests = []
 
     async def model(request, _secret, *, broad):

@@ -69,6 +69,38 @@ def test_sealed_terminal_rechecks_complete_traces_without_source_mutation(case):
         seal(case)
 
 
+@pytest.mark.parametrize('phase', ['ENTRY_MODEL_ADMISSION', 'TICK_PACKET_VALIDATION', 'NATIVE_ACCEPT'])
+def test_complete_evidence_preserves_handled_subphase_failures_without_qualifying_health(case, phase):
+    with sqlite3.connect(telemetry_store.store_path(case.journal.path)) as db:
+        row = db.execute('SELECT id,payload_json FROM execution_runtime_timings WHERE id>1').fetchone()
+        payload = json.loads(row[1])
+        payload['spans'].append({'phase': phase, 'status': 'FAILED', 'elapsed_seconds': .1})
+        db.execute('UPDATE execution_runtime_timings SET payload_json=? WHERE id=?', (json.dumps(payload), row[0]))
+    seal(case)
+    result = verify(case)
+    assert result['timing']['by_status'][phase + ':FAILED'] == 1
+    assert result['qualification_ready'] is False and result['execution_authority'] is False
+    if phase == 'NATIVE_ACCEPT':
+        from soak_worker import reject_recorded_failure
+
+        with pytest.raises(AssertionError, match='Native acceptance failure'):
+            reject_recorded_failure({'runtime_timing': result['timing']})
+
+
+@pytest.mark.parametrize('root,subphase', [('FAILED', 'COMPLETE'), ('INTERRUPTED', 'COMPLETE'),
+                                         ('COMPLETE', 'INTERRUPTED')])
+def test_failed_root_or_interrupted_measurement_never_seals(case, root, subphase):
+    with sqlite3.connect(telemetry_store.store_path(case.journal.path)) as db:
+        row = db.execute('SELECT id,payload_json FROM execution_runtime_timings WHERE id>1').fetchone()
+        payload = json.loads(row[1])
+        payload['status'] = root
+        payload['spans'].append({'phase': 'TICK_PACKET_VALIDATION', 'status': subphase, 'elapsed_seconds': .1})
+        db.execute('UPDATE execution_runtime_timings SET payload_json=? WHERE id=?', (json.dumps(payload), row[0]))
+    with pytest.raises(ValueError, match='TIMING_INCOMPLETE'):
+        seal(case)
+    assert not case.receipt.exists()
+
+
 @pytest.mark.parametrize('field', ['release', 'image_id', 'workload_sha256',
                                   'application_manifest_sha256', 'configuration_sha256', 'resources'])
 def test_receipt_cannot_transfer_to_another_artifact_configuration_or_workload(case, field):

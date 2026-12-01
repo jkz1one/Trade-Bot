@@ -458,7 +458,7 @@ def test_report_reads_the_open_receipt_when_writer_replaces_path(tmp_path, monke
     assert json.loads(path.read_text())['decision_count'] == 99
 
 
-@pytest.mark.parametrize('profile', ['entry', 'entry-repeat'])
+@pytest.mark.parametrize('profile', ['entry'])
 @pytest.mark.parametrize('resource_profile', host.resources.PROFILES)
 @pytest.mark.parametrize('interruption', [None, 'build', 'second-idle', 'second-capacity', 'start'])
 def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, monkeypatch, interruption, profile, resource_profile):
@@ -492,6 +492,9 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
             return 'a' * 40
         if 'archive' in args:
             Path(args[args.index('-o') + 1]).write_bytes(b'archive')
+        if args[:3] == ['docker', 'image', 'inspect']:
+            return json.dumps([{'Id': 'sha256:' + 'b' * 64,
+                               'Config': {'Labels': {'trade-bot.offline-soak.release': 'a' * 40}}}])
         if args[:2] == ['docker', 'create']:
             return 'c' * 64
         if args[:2] == ['docker', 'start'] and interruption == 'start':
@@ -513,7 +516,7 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
     output, = host.EVIDENCE.iterdir()
     receipt = json.loads((output / 'host.json').read_text())
     assert receipt['profile'] == profile and receipt['seconds'] == host.PROFILES[profile]
-    assert receipt['version'] == 'paper-soak-host-v2'
+    assert receipt['version'] == 'paper-soak-host-v3'
     assert receipt['resources'] == host.resources.limits(resource_profile)
     assert len(capacity_calls) == (1 if interruption in ('build', 'second-idle') else 2)
     assert receipt['status'] == ('START_FAILED' if interruption else 'STARTED')
@@ -529,7 +532,7 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
     if not interruption:
         original = (output / 'host.json').read_bytes()
         create = next(c for c in commands if c[:2] == ['docker', 'create'])
-        expected = host.run_args(profile, resource_profile)
+        expected = host.run_args(profile, resource_profile) + ['--qualification-contract', '/qualification.json']
         assert create[-len(expected):] == expected
         host.start(installed, profile=profile, resource_profile=resource_profile)
         assert len(list(host.EVIDENCE.iterdir())) == 2

@@ -1,6 +1,8 @@
 """Bounded diagnostic writer; no connection or commit on the financial path."""
 
 from threading import Event, Lock, Thread
+import sqlite3
+import time
 from uuid import uuid4
 
 from app.execution.telemetry_store import connect_store
@@ -67,13 +69,42 @@ class DetachedTimings(RuntimeTimings):
         return ()
 
     def _write_once(self, *, closing=False):
+        # DELETE-mode readers may temporarily prevent COMMIT. Retry the rolled
+        # back diagnostic transaction for at most one second, off the financial
+        # thread. A still-busy store remains a recorded failure; nothing is
+        # acknowledged until its commit succeeds. The existing close bound is 2s.
+        deadline = time.monotonic() + 1
+        while True:
+            try:
+                self._write_transaction(closing=closing, deadline=deadline)
+                return
+            except Exception as exc:  # noqa: BLE001 -- diagnostics cannot cancel protection
+                code = getattr(exc, 'sqlite_errorcode', 0)
+                remaining = deadline - time.monotonic()
+                if isinstance(exc, sqlite3.OperationalError) and code & 255 == sqlite3.SQLITE_BUSY and remaining > 0:
+                    time.sleep(min(0.01, remaining))
+                    continue
+                cause, label = exc, type(exc).__name__
+                for _ in range(8):
+                    label = getattr(cause, "sqlite_errorname", label)
+                    cause = cause.__cause__ or cause.__context__
+                    if cause is None:
+                        break
+                self._failure(label)
+                if time.monotonic() < deadline:
+                    try:
+                        self._write_transaction(closing=closing, deadline=deadline, health_only=True)
+                    except Exception:  # noqa: BLE001 -- missing/unclosed health still fails qualification
+                        pass
+                return
+
+    def _write_transaction(self, *, closing, deadline, health_only=False):
         acknowledged = ()
         try:
             with connect_store(self.path, self.binding, writable=True) as db:
-                had_pending = self.pending
-                acknowledged = super().flush(db)
-                if had_pending and not acknowledged:
-                    self._failure("TELEMETRY_FLUSH_FAILED")
+                db.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+                if not health_only:
+                    acknowledged = super().flush(db, propagate_errors=True)
                 with self._lock:
                     completed = {record for record, version, _ in acknowledged
                                  if record.version == version}
@@ -86,17 +117,9 @@ class DetachedTimings(RuntimeTimings):
                            "failures=excluded.failures,last_error=excluded.last_error,pending=excluded.pending", state)
                 db.commit()
                 self.committed(acknowledged)
-        except Exception as exc:  # noqa: BLE001 -- report unexpected diagnostic-only thread failures
-            # This thread performs diagnostics only. Its failure cannot authorize
-            # execution or cancel protection. Missing/unfinished evidence stays so.
+        except BaseException:
             self.rolled_back(acknowledged)
-            cause, label = exc, type(exc).__name__
-            for _ in range(8):
-                label = getattr(cause, "sqlite_errorname", label)
-                cause = cause.__cause__ or cause.__context__
-                if cause is None:
-                    break
-            self._failure(label)
+            raise
 
     def _run(self):
         while True:

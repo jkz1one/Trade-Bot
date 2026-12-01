@@ -3,8 +3,8 @@
 import json
 import sqlite3
 import time
-from contextlib import closing
-from datetime import UTC, datetime
+from contextlib import closing, nullcontext
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from soak_memory import cgroup_memory
@@ -82,7 +82,10 @@ def entry_diagnostic(path, cycle_key, profile=None):
     if cycle_key is None:
         return {'status': 'PENDING', 'reason': 'FIXTURE_ENTRY_NOT_REQUESTED'}
     try:
+        from app.execution import telemetry_store
+
         with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
+            db.row_factory = sqlite3.Row
             db.execute('PRAGMA query_only=ON')
             db.execute('BEGIN')
             row = db.execute(
@@ -97,10 +100,21 @@ def entry_diagnostic(path, cycle_key, profile=None):
             if packet['cycle_key'] != cycle_key:
                 raise ValueError('Cycle identity mismatch')
             slot = int(datetime.fromisoformat(row[0]).timestamp()) // 300
-            timing = db.execute(
-                "SELECT started_at,payload_json FROM execution_runtime_timings "
-                "WHERE json_extract(payload_json,'$.kind')='CYCLE' "
-                "AND json_extract(payload_json,'$.slot')=? ORDER BY id LIMIT 1", (slot,)).fetchone()
+            binding = telemetry_store.binding(db)
+            source = telemetry_store.connect_store(path, binding) if binding else nullcontext(db)
+            with source as timings:
+                deadline = time.monotonic() + 5
+                timings.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
+                low = datetime.fromtimestamp(slot * 300, UTC)
+                # Query the indexed cycle window, not the growing diagnostic archive.
+                rows = timings.execute(
+                    "SELECT started_at,payload_json FROM execution_runtime_timings "
+                    "WHERE started_at>=? AND started_at<? AND json_extract(payload_json,'$.kind')='CYCLE' "
+                    "AND json_extract(payload_json,'$.slot')=? ORDER BY id LIMIT 2",
+                    (low.isoformat(), (low + timedelta(seconds=300)).isoformat(), slot)).fetchall()
+                if len(rows) > 1:
+                    raise ValueError('AMBIGUOUS_ENTRY_TIMING')
+                timing = rows[0] if rows else None
         clocks = {'as_of': packet['as_of'], 'deadline': packet['valid_until'],
                   'account_captured_at': packet['account']['captured_at'],
                   'account_max_age_seconds': packet['limits']['account_max_age_seconds'],
@@ -115,6 +129,7 @@ def entry_diagnostic(path, cycle_key, profile=None):
                   'cycle_key': cycle_key, 'started_at': row[0], 'stored_status': row[1],
                   'decision_status': evidence.get('status'), 'reason': evidence.get('reason'),
                   'clocks': clocks,
+                  'timing_boundary': 'STORED_OBSERVATION_NOT_TERMINAL_PROOF',
                   'cycle_timing': ({'started_at': timing[0], **json.loads(timing[1])} if timing else None)}
         end = clocks['review_at']
         if profile is not None and end and clocks['options']:

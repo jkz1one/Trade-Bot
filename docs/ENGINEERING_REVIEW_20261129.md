@@ -10,7 +10,9 @@ The [storage-boundary decision](PAPER_STORAGE_DECISION_20261130.md) selects sepa
 diagnostic timing storage, preserving financial/recovery authority. Six bounded
 local comparison cases support that choice. The subsequent versioned
 migration/writer/report implementation and [terminal timing verifier](PAPER_TERMINAL_EVIDENCE_20261130.md)
-have local fault checks. Host artifact promotion, financial-history scaling and
+have local fault checks. [Offline artifact handoff](PAPER_QUALIFICATION_HANDOFF_20261130.md)
+now consumes those APIs, requires stopped verification and reuses the same image.
+Host attestation, production-image handoff, financial-history scaling and
 representative loaded qualification remain unfinished.
 
 ## Decision
@@ -22,9 +24,9 @@ Its tests may supply diagnostic evidence; they do not settle the architecture,
 capacity or representative-workload gaps below. Do not restart a test already run.
 
 The design direction and capacity choice are now recorded in the follow-up above.
-The next implementation is the host artifact-promotion controller consuming the
-completed diagnostic-storage and terminal-verification APIs. Do not mistake those
-component checks for representative lifecycle qualification. Do not issue
+Next complete the representative loaded lifecycle/recovery workload and production
+artifact handoff. Do not mistake the implemented offline handoff and component
+checks for representative lifecycle qualification. Do not issue
 another six-hour test as the next action. Existing host state remains untouched.
 
 ## Why the process failed

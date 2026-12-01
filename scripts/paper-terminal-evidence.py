@@ -82,8 +82,14 @@ def require_complete(timing):
             or any(timing.get(k) != 0 for k in
                    ('missing_or_invalid', 'omitted', 'spans_omitted', 'native_omitted'))
             or timing['records'] != timing['measured']
-            or any(not key.endswith(':COMPLETE') for key in timing['by_status'])):
+            or any(key.endswith(':INTERRUPTED') or key in ('TICK:FAILED', 'CYCLE:FAILED')
+                   for key in timing['by_status'])):
         raise ValueError('TERMINAL_TIMING_INCOMPLETE')
+    # A finished child span can record a handled rejection (e.g. risk pause or
+    # no initial feed file). Retain that failure, rather than demand a trade or
+    # rewrite its status. This receipt establishes complete evidence only;
+    # the workload separately rejects native/component failures and requires its
+    # expected lifecycle. A failed/interrupted root is never complete here.
     for family in ('cycles', 'models'):
         coverage = timing['coverage'][family]
         if (coverage.get('status') != 'OBSERVED'

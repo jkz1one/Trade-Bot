@@ -1,6 +1,7 @@
 """Disposable sustained PAPER fixture; only external market/advice are synthetic."""
 
 import asyncio
+import importlib.util
 import json
 import os
 import resource
@@ -14,8 +15,6 @@ import pytest
 from fastapi.testclient import TestClient
 from soak_diagnostics import entry_diagnostic, resource_window, resources
 from soak_memory import cgroup_memory
-from test_combined_session_feed import combined
-from test_contract_catalog import captures
 from test_observed_profile_lifecycle import market_reader
 from test_option_observer import PASSWORD
 from test_paper_session_report import module as reports
@@ -75,11 +74,19 @@ async def observed_worker(task, stop, metrics, *, finalize=lambda: None):
             raise pending
 
 
-def require_supported_timing_proof(report):
+def require_supported_timing_proof(report, *, verifier=None):
     timing = report.get('runtime_timing') or {}
-    assert ((timing.get('storage') or {}).get('kind') != 'DETACHED'
-            and 'DETACHED' not in (timing.get('trace_storage') or {})), (
-        'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED')
+    if ((timing.get('storage') or {}).get('kind') == 'DETACHED'
+            or 'DETACHED' in (timing.get('trace_storage') or {})):
+        assert verifier is not None, 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED'
+        assert verifier()['status'] == 'TERMINAL_TIMING_VERIFIED', 'TERMINAL_VERIFICATION_REQUIRED'
+
+
+def require_entry_diagnostic(value):
+    assert (value.get('status') == 'RECORDED' and value.get('stored_status') == 'COMPLETE'
+            and value.get('decision_status') == 'OPEN' and value.get('clocks')
+            and (value.get('cycle_timing') or {}).get('status') == 'COMPLETE'), (
+                'COMPLETE_ORIGINAL_ENTRY_DIAGNOSTIC_REQUIRED')
 
 
 def reject_recorded_failure(report, *, fixture_entry_cycle=None):
@@ -219,14 +226,19 @@ def seed_capacity(journal, mib):
         return db.execute("SELECT COUNT(*) FROM execution_runtime_timings").fetchone()[0] - before
 
 
-def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recoveries=0, profile_opening_restore=False):
+def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recoveries=0,
+        profile_opening_restore=False, qualification_contract=None, trial=None):
     if type(memory_limit_bytes) is not int or memory_limit_bytes not in (1024**3, 2 * 1024**3):
         raise ValueError('EXPLICIT_WORKER_MEMORY_LIMIT_REQUIRED')
     from types import SimpleNamespace
 
     from app.options import engine as engine_module
 
-    settings, policy = combined(captures.__wrapped__())
+    proof_spec = importlib.util.spec_from_file_location(
+        'soak_proof', Path(__file__).resolve().parents[1] / 'scripts/paper-soak-proof.py')
+    proof = importlib.util.module_from_spec(proof_spec)
+    proof_spec.loader.exec_module(proof)
+    settings, policy = proof.fixture_settings(output)
     schema = schemas.__wrapped__(SimpleNamespace())
     owner, collector, dashboard = (output / p for p in ("owner", "collector", "dashboard"))
     # Host /evidence is a disk bind; /tmp is a 256-MiB tmpfs charged to the
@@ -238,14 +250,6 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
     for path, value in ((key, "offline-never-transmitted"), (password, PASSWORD)):
         path.write_text(value)
         path.chmod(0o600)
-    raw = settings.model_dump()
-    raw["limits"]["population_id"] = "offline-duration-capacity-v1"
-    raw["key_file"] = str(key)
-    raw["runtime"]["feed_file"] = str(collector / "feed.json")
-    settings = type(settings).model_validate(raw)
-    policy = type(policy).model_validate(
-        policy.model_dump() | {"population_id": settings.limits.population_id}
-    )
     now = [BASE - timedelta(minutes=5)]
     def clock():
         return now[0]
@@ -266,6 +270,10 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
 
         asyncio.run(prepare())
         seed_rows = seed_capacity(initial.c.engine.journal, seed_mib)
+    if qualification_contract is not None:
+        from app.execution.telemetry_store import migrate_stopped
+
+        migrate_stopped(owner / 'options.db', now=clock())
     initial_bytes = (owner / "options.db").stat().st_size
     now[0] = BASE
     publisher = DashboardPublisher(
@@ -530,7 +538,16 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
         assert final["run_execution"]["completed_round_trips"] >= 1, (
             "Known fixture lifecycle did not complete"
         )
-        require_supported_timing_proof(final)
+        require_entry_diagnostic(json.loads((output / 'entry-diagnostic.json').read_text()))
+        if qualification_contract is not None:
+            window = {'start': final['window_start'], 'end': final['window_end']}
+            sealed = proof.seal(output, qualification_contract, window, trial=trial)
+            metrics['terminal'] = sealed
+            require_supported_timing_proof(final, verifier=lambda: proof.verify(
+                output, qualification_contract, expected_pin=sealed['receipt_sha256'],
+                expected_window=window, trial=trial))
+        else:
+            require_supported_timing_proof(final)
         assert final["runtime_timing"]["missing_or_invalid"] == 0
         assert final["collection_timing"]["missing_or_invalid"] == 0
         assert not final["collection_timing"]["by_status"].get("FAILED"), "Capture failures"
