@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.250. November 30, 2026. Diagnostic-storage boundary implemented as opt-in candidate code.
+Version 1.251. November 30, 2026. Terminal timing evidence implemented; artifact promotion remains open.
 
 The active work order is [DELIVERY_PLAN.md](DELIVERY_PLAN.md); the only current
 operator procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
@@ -19,7 +19,7 @@ The candidate and its proof remain available; no host qualification is claimed.
 | Host capacity | Operator output confirms 2 CPUs, 3.8 GiB total/3.1 GiB available RAM, no swap and a larger root filesystem. Installed release, timer and review hold remain. [Resize observation](PAPER_HOST_RESIZE_20261130.json). Later [SHADOW health output](PAPER_SHADOW_HEALTH_20261130.json) shows a current heartbeat and retained HALTED `APITimeoutError` for an old synthetic slot, with no restarts/OOM; it does not establish a new resize fault. No PAPER worker was listed. Next worker allowance is 2 vCPU/2 GiB, not deployed. |
 | Latest runtime candidate | `fc6d41d` improves local transaction medians 14–17%, but still scans history on each fenced write. Its three local short passes are not host qualification. |
 | Provider and strategies | Authentic sustained feed, strategy inputs and connected lifecycle remain separately unverified; fixture success does not establish profitability. |
-| Current change | [Versioned telemetry implementation](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) adds explicit stopped migration, a separate bounded writer and honest report gaps; local fault/accounting regressions pass. Existing v1 accounts are not automatically migrated. Terminal evidence sealing, immutable promotion and loaded repeated-lifecycle proof remain open. [Resource contract](PAPER_RESOURCES_20261129.md) remains undeployed; new host duration starts are blocked pending prerequisites. |
+| Current change | [Versioned telemetry implementation](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) adds explicit stopped migration, a separate bounded writer and honest report gaps. [Terminal timing verification](PAPER_TERMINAL_EVIDENCE_20261130.md) now binds retained sources to caller-pinned evidence and rejects incomplete or changed records. Immutable host promotion and loaded repeated-lifecycle proof remain open. Existing v1 accounts are not automatically migrated. [Resource contract](PAPER_RESOURCES_20261129.md) remains undeployed; new host duration starts are blocked pending prerequisites. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify

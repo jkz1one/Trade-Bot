@@ -5,6 +5,8 @@ implemented, not host-qualified or deployed**. Initial reviewed source was
 `b47447c7d5475cd3d5463cf1f7cfdc4c7921fb46`.
 [Implementation and fault evidence](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) updates
 the delivery state; the prototype measurements below remain historical evidence.
+[Terminal timing sealing and re-verification](PAPER_TERMINAL_EVIDENCE_20261130.md)
+are also implemented as an internal API; host promotion integration remains open.
 This closes the choice of the next repair, not the complete execution architecture
 or the failed connected session. The review is by the implementing assistant.
 
@@ -150,7 +152,7 @@ protecting a held position; downgrade refusal; current and historical report
 coverage; legitimate HOLD/expired input; lost acknowledgment and exact recovery.
 These are implementation obligations, not assertions that the prototype passed them.
 The linked implementation record identifies completed checks and the remaining
-terminal-proof, loaded-history and host qualification boundaries.
+terminal-proof integration, loaded-history and host qualification boundaries.
 
 The independent authority's existing threat model detects journal-only restore
 while the authority survives. It does not resist restoring both files together or

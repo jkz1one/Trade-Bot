@@ -8,8 +8,10 @@ certification, a new host inspection or a claim of full-system correctness.
 November 30 follow-up: the [host resize is confirmed](PAPER_HOST_RESIZE_20261130.json).
 The [storage-boundary decision](PAPER_STORAGE_DECISION_20261130.md) selects separate
 diagnostic timing storage, preserving financial/recovery authority. Six bounded
-local comparison cases support that choice; runtime integration, versioned
-migration, financial-history scaling and qualification remain unfinished.
+local comparison cases support that choice. The subsequent versioned
+migration/writer/report implementation and [terminal timing verifier](PAPER_TERMINAL_EVIDENCE_20261130.md)
+have local fault checks. Host artifact promotion, financial-history scaling and
+representative loaded qualification remain unfinished.
 
 ## Decision
 
@@ -20,9 +22,9 @@ Its tests may supply diagnostic evidence; they do not settle the architecture,
 capacity or representative-workload gaps below. Do not restart a test already run.
 
 The design direction and capacity choice are now recorded in the follow-up above.
-The next implementation is the versioned diagnostic-storage separation and its
-reader/migration regressions, alongside the enforceable artifact-promotion contract.
-Do not mistake the prototype comparison for that implementation. Do not issue
+The next implementation is the host artifact-promotion controller consuming the
+completed diagnostic-storage and terminal-verification APIs. Do not mistake those
+component checks for representative lifecycle qualification. Do not issue
 another six-hour test as the next action. Existing host state remains untouched.
 
 ## Why the process failed
@@ -250,8 +252,9 @@ deployment or halt clearing is performed here. The operator has since supplied
 resize confirmation and the saved SHADOW health result. The latter shows a retained
 synthetic-cycle halt with a current heartbeat, not evidence of a new resize fault.
 [Versioned storage migration/writer/report code](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md)
-and local regressions are implemented. Full promotion, terminal sealing and loaded
-runtime qualification remain open. Neither document review nor sizing qualifies runtime.
+and local regressions are implemented, as is the linked terminal timing verifier.
+Full artifact promotion and loaded runtime qualification remain open. Neither
+document review nor sizing qualifies runtime.
 
 ## Verification of this review change
 

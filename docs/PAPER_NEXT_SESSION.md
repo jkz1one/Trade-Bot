@@ -36,8 +36,11 @@ paid usage, uncertain orders, protective exit during diagnostic failure and mixe
 account publication. This is candidate code, not an installed repair or a loaded
 entry-latency qualification. Existing accounts retain v1 until an explicit migration.
 
-Next complete terminal evidence sealing and immutable-artifact promotion checks,
-then exercise the migrated format with repeated entry/protective exit/recovery
+The [terminal timing verifier](PAPER_TERMINAL_EVIDENCE_20261130.md) now seals and
+rechecks stopped evidence against caller-retained pins and artifact expectations.
+It does not attest a running image or qualify a trading lifecycle. Next wire that
+verifier into immutable-artifact promotion, then exercise the migrated format with
+repeated entry/protective exit/recovery
 under representative history, original deadlines and the approved resources.
 Migration is not exposed as an operator command by this change.
 
@@ -45,3 +48,8 @@ New host duration starts remain blocked until promotion prerequisites exist.
 No new soak, deployment or resume is requested by this procedure. Zero fills alone
 does not establish failure; a running container alone does not establish a healthy
 feed. Real-provider and strategy operation remain separately unverified.
+
+The November 30 dashboard screenshot still names `daily-20261123`, stopped after
+177m 39s on November 23. Its current controller-check timestamp is not a new worker
+start or a new failure. The failed/stale banner remains consistent with the
+preserved review hold and last confirmed installed release.
