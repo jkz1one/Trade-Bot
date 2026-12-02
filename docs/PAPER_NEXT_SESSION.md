@@ -47,9 +47,17 @@ now complete three paid synthetic entry/exit lifecycles in each of two accounts
 account, exactly-once recovery and independently verified flat accounting. They
 use actual ticks/native children and concurrent publication, with declared flat
 idle gaps. They are not continuous controller or host qualification; incomplete
-diagnostic writer history stays visible. Next establish the supported financial
-history envelope and the production-image handoff under the original deadlines
-and approved resources.
+diagnostic writer history stays visible.
+
+The [production-image handoff](PAPER_RUNTIME_ARTIFACT_20261202.md) is now implemented:
+new v4 qualification builds `Dockerfile.shadow`, repeated-entry checks reuse its
+immutable image, and release read preflight consumes that same image without a
+rebuild. The 490 local checks include actual native CALL/PUT lifecycles, but Docker
+orchestration is simulated. Historical receipts remain readable; they cannot
+be relabeled as new production-artifact evidence. Next establish the supported
+financial-history envelope and host Docker behavior under the original deadlines
+and approved resources. The old `paper-release.py deploy` path is now blocked
+until full qualification is implemented; short entry repetition cannot authorize it.
 Migration is not exposed as an operator command by this change.
 
 New host duration starts remain blocked until promotion prerequisites exist.

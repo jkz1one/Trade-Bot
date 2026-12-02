@@ -1,13 +1,22 @@
 FROM python:3.12.15-slim-bookworm
 ARG TRADE_BOT_RELEASE=unknown
 WORKDIR /opt/trade-bot
-COPY pyproject.toml README.md requirements-runtime.lock requirements-build.lock ./
+COPY pyproject.toml README.md requirements-runtime.lock requirements-build.lock requirements-dev.lock requirements-qualification.lock ./
 COPY app ./app
 RUN pip install --no-deps --no-cache-dir -r requirements-build.lock -r requirements-runtime.lock \
     && pip install --no-deps --no-build-isolation --no-cache-dir . \
     && pip check \
+    && pip install --no-deps --no-cache-dir --no-compile --target /opt/trade-bot/qualification-deps -r requirements-qualification.lock \
     && groupadd --gid 10001 tradebot \
     && useradd --uid 10001 --gid tradebot --no-log-init --create-home tradebot
+
+# Inert unless the explicit offline qualification command loads these helpers.
+# Runtime/native child processes retain only the installed runtime dependencies.
+COPY tests ./tests
+COPY scripts ./scripts
+COPY examples ./examples
+COPY Dockerfile.shadow .dockerignore ./
+LABEL trade-bot.runtime-artifact="paper-runtime-v1" org.opencontainers.image.revision=$TRADE_BOT_RELEASE
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 XDG_CACHE_HOME=/tmp/.cache
 ENV TRADER_RELEASE_SHA=$TRADE_BOT_RELEASE
 USER 10001:10001

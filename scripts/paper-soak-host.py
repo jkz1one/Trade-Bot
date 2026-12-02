@@ -32,9 +32,12 @@ _resource_spec = importlib.util.spec_from_file_location(
     'paper_resources', Path(__file__).with_name('paper-resources.py'))
 resources = importlib.util.module_from_spec(_resource_spec)
 _resource_spec.loader.exec_module(resources)
-BUILD_INPUTS = ('Dockerfile.paper-soak', 'Dockerfile.paper-soak.dockerignore',
-                'requirements-runtime.lock', 'requirements-build.lock', 'requirements-dev.lock',
-                'pyproject.toml', 'README.md', 'app', 'tests', 'scripts', 'examples')
+_artifact_spec = importlib.util.spec_from_file_location(
+    'paper_artifact', Path(__file__).with_name('paper-artifact.py'))
+artifact = importlib.util.module_from_spec(_artifact_spec)
+_artifact_spec.loader.exec_module(artifact)
+BUILD_INPUTS = artifact.BUILD_INPUTS
+PINNED_VERSIONS = ('paper-soak-host-v3', 'paper-soak-host-v4')
 RUN_ARGS = ['--output', '/evidence/run', '--seconds', str(SECONDS), '--seed-mib', '112',
             '--cpus', '1', '--profile-opening-restore']
 
@@ -44,8 +47,12 @@ def digest(value):
                                      allow_nan=False).encode()).hexdigest()
 
 
-def artifact_inputs(root):
+def artifact_inputs(root, *, kind=None):
     """Identity of the in-image application, fixtures, scripts and pinned dependencies."""
+    if kind is not None:
+        if kind != artifact.KIND:
+            raise ValueError('PRODUCTION_RUNTIME_IMAGE_REQUIRED')
+        return artifact.inputs(root)
     files = {}
     for name in ('app', 'tests', 'scripts', 'examples', 'requirements-runtime.lock',
                  'requirements-build.lock', 'requirements-dev.lock', 'pyproject.toml', 'README.md'):
@@ -58,6 +65,7 @@ def artifact_inputs(root):
 
 def workload(manifest):
     return digest({k: manifest[k] for k in ('artifact_inputs_sha256', 'profile', 'resources')}
+                  | ({'artifact_kind': manifest['artifact_kind']} if 'artifact_kind' in manifest else {})
                   | {'seconds': PROFILES[manifest['profile']], 'seed_mib': 112,
                      'storage': 'DETACHED', 'feed_recoveries': 0, 'opening_profile': True})
 
@@ -65,6 +73,10 @@ def workload(manifest):
 def checked_manifest(value):
     keys = {'run_id', 'profile', 'release', 'image_id', 'application_manifest_sha256',
             'artifact_inputs_sha256', 'workload_sha256', 'resources'}
+    if isinstance(value, dict) and 'artifact_kind' in value:
+        if value['artifact_kind'] != artifact.KIND:
+            raise ValueError('PRODUCTION_RUNTIME_IMAGE_REQUIRED')
+        keys.add('artifact_kind')
     if not isinstance(value, dict) or set(value) != keys or value.get('profile') not in PROFILES:
         raise ValueError('QUALIFICATION_MANIFEST_REQUIRED')
     patterns = {'run_id': r'[a-zA-Z0-9_-]{1,80}', 'release': r'[0-9a-f]{40}',
@@ -80,6 +92,8 @@ def checked_manifest(value):
 
 def inspect_image(receipt):
     image, = json.loads(command(['docker', 'image', 'inspect', receipt['image_id']]))
+    if receipt.get('version') == 'paper-soak-host-v4':
+        return artifact.check(image, receipt['release'], expected=receipt['image_id'], qualification=True)
     if (image['Id'] != receipt['image_id'] or
             (image['Config'].get('Labels') or {}).get('trade-bot.offline-soak.release') != receipt['release']):
         raise ValueError('ARTIFACT_IMAGE_IDENTITY_MISMATCH')
@@ -88,7 +102,8 @@ def inspect_image(receipt):
 def reusable_artifact(output, release, inputs, resource_profile):
     output = output.resolve(strict=True)
     previous = json.loads((output / 'host.json').read_text())
-    if (previous.get('version') != 'paper-soak-host-v3' or previous.get('release') != release
+    if (previous.get('version') != 'paper-soak-host-v4' or previous.get('release') != release
+            or previous.get('artifact_kind') != artifact.KIND
             or previous.get('artifact_inputs_sha256') != inputs or previous.get('profile') != 'entry'
             or previous.get('resources') != resources.limits(resource_profile)
             or status(output)['status'] != 'ENTRY_GATE_PASSED'):
@@ -148,7 +163,7 @@ def idle(checkout):
 
 
 def create_args(name, release, image, data, *, profile='duration', resource_profile=resources.BASELINE,
-                manifest=None):
+                manifest=None, artifact_kind=None):
     contract = resources.limits(resource_profile)
     args = ['docker', 'create', '--name', name, '--label', LABEL + '=true',
             '--label', 'trade-bot.offline-soak.release=' + release,
@@ -162,7 +177,15 @@ def create_args(name, release, image, data, *, profile='duration', resource_prof
             '--mount', f'type=bind,src={data},dst=/evidence']
     if manifest is not None:
         args += ['--mount', f'type=bind,src={manifest},dst=/qualification.json,readonly']
-    return args + [image, *run_args(profile, resource_profile)] + (
+    launch = []
+    if artifact_kind is not None:
+        if artifact_kind != artifact.KIND:
+            raise ValueError('PRODUCTION_RUNTIME_IMAGE_REQUIRED')
+        args[args.index('--tmpfs') + 1] = '/tmp:size=128m,mode=1777'
+        args += ['-e', 'TRADER_LIVE_ENABLED=false']
+        args += ['--entrypoint', 'python']
+        launch = ['-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py']
+    return args + [image, *launch, *run_args(profile, resource_profile)] + (
         ['--qualification-contract', '/qualification.json'] if manifest is not None else [])
 
 
@@ -182,7 +205,7 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None):
             raise ValueError('COMMIT_ID_REQUIRED')
         if command(['git', '-C', str(ROOT), 'status', '--porcelain']):
             raise ValueError('CLEAN_CANDIDATE_REQUIRED')
-        inputs = artifact_inputs(ROOT)
+        inputs = artifact_inputs(ROOT, kind=artifact.KIND)
         prior_artifact = reusable_artifact(reuse_artifact, release, inputs, resource_profile) if reuse_artifact else None
         idle(checkout)
         capacity = resources.require_capacity(resource_profile)
@@ -196,10 +219,12 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None):
         data.mkdir(mode=0o700)
         shutil.copyfile(__file__, output / 'check.py')
         shutil.copyfile(resources.__file__, output / 'paper-resources.py')
+        shutil.copyfile(artifact.__file__, output / 'paper-artifact.py')
         manifest = {str(p.relative_to(ROOT / 'app')): hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in sorted((ROOT / 'app').rglob('*'))
                     if p.is_file() and '__pycache__' not in p.parts}
-        receipt = {'version': 'paper-soak-host-v3', 'release': release, 'name': name,
+        receipt = {'version': 'paper-soak-host-v4', 'artifact_kind': artifact.KIND,
+                   'release': release, 'name': name,
                    'status': 'BUILDING', 'created_at': datetime.now(UTC).isoformat(),
                    'profile': profile, 'seconds': PROFILES[profile], 'seed_mib': 112, 'data': str(data),
                    'resources': resources.limits(resource_profile), 'host_capacity_at_build': capacity,
@@ -216,22 +241,12 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None):
             if prior_artifact:
                 image = prior_artifact['image_id']
             else:
-                archive = output / 'source.tar'
-                command(['git', '-C', str(ROOT), 'archive', '--format=tar', '-o', str(archive),
-                         release, *BUILD_INPUTS])
-                with archive.open('rb') as source, (output / 'build.log').open('w') as log:
-                    build = subprocess.run(
-                        ['docker', 'build', '-f', 'Dockerfile.paper-soak', '--iidfile',
-                         str(output / 'image-id'), '--build-arg', 'TRADE_BOT_RELEASE=' + release, '-'],
-                        stdin=source, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
-                if build.returncode:
-                    raise ValueError('IMAGE_BUILD_FAILED')
-                image = (output / 'image-id').read_text().strip()
+                image = artifact.build(ROOT, output, release, command=command)
             if not re.fullmatch(r'sha256:[0-9a-f]{64}', image):
                 raise ValueError('IMMUTABLE_IMAGE_REQUIRED')
             receipt['image_id'] = image
             inspect_image(receipt)
-            manifest = {k: receipt[k] for k in ('profile', 'release', 'image_id',
+            manifest = {k: receipt[k] for k in ('profile', 'release', 'image_id', 'artifact_kind',
                         'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
             manifest['run_id'] = name
             manifest['workload_sha256'] = workload(manifest)
@@ -242,7 +257,7 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None):
             receipt['host_capacity_at_launch'] = resources.require_capacity(resource_profile)
             container = command(create_args(name, release, image, data, profile=profile,
                                             resource_profile=resource_profile,
-                                            manifest=output / 'manifest.json'))
+                                            manifest=output / 'manifest.json', artifact_kind=artifact.KIND))
             if not re.fullmatch(r'[0-9a-f]{64}', container):
                 raise ValueError('CONTAINER_ID_REQUIRED')
             receipt.update(status='CREATED', container_id=container)
@@ -301,6 +316,10 @@ def bound_manifest(output, receipt):
     expected = {k: receipt[k] for k in ('profile', 'release', 'image_id',
                 'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
     expected['run_id'] = receipt['name']
+    if receipt.get('version') == 'paper-soak-host-v4':
+        expected['artifact_kind'] = artifact.KIND
+        if receipt.get('artifact_kind') != artifact.KIND:
+            raise ValueError('PRODUCTION_RUNTIME_IMAGE_REQUIRED')
     if (digest(manifest) != receipt.get('manifest_sha256')
             or receipt['data'] != str(output / 'data')
             or any(manifest[k] != v for k, v in expected.items())):
@@ -316,7 +335,7 @@ def worker_identity(item):
 
 def pinned_terminal(output, receipt, *, item=None):
     """A worker cannot write this pin: it lives outside the RW evidence bind."""
-    if receipt.get('version') != 'paper-soak-host-v3' or not receipt.get('qualification_sha256'):
+    if receipt.get('version') not in PINNED_VERSIONS or not receipt.get('qualification_sha256'):
         return False
     try:
         proof = json.loads((output / 'qualification.json').read_text())
@@ -338,7 +357,7 @@ def qualify(output):
     with LOCK.open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         receipt = json.loads((output / 'host.json').read_text())
-        if receipt.get('version') != 'paper-soak-host-v3':
+        if receipt.get('version') not in PINNED_VERSIONS:
             raise ValueError('NEW_PINNED_ARTIFACT_REQUIRED')
         manifest = bound_manifest(output, receipt)
         if pinned_terminal(output, receipt):
@@ -371,8 +390,12 @@ def qualify(output):
             name = receipt['name'] + '-verify-' + uuid.uuid4().hex[:8]
             args = create_args(name, receipt['release'], receipt['image_id'], Path(receipt['data']),
                                profile=receipt['profile'], resource_profile=receipt['resources']['profile'],
-                               manifest=output / 'manifest.json')
+                               manifest=output / 'manifest.json', artifact_kind=receipt.get('artifact_kind'))
             index = args.index(receipt['image_id'])
+            if '--entrypoint' in args[:index]:
+                entry_index = args.index('--entrypoint')
+                del args[entry_index:entry_index + 2]
+                index -= 2
             args = [a + ',readonly' if a == f"type=bind,src={receipt['data']},dst=/evidence" else a
                     for a in args[:index]] + ['--entrypoint', 'python', receipt['image_id'], *cli]
             container = command(args)
@@ -566,7 +589,7 @@ def memory_pressure(memory):
 def receipt_resources(receipt):
     if receipt.get('version') in (None, 'paper-soak-host-v1') and 'resources' not in receipt:
         return resources.limits(resources.BASELINE)
-    if receipt.get('version') not in ('paper-soak-host-v2', 'paper-soak-host-v3'):
+    if receipt.get('version') not in ('paper-soak-host-v2', *PINNED_VERSIONS):
         raise ValueError('RESOURCE_RECEIPT_VERSION_REQUIRED')
     return resources.checked(receipt.get('resources'))
 
@@ -584,9 +607,19 @@ def isolation_matches(item, receipt, *, verification=None):
     labels = config.get('Labels') or {}
     expected_args = run_args(profile, contract['profile'])
     expected_entry = ['python', '-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py']
-    modern = receipt.get('version') == 'paper-soak-host-v3'
+    modern = receipt.get('version') in PINNED_VERSIONS
     if modern:
         expected_args += ['--qualification-contract', '/qualification.json']
+    if receipt.get('version') == 'paper-soak-host-v4':
+        if receipt.get('artifact_kind') != artifact.KIND:
+            return False
+        if (host.get('Init') is not True
+                or host.get('Tmpfs') != {'/tmp': 'size=128m,mode=1777'}
+                or 'TRADER_LIVE_ENABLED=false' not in config.get('Env', [])
+                or 'TRADER_RELEASE_SHA=' + receipt['release'] not in config.get('Env', [])):
+            return False
+        expected_args = ['-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py', *expected_args]
+        expected_entry = ['python']
     if verification is not None:
         expected_args, expected_entry = verification, ['python']
     expected_binds = [{'Type': 'bind', 'RW': verification is None, 'Source': receipt['data'], 'Destination': '/evidence'}]
@@ -633,7 +666,7 @@ def classify(item, receipt, summary, progress, *, terminal_verified=False):
 def completion(receipt, summary, progress, *, terminal_verified=False):
     """Evidence checks shared by single runs and each independently retained trial."""
     timing = progress.get('runtime_timing') or {}
-    if not terminal_verified and (receipt.get('version') == 'paper-soak-host-v3'
+    if not terminal_verified and (receipt.get('version') in PINNED_VERSIONS
             or (timing.get('storage') or {}).get('kind') == 'DETACHED'
             or 'DETACHED' in (timing.get('trace_storage') or {})):
         return 'INCOMPLETE', 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED'
@@ -650,7 +683,7 @@ def completion(receipt, summary, progress, *, terminal_verified=False):
              and type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= seconds
              and progress.get('planned_seconds') == seconds
              and progress.get('logical_cpus') == contract['cpus']
-             and (receipt.get('version') not in ('paper-soak-host-v2', 'paper-soak-host-v3') or (
+             and (receipt.get('version') not in ('paper-soak-host-v2', *PINNED_VERSIONS) or (
                  summary.get('memory_limit_bytes') == progress.get('memory_limit_bytes') == contract['memory_bytes']
                  and summary.get('logical_cpus') == contract['cpus']))
              and progress.get('final_accounting') == 'VERIFIED_FLAT'
@@ -818,7 +851,7 @@ if __name__ == '__main__':
                         help='Verified entry evidence; reuse its immutable image without rebuilding (required for entry-repeat)')
     sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
     sub.add_parser('qualify').add_argument('--evidence', type=Path, required=True,
-                                         help='Independently recheck a stopped v3 run inside its image')
+                                         help='Independently recheck a stopped v3/v4 run inside its exact image')
     args = parser.parse_args()
     try:
         os.umask(0o077)

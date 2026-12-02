@@ -465,6 +465,13 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
     root = tmp_path / 'candidate'
     (root / 'app').mkdir(parents=True)
     (root / 'app/__init__.py').write_text('')
+    for name in host.BUILD_INPUTS:
+        path = root / name
+        if not path.exists():
+            if name in ('tests', 'scripts', 'examples'):
+                path.mkdir()
+            else:
+                path.write_text('')
     installed = tmp_path / 'installed'
     installed.mkdir()
     (installed / 'account').write_bytes(b'original account')
@@ -493,8 +500,8 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
         if 'archive' in args:
             Path(args[args.index('-o') + 1]).write_bytes(b'archive')
         if args[:3] == ['docker', 'image', 'inspect']:
-            return json.dumps([{'Id': 'sha256:' + 'b' * 64,
-                               'Config': {'Labels': {'trade-bot.offline-soak.release': 'a' * 40}}}])
+            from test_paper_runtime_artifact import runtime_image
+            return json.dumps([runtime_image()])
         if args[:2] == ['docker', 'create']:
             return 'c' * 64
         if args[:2] == ['docker', 'start'] and interruption == 'start':
@@ -516,7 +523,8 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
     output, = host.EVIDENCE.iterdir()
     receipt = json.loads((output / 'host.json').read_text())
     assert receipt['profile'] == profile and receipt['seconds'] == host.PROFILES[profile]
-    assert receipt['version'] == 'paper-soak-host-v3'
+    assert receipt['version'] == 'paper-soak-host-v4'
+    assert receipt['artifact_kind'] == host.artifact.KIND
     assert receipt['resources'] == host.resources.limits(resource_profile)
     assert len(capacity_calls) == (1 if interruption in ('build', 'second-idle') else 2)
     assert receipt['status'] == ('START_FAILED' if interruption else 'STARTED')
@@ -635,6 +643,7 @@ def test_copied_reader_bundle_runs_without_candidate_or_application(evidence, tm
     checker = tmp_path / 'check.py'
     checker.write_text(Path(host.__file__).read_text())
     (tmp_path / 'paper-resources.py').write_text(Path(host.resources.__file__).read_text())
+    (tmp_path / 'paper-artifact.py').write_text(Path(host.artifact.__file__).read_text())
     result = subprocess.run([sys.executable, '-I', str(checker), 'status', '--evidence', str(tmp_path)],
         cwd=tmp_path, text=True, capture_output=True,
         env={'PATH': str(tmp_path)}, timeout=5)

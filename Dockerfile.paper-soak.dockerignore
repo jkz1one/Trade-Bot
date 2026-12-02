@@ -2,6 +2,7 @@
 !requirements-runtime.lock
 !requirements-build.lock
 !requirements-dev.lock
+!requirements-qualification.lock
 !pyproject.toml
 !README.md
 !Dockerfile.paper-soak

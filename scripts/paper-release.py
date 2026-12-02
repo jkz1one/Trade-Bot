@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Qualify a clean candidate against real read-only inputs, optionally install it.
+"""Check real inputs using the independently qualified immutable runtime image.
 
 Run from a separate candidate worktree. No account reset, enrollment, worker
 launch, scheduler resume or retry reset is performed. Receipts survive failure.
 """
 import argparse
-from contextlib import contextmanager
-from datetime import datetime, timezone
 import fcntl
 import importlib.util
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import tempfile
 import time
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('release_daily', ROOT/'scripts/paper-daily.py')
@@ -23,6 +23,9 @@ daily = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(daily)
 TIMER = daily.UNIT + '.timer'
 SERVICE = daily.UNIT + '.service'
+spec = importlib.util.spec_from_file_location('release_soak', ROOT/'scripts/paper-soak-host.py')
+soak = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(soak)
 
 
 class ReleaseStageFailed(ValueError):
@@ -31,16 +34,20 @@ class ReleaseStageFailed(ValueError):
         self.detail = detail
 
 
-def command(args, *, cwd=ROOT, timeout=60, check=True):
-    return subprocess.run(args, cwd=cwd, text=True, capture_output=True, timeout=timeout, check=check)
+def command(args, *, cwd=ROOT, timeout=60, check=True, env=None):
+    return subprocess.run(args, cwd=cwd, text=True, capture_output=True, timeout=timeout, check=check, env=env)
 
 
 def git(root, *args):
     return command(['git', *args], cwd=root).stdout.strip()
 
 
-def structured(root, script, args, expected, *, timeout=300):
-    output = command(['python3', str(root/'scripts'/script), *args], cwd=root, timeout=timeout, check=False)
+def structured(root, script, args, expected, *, timeout=300, image_id=None):
+    env = dict(os.environ)
+    env.pop(soak.artifact.PIN_ENV, None)
+    if image_id is not None:
+        env[soak.artifact.PIN_ENV] = image_id
+    output = command(['python3', str(root/'scripts'/script), *args], cwd=root, timeout=timeout, check=False, env=env)
     if len(output.stdout) + len(output.stderr) > 1024*1024:
         raise ValueError('RELEASE_REPORT_BOUND')
     result = None
@@ -82,7 +89,32 @@ def quiesce(checkout, record, persist):
         persist()
 
 
-def execute(checkout, *, deploy=False, output=None):
+def qualified_image(evidence, release, *, deploy):
+    """No Docker rebuild, tag write, provider read or scheduler mutation here."""
+    if evidence is None:
+        raise ValueError('QUALIFIED_RUNTIME_EVIDENCE_REQUIRED')
+    evidence = Path(evidence).resolve(strict=True)
+    receipt = json.loads((evidence / 'host.json').read_text())
+    if (receipt.get('version') != 'paper-soak-host-v4'
+            or receipt.get('artifact_kind') != soak.artifact.KIND
+            or receipt.get('release') != release
+            or receipt.get('artifact_inputs_sha256') != soak.artifact_inputs(ROOT, kind=soak.artifact.KIND)
+            or receipt.get('resources') != soak.resources.limits(soak.resources.PAPER)
+            or receipt.get('profile') != 'entry-repeat'
+            or soak.status(evidence)['status'] != 'ENTRY_SERIES_PASSED'):
+        raise ValueError('VERIFIED_MATCHING_RUNTIME_SERIES_REQUIRED')
+    soak.bound_manifest(evidence, receipt)
+    soak.inspect_image(receipt)
+    if deploy:
+        # A series of fresh accounts is not the supported-history, recovery,
+        # endurance and strategy/input contract. No installer can bypass that
+        # unfinished boundary using this earlier, weaker deployment workflow.
+        raise ValueError('FULL_RELEASE_QUALIFICATION_NOT_IMPLEMENTED')
+    return {'status': 'QUALIFIED_IMAGE_REUSED', 'image_id': receipt['image_id'],
+            'evidence_directory': str(evidence), 'qualification_sha256': receipt['qualification_sha256']}
+
+
+def execute(checkout, *, deploy=False, output=None, qualification=None):
     checkout = Path(checkout).resolve()
     if checkout == ROOT.resolve() or not checkout.is_dir():
         raise ValueError('SEPARATE_INSTALLED_CHECKOUT_REQUIRED')
@@ -93,20 +125,23 @@ def execute(checkout, *, deploy=False, output=None):
         raise ValueError('PINNED_RELEASE_REQUIRED')
     git(checkout, 'merge-base', '--is-ancestor', prior, release)
     git(ROOT, 'merge-base', '--is-ancestor', release, 'origin/slice2/robinhood-read-shadow')
+    artifact = qualified_image(qualification, release, deploy=deploy)
     folder = Path(tempfile.mkdtemp(prefix='trade-bot-release-', dir='/root')) if output is None else Path(output)
     if output is not None:
         folder.mkdir(mode=0o700)
-    record = {'version': 'paper-release-v1', 'release': release, 'prior_release': prior,
+    record = {'version': 'paper-release-v2', 'release': release, 'prior_release': prior,
+              'qualified_artifact': artifact,
               'operation': 'deploy' if deploy else 'preflight', 'status': 'CHECKING',
-              'started_at': datetime.now(timezone.utc).isoformat(), 'stages': [],
+              'started_at': datetime.now(UTC).isoformat(), 'stages': [],
               'live_enabled': False, 'scheduler_resumed': False, 'account_reset': False}
     def persist():
         daily.save(folder/'release.json', record)
-    def step(name, root, script, args, expected, timeout=300):
+    def step(name, root, script, args, expected, timeout=300, *, image_id=None):
         record['stage'] = name
         persist()
         try:
-            result = structured(root, script, args, set(expected), timeout=timeout)
+            result = structured(root, script, args, set(expected), timeout=timeout,
+                                image_id=image_id or artifact['image_id'])
         except ReleaseStageFailed as exc:
             record['last_failure'] = exc.detail
             persist()
@@ -117,7 +152,7 @@ def execute(checkout, *, deploy=False, output=None):
     persist()
     try:
         with quiesce(checkout, record, persist):
-            build = step('build', ROOT, 'connected-session-host.py', ['build'], ['IMAGE_BUILT'], 960)
+            record['stages'].append({'step': 'reuse-image', 'result': artifact})
             info = step('daily-info', ROOT, 'connected-session-host.py', ['daily-info'], ['DAILY_INFO'])
             if (info.get('start_blockers') != [] or info.get('automatic_catalog_blockers') != []
                     or info.get('live_enabled') is not False
@@ -139,7 +174,7 @@ def execute(checkout, *, deploy=False, output=None):
                     or after.get('target_session') != target
                     or after.get('swing_expiration') != info.get('swing_expiration')):
                 raise ValueError('CANDIDATE_OWNER_CHANGED')
-            record.update(status='CANDIDATE_QUALIFIED', image_id=build['image_id'],
+            record.update(status='CANDIDATE_READ_CHECKED', image_id=artifact['image_id'],
                           connected_health='UNVERIFIED', account_source_modified=False)
             persist()
             if deploy:
@@ -155,9 +190,10 @@ def execute(checkout, *, deploy=False, output=None):
                 if any(not raw.startswith(daily.MARKER.encode()) for raw in unit_files.values()):
                     raise ValueError('UNMANAGED_SYSTEMD_UNIT')
                 try:
+                    command(['docker', 'tag', artifact['image_id'], 'trade-bot-dashboard:' + release])
                     git(checkout, 'switch', '--detach', release)
                     result = step('install', checkout, 'paper-daily.py', ['install', '--keep-timer-stopped'], ['DAILY_SCHEDULE_INSTALLED'])
-                    if result.get('release') != release or result.get('image_id') != build['image_id']:
+                    if result.get('release') != release or result.get('image_id') != artifact['image_id']:
                         raise ValueError('INSTALLED_RELEASE_IDENTITY_CHANGED')
                     step('reader', checkout, 'connected-dashboard-host.py',
                          ['update-reader', '--snapshot-name', 'connected-price-options-v1'],
@@ -183,7 +219,8 @@ def execute(checkout, *, deploy=False, output=None):
                         command(['systemctl', 'daemon-reload'])
                         step('rollback-reader', checkout, 'connected-dashboard-host.py',
                              ['update-reader', '--snapshot-name', 'connected-price-options-v1'],
-                             ['DASHBOARD_READER_UPDATED', 'DASHBOARD_READER_CURRENT'])
+                             ['DASHBOARD_READER_UPDATED', 'DASHBOARD_READER_CURRENT'],
+                             image_id=original_config['image_id'])
                         record['status'] = 'ROLLED_BACK'
                     except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError):
                         record['status'] = 'ROLLBACK_FAILED'
@@ -191,7 +228,7 @@ def execute(checkout, *, deploy=False, output=None):
     except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
         record.update(status='FAILED', error_class=type(exc).__name__)
         persist()
-    record['finished_at'] = datetime.now(timezone.utc).isoformat()
+    record['finished_at'] = datetime.now(UTC).isoformat()
     persist()
     return {'status': record['status'], 'release': release, 'stage': record.get('stage'),
             'evidence_directory': str(folder), 'live_enabled': False,
@@ -203,15 +240,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('operation', choices=['preflight', 'deploy'])
     parser.add_argument('--checkout', type=Path, default=Path('/opt/trade-bot-dashboard'))
+    parser.add_argument('--qualification', type=Path, required=True)
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
     os.umask(0o077)
     with open('/run/lock/trade-bot-paper-release.lock', 'a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        result = execute(args.checkout, deploy=args.operation == 'deploy')
+        result = execute(args.checkout, deploy=args.operation == 'deploy', qualification=args.qualification)
     print(json.dumps(result, sort_keys=True))
-    return 0 if result['status'] in {'CANDIDATE_QUALIFIED', 'RELEASE_INSTALLED'} else 2
+    return 0 if result['status'] in {'CANDIDATE_READ_CHECKED', 'RELEASE_INSTALLED'} else 2
 
 
 if __name__ == '__main__':

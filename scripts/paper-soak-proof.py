@@ -7,8 +7,9 @@ This is offline fixture evidence, never permission to install or resume PAPER.
 
 import argparse
 import hashlib
-import importlib.util
 import importlib.machinery
+import importlib.metadata
+import importlib.util
 import json
 import re
 import sqlite3
@@ -21,6 +22,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def fixture_imports():
     """Expose only the in-image fixture namespace, not the app source checkout."""
+    dependencies = ROOT / 'qualification-deps'
+    if dependencies.is_dir():
+        # Append, never shadow the standard library or runtime site-packages.
+        # Native children use a new isolated interpreter and never inherit this.
+        if str(dependencies) not in sys.path:
+            sys.path.append(str(dependencies))
+        for line in (ROOT / 'requirements-qualification.lock').read_text().splitlines():
+            if line and not line.startswith('#'):
+                name, version = line.split('==')
+                if importlib.metadata.version(name) != version:
+                    raise ValueError('QUALIFICATION_DEPENDENCY_MISMATCH')
     spec = importlib.machinery.PathFinder.find_spec('tests', [str(ROOT)])
     if spec is None:
         raise ValueError('IN_IMAGE_FIXTURE_NAMESPACE_REQUIRED')
@@ -58,7 +70,7 @@ def contract(output, manifest, *, trial=None):
     host = module('paper-soak-host')
     terminal = module('paper-terminal-evidence')
     host.checked_manifest(manifest)
-    if host.artifact_inputs(ROOT) != manifest['artifact_inputs_sha256']:
+    if host.artifact_inputs(ROOT, kind=manifest.get('artifact_kind')) != manifest['artifact_inputs_sha256']:
         raise ValueError('QUALIFICATION_HARNESS_CHANGED')
     profile = manifest['profile']
     if (profile == 'entry-repeat') != (type(trial) is int and 1 <= trial <= 3):

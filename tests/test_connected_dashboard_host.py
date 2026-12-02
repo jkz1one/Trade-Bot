@@ -341,6 +341,8 @@ def test_real_binding_file_checks(tmp_path, monkeypatch, damage, name):
     parent.mkdir(mode=0o700)
     directory = parent / name
     directory.mkdir(mode=0o711)
+    # CLI tests can leave the process umask at 077; set the intended fixture mode.
+    directory.chmod(0o711)
     monkeypatch.setattr(h, "SNAPSHOT", directory)
     monkeypatch.setattr(h, "SNAPSHOT_NAME", name)
     value = copy.deepcopy(BINDING)

@@ -83,7 +83,8 @@ def run(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, max_feed_recoveri
         host = proof.module('paper-soak-host')
         host.checked_manifest(qualification_contract)
         if (qualification_contract['application_manifest_sha256'] != identity['application_manifest_sha256']
-                or qualification_contract['artifact_inputs_sha256'] != host.artifact_inputs(ROOT)
+                or qualification_contract['artifact_inputs_sha256'] != host.artifact_inputs(
+                    ROOT, kind=qualification_contract.get('artifact_kind'))
                 or qualification_contract['resources']['cpus'] != cpus
                 or qualification_contract['resources']['memory_bytes'] != memory_limit
                 or seed_mib != 112 or max_feed_recoveries != 0 or not profile_opening_restore

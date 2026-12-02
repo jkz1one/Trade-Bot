@@ -116,11 +116,19 @@ def test_effective_configuration_and_workload_cannot_be_substituted(initialized,
         proof.contract(output, m, trial=1 if change == 'trial' else None)
 
 
-@pytest.fixture
-def v3(tmp_path, monkeypatch):
+@pytest.fixture(params=('paper-soak-host-v3', 'paper-soak-host-v4'))
+def v3(tmp_path, monkeypatch, request):
     item, receipt, summary, progress = upgraded_evidence(evidence.__wrapped__())
-    receipt.update(version='paper-soak-host-v3', data=str(tmp_path / 'data'), checkout='/installed')
+    receipt.update(version=request.param, data=str(tmp_path / 'data'), checkout='/installed')
     m = manifest()
+    if request.param == 'paper-soak-host-v4':
+        receipt['artifact_kind'] = m['artifact_kind'] = host.artifact.KIND
+        item['HostConfig'].update(Init=True, Tmpfs={'/tmp': 'size=128m,mode=1777'})
+        item['Config']['Env'] = ['TRADER_LIVE_ENABLED=false', 'TRADER_RELEASE_SHA=' + receipt['release']]
+        m['artifact_inputs_sha256'] = host.artifact_inputs(host.ROOT, kind=host.artifact.KIND)
+        m['workload_sha256'] = host.workload(m)
+        item['Config']['Entrypoint'] = ['python']
+        item['Config']['Cmd'] = ['-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py', *item['Config']['Cmd']]
     receipt.update(artifact_inputs_sha256=m['artifact_inputs_sha256'], manifest_sha256=host.digest(m))
     item['Mounts'][0]['Source'] = receipt['data']
     item['Mounts'].append({'Type': 'bind', 'RW': False, 'Source': str(tmp_path / 'manifest.json'),
@@ -149,6 +157,9 @@ def v3(tmp_path, monkeypatch):
     def command(args):
         calls.append(args)
         if args[:3] == ['docker', 'image', 'inspect']:
+            if receipt['version'] == 'paper-soak-host-v4':
+                from test_paper_runtime_artifact import runtime_image
+                return json.dumps([runtime_image()])
             return json.dumps([{'Id': receipt['image_id'], 'Config': {'Labels': {
                 'trade-bot.offline-soak.release': receipt['release']}}}])
         if args[:3] == ['docker', 'container', 'inspect']:
@@ -244,7 +255,7 @@ def test_reuse_requires_matching_verified_artifact_and_unchanged_sources(v3, cha
             host.resources.BASELINE if change == 'resources' else '0' * (40 if change == 'release' else 64))
     if change == 'source-edit':
         (v3.root / 'owner/options.db').write_bytes(b'changed')
-    if change:
+    if change or v3.receipt['version'] != 'paper-soak-host-v4':
         with pytest.raises(ValueError):
             host.reusable_artifact(*args)
     else:
@@ -266,6 +277,12 @@ def test_restarting_the_same_container_invalidates_the_prior_receipt(v3):
 
 
 def test_repeated_stage_reuses_exact_image_without_build_or_archive(v3, monkeypatch):
+    monkeypatch.setattr(host.os, 'geteuid', lambda: 0)
+    if v3.receipt['version'] != 'paper-soak-host-v4':
+        with pytest.raises(ValueError, match='VERIFIED_MATCHING_ENTRY_ARTIFACT_REQUIRED'):
+            host.reusable_artifact(v3.output, v3.receipt['release'],
+                                   v3.receipt['artifact_inputs_sha256'], host.resources.PAPER)
+        return
     host.qualify(v3.output)
     original_command, original_status = host.command, host.status
     monkeypatch.setattr(host, 'EVIDENCE', v3.output / 'next')

@@ -439,6 +439,8 @@ def install(*, start_timer=True):
     try:
         image_id = host.image(release)
     except (ValueError, RuntimeError):
+        if os.environ.get(host.h.artifact.PIN_ENV) is not None:
+            raise ValueError('QUALIFIED_IMAGE_UNAVAILABLE_NO_REBUILD') from None
         subprocess.run(['python3', str(ROOT / 'scripts/connected-session-host.py'), 'build'],
                        check=True, cwd=ROOT, timeout=960)
         image_id = host.image(release)

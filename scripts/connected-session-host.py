@@ -273,10 +273,7 @@ def parent(path):
 
 
 def image(release):
-    item = json.loads(h.docker("image", "inspect", "trade-bot-dashboard:" + release).stdout)[0]
-    if "TRADER_RELEASE_SHA=" + release not in item["Config"]["Env"]:
-        raise ValueError("Pinned release image required")
-    return item["Id"]
+    return h.release_image(release)['Id']
 
 
 def mount(source, target, readonly=True):
@@ -694,18 +691,16 @@ def run(args, release):
     if args.operation == "prepare-model-key":
         return prepare_model_key()
     if args.operation == "build":
-        h.docker(
-            "build",
-            "-f",
-            "Dockerfile.shadow",
-            "--build-arg",
-            "TRADE_BOT_RELEASE=" + release,
-            "-t",
-            "trade-bot-dashboard:" + release,
-            ".",
-            timeout=900,
-        )
-        return {"status": "IMAGE_BUILT", "image_id": image(release)}
+        if os.environ.get(h.artifact.PIN_ENV) is not None:
+            raise ValueError('PINNED_ARTIFACT_REBUILD_REFUSED')
+        root = Path(__file__).resolve().parents[1]
+        output = Path(tempfile.mkdtemp(prefix='trade-bot-build-'))
+        image_id = h.artifact.build(root, output, release,
+                                   command=lambda args: h.command(args).stdout.strip())
+        item, = json.loads(h.docker('image', 'inspect', image_id).stdout)
+        h.artifact.check(item, release, expected=image_id, qualification=True)
+        h.docker('tag', image_id, 'trade-bot-dashboard:' + release)
+        return {"status": "IMAGE_BUILT", "image_id": image_id, "evidence_directory": str(output)}
     if args.operation in ("review-strategy-upgrade", "apply-strategy-upgrade"):
         no_active_session()
         image_id = image(release)

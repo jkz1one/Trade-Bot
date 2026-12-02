@@ -38,6 +38,9 @@ def setup(tmp_path, monkeypatch, failure=None):
             heads[str(root)] = args[2]
         return ''
     monkeypatch.setattr(m, 'git', git)
+    # Activation/rollback remains testable behind the unfinished real deployment gate.
+    monkeypatch.setattr(m, 'qualified_image', lambda *a, **k: {
+        'status': 'QUALIFIED_IMAGE_REUSED', 'image_id': 'new-image', 'qualification_sha256': 'd' * 64})
     def command(args, **kwargs):
         calls.append(tuple(args))
         if args[:2] == ['systemctl', 'show']:
@@ -82,7 +85,8 @@ def test_candidate_qualifies_before_install_and_never_resumes_or_changes_daily_s
     checkout, home, calls, heads, _ = setup(tmp_path, monkeypatch)
     before = (home/'state.json').read_bytes()
     result = m.execute(checkout, deploy=deploy, output=tmp_path/'proof')
-    assert result['status'] == ('RELEASE_INSTALLED' if deploy else 'CANDIDATE_QUALIFIED')
+    assert result['status'] == ('RELEASE_INSTALLED' if deploy else 'CANDIDATE_READ_CHECKED')
+    assert not any('build' in c for c in calls)
     assert len([c for c in calls if c[:2] == ('connected-session-host.py', 'capture-session')]) == 2
     assert (home/'state.json').read_bytes() == before
     assert calls[-1] == ('systemctl', 'start', m.TIMER)

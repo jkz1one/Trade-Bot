@@ -4,6 +4,7 @@
 import argparse
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -13,6 +14,18 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+_artifact_spec = importlib.util.spec_from_file_location('paper_artifact', Path(__file__).with_name('paper-artifact.py'))
+artifact = importlib.util.module_from_spec(_artifact_spec)
+_artifact_spec.loader.exec_module(artifact)
+
+
+def release_image(release):
+    reference = artifact.reference(release)
+    item, = json.loads(docker('image', 'inspect', reference).stdout)
+    artifact.check(item, release, expected=reference if reference.startswith('sha256:') else None)
+    return item
+
 
 ACTIVE = "trade-bot-dashboard"
 BACKUP = "trade-bot-dashboard-before-connected-v1"
@@ -263,9 +276,7 @@ def review(release, *, rollback=False):
         absent(BACKUP, FAILED, RETIRED)
         docker("exec", ACTIVE, "python", "-I", "-c", PROBE, "frozen", timeout=15)
         value = binding()
-        image = json.loads(docker("image", "inspect", "trade-bot-dashboard:" + release).stdout)[0]
-        if "TRADER_RELEASE_SHA=" + release not in image["Config"]["Env"]:
-            raise ValueError("Image release identity mismatch")
+        image = release_image(release)
         report = preflight(image["Id"], value)
         plan.update(
             image_id=image["Id"], binding=value, application_sha256=report["application_sha256"]
@@ -351,9 +362,7 @@ def update_reader(release):
     old_id = prior['Id']
     if not prior['State']['Running'] or prior['Config']['Cmd'] != reader_args(value, 'serve'):
         raise ValueError('Existing running reader binding required')
-    image = json.loads(docker('image', 'inspect', 'trade-bot-dashboard:' + release).stdout)[0]
-    if 'TRADER_RELEASE_SHA=' + release not in image['Config']['Env']:
-        raise ValueError('Image release identity mismatch')
+    image = release_image(release)
     preflight(image['Id'], value)
     if prior['Image'] == image['Id']:
         wait_ready('operations', expected_restarts=prior['RestartCount'])

@@ -61,12 +61,15 @@ def main():
     runtime = closure(project["project"]["dependencies"])
     build = closure(project["build-system"]["requires"])
     dev = closure(project["project"]["optional-dependencies"]["dev"])
+    qualification = {k: v for k, v in closure(['pytest']).items() if k not in runtime}
     contents = {
         "requirements-runtime.lock": HEADER + render(runtime),
         "requirements-build.lock": HEADER + render(build),
+        "requirements-qualification.lock": HEADER + render(qualification),
         "requirements-dev.lock": HEADER
         + "-r requirements-runtime.lock\n"
-        + render({k: v for k, v in dev.items() if k not in runtime}),
+        + "-r requirements-qualification.lock\n"
+        + render({k: v for k, v in dev.items() if k not in runtime and k not in qualification}),
     }
     for name, content in contents.items():
         path = ROOT / name
