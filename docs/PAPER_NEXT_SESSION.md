@@ -1,6 +1,6 @@
 # Current PAPER operator procedure
 
-Updated November 30, 2026. The operator's [post-resize output](PAPER_HOST_RESIZE_20261130.json)
+Updated December 2, 2026. The operator's [post-resize output](PAPER_HOST_RESIZE_20261130.json)
 confirms **2 CPUs, 3.8 GiB total RAM and 3.1 GiB available**. The root filesystem
 also grew to 76.45 GB (49.6% used in the login banner). Hardware inventory is now
 complete; do not repeat the resize or try to shrink the disk.
@@ -41,9 +41,15 @@ rechecks stopped evidence against caller-retained pins and artifact expectations
 The [offline artifact handoff](PAPER_QUALIFICATION_HANDOFF_20261130.md) now requires
 independent stopped verification before reusing the same image for repeated-entry
 trials. Docker orchestration has local simulated fault checks; no new host proof
-is claimed. Next complete repeated entry/protective exit/recovery in one loaded
-owner, growing financial history and the production-image handoff, under the
-original deadlines and approved resources.
+is claimed. [Bounded same-owner development checks](PAPER_LOADED_RECOVERY_20261202.md)
+now complete three paid synthetic entry/exit lifecycles in each of two accounts
+(CALL/child crash and PUT/lost response), with two abrupt owner restarts per
+account, exactly-once recovery and independently verified flat accounting. They
+use actual ticks/native children and concurrent publication, with declared flat
+idle gaps. They are not continuous controller or host qualification; incomplete
+diagnostic writer history stays visible. Next establish the supported financial
+history envelope and the production-image handoff under the original deadlines
+and approved resources.
 Migration is not exposed as an operator command by this change.
 
 New host duration starts remain blocked until promotion prerequisites exist.
@@ -51,7 +57,8 @@ No new soak, deployment or resume is requested by this procedure. Zero fills alo
 does not establish failure; a running container alone does not establish a healthy
 feed. Real-provider and strategy operation remain separately unverified.
 
-The November 30 dashboard screenshot still names `daily-20261123`, stopped after
-177m 39s on November 23. Its current controller-check timestamp is not a new worker
-start or a new failure. The failed/stale banner remains consistent with the
-preserved review hold and last confirmed installed release.
+The December 2 dashboard text (controller checked 09:30:02 AM ET) still names
+`daily-20261123`, stopped after 177m 39s on November 23. The current controller-check
+timestamp is not a new worker start or a new failure. The failed/stale banner
+remains consistent with the preserved review hold and last confirmed installed
+release. No host inspection beyond operator-supplied output is claimed.

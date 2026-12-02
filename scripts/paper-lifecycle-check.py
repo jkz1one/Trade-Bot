@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Bounded offline development check, never a deployment or duration pass.
+
+Three paid synthetic entries on one owner, two normal target exits, then a
+native post-accept failure plus abrupt owner death and fresh-process recovery.
+Only a new directory and a loopback-only network namespace are accepted.
+"""
+
+import argparse
+import importlib.util
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from contextlib import suppress
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def module(name):
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), ROOT / 'scripts' / (name + '.py'))
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+
+def run(output, *, right, fault):
+    if right not in ('CALL', 'PUT') or fault not in ('CRASH_AFTER_ACCEPT', 'LOST_ACK'):
+        raise ValueError('FIXED_LIFECYCLE_SCENARIO_REQUIRED')
+    identity = module('paper-soak').validate(output, 335, 112)
+    affinity = sorted(os.sched_getaffinity(0))[:2]
+    if len(affinity) != 2:
+        raise ValueError('TWO_CPU_PROFILE_REQUIRED')
+    proof = module('paper-soak-proof')
+    proof.fixture_imports()
+    from soak_worker import save, tree_sample
+
+    output.mkdir(mode=0o700)
+    result = {'version': 'paper-loaded-lifecycle-v1', 'status': 'RUNNING', **identity,
+              'artifact_inputs_sha256': module('paper-soak-host').artifact_inputs(ROOT),
+              'right': right, 'fault': fault, 'cpu_affinity': affinity,
+              'memory_limit_bytes': 2 * 1024**3, 'memory_enforcement': 'SAMPLED_TREE_RSS_NOT_CGROUP',
+              'peak_tree_rss_bytes': 0, 'phases': [], 'seed_mib': 112,
+              'connected_health': 'UNVERIFIED', 'host_qualification': 'UNVERIFIED',
+              'qualification_ready': False, 'provider_calls': False, 'live_enabled': False}
+    save(output / 'result.json', result)
+    env = {key: os.environ[key] for key in ('PATH', 'LANG', 'LC_ALL') if key in os.environ}
+    env.update(OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1', TRADER_LIVE_ENABLED='false',
+               PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
+    child = None
+    started = time.monotonic()
+
+    def interrupted(_signal, _frame):
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, interrupted)
+    try:
+        for phase, bound, expected in (('trade', 240, 86), ('recover', 60, 87), ('protect', 90, 0)):
+            bootstrap = (
+                f'import os,importlib.util;os.sched_setaffinity(0,{affinity!r});'
+                f's=importlib.util.spec_from_file_location("proof",{str(ROOT / "scripts/paper-soak-proof.py")!r});'
+                'p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();'
+                f'from pathlib import Path;from loaded_lifecycle import run;run(Path({str(output)!r}),'
+                f'{phase!r},right={right!r},fault={fault!r})')
+            receipt = {'phase': phase, 'timeout_seconds': bound, 'expected_exit_code': expected}
+            result['phases'].append(receipt)
+            save(output / 'result.json', result)
+            with (output / (phase + '.log')).open('x') as log:
+                child = subprocess.Popen([sys.executable, '-I', '-W', 'error', '-c', bootstrap],
+                    cwd=output, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                phase_start = time.monotonic()
+                receipt['pid'] = child.pid
+                while child.poll() is None:
+                    rss = tree_sample(child.pid)['rss_bytes']
+                    result['peak_tree_rss_bytes'] = max(result['peak_tree_rss_bytes'], rss)
+                    if rss > result['memory_limit_bytes']:
+                        raise ValueError('LIFECYCLE_MEMORY_CEILING_EXCEEDED')
+                    if time.monotonic() - phase_start >= bound:
+                        raise TimeoutError('LIFECYCLE_PHASE_DEADLINE')
+                    time.sleep(.25)
+                receipt.update(exit_code=child.wait(), elapsed_seconds=time.monotonic() - phase_start)
+            if receipt['exit_code'] != expected:
+                raise ValueError('UNEXPECTED_LIFECYCLE_PROCESS_EXIT')
+            observed = json.loads((output / (phase + '.json')).read_text())
+            wanted = {'trade': 'EXPECTED_OWNER_CRASH_READY', 'recover': 'EXPECTED_HELD_OWNER_CRASH_READY',
+                      'protect': 'RECOVERY_WORKLOAD_PASSED'}[phase]
+            if observed['status'] != wanted:
+                raise ValueError('LIFECYCLE_PHASE_EVIDENCE_MISSING')
+        if module('paper-soak-host').artifact_inputs(ROOT) != result['artifact_inputs_sha256']:
+            raise ValueError('WORKLOAD_SOURCE_CHANGED_DURING_RUN')
+        result.update(status='LOCAL_RECOVERY_WORKLOAD_PASSED',
+                      scope='Three same-owner lifecycles with skipped flat idle gaps; no full-day or history-capacity claim')
+    except BaseException as exc:
+        result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:200])
+        raise
+    finally:
+        try:
+            if child is not None and child.poll() is None:
+                with suppress(ProcessLookupError):
+                    os.killpg(child.pid, signal.SIGTERM)
+                try:
+                    child.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    with suppress(ProcessLookupError):
+                        os.killpg(child.pid, signal.SIGKILL)
+                    child.wait(timeout=5)
+        except BaseException as exc:
+            result.update(status='FAILED', cleanup_error=type(exc).__name__)
+            raise
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+            result['elapsed_seconds'] = time.monotonic() - started
+            save(output / 'result.json', result)
+    return result
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--right', choices=('CALL', 'PUT'), required=True)
+    parser.add_argument('--fault', choices=('CRASH_AFTER_ACCEPT', 'LOST_ACK'), required=True)
+    args = parser.parse_args()
+    print(json.dumps(run(args.output, right=args.right, fault=args.fault), indent=2))

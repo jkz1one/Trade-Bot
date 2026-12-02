@@ -217,6 +217,9 @@ def seed_capacity(journal, mib):
                            "padding": f"{index:08x}" * 480})
     # Even disposable diagnostic writes must advance the original restore fence.
     with journal.write() as db:
+        db.execute('CREATE TABLE IF NOT EXISTS execution_runtime_timings('
+                   'id INTEGER PRIMARY KEY,started_at TEXT NOT NULL,payload_json TEXT NOT NULL)')
+        db.execute('CREATE INDEX IF NOT EXISTS runtime_timings_started ON execution_runtime_timings(started_at)')
         before = db.execute("SELECT COUNT(*) FROM execution_runtime_timings").fetchone()[0]
         for index in range((mib * 1024 * 1024) // len(payload(0).encode()) + 1):
             db.execute(

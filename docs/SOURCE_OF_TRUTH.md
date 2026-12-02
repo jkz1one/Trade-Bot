@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.252. November 30, 2026. Offline artifact handoff implemented; loaded qualification remains open.
+Version 1.253. December 2, 2026. Same-owner local lifecycle/recovery checked; host qualification remains open.
 
 The active work order is [DELIVERY_PLAN.md](DELIVERY_PLAN.md); the only current
 operator procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
@@ -14,12 +14,13 @@ The candidate and its proof remain available; no host qualification is claimed.
 | --- | --- |
 | Connected deployment | Last operator-confirmed release `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`; no later deployment is established. Preserve account, enrollment, limits, timer and review hold. |
 | Short offline lifecycle | `9c8161e` completed one synthetic entry/exit with verified flat accounting. |
+| Same-owner local recovery | [December 2 bounded checks](PAPER_LOADED_RECOVERY_20261202.md) complete three paid round trips in each CALL/PUT owner, two abrupt owner restarts per account, exactly-once uncertain-order recovery and held-position protection, with final flat accounting. Actual ticks/native children and concurrent publication use declared synthetic flat idle gaps; no continuous-controller, host, month-history or real-provider claim. Five initial harness failures remain recorded. |
 | Duration qualification | Another image built from `9c8161e` failed at its first entry, with 1.309 s remaining for native acceptance. No full-duration pass. |
 | Memory | Earlier OOM and limit-pressure incidents remain open. Latest entry failure had no recorded memory-limit/OOM event; sizing must distinguish these cases. |
 | Host capacity | Operator output confirms 2 CPUs, 3.8 GiB total/3.1 GiB available RAM, no swap and a larger root filesystem. Installed release, timer and review hold remain. [Resize observation](PAPER_HOST_RESIZE_20261130.json). Later [SHADOW health output](PAPER_SHADOW_HEALTH_20261130.json) shows a current heartbeat and retained HALTED `APITimeoutError` for an old synthetic slot, with no restarts/OOM; it does not establish a new resize fault. No PAPER worker was listed. Next worker allowance is 2 vCPU/2 GiB, not deployed. |
-| Latest runtime candidate | `fc6d41d` improves local transaction medians 14–17%, but still scans history on each fenced write. Its three local short passes are not host qualification. |
+| Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |
 | Provider and strategies | Authentic sustained feed, strategy inputs and connected lifecycle remain separately unverified; fixture success does not establish profitability. |
-| Current change | [Versioned telemetry implementation](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) adds explicit stopped migration, a separate bounded writer and honest report gaps. [Terminal timing verification](PAPER_TERMINAL_EVIDENCE_20261130.md) now binds retained sources to caller-pinned evidence and rejects incomplete or changed records. [Offline artifact handoff](PAPER_QUALIFICATION_HANDOFF_20261130.md) now requires independent stopped verification and reuses the exact image for repeated-entry trials. Actual host attestation, loaded repeated-lifecycle proof and production-image handoff remain open. Existing v1 accounts are not automatically migrated. [Resource contract](PAPER_RESOURCES_20261129.md) remains undeployed; new host duration starts are blocked pending prerequisites. |
+| Current change | [Versioned telemetry implementation](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md) adds explicit stopped migration, a separate bounded writer and honest report gaps. [Terminal timing verification](PAPER_TERMINAL_EVIDENCE_20261130.md) binds retained sources to caller-pinned evidence and rejects incomplete or changed records. [Offline artifact handoff](PAPER_QUALIFICATION_HANDOFF_20261130.md) requires independent stopped verification and reuses the exact image for repeated-entry trials. Bounded local same-owner recovery is now checked; supported financial-history volume, actual host attestation and production-image handoff remain open. Existing v1 accounts are not automatically migrated. [Resource contract](PAPER_RESOURCES_20261129.md) remains undeployed; new host duration starts are blocked pending prerequisites. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify
