@@ -61,7 +61,8 @@ until full qualification is implemented; short entry repetition cannot authorize
 Migration is not exposed as an operator command by this change.
 
 New host duration starts remain blocked until promotion prerequisites exist.
-No new soak, deployment or resume is requested by this procedure. Zero fills alone
+Only the bounded isolated check below is now requested; no deployment or resume.
+Zero fills alone
 does not establish failure; a running container alone does not establish a healthy
 feed. Real-provider and strategy operation remain separately unverified.
 
@@ -70,3 +71,55 @@ The December 2 dashboard text (controller checked 09:30:02 AM ET) still names
 timestamp is not a new worker start or a new failure. The failed/stale banner
 remains consistent with the preserved review hold and last confirmed installed
 release. No host inspection beyond operator-supplied output is claimed.
+
+## Published candidate and one bounded host check
+
+The operator authorized publication on December 2. The GitHub connection published
+the reviewed local trees unchanged, with new commit metadata:
+
+| Reviewed local commit | Published commit | Verified tree |
+| --- | --- | --- |
+| `55229cb0347538736cadd20d4f95d6e3dc37f38e` | `59174436066612671d24f67a46c134d87518ef4e` | `c559a5ff95c1d8a9660f3dad3e4dacdaf8eb24a4` |
+| `e1dd38ff3091a664161488d31a56a6ef9ec719dc` | `40859aacd8336f6af99a54a51dbbdaa4da1eef19` | `87100ef21131d8f160f1ae23a2a11dd5243fee26` |
+
+Use the published **40859aa** candidate below. This checks the actual production
+image's offline bootstrap and one synthetic entry/exit lifecycle on the resized
+host, with the approved 2-CPU/2-GiB worker allowance. It creates a disposable account
+and retained evidence. The worker has no network or credentials; the image build
+may download its pinned dependencies. The existing installed account, release,
+timer and review hold are preserved. The launcher refuses an active PAPER/test
+worker or insufficient headroom; do not work around those refusals.
+
+The runtime observation is 335 seconds, plus build/startup/finalization. It runs
+detached after launch, so disconnecting does not stop the worker. Run this block
+once and paste the complete launch output:
+
+```bash
+(
+  set -euo pipefail
+  cd /opt/trade-bot-dashboard
+  release=40859aacd8336f6af99a54a51dbbdaa4da1eef19
+  git fetch origin slice2/robinhood-read-shadow
+  git merge-base --is-ancestor HEAD "$release"
+  git merge-base --is-ancestor "$release" FETCH_HEAD
+  test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
+  candidate=$(mktemp -d)
+  git worktree add --detach "$candidate" "$release"
+  trap 'git worktree remove "$candidate"' EXIT
+  python3 "$candidate/scripts/paper-soak-host.py" start --profile entry --resource-profile paper-2cpu-2g-v1 --checkout /opt/trade-bot-dashboard
+)
+```
+
+The launch output supplies the exact saved status command. Inspect it after about
+seven minutes. `RUNNING` is not a pass. A successful stopped workload still needs
+the saved checker's `qualify` operation to independently verify its terminal
+evidence in the same immutable image. Retain and inspect any failure instead of
+repeating an unchanged run. No automatic entry-repeat, long soak, deployment,
+migration or resume follows this check.
+
+Acceptance for this bounded check is an actual synthetic entry and exit, verified
+flat accounting, original admission deadlines, complete terminal timing evidence
+and no unexpected native/runtime/publication failure, restart or OOM. It does not
+close supported financial-history capacity, continuous-controller recovery,
+real-provider/strategy feasibility or full-day qualification. Those source work
+items can proceed independently while this host evidence is collected.
