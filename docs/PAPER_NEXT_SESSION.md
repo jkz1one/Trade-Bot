@@ -1,143 +1,100 @@
 # Current PAPER operator procedure
 
 Updated December 3, 2026. The user has authorized completing the remaining work
-and resuming daily PAPER. [Retained-account migration rehearsal and read
-authentication now pass on the host](PAPER_MIGRATION_HOST_20261203.json). The
-original account is unchanged; [continuous recovery now passes](PAPER_RECOVERY_HOST_20261203.json)
-in the same qualified image. Do not repeat completed entry, recovery, migration-copy or auth checks
-without a changed source/artifact or a new failure. The subsequent provider-schema
-failure is now repaired in source; the old image proofs do not qualify this new
-application. The bounded provider check below is the next host action.
-
-The first failed helper directory `trade-bot-migration-check-ha7c2rva` remains
-historical evidence. Its [startup repair](PAPER_MIGRATION_STARTUP_20261203.md)
-was followed by the successful host rehearsal at
-`trade-bot-migration-check-w1hft2a1`.
-
-## Verified short-test result
-
-Candidate `fa21f7a812e8937dba2d9072c653543269ce5e77` used image
-`sha256:70319495246ed723eacc0e1f3ba21f83ef5e583d3484fa89057fd660bdee530b`
-for both the single entry and the three-trial series under `paper-2cpu-2g-v1`.
-The saved checker independently verified stopped evidence in that same image.
-[Exact operator-supplied evidence](PAPER_ENTRY_SERIES_HOST_20261203.json).
-
-| Proof | Evidence directory suffix | Verified status |
-| --- | --- | --- |
-| Single entry | `trade-bot-offline-soak-fa21f7a812e8-ph239vmz` | `ENTRY_GATE_PASSED` |
-| Three fresh-account trials | `trade-bot-offline-soak-fa21f7a812e8-6f3xo21b` | `ENTRY_SERIES_PASSED` |
-
-Both directories remain under `/var/lib/trade-bot-paper-soak`. Preserve them and
-the failed `40859aa` evidence; do not rebuild, overwrite or relabel those proofs.
-All three series trials completed one entry and exit, verified flat accounting and
-met their recorded native timing margin. The series ran from 18:32:17 to 18:50:15
-UTC, exited 0 and had no restart/OOM. Container-lifetime peak memory reached
-1,601,036,288 of 2,147,483,648 bytes, without memory-limit events. This does not
-establish steady-state demand or a full trading day.
-
-The older `INCOMPLETE/DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED` observations
-preceded the successful `qualify` operations. Saved report fields marked
-`LIVE_OBSERVATION_NOT_TERMINAL_PROOF` and `qualification_ready=false` describe that
-report boundary; they do not override the separately pinned qualification receipt.
-A historical report's wall-clock age is not a new feed failure after clean shutdown.
-
-## Preserve the installed service
-
-Last confirmed connected release remains
-`2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. The timer was active, `paused=false`,
-with `SESSION_STOPPED_REVIEW_REQUIRED`; no newer deployment is established.
-The dashboard still refers to the failed `daily-20261123` session. Its current
-controller-check time is not a new worker start or a new failure. Preserve account,
-enrollment, limits, timer, review hold, worker evidence and LIVE-disabled state.
-
-The [host resize](PAPER_HOST_RESIZE_20261130.json) and
-[legacy SHADOW halt](PAPER_SHADOW_HEALTH_20261130.json) observations are complete.
-Do not repeat inventory, clear either halt or restart the legacy SHADOW service.
-The candidate resource contract has been used for these disposable offline tests;
-it has not been installed for connected PAPER.
+and resuming daily PAPER. [Both provider catalogs now capture successfully](PAPER_PROVIDER_HOST_20261203.json)
+in runtime `b6c3b157daf1d1037ca314f7a01d4a89ad2da94d`. The previous schema mismatch
+is resolved on the actual provider path. Both after-hours captures explicitly
+report `all_fresh_at_capture=false` and `trading_ready=false`; daily PAPER has not
+been installed or resumed.
 
 ## Current host action
 
-Real-provider preflight on the old qualified image stopped at `VALIDATE_PLAN`,
-with zero completed market reads. The saved schema added a required equity result
-symbol. [Repair, observed schema and validation](PAPER_SCHEMA_IDENTITY_20261203.md)
-now support that exact shape and require it to agree with `quote.symbol`.
+Run the [declared retained-history diagnostic](PAPER_HISTORY_BOUNDARY_20261203.md)
+on the **same image already built for those successful provider checks**:
+`sha256:698efa85a0a65d43e01db2099f8ea9325e91e93046b351ea20d15205c41cba6d`.
+Do not rebuild it, repeat the provider check, or substitute old `fa21f7a` proof.
 
-Use runtime commit `b6c3b157daf1d1037ca314f7a01d4a89ad2da94d`. Build it once for this
-check, retain its image ID, and use that ID for both scheduler-selected catalogs.
-This check uses the existing production build and capture commands; it does not
-require an entry series just to diagnose provider compatibility. It does not
-qualify an image for deployment, install code, publish an account snapshot,
-rewrite discovery/enrollment, clear the old halt or resume scheduling. The read
-OAuth token may refresh. An active connected worker prevents capture.
+The prior recovery test used a small active journal plus 112 MiB of padding.
+This diagnostic adds 10,000 native venue snapshots and 2,500 original packets
+in each mixed/Scope input store before trading. That exceeds the retained
+account's observed 7,577 snapshots and 1,665 input records. It runs three trades
+and abrupt recovery/protection per CALL and PUT case with simultaneous reports.
+The preparation clock is accelerated; the measured controller lifecycles retain
+normal five-minute slots and the original deadlines.
 
-Paste this single block. Each command stays on one line; there are no backslash
-continuations. It selects dates from the actual exchange schedule rather than
-hardcoding December 4. Build/capture failures stop the block and leave evidence.
+[The local installed CALL case passed](PAPER_HISTORY_LOCAL_20261203.json) all
+three round trips and both abrupt recoveries in 16 minutes 12 seconds including
+history preparation. This host action measures both cases under actual cgroup
+limits; local sampled RSS is not substituted for container memory.
+
+The helper verifies the clean runtime checkout, production image identity,
+installed application files, hashed test overlays and Docker isolation. It runs
+without networking or credentials, under 2 CPU/2 GiB with no swap, and mounts only
+new disposable evidence plus fixed read-only harness files. It does not mount
+or change the original account. The exact runtime is pinned independently of
+this newer helper; no application overlay or implicit rebuild is allowed.
+
+Paste this one block. Each command is on one line with no backslash continuations.
+It starts a detached worker, stores its checker and prints the exact status
+command. Both cases have a combined 55-minute hard ceiling including preparation;
+completion is recorded automatically and does not require watching the website.
 
 ```bash
 (
 set -euo pipefail
 cd /opt/trade-bot-dashboard
+helper=d58c9cb2586ecf9bb78837c502559cd3f029d2f8
 release=b6c3b157daf1d1037ca314f7a01d4a89ad2da94d
+image_id=sha256:698efa85a0a65d43e01db2099f8ea9325e91e93046b351ea20d15205c41cba6d
 git fetch origin slice2/robinhood-read-shadow
 git merge-base --is-ancestor HEAD "$release"
-git merge-base --is-ancestor "$release" FETCH_HEAD
+git merge-base --is-ancestor "$release" "$helper"
+git merge-base --is-ancestor "$helper" FETCH_HEAD
 test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
 candidate=$(mktemp -d)
-git worktree add --detach "$candidate" "$release"
-trap 'git worktree remove "$candidate"' EXIT
-evidence=$(mktemp -d /root/trade-bot-provider-check-XXXXXXXX)
-printf 'Provider evidence: %s\n' "$evidence"
-python3 "$candidate/scripts/connected-session-host.py" build | tee "$evidence/build.json"
-image_id=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"] == "IMAGE_BUILT"; print(d["image_id"])' "$evidence/build.json")
-export TRADE_BOT_EXPECTED_IMAGE_ID="$image_id"
-python3 "$candidate/scripts/connected-session-host.py" daily-info | tee "$evidence/daily-info.json"
-dates=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"] == "DAILY_INFO" and d["live_enabled"] is False; print("\n".join(dict.fromkeys([d["target_session"]]+([d["swing_expiration"]] if d["swing_history_enrolled"] else []))))' "$evidence/daily-info.json")
-for day in $dates
-do
-python3 "$candidate/scripts/connected-session-host.py" capture-session --target-session "$day" | tee "$evidence/capture-$day.json"
-done
+trap 'git worktree remove "$candidate/runtime" 2>/dev/null || true; git worktree remove "$candidate/helper" 2>/dev/null || true; rmdir "$candidate" 2>/dev/null || true' EXIT
+git worktree add --detach "$candidate/helper" "$helper"
+git worktree add --detach "$candidate/runtime" "$release"
+python3 "$candidate/helper/scripts/paper-recovery-check.py" start --history-profile retained-flat-history-v1 --runtime-checkout "$candidate/runtime" --image-id "$image_id" --checkout /opt/trade-bot-dashboard
 )
 ```
 
-Expected success: `IMAGE_BUILT`, followed by `CATALOG_CAPTURED` for each requested
-date. Return the printed JSON. The private provider-check directory retains the
-build identity, schedule inspection and capture summaries; each summary points
-to its original provider evidence. The build command also retains its source
-archive and build log in the reported build directory. No password/token is
-printed. Do not retry unchanged if a stage fails.
+Expected launch: `STARTED`, the exact image above, a new evidence directory and
+`check_command`. Expected final result: `HISTORY_RECOVERY_PASSED`, two completed
+cases, three entries/exits each, `VERIFIED_FLAT`, no unresolved orders or OOM.
+The summary retains cgroup memory including file/cache charges. The active case's
+phase/result is included while running or after failure. Do not retry an unchanged
+failure; retain its evidence and return the result. This is diagnostic evidence,
+not a full release qualification or permission to clear an account halt.
 
-The build has a 1,200-second limit and each capture a 210-second limit. Catalog
-success confirms this bounded read path only. Sustained feed freshness and
-strategy readiness remain separate checks. The dashboard will continue to show
-the old failed daily session until installation and a new worker are verified.
+## Evidence already completed
+
+[The earlier immutable `fa21f7a` image](PAPER_ENTRY_SERIES_HOST_20261203.json)
+passed single entry and three fresh-account trials, then
+[continuous CALL/PUT recovery](PAPER_RECOVERY_HOST_20261203.json) and
+[retained-account migration/publication rehearsal](PAPER_MIGRATION_HOST_20261203.json).
+Those results remain valid for that image and workload. They do not qualify
+changed application code or a larger native financial journal.
+
+The original account remains unchanged. Latest provider-check `daily-info`
+reports FAILED, entry halted, revision 9,412, runtime generation 17 and feed
+sequence 2,960. The installed release was last confirmed as
+`2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`; no newer deployment is established.
+The dashboard still refers to failed `daily-20261123`. A new controller check
+time is not a new worker start. Preserve the review hold, account, enrollment,
+limits, timer and legacy SHADOW halt.
 
 ## Remaining release boundary
 
-The old image's completed entry/recovery/migration results remain intact. The app
-has changed, so qualification must bind the repaired image explicitly; none of
-those passes is silently transferred. Keep the new image ID and provider
-receipts for that work. Do not rebuild or relabel old evidence.
-
-The [paused account handoff](PAPER_ACCOUNT_HANDOFF_20261203.md) implements a
+The [paused account handoff](PAPER_ACCOUNT_HANDOFF_20261203.md) implements
 verified durable backup and explicit migration without old-code rollback after
-migration starts. It checks the exact saved timeout before/after migration and
-leaves successful installation paused until the existing explicit resume step.
-Its release promotion contract is still blocked pending the remaining evidence.
-The old `908fa96` / `fa21f7a` preflight command is superseded for this incident.
+migration begins. Installation remains paused until the exact retained-read-timeout
+resume step. Neither that handoff nor a new daily worker has been observed.
 
-Supported financial-history/load and full-day behavior remain unverified. The
-real retained account's 9,412 events and 7,577 snapshots are observed, but the
-passed migration/publication rehearsal does not establish active admission
-latency under that history. The [bounded local history measurement](PAPER_HISTORY_BOUNDARY_20261203.md)
-confirms that retained snapshots increase transaction cost; it is not a loaded
-entry pass. Keep intentional crash-related diagnostic gaps distinct from clean
-terminal proof. New duration starts and deployment remain blocked at their
-unfinished promotion contracts.
-
-Continue the [delivery plan](DELIVERY_PLAN.md): verify provider inputs, finish
-supported-history and endurance promotion on the repaired artifact, install and
-migrate the original account, apply the exact saved-timeout resume, then verify
-a new daily worker and current dashboard records. Preserve LIVE-disabled mode,
-bankroll, limits, review holds and all prior evidence throughout.
+Continue the [delivery plan](DELIVERY_PLAN.md): establish this bounded history/load
+result on the repaired image, finish clean terminal and full-session endurance
+promotion, install/migrate the original account, apply the exact reviewed timeout
+resume, then verify the new daily worker and current dashboard records. Full-day
+history growth, connected freshness/strategy inputs and the wider order-history
+capacity envelope remain unverified. New duration and deployment starts remain
+blocked at their unfinished promotion contracts. LIVE remains disabled.
