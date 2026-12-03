@@ -1,8 +1,10 @@
 # Live timing report isolation — December 3, 2026
 
 Status: a report/writer contention defect is reproduced and repaired locally.
-The exact host writer-health rows are still requested; the host incident is **not
-closed**. No new host launch, qualification, deployment or resume is claimed.
+The operator has supplied one closed writer with zero drops/pending records and
+one retained `SQLITE_BUSY` failure. This matches the reproduced conflict; the
+exact host lock holder was not captured. Host repair validation remains open.
+No new host launch, qualification, deployment or resume is claimed.
 [Recorded observations and checks](PAPER_REPORT_CONTENTION_20261203.json).
 
 ## Observed failure and decision
@@ -19,9 +21,12 @@ OOM or memory-limit events. Peak cgroup memory was 962,121,728 of 2,147,483,648 
 
 The terminal predicate rejects any missing/unclosed writer, pending records, drops,
 write failures or retained error. The compact output did not identify which of
-those failed. One read-only extraction of the saved writer rows is requested in
-the current operator procedure. It must be matched before attributing this host
-failure to the locally reproduced lock conflict.
+those failed. The subsequent read-only extraction showed exactly one writer,
+`918e1cbc-df42-47c7-a2a7-a6ee291676a4`: `CLOSED`, `dropped=0`, `failures=1`,
+`last_error=SQLITE_BUSY`, `pending=0`, without truncation. Thus the retained write
+failure, rather than an unclosed/pending writer, explains the terminal rejection.
+It supports a bounded check of the report-lock repair; it does not identify the
+original host lock holder or establish repair success.
 
 Source review found that financial reporting already used a private SQLite copy,
 but detached timing reporting hashed the entire archived history and queried
@@ -85,5 +90,9 @@ check passes. No long soak was used to find this defect.
 The implementing assistant separately reviewed the diff for concurrency, cleanup,
 failure semantics, accounting separation, disk bounds, API compatibility and
 observability. This was not an independent human review. The failed host result is
-preserved. Next match its saved writer rows, then decide the smallest host check
-on the exact repaired artifact. Duration and deployment promotion remain blocked.
+preserved. The next host check is one 335-second entry profile of published
+`fa21f7a812e8937dba2d9072c653543269ce5e77`, under the same 2-CPU/2-GiB allowance.
+Require its original entry/exit, final flat accounting and complete terminal
+writer proof. Use the saved checker to independently qualify a successful run
+before considering repeated-entry work on that exact image. No automatic repeat,
+duration or deployment promotion is authorized by a launch or a running status.

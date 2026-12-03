@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.255. December 3, 2026. Host entry/exit completed; terminal writer evidence failed. Report contention repair checked locally; host qualification remains open.
+Version 1.256. December 3, 2026. Host entry/exit completed; terminal writer evidence failed. One retained SQLITE_BUSY confirmed. Report contention repair checked locally; host qualification remains open.
 
 The active work order is [DELIVERY_PLAN.md](DELIVERY_PLAN.md); the only current
 operator procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
@@ -13,7 +13,7 @@ The candidate and its proof remain available; no host qualification is claimed.
 | Boundary | Evidence and limit |
 | --- | --- |
 | Connected deployment | Last operator-confirmed release `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`; no later deployment is established. Preserve account, enrollment, limits, timer and review hold. |
-| Short offline lifecycle | `9c8161e` previously completed one synthetic entry/exit with verified flat accounting. The December 3 host `40859aa` run completed two decisions and one round trip under 2 CPU/2 GiB, then failed `TERMINAL_WRITERS_INCOMPLETE`; final accounting and qualification remain unavailable. [Report contention investigation and local repair](PAPER_REPORT_CONTENTION_20261203.md). |
+| Short offline lifecycle | `9c8161e` previously completed one synthetic entry/exit with verified flat accounting. The December 3 host `40859aa` run completed two decisions and one round trip under 2 CPU/2 GiB, then failed `TERMINAL_WRITERS_INCOMPLETE`. Saved rows confirm one closed writer with one retained `SQLITE_BUSY`, no drops/pending records; final accounting and qualification remain unavailable. [Report contention investigation and local repair](PAPER_REPORT_CONTENTION_20261203.md). |
 | Same-owner local recovery | [December 2 bounded checks](PAPER_LOADED_RECOVERY_20261202.md) complete three paid round trips in each CALL/PUT owner, two abrupt owner restarts per account, exactly-once uncertain-order recovery and held-position protection, with final flat accounting. Actual ticks/native children and concurrent publication use declared synthetic flat idle gaps; no continuous-controller, host, month-history or real-provider claim. Five initial harness failures remain recorded. |
 | Duration qualification | Another image built from `9c8161e` failed at its first entry, with 1.309 s remaining for native acceptance. No full-duration pass. |
 | Memory | Earlier OOM and limit-pressure incidents remain open. December 3 entry-run peak was 962,121,728 of 2,147,483,648 bytes, with no limit/OOM events; this terminal-evidence failure does not justify another memory increase. |

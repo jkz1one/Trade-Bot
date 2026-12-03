@@ -61,8 +61,8 @@ until full qualification is implemented; short entry repetition cannot authorize
 Migration is not exposed as an operator command by this change.
 
 New host duration starts remain blocked until promotion prerequisites exist.
-The bounded isolated check below has finished with a failure. Only the saved
-writer-health extraction is now requested; no new launch, deployment or resume.
+The failed check and its writer-health extraction are complete. The next action
+is one short offline check of the reviewed report fix below; no deployment or resume.
 Zero fills alone
 does not establish failure; a running container alone does not establish a healthy
 feed. Real-provider and strategy operation remain separately unverified.
@@ -90,27 +90,47 @@ round trip, 34 delivered captures, 335.561 seconds observed, then
 with no limit/OOM events or restarts. Final accounting and qualification remain
 unavailable. The [report contention investigation](PAPER_REPORT_CONTENTION_20261203.md)
 reproduces a real source read-lock conflict and repairs live timing reports to use
-a private snapshot; host causality still requires the saved health rows.
+a private snapshot. The saved rows subsequently confirmed a single `CLOSED` writer
+with `dropped=0`, `pending=0`, `failures=1`, and `last_error=SQLITE_BUSY`. This
+identifies the terminal predicate failure and matches the local reproduction;
+the original host lock holder was not recorded.
 
-Do not repeat the previous launch or reseal/alter its failed evidence. Run this
-single read-only extraction and paste its output. It reads only the stopped,
-disposable offline test database; the installed account, release, limits, timer
-and review hold remain unchanged.
+Preserve that failed evidence. The repair is published as
+`fa21f7a812e8937dba2d9072c653543269ce5e77` and has 348 relevant passing checks,
+including the 112-MiB archive/read-lock regression. The next action is **one
+335-second offline entry/exit check** of this changed artifact under the same
+2-CPU/2-GiB allowance. It uses a new disposable account, has no network/credentials,
+and preserves the installed account, limits, release, timer and review hold.
+The image build may fetch its pinned dependencies. The launcher refuses competing
+workers or insufficient headroom; do not bypass a refusal.
+
+Run this block once and paste its launch output. Long commands stay on one line
+for Termius. The test continues after disconnecting.
 
 ```bash
-python3 - <<'PY'
-import json, sqlite3
-from pathlib import Path
-from contextlib import closing
-p = Path('/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-40859aacd833-5zorcrtm/data/run/owner/options.db.timings.db')
-with closing(sqlite3.connect(p.as_uri() + '?mode=ro', uri=True)) as db:
-    db.row_factory = sqlite3.Row
-    db.execute('PRAGMA query_only=ON')
-    rows = db.execute('SELECT id,status,dropped,failures,last_error,pending FROM telemetry_writers ORDER BY id').fetchmany(101)
-    print(json.dumps({'writers': [dict(r) for r in rows[:100]], 'truncated': len(rows) > 100}, indent=2))
-PY
+(
+  set -euo pipefail
+  cd /opt/trade-bot-dashboard
+  release=fa21f7a812e8937dba2d9072c653543269ce5e77
+  git fetch origin slice2/robinhood-read-shadow
+  git merge-base --is-ancestor HEAD "$release"
+  git merge-base --is-ancestor "$release" FETCH_HEAD
+  test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
+  candidate=$(mktemp -d)
+  git worktree add --detach "$candidate" "$release"
+  trap 'git worktree remove "$candidate"' EXIT
+  python3 "$candidate/scripts/paper-soak-host.py" start --profile entry --resource-profile paper-2cpu-2g-v1 --checkout /opt/trade-bot-dashboard
+)
 ```
 
-The result distinguishes unclosed/pending writers from drops and sticky SQLite
-write failures. Match it before specifying a repaired-artifact host check. No
-new duration, qualification, deployment, migration or resume follows this read.
+After about seven minutes, run the exact `check_command` printed at launch and
+paste the result. Acceptance requires entry/exit, final verified flat accounting,
+complete terminal evidence, closed writers with zero failed/dropped/pending
+records, and no runtime/publication/native failure, restart or OOM. A running
+container or launch receipt is not acceptance. On failure retain the new evidence
+and investigate; do not repeat unchanged code.
+
+A successful result still needs the saved checker's independent `qualify` operation
+before same-image repeated-entry work. Long duration and deployment remain blocked
+by their broader prerequisites. A short fixture pass cannot establish connected
+feed/strategy behavior or a complete PAPER trading day.

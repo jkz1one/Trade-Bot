@@ -26,8 +26,19 @@
     "oom_killed": false,
     "restart_count": 0,
     "final_accounting": null,
-    "writer_health_rows": "REQUESTED_NOT_YET_SUPPLIED",
-    "incident_causality": "UNCONFIRMED"
+    "writer_health_rows": [
+      {
+        "id": "918e1cbc-df42-47c7-a2a7-a6ee291676a4",
+        "status": "CLOSED",
+        "dropped": 0,
+        "failures": 1,
+        "last_error": "SQLITE_BUSY",
+        "pending": 0
+      }
+    ],
+    "incident_causality": "Retained SQLITE_BUSY caused the terminal predicate to fail; report lock conflict reproduced locally; exact host lock holder not recorded",
+    "writer_health_truncated": false,
+    "writer_health_source": "operator-supplied read-only extraction on December 3; exact query timestamp not supplied"
   },
   "reproduction": {
     "scope": "local real SQLite read/write conflict, paused report archive analysis",
@@ -80,5 +91,19 @@
   "connected_health": "UNVERIFIED",
   "qualification_ready": false,
   "deployed": false,
-  "live_enabled": false
+  "live_enabled": false,
+  "next_host_check": {
+    "release": "fa21f7a812e8937dba2d9072c653543269ce5e77",
+    "profile": "entry",
+    "resources": "paper-2cpu-2g-v1",
+    "observation_seconds": 335,
+    "status": "REQUESTED_NOT_YET_OBSERVED",
+    "acceptance": [
+      "entry and exit",
+      "verified flat final accounting",
+      "closed writers with zero dropped/failed/pending records",
+      "complete terminal evidence"
+    ],
+    "stop_condition": "any retained failure; no unchanged retry or duration/deploy promotion"
+  }
 }

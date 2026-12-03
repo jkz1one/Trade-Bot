@@ -26,8 +26,10 @@ and strategy economics are separate outcomes. LIVE remains disabled.
 The December 3 host short run completed entry/exit and both decisions, then failed
 terminal writer evidence. [The focused report-contention repair](PAPER_REPORT_CONTENTION_20261203.md)
 has a failing-before/passing-after SQLite regression and 348 relevant passing
-checks. Match the requested saved writer rows before claiming host causality or
-launching another candidate. Preserve the failed proof; no duration/deploy advance.
+checks. Saved host rows now confirm one closed writer with one retained
+`SQLITE_BUSY` failure, zero drops and zero pending records. The next bounded
+host check uses published `fa21f7a` under the same resources; it must verify the
+repair rather than relabel the failed proof. No duration/deploy advance.
 
 Resize and saved SHADOW health observations are complete. Continue source work;
 do not ask the operator to repeat this inventory or clear either halt. Do not
