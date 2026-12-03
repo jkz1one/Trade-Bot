@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -463,8 +464,10 @@ def test_report_reads_the_open_receipt_when_writer_replaces_path(tmp_path, monke
 
 @pytest.mark.parametrize('profile', ['entry'])
 @pytest.mark.parametrize('resource_profile', host.resources.PROFILES)
-@pytest.mark.parametrize('interruption', [None, 'build', 'second-idle', 'second-capacity', 'start'])
-def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, monkeypatch, interruption, profile, resource_profile):
+@pytest.mark.parametrize('selection,interruption', [('build', x) for x in
+    (None, 'build', 'second-idle', 'second-capacity', 'start')] + [('pin', x) for x in
+    (None, 'second-idle', 'second-capacity', 'start')])
+def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, monkeypatch, interruption, profile, resource_profile, selection):
     root = tmp_path / 'candidate'
     (root / 'app').mkdir(parents=True)
     (root / 'app/__init__.py').write_text('')
@@ -475,6 +478,12 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
                 path.mkdir()
             else:
                 path.write_text('')
+    launch_options = {}
+    if selection == 'pin':
+        runtime = tmp_path / 'runtime'
+        shutil.copytree(root, runtime)
+        (runtime / 'app/__init__.py').write_text('qualified runtime, different from helper')
+        launch_options = {'runtime_checkout': runtime, 'image_id': 'sha256:' + 'b' * 64}
     installed = tmp_path / 'installed'
     installed.mkdir()
     (installed / 'account').write_bytes(b'original account')
@@ -512,6 +521,7 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
         return ''
     monkeypatch.setattr(host, 'command', command)
     def build(args, **kwargs):
+        assert selection == 'build', 'Pinned artifact must never rebuild'
         commands.append(args)
         assert kwargs['stdin'].name.endswith('/source.tar')
         Path(args[args.index('--iidfile') + 1]).write_text('sha256:' + 'b' * 64)
@@ -520,9 +530,9 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
     monkeypatch.setattr(host, 'status', lambda _: {'status': 'RUNNING'})
     if interruption:
         with pytest.raises(ValueError):
-            host.start(installed, profile=profile, resource_profile=resource_profile)
+            host.start(installed, profile=profile, resource_profile=resource_profile, **launch_options)
     else:
-        assert host.start(installed, profile=profile, resource_profile=resource_profile)['status'] == 'RUNNING'
+        assert host.start(installed, profile=profile, resource_profile=resource_profile, **launch_options)['status'] == 'RUNNING'
     output, = host.EVIDENCE.iterdir()
     receipt = json.loads((output / 'host.json').read_text())
     assert receipt['profile'] == profile and receipt['seconds'] == host.PROFILES[profile]
@@ -536,8 +546,15 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
     assert (installed / 'account').read_bytes() == b'original account'
     assert len(idle_calls) == (1 if interruption == 'build' else 2)
     assert not any('systemctl' in c or 'switch' in c or 'resume' in c or 'rm' in c for c in commands)
-    archive = next(c for c in commands if 'archive' in c)
-    assert tuple(archive[-len(host.BUILD_INPUTS):]) == host.BUILD_INPUTS
+    if selection == 'build':
+        archive = next(c for c in commands if 'archive' in c)
+        assert tuple(archive[-len(host.BUILD_INPUTS):]) == host.BUILD_INPUTS
+    else:
+        assert not any('build' in c or 'archive' in c for c in commands)
+        assert receipt['artifact_selection'] == 'PINNED_EXISTING_IMAGE'
+        assert receipt['artifact_inputs_sha256'] == host.artifact_inputs(runtime, kind=host.artifact.KIND)
+        assert receipt['artifact_inputs_sha256'] != host.artifact_inputs(root, kind=host.artifact.KIND)
+        assert any('merge-base' in c for c in commands)
     if interruption in ('build', 'second-idle', 'second-capacity'):
         assert not any(c[:2] == ['docker', 'create'] for c in commands)
     if not interruption:
@@ -545,7 +562,7 @@ def test_detached_launch_preserves_installed_checkout_and_evidence(tmp_path, mon
         create = next(c for c in commands if c[:2] == ['docker', 'create'])
         expected = host.run_args(profile, resource_profile) + ['--qualification-contract', '/qualification.json']
         assert create[-len(expected):] == expected
-        host.start(installed, profile=profile, resource_profile=resource_profile)
+        host.start(installed, profile=profile, resource_profile=resource_profile, **launch_options)
         assert len(list(host.EVIDENCE.iterdir())) == 2
         assert (output / 'host.json').read_bytes() == original
 

@@ -27,11 +27,13 @@ def module(name):
     return value
 
 
-def run(output, *, right, fault, continuous=False):
+def run(output, *, right, fault, continuous=False, history_profile=None):
     if right not in ('CALL', 'PUT') or fault not in ('CRASH_AFTER_ACCEPT', 'LOST_ACK'):
         raise ValueError('FIXED_LIFECYCLE_SCENARIO_REQUIRED')
     if type(continuous) is not bool:
         raise ValueError('BOOLEAN_CONTROLLER_MODE_REQUIRED')
+    if history_profile not in (None, 'retained-flat-history-v1') or (history_profile and not continuous):
+        raise ValueError('CONTINUOUS_HISTORY_PROFILE_REQUIRED')
     identity = module('paper-soak').validate(output, 335, 112)
     affinity = sorted(os.sched_getaffinity(0))[:2]
     if len(affinity) != 2:
@@ -47,6 +49,7 @@ def run(output, *, right, fault, continuous=False):
               'memory_limit_bytes': 2 * 1024**3, 'memory_enforcement': 'SAMPLED_TREE_RSS_NOT_CGROUP',
               'peak_tree_rss_bytes': 0, 'phases': [], 'seed_mib': 112,
               'controller': 'CONTINUOUS' if continuous else 'MANUAL_TICKS',
+              'history_profile': history_profile,
               'connected_health': 'UNVERIFIED', 'host_qualification': 'UNVERIFIED',
               'qualification_ready': False, 'provider_calls': False, 'live_enabled': False}
     save(output / 'result.json', result)
@@ -61,15 +64,18 @@ def run(output, *, right, fault, continuous=False):
 
     previous = signal.signal(signal.SIGTERM, interrupted)
     try:
-        for phase, bound, expected in (('trade', 720 if continuous else 240, 86),
-                                      ('recover', 75 if continuous else 60, 87), ('protect', 90, 0)):
+        phases = ([('prepare', 600, 0)] if history_profile else []) + [
+            ('trade', 720 if continuous else 240, 86),
+            ('recover', 75 if continuous else 60, 87), ('protect', 90, 0)]
+        for phase, bound, expected in phases:
             workload = 'continuous_lifecycle' if continuous else 'loaded_lifecycle'
             bootstrap = (
                 f'import os,importlib.util;os.sched_setaffinity(0,{affinity!r});'
                 f's=importlib.util.spec_from_file_location("proof",{str(ROOT / "scripts/paper-soak-proof.py")!r});'
                 'p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();'
                 f'from pathlib import Path;from {workload} import run;run(Path({str(output)!r}),'
-                f'{phase!r},right={right!r},fault={fault!r})')
+                f'{phase!r},right={right!r},fault={fault!r}'
+                + (f',history_profile={history_profile!r}' if continuous else '') + ')')
             receipt = {'phase': phase, 'timeout_seconds': bound, 'expected_exit_code': expected}
             result['phases'].append(receipt)
             save(output / 'result.json', result)
@@ -90,15 +96,18 @@ def run(output, *, right, fault, continuous=False):
             if receipt['exit_code'] != expected:
                 raise ValueError('UNEXPECTED_LIFECYCLE_PROCESS_EXIT')
             observed = json.loads((output / (phase + '.json')).read_text())
-            wanted = {'trade': 'EXPECTED_OWNER_CRASH_READY', 'recover': 'EXPECTED_HELD_OWNER_CRASH_READY',
+            wanted = {'prepare': 'HISTORY_PREPARED', 'trade': 'EXPECTED_OWNER_CRASH_READY', 'recover': 'EXPECTED_HELD_OWNER_CRASH_READY',
                       'protect': 'RECOVERY_WORKLOAD_PASSED'}[phase]
             if observed['status'] != wanted:
                 raise ValueError('LIFECYCLE_PHASE_EVIDENCE_MISSING')
+            if phase == 'prepare':
+                result['history_seed'] = json.loads((output / 'history-seed.json').read_text())
         if module('paper-soak-host').artifact_inputs(ROOT) != result['artifact_inputs_sha256']:
             raise ValueError('WORKLOAD_SOURCE_CHANGED_DURING_RUN')
         result.update(status='LOCAL_CONTINUOUS_RECOVERY_PASSED' if continuous else 'LOCAL_RECOVERY_WORKLOAD_PASSED',
                       scope=('Three same-owner lifecycles through the continuous controller, no clock jumps; '
-                             'no full-day or history-capacity claim') if continuous else
+                             + ('declared flat history volume only; no full-day or order-history capacity claim'
+                                if history_profile else 'no full-day or history-capacity claim')) if continuous else
                             'Three same-owner lifecycles with skipped flat idle gaps; no full-day or history-capacity claim')
     except BaseException as exc:
         result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:200])
@@ -131,5 +140,7 @@ if __name__ == '__main__':
     parser.add_argument('--right', choices=('CALL', 'PUT'), required=True)
     parser.add_argument('--fault', choices=('CRASH_AFTER_ACCEPT', 'LOST_ACK'), required=True)
     parser.add_argument('--continuous', action='store_true', help='Use the actual controller without skipping idle slots')
+    parser.add_argument('--history-profile', choices=('retained-flat-history-v1',))
     args = parser.parse_args()
-    print(json.dumps(run(args.output, right=args.right, fault=args.fault, continuous=args.continuous), indent=2))
+    print(json.dumps(run(args.output, right=args.right, fault=args.fault, continuous=args.continuous,
+                         history_profile=args.history_profile), indent=2))

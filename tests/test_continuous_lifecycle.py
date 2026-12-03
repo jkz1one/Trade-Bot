@@ -5,6 +5,62 @@ from types import SimpleNamespace
 
 import continuous_lifecycle as workload
 import pytest
+from test_paper_soak_promotion import initialized as initialized  # noqa: PLC0414
+from test_robinhood_read_mapping import schemas as schemas  # noqa: PLC0414
+
+from app.mixed.continuous_feed import ContinuousFeed
+from app.options.runtime_cli import existing_runtime
+
+
+def test_history_preparation_retains_enrolled_preopen_bar_mapping(tmp_path, schemas):
+    from datetime import timedelta
+    settings, policy = workload.proof_module().fixture_settings(tmp_path)
+    at = workload.BASE - timedelta(minutes=5, seconds=workload.HISTORY_INPUTS * policy.poll_seconds)
+    feed = ContinuousFeed(tmp_path / 'collector', policy, schemas, create=True)
+    feed.cycle_needed = lambda _now: False
+    try:
+        outcome = asyncio.run(feed.tick(now=at, source_settings=settings,
+                                        reader=workload.history_reader(at, policy, 'CALL')))
+        assert outcome['status'] == 'DELIVERED'
+        assert feed.swing_snapshot(at.date()) is not None
+    finally:
+        feed.close()
+
+
+def test_native_history_preserves_restore_lineage_money_and_collector_sequence(initialized, schemas):
+    from datetime import timedelta
+
+    from test_observed_profile_lifecycle import market_reader
+    output, _ = initialized
+    settings, policy = workload.proof_module().fixture_settings(output)
+    times = [workload.BASE]
+    feed = ContinuousFeed(output / 'collector', policy, schemas, create=True)
+    try:
+        with existing_runtime(output / 'owner', clock=lambda: times[0]) as (runtime, _):
+            before = workload.financial_state(runtime.c.engine, times[0])
+            with runtime.c.engine.journal.read() as db:
+                snapshots_before = db.execute('SELECT COUNT(*) FROM execution_snapshots').fetchone()[0]
+            seed = asyncio.run(workload.seed_history(runtime, feed, settings, policy, times,
+                                                      right='PUT', inputs=3, snapshots=10))
+            after = workload.financial_state(runtime.c.engine, times[0])
+        assert seed['counts']['execution_snapshots'] == snapshots_before + 10
+        assert seed['counts']['execution_mixed_runtime_inputs'] == 3
+        assert seed['counts']['execution_option_scope_runtime_inputs'] == 3
+        assert seed['collector_attempts'] == 3
+        workload.same_account(before, after, ('cash', 'settled_cash', 'positions', 'submit_count', 'model_costs'))
+    finally:
+        feed.close()
+    # Reopen both real stores, verifying the restore digest and monotonic feed.
+    with existing_runtime(output / 'owner', clock=lambda: times[0]) as (runtime, _), runtime.c.engine.journal.read(verify_restore=True) as db:
+        assert db.execute('SELECT feed_sequence FROM execution_option_runtime').fetchone()[0] == 3
+    feed = ContinuousFeed(output / 'collector', policy, schemas)
+    try:
+        at = times[0] + timedelta(seconds=policy.poll_seconds)
+        result = asyncio.run(feed.tick(now=at, source_settings=settings,
+                                        reader=market_reader(at, policy, right='PUT')))
+        assert result['status'] == 'DELIVERED' and result['sequence'] == 4
+    finally:
+        feed.close()
 
 
 @pytest.mark.parametrize('shutdown_error', [False, True])

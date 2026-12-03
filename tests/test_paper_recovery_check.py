@@ -2,6 +2,7 @@
 
 import copy
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -108,3 +109,134 @@ def test_no_pass_from_missing_cases_changed_application_or_incomplete_financial_
     elif change == 'not_flat':
         case['final_accounting'] = None
     assert probe.passed(result, manifest) is (change == 'none')
+
+
+@pytest.mark.parametrize('damage', ['none', 'volume', 'sequence', 'orders', 'model_calls', 'source', 'prepare', 'profile', 'final_history'])
+def test_history_pass_requires_declared_native_history_and_preparation(damage):
+    result, manifest = completed()
+    manifest['history_profile'] = probe.HISTORY_PROFILE
+    result['status'] = 'HISTORY_RECOVERY_PASSED'
+    for case in result['cases']:
+        case['history_profile'] = probe.HISTORY_PROFILE
+        case['phases'].insert(0, {'phase': 'prepare', 'exit_code': 0})
+        case['history_seed'] = {'profile': probe.HISTORY_PROFILE, 'source_account_used': False,
+            'provider_calls': False, 'collector_attempts': 2500,
+            'counts': {'execution_snapshots': 10001, 'execution_events': 10008,
+                       'execution_mixed_runtime_inputs': 2500, 'execution_option_scope_runtime_inputs': 2500,
+                       'execution_portfolio_orders': 0, 'execution_model_calls': 0}}
+        case['final']['counts'] = {'execution_events': 10600}
+    case = result['cases'][1]
+    seed = case['history_seed']
+    if damage == 'volume':
+        seed['counts']['execution_snapshots'] = 7577
+    elif damage == 'sequence':
+        seed['collector_attempts'] = 0
+    elif damage in ('orders', 'model_calls'):
+        seed['counts']['execution_portfolio_orders' if damage == 'orders' else 'execution_model_calls'] = 1
+    elif damage == 'source':
+        seed['source_account_used'] = True
+    elif damage == 'prepare':
+        case['phases'].pop(0)
+    elif damage == 'profile':
+        case['history_profile'] = None
+    elif damage == 'final_history':
+        case['final']['counts']['execution_events'] = 600
+    assert probe.passed(result, manifest) is (damage == 'none')
+
+
+def test_diagnostic_pin_is_explicit_and_cannot_substitute_a_series(tmp_path):
+    with pytest.raises(ValueError, match='VERIFIED_RUNTIME_SERIES_REQUIRED'):
+        probe.start(None, tmp_path, image_id='sha256:' + 'a' * 64, runtime_checkout=tmp_path)
+    with pytest.raises(ValueError, match='ONE_ARTIFACT_SOURCE_REQUIRED'):
+        probe.start(tmp_path, tmp_path, history_profile=probe.HISTORY_PROFILE,
+                    image_id='sha256:' + 'a' * 64, runtime_checkout=tmp_path)
+
+
+@pytest.mark.parametrize('damage', ['none', 'dirty', 'ancestry', 'image', 'tag'])
+def test_existing_image_requires_clean_ancestor_and_production_identity(tmp_path, monkeypatch, damage):
+    host = probe.module('paper-soak-host')
+    app = tmp_path / 'app'
+    app.mkdir()
+    (app / '__init__.py').write_text('native application')
+    commands, inspected = [], []
+    def command(args):
+        commands.append(args)
+        if '--porcelain' in args:
+            return ' M app/__init__.py' if damage == 'dirty' else ''
+        if 'merge-base' in args:
+            if damage == 'ancestry':
+                raise ValueError('NOT_ANCESTOR')
+            return ''
+        return 'a' * 40
+    def inspect(receipt):
+        inspected.append(receipt)
+        if damage == 'image':
+            raise ValueError('ARTIFACT_IMAGE_IDENTITY_MISMATCH')
+    monkeypatch.setattr(host, 'command', command)
+    monkeypatch.setattr(host, 'inspect_image', inspect)
+    monkeypatch.setattr(host, 'artifact_inputs', lambda root, **kwargs: 'b' * 64)
+    image = 'latest' if damage == 'tag' else 'sha256:' + 'c' * 64
+    if damage != 'none':
+        with pytest.raises(ValueError):
+            probe.pinned_runtime(host, tmp_path, image)
+    else:
+        identity = probe.pinned_runtime(host, tmp_path, image)
+        assert inspected == [identity] and identity['image_id'] == image
+        assert identity['release'] == 'a' * 40 and identity['artifact_inputs_sha256'] == 'b' * 64
+        assert any('merge-base' in c for c in commands)
+        assert not any('build' in c or 'create' in c or 'resume' in c for c in commands)
+
+
+def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tmp_path, monkeypatch):
+    host = probe.module('paper-soak-host')
+    runtime, installed = tmp_path / 'runtime', tmp_path / 'installed'
+    (runtime / 'app').mkdir(parents=True)
+    (runtime / 'app/__init__.py').write_text('native application')
+    installed.mkdir()
+    (installed / 'account').write_bytes(b'original retained account')
+    evidence = tmp_path / 'evidence'
+    evidence.mkdir()
+    monkeypatch.setattr(host, 'EVIDENCE', evidence)
+    monkeypatch.setattr(host, 'LOCK', tmp_path / 'host.lock')
+    monkeypatch.setattr(host, 'idle', lambda checkout: None)
+    monkeypatch.setattr(host.resources, 'require_capacity', lambda profile: {'status': 'SUFFICIENT'})
+    monkeypatch.setattr(host, 'artifact_inputs', lambda root, **kwargs: 'd' * 64)
+    monkeypatch.setattr(host, 'inspect_image', lambda receipt: None)
+    monkeypatch.setattr(probe, 'module', lambda name: host)
+    monkeypatch.setattr(probe.os, 'geteuid', lambda: 0)
+    commands = []
+    def command(args):
+        commands.append(args)
+        if args[0] == 'git':
+            if '--porcelain' in args or 'merge-base' in args:
+                return ''
+            return 'b' * 40
+        if args[:2] == ['docker', 'create']:
+            return 'c' * 64
+        if args[:3] == ['docker', 'container', 'inspect']:
+            output, = evidence.iterdir()
+            _, _, item = observed(output)
+            item.update(State={'Status': 'running', 'Running': True}, RestartCount=0)
+            return json.dumps([item])
+        if args[:2] == ['docker', 'start']:
+            return 'c' * 64
+        raise AssertionError(args)
+    monkeypatch.setattr(host, 'command', command)
+    result = probe.start(None, installed, history_profile=probe.HISTORY_PROFILE,
+                         runtime_checkout=runtime, image_id='sha256:' + 'a' * 64)
+    assert result['status'] == 'STARTED' and result['live_enabled'] is False
+    output = Path(result['evidence_directory'])
+    manifest = json.loads((output / 'manifest.json').read_text())
+    assert manifest['source_qualification'] is None and manifest['qualification_ready'] is False
+    assert manifest['artifact_selection'] == 'PINNED_IMAGE_DIAGNOSTIC'
+    assert set(manifest['files']) == probe.STORED_FILES
+    assert all(probe.sha(output / name) == digest for name, digest in manifest['files'].items())
+    assert (installed / 'account').read_bytes() == b'original retained account'
+    assert not any('build' in c or 'archive' in c or 'resume' in c for c in commands)
+    # The stored checker validates its real manifest and exposes active-case diagnostics.
+    (output / 'data/call').mkdir()
+    (output / 'data/result.json').write_text(json.dumps({'status': 'RUNNING', 'active_case': 'CALL'}))
+    (output / 'data/call/result.json').write_text(json.dumps({'status': 'RUNNING', 'phases': ['prepare']}))
+    observed_status = probe.status(output)
+    assert observed_status['status'] == 'RUNNING'
+    assert observed_status['active_case_result']['phases'] == ['prepare']

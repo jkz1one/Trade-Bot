@@ -10,7 +10,8 @@ import json
 import os
 import sqlite3
 import sys
-from contextlib import asynccontextmanager, closing, contextmanager
+import time
+from contextlib import asynccontextmanager, closing, contextmanager, nullcontext
 from datetime import datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -36,10 +37,101 @@ from app.mixed.observer import MixedObserver
 from app.options import entry_judgment, position_judgment
 from app.options.engine import fingerprint
 from app.options.entry_reasoning import plan_class
+from app.options.runtime import read_packet
 from app.options.runtime_cli import existing_runtime, initialize
 
+HISTORY_PROFILE = 'retained-flat-history-v1'
+HISTORY_INPUTS = 2500
+HISTORY_SNAPSHOTS = 10000
 
-def prepare(output):
+
+def history_reader(at, policy, right):
+    from test_observed_profile_lifecycle import market_reader
+    from test_swing_bar_mapping_proof import synthetic
+
+    from app.options.read_capture import CaptureResult
+    from app.options.read_gateway import CapturePlan
+
+    async def capture(capture_policy, *, schemas, plan):
+        market = CapturePlan.model_validate(plan.model_dump() | {
+            'calls': [c for c in plan.calls if not c.label.startswith('swing-')]})
+        value = await market_reader(at, policy, right=right)(capture_policy, schemas=schemas, plan=market)
+        observations = list(value.observations)
+        if len(market.calls) != len(plan.calls):
+            _, history_plan, history = await asyncio.to_thread(synthetic, schemas, at)
+            requested = [c for c in plan.calls if c.label.startswith('swing-')]
+            if requested != list(history_plan.calls):
+                raise ValueError('EXACT_HISTORY_FIXTURE_PLAN_REQUIRED')
+            observations += history['result']['observations']
+        return CaptureResult.model_validate(value.model_dump() | {'plan': plan, 'observations': observations})
+    return capture
+
+
+async def seed_history(runtime, feed, settings, policy, times, *, right,
+                       inputs=HISTORY_INPUTS, snapshots=HISTORY_SNAPSHOTS):
+    """Prepare volume through native APIs; not a timed ingestion/reliability test.
+
+    Collector quotas/sequence, original packet hashes, snapshot lineage and the
+    owner's restore fence remain real. Only fixture clocks are accelerated here;
+    the subsequent continuous lifecycle starts at BASE and never skips time.
+    """
+    if type(inputs) is not int or type(snapshots) is not int or not 0 < inputs <= snapshots:
+        raise ValueError('POSITIVE_HISTORY_VOLUME_REQUIRED')
+    from app.mixed.runtime import validate_packet
+
+    engine = runtime.c.engine
+    started = time.monotonic()
+    feed.cycle_needed = lambda _now: False  # Market history, never historical model calls.
+    first = times[0]
+    # Batch disposable preparation only. Active lifecycle transactions are not patched.
+    with engine.journal.write() as db, pytest.MonkeyPatch.context() as batch:
+        # Reuse this fenced connection for native preparation calls. SQLite
+        # permits one writer; after dirty-page spill, separate readers can also
+        # self-block. Native validation must see this transaction's own rows.
+        batch.setattr(engine.journal, 'write', lambda: nullcontext(db))
+        batch.setattr(engine.journal, 'read', lambda **_kwargs: nullcontext(db))
+        for index in range(inputs):
+            at = first + timedelta(seconds=index * policy.poll_seconds)
+            times[0] = at
+            outcome = await feed.tick(now=at, source_settings=settings,
+                                      reader=history_reader(at, policy, right))
+            if outcome['status'] != 'DELIVERED':
+                raise ValueError('HISTORY_CAPTURE_NOT_DELIVERED', outcome)
+            packet = read_packet(feed.directory / 'feed.json')
+            times[0] = packet.recorded_at
+            validate_packet(runtime.c, packet)
+            digest = fingerprint(packet)
+            runtime.scope.record(db, packet, times[0], digest)
+            runtime.mixed.record(db, packet, times[0], digest)
+            for _ in range(snapshots // inputs + int(index < snapshots % inputs)):
+                times[0] += timedelta(microseconds=1)
+                result = engine.reconcile(engine.venue.snapshot(times[0]), now=times[0])
+                if not result['reconciled']:
+                    raise ValueError('HISTORY_RECONCILIATION_FAILED', result)
+            runtime.mixed.complete(packet, None, _db=db)
+    with engine.journal.read(verify_restore=True) as db:
+        tables = ('execution_snapshots', 'execution_events', 'execution_mixed_runtime_inputs',
+                  'execution_option_scope_runtime_inputs', 'execution_portfolio_orders', 'execution_model_calls')
+        counts = {name: db.execute('SELECT COUNT(*) FROM ' + name).fetchone()[0] for name in tables}
+        from app.mixed.runtime import stored_inputs
+        from app.options.scope_runtime import stored_inputs as scope_inputs
+        if stored_inputs(db, times[0])['statuses'] != {'DELIVERED': inputs}:
+            raise ValueError('HISTORY_MIXED_LINEAGE_INCOMPLETE')
+        if scope_inputs(db, times[0])['statuses'] != {'OBSERVED': inputs}:
+            raise ValueError('HISTORY_SCOPE_LINEAGE_INCOMPLETE')
+    if counts['execution_snapshots'] < snapshots or counts['execution_portfolio_orders'] or counts['execution_model_calls']:
+        raise ValueError('HISTORY_FINANCIAL_BOUNDARY_CHANGED')
+    return {'profile': HISTORY_PROFILE, 'counts': counts,
+            'collector_attempts': feed.db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0],
+            'preparation_seconds': time.monotonic() - started,
+            'preparation_clock': 'ACCELERATED_BEFORE_MEASURED_LIFECYCLE',
+            'payload': 'NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS',
+            'source_account_used': False, 'provider_calls': False}
+
+
+def prepare(output, *, right='CALL', history_profile=None):
+    if history_profile not in (None, HISTORY_PROFILE):
+        raise ValueError('KNOWN_HISTORY_PROFILE_REQUIRED')
     settings, policy = proof_module().fixture_settings(output)
     schema = schemas.__wrapped__(SimpleNamespace())
     for path, text in ((output / 'synthetic-key', 'offline-never-transmitted'),
@@ -47,10 +139,12 @@ def prepare(output):
                        (output / 'schemas.json', schema.model_dump_json())):
         path.write_text(text)
         path.chmod(0o600)
-    before = BASE - timedelta(minutes=5)
-    initialize(output / 'owner', settings, clock=lambda: before)
-    ContinuousFeed(output / 'collector', policy, schema, create=True).close()
-    with existing_runtime(output / 'owner', clock=lambda: before) as (runtime, _):
+    before = BASE - timedelta(minutes=5, seconds=HISTORY_INPUTS * policy.poll_seconds if history_profile else 0)
+    times = [before]
+    initialize(output / 'owner', settings, clock=lambda: times[0])
+    feed = ContinuousFeed(output / 'collector', policy, schema, create=True)
+    feed.close()
+    with existing_runtime(output / 'owner', clock=lambda: times[0]) as (runtime, _):
         async def stopped_owner():
             stop, ready = asyncio.Event(), asyncio.Event()
             task = asyncio.create_task(runtime.run(stop, ready=ready))
@@ -60,8 +154,15 @@ def prepare(output):
                 stop.set()
                 await task
         asyncio.run(stopped_owner())
+        if history_profile:
+            feed = ContinuousFeed(output / 'collector', policy, schema)
+            try:
+                history = asyncio.run(seed_history(runtime, feed, settings, policy, times, right=right))
+                save(output / 'history-seed.json', history)
+            finally:
+                feed.close()
         seed_capacity(runtime.c.engine.journal, 112)
-    telemetry_store.migrate_stopped(output / 'owner/options.db', now=before)
+    telemetry_store.migrate_stopped(output / 'owner/options.db', now=times[0])
     publisher = DashboardPublisher(output / 'owner', output / 'dashboard', os.getuid(), os.getgid(),
                                    create=True, clock_source=lambda: BASE)
     try:
@@ -289,7 +390,17 @@ async def observe_controller(task, result, output, phase, clock, active, checkpo
         await asyncio.sleep(.25)
 
 
-def run(output, phase, *, right, fault):
-    if phase == 'trade':
-        prepare(output)
+def run(output, phase, *, right, fault, history_profile=None):
+    if history_profile not in (None, HISTORY_PROFILE):
+        raise ValueError('KNOWN_HISTORY_PROFILE_REQUIRED')
+    if phase == 'prepare':
+        if history_profile is None:
+            raise ValueError('HISTORY_PROFILE_REQUIRED')
+        prepare(output, right=right, history_profile=history_profile)
+        save(output / 'prepare.json', {'status': 'HISTORY_PREPARED'})
+        return
+    if phase == 'trade' and history_profile is None:
+        prepare(output, right=right)
+    if history_profile and json.loads((output / 'history-seed.json').read_text())['profile'] != history_profile:
+        raise ValueError('HISTORY_SEED_REQUIRED')
     return asyncio.run(exercise(output, phase, right, fault))

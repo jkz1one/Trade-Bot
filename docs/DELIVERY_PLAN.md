@@ -58,12 +58,20 @@ block, not an installed/resumed service.
 Provider preflight on `fa21f7a` subsequently stopped before market reads on a
 changed equity response schema. The [December 3 repair](PAPER_SCHEMA_IDENTITY_20261203.md)
 accepts the specifically reviewed required symbol and enforces agreement with the
-nested quote. Verify actual catalogs in the repaired image before another soak.
+nested quote. [Both actual catalogs now capture](PAPER_PROVIDER_HOST_20261203.json)
+in the same repaired `b6c3b15` image. Their after-hours freshness flags remain false;
+do not repeat the unchanged compatibility check or count it as fresh trading input.
 The old image's entry/recovery/migration results remain valid for that image;
 they do not qualify changed application code. Continue supported-history/load and
 endurance promotion, explicitly identifying the repaired immutable artifact,
 then finish the original-account handoff. Catalog checks do not install or resume.
-Keep intentional crash-related diagnostic gaps distinct from clean-run terminal
+The next discriminating workload is [declared flat retained history](PAPER_HISTORY_BOUNDARY_20261203.md):
+10,000 native venue snapshots and 2,500 original mixed/Scope input packets before
+three active same-owner trades, fault recovery, protection and concurrent reports.
+The host helper accepts the exact already-built repaired image for this isolated
+diagnostic, with no rebuild, account mount or inherited qualification. It cannot
+turn an old image's proof into a new release pass. Entry and full-release gates
+remain separate. Keep intentional crash-related diagnostic gaps distinct from clean-run terminal
 proof. The first migration-helper startup failure is preserved; its repaired
 host rehearsal does not need repeating without a source or artifact change.
 

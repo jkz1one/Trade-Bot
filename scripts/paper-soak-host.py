@@ -189,8 +189,13 @@ def create_args(name, release, image, data, *, profile='duration', resource_prof
         ['--qualification-contract', '/qualification.json'] if manifest is not None else [])
 
 
-def start(checkout, *, profile, resource_profile, reuse_artifact=None):
+def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_checkout=None, image_id=None):
     run_args(profile, resource_profile)  # Reject unknown profiles before any mutation.
+    if image_id is not None and (profile != 'entry' or reuse_artifact is not None
+                                or not re.fullmatch(r'sha256:[0-9a-f]{64}', image_id)):
+        raise ValueError('PINNED_IMAGE_FOR_INITIAL_ENTRY_ONLY')
+    if runtime_checkout is not None and image_id is None and reuse_artifact is None:
+        raise ValueError('SEPARATE_RUNTIME_REQUIRES_EXISTING_ARTIFACT')
     if profile == 'duration':
         raise ValueError('DURATION_PROMOTION_GATE_NOT_IMPLEMENTED')
     if profile == 'entry-repeat' and reuse_artifact is None:
@@ -198,15 +203,22 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None):
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
     checkout = checkout.resolve(strict=True)
+    runtime_root = runtime_checkout.resolve(strict=True) if runtime_checkout is not None else ROOT
     with LOCK.open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        release = command(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'])
+        release = command(['git', '-C', str(runtime_root), 'rev-parse', 'HEAD'])
         if not re.fullmatch(r'[0-9a-f]{40}', release):
             raise ValueError('COMMIT_ID_REQUIRED')
-        if command(['git', '-C', str(ROOT), 'status', '--porcelain']):
+        if (command(['git', '-C', str(ROOT), 'status', '--porcelain'])
+                or command(['git', '-C', str(runtime_root), 'status', '--porcelain'])):
             raise ValueError('CLEAN_CANDIDATE_REQUIRED')
-        inputs = artifact_inputs(ROOT, kind=artifact.KIND)
+        helper_release = command(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'])
+        if runtime_root != ROOT:
+            command(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', release, helper_release])
+        inputs = artifact_inputs(runtime_root, kind=artifact.KIND)
         prior_artifact = reusable_artifact(reuse_artifact, release, inputs, resource_profile) if reuse_artifact else None
+        if image_id is not None:
+            inspect_image({'version': 'paper-soak-host-v4', 'release': release, 'image_id': image_id})
         idle(checkout)
         capacity = resources.require_capacity(resource_profile)
         EVIDENCE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -220,8 +232,8 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None):
         shutil.copyfile(__file__, output / 'check.py')
         shutil.copyfile(resources.__file__, output / 'paper-resources.py')
         shutil.copyfile(artifact.__file__, output / 'paper-artifact.py')
-        manifest = {str(p.relative_to(ROOT / 'app')): hashlib.sha256(p.read_bytes()).hexdigest()
-                    for p in sorted((ROOT / 'app').rglob('*'))
+        manifest = {str(p.relative_to(runtime_root / 'app')): hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in sorted((runtime_root / 'app').rglob('*'))
                     if p.is_file() and '__pycache__' not in p.parts}
         receipt = {'version': 'paper-soak-host-v4', 'artifact_kind': artifact.KIND,
                    'release': release, 'name': name,
@@ -232,6 +244,8 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None):
                        json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
                    'artifact_inputs_sha256': inputs,
                    'artifact_source': str(reuse_artifact) if reuse_artifact else None,
+                   'artifact_selection': 'PINNED_EXISTING_IMAGE' if image_id else 'QUALIFIED_REUSE' if prior_artifact else 'BUILD',
+                   'helper_release': helper_release,
                    'checkout': str(checkout),
                    'connected_health': 'UNVERIFIED', 'synthetic': True,
                    'provider_calls': False, 'model_service_calls': False, 'live_enabled': False}
@@ -240,8 +254,10 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None):
             # Only committed files enter the build. No working-directory secrets.
             if prior_artifact:
                 image = prior_artifact['image_id']
+            elif image_id is not None:
+                image = image_id
             else:
-                image = artifact.build(ROOT, output, release, command=command)
+                image = artifact.build(runtime_root, output, release, command=command)
             if not re.fullmatch(r'sha256:[0-9a-f]{64}', image):
                 raise ValueError('IMMUTABLE_IMAGE_REQUIRED')
             receipt['image_id'] = image
@@ -850,6 +866,9 @@ if __name__ == '__main__':
     launch.add_argument('--resource-profile', choices=resources.PROFILES, required=True)
     launch.add_argument('--reuse-artifact', type=Path,
                         help='Verified entry evidence; reuse its immutable image without rebuilding (required for entry-repeat)')
+    launch.add_argument('--runtime-checkout', type=Path,
+                        help='Clean ancestor checkout matching the existing runtime image; no source overlay')
+    launch.add_argument('--image-id', help='Existing production image for initial entry; verified against runtime checkout')
     sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
     sub.add_parser('qualify').add_argument('--evidence', type=Path, required=True,
                                          help='Independently recheck a stopped v3/v4 run inside its exact image')
@@ -857,7 +876,8 @@ if __name__ == '__main__':
     try:
         os.umask(0o077)
         result = (start(args.checkout, profile=args.profile, resource_profile=args.resource_profile,
-                        reuse_artifact=args.reuse_artifact) if args.operation == 'start'
+                        reuse_artifact=args.reuse_artifact, runtime_checkout=args.runtime_checkout,
+                        image_id=args.image_id) if args.operation == 'start'
                   else qualify(args.evidence) if args.operation == 'qualify' else status(args.evidence))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         result = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__,
