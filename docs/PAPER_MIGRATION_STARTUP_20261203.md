@@ -64,8 +64,9 @@ preservation, failure visibility and unchanged image/resource/account boundaries
   `/probe.py`, not its deeper host worktree path; the original account mount
   remains explicitly read-only.
 
-Use the repaired helper revision for one new migration/auth check, preserving the
-failed directory. Only if it passes, start the pending continuous recovery check
-against the same qualified image. Do not repeat the completed entry series.
-Actual account/history, authentication, host recovery and production handoff remain
-open. The current operator procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
+The repaired helper subsequently passed copy-only migration and authentication
+[on the host](PAPER_MIGRATION_HOST_20261203.json), then started continuous recovery
+in the same qualified image. Preserve the original failed receipt. These completed
+entry and migration-copy checks do not need repeating without a changed source or
+artifact. Host recovery and production handoff remain open. The current operator
+procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).

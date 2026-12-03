@@ -1,15 +1,16 @@
 # Current PAPER operator procedure
 
-Updated December 3, 2026. The user has authorized finishing the remaining work
-and resuming daily PAPER. Two continuous local recovery cases now pass. The next
-host action checks the original account and provider access, then runs those
-recovery cases against the already qualified image. It does not install or resume
-the account yet. Do not repeat the completed entry series.
+Updated December 3, 2026. The user has authorized completing the remaining work
+and resuming daily PAPER. [Retained-account migration rehearsal and read
+authentication now pass on the host](PAPER_MIGRATION_HOST_20261203.json). The
+original account is unchanged; the continuous recovery check has started in the
+same qualified image. Do not repeat completed entry, migration-copy or auth checks
+without a changed source/artifact or a new failure.
 
-The first migration helper launch at `d1ec6a9` exited before producing a result.
-Its container-path startup defect is [reproduced and repaired](PAPER_MIGRATION_STARTUP_20261203.md).
-Use the repaired published helper revision for the sequence below. Preserve
-`trade-bot-migration-check-ha7c2rva`; authentication and recovery did not run.
+The first failed helper directory `trade-bot-migration-check-ha7c2rva` remains
+historical evidence. Its [startup repair](PAPER_MIGRATION_STARTUP_20261203.md)
+was followed by the successful host rehearsal at
+`trade-bot-migration-check-w1hft2a1`.
 
 ## Verified short-test result
 
@@ -55,51 +56,55 @@ it has not been installed for connected PAPER.
 
 ## Current host action
 
-Use the exact published helper revision supplied with the operator command in a
-separate temporary worktree. Keep the installed checkout unchanged. The complete
-action calls these two helpers in sequence, stopping on the first failure:
+Read the stopped/running result of the worker already launched by helper
+`445307a5e18cc129c5cc464e5b79f7bc965303a0`:
 
-1. `paper-migration-check.py start --read-auth --evidence <verified-series-directory> --checkout /opt/trade-bot-dashboard`
-   rehearses migration on a private copy of the stopped original account, verifies
-   financial/configuration content and dashboard publication, then checks headless
-   schema/auth access in the qualified image. The source is read-only. OAuth may
-   refresh; no market/model/trading request is made by the authentication check.
-   It also collects table counts, replacing the separate manual history query.
-2. `paper-recovery-check.py start --evidence <verified-series-directory> --checkout /opt/trade-bot-dashboard`
-   starts detached CALL/PUT recovery checks sequentially, with 2 CPU/2 GiB and no
-   network/credentials. The image is reused without a rebuild; two fixed diagnostic
-   files are separately hashed read-only mounts, with no application/dependency
-   override. Allow about 22 minutes, with a 30-minute bound. Use the printed saved
-   `check.py status --evidence ...` command for its result; the dashboard continues
-   to show the installed historical session during this offline check.
+```bash
+proof=/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-ubosoh6d
+python3 "$proof/check.py" status --evidence "$proof"
+```
 
-The verified-series directory is
+This worker runs CALL/PUT cases sequentially, about 22 minutes with a 30-minute
+bound, in the already qualified image at 2 CPU/2 GiB. Keep its directory and all
+prior proofs. Expected completed success is `CONTINUOUS_RECOVERY_PASSED` with
+three paid round trips and verified flat final accounting per case, six submissions
+per case, and the declared intentional crash outcomes. A running status means the
+check is still executing; use the same saved checker afterward. Do not start a
+second worker. The dashboard continues to show the old installed session.
+
+The source entry series is
 `/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fa21f7a812e8-6f3xo21b`.
-Return the migration/auth result and the saved recovery status. Keep both output
-directories. An authentication failure needs its retained stage evidence; it is
-not permission to clear a halt or blindly change a timeout.
+The passed migration-copy receipt is
+`/var/lib/trade-bot-paper-soak/trade-bot-migration-check-w1hft2a1`.
+Provider authentication was verified, but market reads have not yet been tested.
 
-## Remaining development boundary
+## Next source and host boundary
 
-The [new local evidence](PAPER_CONTINUOUS_RECOVERY_20261203.md) establishes three
-successive lifecycles and two abrupt recoveries in each continuously scheduled
-account, with concurrent publication/report activity and no clock jumps. The
-server result, supported financial-history envelope and full-day behavior remain
-unverified. Keep expected crash evidence separate from a clean-run timing proof.
+The [paused account handoff](PAPER_ACCOUNT_HANDOFF_20261203.md) now implements a
+verified durable backup and explicit migration without an unsafe old-code rollback.
+It accepts a separate clean runtime checkout so the original qualified image can
+be retained. It also checks the exact saved timeout before provider preflight and
+again after migration, without clearing the review hold. Successful installation
+will remain paused until the explicit existing resume operation succeeds.
 
-The existing `paper-release.py preflight` is not a read-only status check: it
-quiesces/restores the timer, captures provider inputs and publishes a display
-snapshot. It also requires a specific stopped-owner state. The current entry
-proof does not establish that deployed-owner precondition. Do not issue it as an
-automatic follow-up or clear the review hold to make it run. Revisit it when the
-provider-stage prerequisites and intended host effects are concrete.
+`paper-release.py preflight` is not read-only: it quiesces/restores the timer,
+captures provider inputs and publishes a derived display. An active offline
+qualification blocks it. Its exact `--after-read-timeout daily-20261123` review
+can accept only the retained stopped, flat owner with that specific timeout and
+saved worker identity. It cannot approve other errors or reset daily history.
+Run it only in the next consolidated host action after recovery is assessed.
 
-New duration starts and deployment remain blocked by their unfinished promotion
-contracts. Original-account migration must be implemented in the handoff before
-installation; the rehearsal does not migrate the source or remove its review hold.
-The existing exact `--after-read-timeout daily-20261123` review path must be checked
-against retained account/container evidence, never replaced with a generic clear.
-Full connected feed/strategy behavior and a full PAPER trading day
-remain unverified. Zero fills alone does not establish ordinary PAPER failure;
-a running container alone does not establish a healthy feed. Only operator-supplied
-host observations are claimed here. Current source work is [DELIVERY_PLAN.md](DELIVERY_PLAN.md).
+Supported financial-history/load and full-day behavior remain unverified. The
+real retained account's 9,412 events and 7,577 snapshots are now observed, but
+migration/publication success does not establish their effect on active admission.
+Keep intentional crash-related diagnostic gaps distinct from clean terminal proof.
+New duration starts and deployment still fail closed at their unfinished promotion
+contracts. The new installation/migration implementation does not bypass them.
+
+Remaining sequence: assess stopped recovery result, finish the declared history
+and endurance promotion contract, check authentic provider inputs, install/migrate
+the original account, apply exact saved-timeout resume, and observe a new daily
+worker and current dashboard records. Current installed state remains the old
+failure until host evidence establishes otherwise. Preserve LIVE-disabled mode,
+bankroll, limits and all prior evidence throughout. Source work is tracked in
+[DELIVERY_PLAN.md](DELIVERY_PLAN.md).

@@ -37,23 +37,27 @@ The user now authorizes completing the remaining steps and resuming daily PAPER.
 locally for CALL and PUT: three paid round trips, two abrupt owner deaths,
 unknown-to-held reconciliation and protective exit, normal five-minute slots,
 concurrent publisher/reports and no clock jumps. Existing entry tests remain
-complete. The next consolidated host action rehearses migration of a read-only
-copy of the original account, checks current read authentication and runs the
-continuous cases in the already qualified image using separately pinned test
-files. This preserves runtime identity and collects the real financial-history
-counts; it does not reset, deploy or resume the original account.
+complete. The [host rehearsal and authentication](PAPER_MIGRATION_HOST_20261203.json)
+now pass in the same qualified image. Migration/publication preserve the copied
+financial history and leave the original account unchanged. The current account
+has 9,412 events and 7,577 snapshots; those counts alone are not loaded-latency
+proof. Continuous recovery has started at `trade-bot-recovery-check-ubosoh6d`;
+its stopped result is still pending.
 
-The operator's first migration check exited before producing a result. The
-[container-path startup repair](PAPER_MIGRATION_STARTUP_20261203.md) addresses the
-reproduced helper defect and adds execution at the actual `/probe.py` destination.
-Preserve the failed receipt; authentication and host recovery remain pending.
-Use the repaired helper for the same bounded host action, not another entry series.
+The [paused account handoff](PAPER_ACCOUNT_HANDOFF_20261203.md) now implements
+verified durable backup, explicit original-account migration, new-code retention
+after an uncertain migration, migrated owner/display verification and installation
+without scheduler resume. The same exact retained-read-timeout predicate is used
+before and after migration; no generic clear was introduced. Newer helpers can
+operate a separate clean checkout of the qualified runtime without rebuilding it.
+This is local implementation evidence behind the unchanged release-promotion
+block, not an installed/resumed service.
 
-Complete the remaining history/capacity and promotion contract with those results.
-The production handoff must explicitly migrate the original stopped account and
-preserve its financial state; installation currently does not do that. Verify the
-existing exact retained-read-timeout review before daily resume. Keep intentional
-crash-related diagnostic gaps distinct from clean-run terminal timing proof.
+Complete supported-history/load and endurance promotion with the host recovery
+result, then finish real provider preflight and the original-account handoff.
+Keep intentional crash-related diagnostic gaps distinct from clean-run terminal
+proof. The first migration-helper startup failure is preserved; its repaired
+host rehearsal does not need repeating without a source or artifact change.
 
 Resize and saved SHADOW health observations are complete. Continue source work;
 do not ask the operator to repeat this inventory or clear either halt. Do not
