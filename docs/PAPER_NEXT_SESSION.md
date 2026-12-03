@@ -3,8 +3,8 @@
 Updated December 3, 2026. The user has authorized completing the remaining work
 and resuming daily PAPER. [Retained-account migration rehearsal and read
 authentication now pass on the host](PAPER_MIGRATION_HOST_20261203.json). The
-original account is unchanged; the continuous recovery check has started in the
-same qualified image. Do not repeat completed entry, migration-copy or auth checks
+original account is unchanged; [continuous recovery now passes](PAPER_RECOVERY_HOST_20261203.json)
+in the same qualified image. Do not repeat completed entry, recovery, migration-copy or auth checks
 without a changed source/artifact or a new failure.
 
 The first failed helper directory `trade-bot-migration-check-ha7c2rva` remains
@@ -56,21 +56,44 @@ it has not been installed for connected PAPER.
 
 ## Current host action
 
-Read the stopped/running result of the worker already launched by helper
-`445307a5e18cc129c5cc464e5b79f7bc965303a0`:
+Recovery is complete: both CALL and PUT cases finished three paid round trips,
+exactly six submissions and verified flat accounting, with no unresolved orders.
+The worker exited 0 without restart/OOM. Container-lifetime peak memory reached
+1,546,031,104 bytes under the 2-GiB limit, without memory-limit events.
+
+Run provider preflight using the already published handoff helper and the exact
+qualified runtime checkout. This reads the saved timeout evidence, temporarily
+quiesces/restores the timer, captures real provider catalogs and refreshes the
+derived account display. It does not migrate the original account, clear the
+review hold, launch a daily worker or resume scheduling. It can run independently
+of the remaining history/capacity work.
 
 ```bash
-proof=/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-ubosoh6d
-python3 "$proof/check.py" status --evidence "$proof"
+(
+set -euo pipefail
+cd /opt/trade-bot-dashboard
+helper=908fa96eb1f2cf4fa78acbb3c59de96aa87b00a8
+release=fa21f7a812e8937dba2d9072c653543269ce5e77
+proof=/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fa21f7a812e8-6f3xo21b
+git fetch origin slice2/robinhood-read-shadow
+git merge-base --is-ancestor HEAD "$release"
+git merge-base --is-ancestor "$release" "$helper"
+git merge-base --is-ancestor "$helper" FETCH_HEAD
+test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
+candidate=$(mktemp -d)
+trap 'git worktree remove "$candidate/runtime" 2>/dev/null || true; git worktree remove "$candidate/helper" 2>/dev/null || true; rmdir "$candidate" 2>/dev/null || true' EXIT
+git worktree add --detach "$candidate/helper" "$helper"
+git worktree add --detach "$candidate/runtime" "$release"
+python3 "$candidate/helper/scripts/paper-release.py" preflight --runtime-checkout "$candidate/runtime" --checkout /opt/trade-bot-dashboard --qualification "$proof" --after-read-timeout daily-20261123
+)
 ```
 
-This worker runs CALL/PUT cases sequentially, about 22 minutes with a 30-minute
-bound, in the already qualified image at 2 CPU/2 GiB. Keep its directory and all
-prior proofs. Expected completed success is `CONTINUOUS_RECOVERY_PASSED` with
-three paid round trips and verified flat final accounting per case, six submissions
-per case, and the declared intentional crash outcomes. A running status means the
-check is still executing; use the same saved checker afterward. Do not start a
-second worker. The dashboard continues to show the old installed session.
+Expected success is `CANDIDATE_READ_CHECKED`, with a retained evidence directory.
+Supply the final JSON if it fails; do not retry unchanged or clear the saved hold.
+Authentication alone did not establish these market catalog reads. A successful
+preflight still does not establish sustained fresh quotes or strategy readiness.
+The dashboard continues to refer to the old installed session until deployment
+and a new daily worker are separately verified.
 
 The source entry series is
 `/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fa21f7a812e8-6f3xo21b`.
@@ -92,17 +115,19 @@ captures provider inputs and publishes a derived display. An active offline
 qualification blocks it. Its exact `--after-read-timeout daily-20261123` review
 can accept only the retained stopped, flat owner with that specific timeout and
 saved worker identity. It cannot approve other errors or reset daily history.
-Run it only in the next consolidated host action after recovery is assessed.
+The consolidated command above is the current host action after recovery passed.
 
 Supported financial-history/load and full-day behavior remain unverified. The
 real retained account's 9,412 events and 7,577 snapshots are now observed, but
 migration/publication success does not establish their effect on active admission.
+A [bounded local history measurement](PAPER_HISTORY_BOUNDARY_20261203.md) confirms
+that retained snapshots increase transaction cost; it is not a loaded entry pass.
 Keep intentional crash-related diagnostic gaps distinct from clean terminal proof.
 New duration starts and deployment still fail closed at their unfinished promotion
 contracts. The new installation/migration implementation does not bypass them.
 
-Remaining sequence: assess stopped recovery result, finish the declared history
-and endurance promotion contract, check authentic provider inputs, install/migrate
+Remaining sequence: finish the declared history and endurance promotion contract
+while checking authentic provider inputs, then install/migrate
 the original account, apply exact saved-timeout resume, and observe a new daily
 worker and current dashboard records. Current installed state remains the old
 failure until host evidence establishes otherwise. Preserve LIVE-disabled mode,

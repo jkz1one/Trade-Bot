@@ -18,7 +18,7 @@ and strategy economics are separate outcomes. LIVE remains disabled.
 | --- | --- | --- |
 | 1 | Entry/protection architecture and capacity decision | [Storage decision](PAPER_STORAGE_DECISION_20261130.md) is now [implemented as an opt-in candidate](PAPER_TELEMETRY_IMPLEMENTATION_20261130.md), with migration/writer/reader and local fault checks. Financial, cost, lineage and recovery authority remains intact. [Host resize](PAPER_HOST_RESIZE_20261130.json) and [retained SHADOW halt](PAPER_SHADOW_HEALTH_20261130.json) are observed; no further reboot probe is needed. Supported financial-history volume, host promotion and loaded latency remain obligations. |
 | 2 | Enforced qualification/promotion contract | Explicit profiles, one immutable runtime artifact across stages, prerequisite receipts tied to image/config/workload, terminal result requirements and no bypass via rebuild. [Terminal timing sealing and re-verification](PAPER_TERMINAL_EVIDENCE_20261130.md) reject changed, missing, unfinished or mismatched evidence. [Production artifact handoff](PAPER_RUNTIME_ARTIFACT_20261202.md) now uses the production Dockerfile for new v4 offline runs and consumes the exact verified repeated-entry image for release read checks. Helpers stay outside normal runtime imports; missing pinned images cannot trigger rebuilds. 490 local checks passed with simulated Docker; the December 3 operator output now verifies the short-entry Docker handoff. Finish supported-history, continuous recovery and the remaining host stages before full promotion. New host duration and deployment promotion remain blocked. |
-| 3 | Chosen runtime repair and representative short proof | [Continuous same-owner checks](PAPER_CONTINUOUS_RECOVERY_20261203.md) now complete three paid round trips per CALL/PUT owner through the real controller, two abrupt restarts, uncertain-order reconciliation and held-position protection, with concurrent publication/reporting and no clock jumps. The older manually driven workload remains historical. Entry/image handoff is host observed; obtain the continuous host result and the supported financial-history envelope. A local pass that never reproduced a host failure is not incident closure. |
+| 3 | Chosen runtime repair and representative short proof | [Continuous same-owner checks](PAPER_CONTINUOUS_RECOVERY_20261203.md) now complete three paid round trips per CALL/PUT owner through the real controller, two abrupt restarts, uncertain-order reconciliation and held-position protection, with concurrent publication/reporting and no clock jumps. The older manually driven workload remains historical. Entry/image handoff is host observed; the [continuous host result](PAPER_RECOVERY_HOST_20261203.json) now passes; establish the supported financial-history envelope. A local pass that never reproduced a host failure is not incident closure. |
 | 4 | Resource sizing and endurance | Use the chosen supported resource envelope. If stable demand needs more RAM/CPU, size it; if growth is unbounded, fix it. Only qualified identical artifacts enter wall-clock endurance, with repeated active lifecycle coverage and bounded history/report growth. No relaxed freshness/risk rules. |
 | 5 | Provider and strategy feasibility | Check actual pinned SDK/protocol and real read latency. Validate required current/history inputs per DEGEN, Swing and Scope; keep unsupported inputs explicit. Separate fixture correctness, connected feasibility and out-of-sample economics. No forced entries, silent provider/instrument substitution or threshold fitting to make a test pass. |
 | 6 | Operator interface, release and connected acceptance | Verify current/history status, feed/heartbeat distinction, exposure/protection, failures and mobile/read-only layouts in the browser. Require complete release evidence before proposing installation. Preserve original account. Then observe full connected sessions and lifecycle under the existing policies. |
@@ -41,8 +41,10 @@ complete. The [host rehearsal and authentication](PAPER_MIGRATION_HOST_20261203.
 now pass in the same qualified image. Migration/publication preserve the copied
 financial history and leave the original account unchanged. The current account
 has 9,412 events and 7,577 snapshots; those counts alone are not loaded-latency
-proof. Continuous recovery has started at `trade-bot-recovery-check-ubosoh6d`;
-its stopped result is still pending.
+proof. [Continuous recovery passed](PAPER_RECOVERY_HOST_20261203.json) at
+`trade-bot-recovery-check-ubosoh6d`: both cases completed three paid round trips
+and verified flat accounting; exit 0, no restart/OOM and no memory-limit events.
+This gate is complete and does not need an unchanged rerun.
 
 The [paused account handoff](PAPER_ACCOUNT_HANDOFF_20261203.md) now implements
 verified durable backup, explicit original-account migration, new-code retention
@@ -53,8 +55,10 @@ operate a separate clean checkout of the qualified runtime without rebuilding it
 This is local implementation evidence behind the unchanged release-promotion
 block, not an installed/resumed service.
 
-Complete supported-history/load and endurance promotion with the host recovery
-result, then finish real provider preflight and the original-account handoff.
+Complete supported-history/load and endurance promotion using the passed host
+recovery result. Provider preflight can now run independently while that source
+work continues; it is not deployment or resume. Then finish the original-account
+handoff.
 Keep intentional crash-related diagnostic gaps distinct from clean-run terminal
 proof. The first migration-helper startup failure is preserved; its repaired
 host rehearsal does not need repeating without a source or artifact change.

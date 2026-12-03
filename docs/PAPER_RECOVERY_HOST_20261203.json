@@ -1,0 +1,176 @@
+{
+  "evidence_source": "Operator-supplied saved checker output; selected fields, not a host recheck by the coding environment",
+  "recorded_date": "2026-12-03",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-ubosoh6d",
+  "status": "CONTINUOUS_RECOVERY_PASSED",
+  "image_id": "sha256:70319495246ed723eacc0e1f3ba21f83ef5e583d3484fa89057fd660bdee530b",
+  "worker": {
+    "Status": "exited",
+    "Running": false,
+    "ExitCode": 0,
+    "OOMKilled": false,
+    "StartedAt": "2026-12-03T20:43:01.595622955Z",
+    "FinishedAt": "2026-12-03T21:05:08.073507086Z"
+  },
+  "restart_count": 0,
+  "qualification_ready": false,
+  "provider_calls": false,
+  "live_enabled": false,
+  "connected_health": "UNVERIFIED",
+  "cases": [
+    {
+      "right": "CALL",
+      "fault": "CRASH_AFTER_ACCEPT",
+      "status": "LOCAL_CONTINUOUS_RECOVERY_PASSED",
+      "controller": "CONTINUOUS",
+      "application_files": 343,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "a8ae28aa1ecaa2de1fc3eec0f1b5f36948ba9ce12da5cfad3c7310c3adda1d83",
+      "artifact_inputs_sha256": "627d3feedecc5534fa954171ba7d562b04e4397044c08f9bb27d2d036602dc84",
+      "elapsed_seconds": 657.4058241269959,
+      "peak_tree_rss_bytes": 556601344,
+      "seed_mib": 112,
+      "phases": [
+        {
+          "phase": "trade",
+          "expected_exit_code": 86,
+          "exit_code": 86,
+          "elapsed_seconds": 621.1140979109914
+        },
+        {
+          "phase": "recover",
+          "expected_exit_code": 87,
+          "exit_code": 87,
+          "elapsed_seconds": 11.293055611022282
+        },
+        {
+          "phase": "protect",
+          "expected_exit_code": 0,
+          "exit_code": 0,
+          "elapsed_seconds": 24.855087956995703
+        }
+      ],
+      "final": {
+        "counts": {
+          "execution_portfolio_orders": 6,
+          "execution_model_calls": 3,
+          "execution_events": 597,
+          "execution_option_opportunities": 3,
+          "execution_option_runtime_slots": 9
+        },
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 3,
+          "exit_fills": 3,
+          "completed_round_trips": 3,
+          "carry_in_exits": 0
+        },
+        "cash": "1086.10",
+        "settled_cash": "689.05",
+        "positions": 0,
+        "submit_count": 6,
+        "entry_halted": 1,
+        "unresolved_orders": 0,
+        "model_costs": [
+          "0.00002",
+          "0.00002",
+          "0.00002"
+        ],
+        "database_bytes": 124760064
+      },
+      "final_accounting": "VERIFIED_FLAT",
+      "cgroup_memory": {
+        "status": "OBSERVED",
+        "scope": "mounted cgroup v2, including file/tmpfs charges",
+        "peak_bytes": 1293402112,
+        "max_bytes": 2147483648,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "scope": "Three same-owner lifecycles through the continuous controller, no clock jumps; no full-day or history-capacity claim"
+    },
+    {
+      "right": "PUT",
+      "fault": "LOST_ACK",
+      "status": "LOCAL_CONTINUOUS_RECOVERY_PASSED",
+      "controller": "CONTINUOUS",
+      "application_files": 343,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "a8ae28aa1ecaa2de1fc3eec0f1b5f36948ba9ce12da5cfad3c7310c3adda1d83",
+      "artifact_inputs_sha256": "627d3feedecc5534fa954171ba7d562b04e4397044c08f9bb27d2d036602dc84",
+      "elapsed_seconds": 661.5504322639899,
+      "peak_tree_rss_bytes": 884645888,
+      "seed_mib": 112,
+      "phases": [
+        {
+          "phase": "trade",
+          "expected_exit_code": 86,
+          "exit_code": 86,
+          "elapsed_seconds": 622.2036654690164
+        },
+        {
+          "phase": "recover",
+          "expected_exit_code": 87,
+          "exit_code": 87,
+          "elapsed_seconds": 12.805944566003745
+        },
+        {
+          "phase": "protect",
+          "expected_exit_code": 0,
+          "exit_code": 0,
+          "elapsed_seconds": 26.375642603990855
+        }
+      ],
+      "final": {
+        "counts": {
+          "execution_portfolio_orders": 6,
+          "execution_model_calls": 3,
+          "execution_events": 592,
+          "execution_option_opportunities": 3,
+          "execution_option_runtime_slots": 9
+        },
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 3,
+          "exit_fills": 3,
+          "completed_round_trips": 3,
+          "carry_in_exits": 0
+        },
+        "cash": "1086.10",
+        "settled_cash": "689.05",
+        "positions": 0,
+        "submit_count": 6,
+        "entry_halted": 1,
+        "unresolved_orders": 0,
+        "model_costs": [
+          "0.00002",
+          "0.00002",
+          "0.00002"
+        ],
+        "database_bytes": 124760064
+      },
+      "final_accounting": "VERIFIED_FLAT",
+      "cgroup_memory": {
+        "status": "OBSERVED",
+        "scope": "mounted cgroup v2, including file/tmpfs charges",
+        "peak_bytes": 1546031104,
+        "max_bytes": 2147483648,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "scope": "Three same-owner lifecycles through the continuous controller, no clock jumps; no full-day or history-capacity claim"
+    }
+  ]
+}

@@ -4,6 +4,25 @@ December 3, 2026. The user authorized completing the remaining work and resuming
 daily PAPER. This authorizes the rollout goal; it is not a claim that installation,
 account migration, provider checks or resume have already happened.
 
+## Host result received December 3
+
+The [operator-supplied host result](PAPER_RECOVERY_HOST_20261203.json) is
+`CONTINUOUS_RECOVERY_PASSED` for the qualified `fa21f7a` image. The worker ran
+20:43:01–21:05:08 UTC (3:43–4:05 PM ET), exited 0, and had no restart or OOM.
+CALL/crash-after-accept and PUT/lost-ack each completed three paid round trips,
+exactly six submissions, zero unresolved orders, preserved entry halt and verified
+flat final accounting. All intentional phase exits matched 86, 87 and 0.
+The maximum reported cgroup peak was 1,546,031,104 of 2,147,483,648 bytes, with
+zero limit/OOM events. Peaks are cumulative across the container's cases.
+The child runner's sampled-RSS label does not supersede the enclosing Docker
+cgroup observation.
+
+This closes the declared host recovery check. It does not establish full-day
+capacity, growing financial history, provider health or strategy economics.
+`qualification_ready=false` retains that distinction. The original account and
+daily scheduler were not activated. Do not repeat this recovery workload unchanged.
+The local results below remain the earlier implementation evidence.
+
 ## Observable, decision and scope
 
 The host entry series is complete. Repeating it would not answer whether one
