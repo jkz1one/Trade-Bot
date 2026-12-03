@@ -27,9 +27,11 @@ def module(name):
     return value
 
 
-def run(output, *, right, fault):
+def run(output, *, right, fault, continuous=False):
     if right not in ('CALL', 'PUT') or fault not in ('CRASH_AFTER_ACCEPT', 'LOST_ACK'):
         raise ValueError('FIXED_LIFECYCLE_SCENARIO_REQUIRED')
+    if type(continuous) is not bool:
+        raise ValueError('BOOLEAN_CONTROLLER_MODE_REQUIRED')
     identity = module('paper-soak').validate(output, 335, 112)
     affinity = sorted(os.sched_getaffinity(0))[:2]
     if len(affinity) != 2:
@@ -44,6 +46,7 @@ def run(output, *, right, fault):
               'right': right, 'fault': fault, 'cpu_affinity': affinity,
               'memory_limit_bytes': 2 * 1024**3, 'memory_enforcement': 'SAMPLED_TREE_RSS_NOT_CGROUP',
               'peak_tree_rss_bytes': 0, 'phases': [], 'seed_mib': 112,
+              'controller': 'CONTINUOUS' if continuous else 'MANUAL_TICKS',
               'connected_health': 'UNVERIFIED', 'host_qualification': 'UNVERIFIED',
               'qualification_ready': False, 'provider_calls': False, 'live_enabled': False}
     save(output / 'result.json', result)
@@ -58,12 +61,14 @@ def run(output, *, right, fault):
 
     previous = signal.signal(signal.SIGTERM, interrupted)
     try:
-        for phase, bound, expected in (('trade', 240, 86), ('recover', 60, 87), ('protect', 90, 0)):
+        for phase, bound, expected in (('trade', 720 if continuous else 240, 86),
+                                      ('recover', 75 if continuous else 60, 87), ('protect', 90, 0)):
+            workload = 'continuous_lifecycle' if continuous else 'loaded_lifecycle'
             bootstrap = (
                 f'import os,importlib.util;os.sched_setaffinity(0,{affinity!r});'
                 f's=importlib.util.spec_from_file_location("proof",{str(ROOT / "scripts/paper-soak-proof.py")!r});'
                 'p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();'
-                f'from pathlib import Path;from loaded_lifecycle import run;run(Path({str(output)!r}),'
+                f'from pathlib import Path;from {workload} import run;run(Path({str(output)!r}),'
                 f'{phase!r},right={right!r},fault={fault!r})')
             receipt = {'phase': phase, 'timeout_seconds': bound, 'expected_exit_code': expected}
             result['phases'].append(receipt)
@@ -91,8 +96,10 @@ def run(output, *, right, fault):
                 raise ValueError('LIFECYCLE_PHASE_EVIDENCE_MISSING')
         if module('paper-soak-host').artifact_inputs(ROOT) != result['artifact_inputs_sha256']:
             raise ValueError('WORKLOAD_SOURCE_CHANGED_DURING_RUN')
-        result.update(status='LOCAL_RECOVERY_WORKLOAD_PASSED',
-                      scope='Three same-owner lifecycles with skipped flat idle gaps; no full-day or history-capacity claim')
+        result.update(status='LOCAL_CONTINUOUS_RECOVERY_PASSED' if continuous else 'LOCAL_RECOVERY_WORKLOAD_PASSED',
+                      scope=('Three same-owner lifecycles through the continuous controller, no clock jumps; '
+                             'no full-day or history-capacity claim') if continuous else
+                            'Three same-owner lifecycles with skipped flat idle gaps; no full-day or history-capacity claim')
     except BaseException as exc:
         result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:200])
         raise
@@ -123,5 +130,6 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--right', choices=('CALL', 'PUT'), required=True)
     parser.add_argument('--fault', choices=('CRASH_AFTER_ACCEPT', 'LOST_ACK'), required=True)
+    parser.add_argument('--continuous', action='store_true', help='Use the actual controller without skipping idle slots')
     args = parser.parse_args()
-    print(json.dumps(run(args.output, right=args.right, fault=args.fault), indent=2))
+    print(json.dumps(run(args.output, right=args.right, fault=args.fault, continuous=args.continuous), indent=2))

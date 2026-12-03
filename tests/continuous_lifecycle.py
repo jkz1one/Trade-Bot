@@ -1,0 +1,295 @@
+"""Bounded same-account recovery through the production continuous controller.
+
+Only market/advice responses and declared native faults are fixtures. The real
+controller owns polling, protection, decisions, publisher and shutdown. There
+are no manual ticks, clock jumps or cleared recovery halts.
+"""
+
+import asyncio
+import json
+import os
+import sqlite3
+import sys
+from contextlib import asynccontextmanager, closing, contextmanager
+from datetime import datetime, timedelta
+from decimal import Decimal
+from types import SimpleNamespace
+
+import pytest
+from loaded_lifecycle import (
+    SegmentClock,
+    financial_state,
+    proof_module,
+    targeted_reader,
+    unknown_checkpoint,
+)
+from soak_worker import BASE, save, seed_capacity
+from test_paper_session_report import module as reports
+from test_robinhood_read_mapping import schemas
+
+from app.execution import telemetry_store
+from app.execution.economics import UsageEvidence
+from app.mixed import connected_runtime as connected
+from app.mixed.continuous_feed import ContinuousFeed
+from app.mixed.dashboard_snapshot import DashboardPublisher
+from app.mixed.observer import MixedObserver
+from app.options import entry_judgment, position_judgment
+from app.options.engine import fingerprint
+from app.options.entry_reasoning import plan_class
+from app.options.runtime_cli import existing_runtime, initialize
+
+
+def prepare(output):
+    settings, policy = proof_module().fixture_settings(output)
+    schema = schemas.__wrapped__(SimpleNamespace())
+    for path, text in ((output / 'synthetic-key', 'offline-never-transmitted'),
+                       (output / 'policy.json', policy.model_dump_json()),
+                       (output / 'schemas.json', schema.model_dump_json())):
+        path.write_text(text)
+        path.chmod(0o600)
+    before = BASE - timedelta(minutes=5)
+    initialize(output / 'owner', settings, clock=lambda: before)
+    ContinuousFeed(output / 'collector', policy, schema, create=True).close()
+    with existing_runtime(output / 'owner', clock=lambda: before) as (runtime, _):
+        async def stopped_owner():
+            stop, ready = asyncio.Event(), asyncio.Event()
+            task = asyncio.create_task(runtime.run(stop, ready=ready))
+            try:
+                await asyncio.wait_for(ready.wait(), 15)
+            finally:
+                stop.set()
+                await task
+        asyncio.run(stopped_owner())
+        seed_capacity(runtime.c.engine.journal, 112)
+    telemetry_store.migrate_stopped(output / 'owner/options.db', now=before)
+    publisher = DashboardPublisher(output / 'owner', output / 'dashboard', os.getuid(), os.getgid(),
+                                   create=True, clock_source=lambda: BASE)
+    try:
+        publisher.publish()
+    finally:
+        publisher.close()
+    (output / 'report-copies').mkdir(mode=0o700)
+
+
+def same_account(before, after, keys):
+    for key in keys:
+        assert before[key] == after[key], ('RECOVERY_CHANGED_ACCOUNT', key)
+
+
+@asynccontextmanager
+async def supervised_controller(operation, stop, result):
+    """Drain while the caller's fixture isolation remains installed on failure."""
+    task = asyncio.create_task(operation)
+    try:
+        yield task
+    finally:
+        primary = sys.exc_info()[1]
+        stop.set()
+        try:
+            result['shutdown'] = await asyncio.wait_for(task, 40)
+        except BaseException as exc:
+            result['shutdown_error'] = type(exc).__name__
+            if primary is None:
+                raise
+
+
+async def exercise(output, phase, right, fault):
+    settings, policy = proof_module().fixture_settings(output)
+    owner = output / 'owner'
+    checkpoint = json.loads((output / 'crash.json').read_text()) if phase != 'trade' else None
+    held = json.loads((output / 'held-crash.json').read_text()) if phase == 'protect' else None
+    anchor = held or checkpoint
+    if checkpoint:
+        assert (checkpoint['right'], checkpoint['fault']) == (right, fault)
+    clock = (SegmentClock(datetime.fromisoformat(anchor['clock_origin']),
+                          started=anchor['clock_monotonic_origin']) if anchor else SegmentClock(BASE))
+    result = {'version': 'paper-continuous-recovery-v1', 'phase': phase, 'status': 'RUNNING',
+              'right': right, 'fault': fault, 'clock': 'CONTINUOUS_REAL_ELAPSED',
+              'controller': 'app.mixed.connected_runtime.run', 'provider_calls': False,
+              'live_enabled': False, 'qualification_ready': False, 'history': [],
+              'capture_attempts': 0, 'report_reads': 0, 'publications': 0,
+              'entry_cycles': [], 'native_children': []}
+    save(output / (phase + '.json'), result)
+    original_open, original_feed = connected.existing_runtime, ContinuousFeed.run
+    original_publish, original_spawn = DashboardPublisher.publish, asyncio.create_subprocess_exec
+    target = [checkpoint['target'] if checkpoint else None]
+    active = [None]
+    children = []
+    models = []
+    verified_held = [False]
+
+    async def forbidden(*args, **kwargs):
+        raise AssertionError('EXTERNAL_MODEL_OR_PROVIDER_TRANSPORT_FORBIDDEN')
+
+    async def spawn(*args, **kwargs):
+        child = await original_spawn(*args, **kwargs)
+        children.append(child)
+        return child
+
+    def crash(status, code):
+        assert all(c.returncode is not None for c in children), 'UNREAPED_NATIVE_CHILD'
+        result.update(status=status, native_children=[{'pid': c.pid, 'exit_code': c.returncode} for c in children])
+        save(output / (phase + '.json'), result)
+        os._exit(code)
+
+    async def model(request, _secret, *, broad):
+        assert phase == 'trade' and len(models) < 3, 'UNEXPECTED_NEW_ENTRY_MODEL'
+        models.append(request.packet.cycle_key)
+        active[0].c.engine.venue.fault = fault if len(models) == 3 else 'NONE'
+        item = request.packet.opportunities[0]
+        stop = item.candidate.proposal.underlying_invalidation
+        price = item.underlying.ask if right == 'CALL' else item.underlying.bid
+        goal = price + 2 * (price - stop)
+        target[0] = {'symbol': item.underlying.symbol, 'price': str(goal)}
+        plan = plan_class(request.packet.policy)(decision_id=request.packet.decision_id,
+            packet_hash=fingerprint(request.packet), action='ENTER', stock=False, scope=False,
+            candidate_id=item.candidate.candidate_id, condition='NOW', underlying_invalidation=stop,
+            underlying_target=goal, horizon_seconds=600, evidence_ids=item.evidence_ids,
+            thesis='Synthetic confirmed breakout', uncertainty='Offline controller workload')
+        return entry_judgment.result_for(request, plan=plan, count=100, usage=UsageEvidence(
+            request_id=f'continuous-entry-{len(models)}', model=settings.execution.cost_policy.model,
+            input_tokens=100, output_tokens=20))
+
+    @contextmanager
+    def opened(*args, **kwargs):
+        with original_open(*args, **kwargs) as pair:
+            runtime = active[0] = pair[0]
+            runtime.c._model_run = model
+            cycle, tick = runtime._cycle, runtime.tick
+            before = financial_state(runtime.c.engine, clock())
+            result['history'].append(before)
+            if checkpoint:
+                assert before['submit_count'] == 5 and before['entry_halted']
+                same_account(checkpoint['before'], before, ('model_calls_sha256', 'model_costs'))
+                if held:
+                    same_account(held['before'], before, ('cash', 'settled_cash', 'execution', 'positions'))
+                    assert fingerprint(runtime.c.engine.venue.snapshot(clock()).positions) == held['positions_sha256']
+
+            async def observed_cycle(*args, **kwargs):
+                value = await cycle(*args, **kwargs)
+                state = financial_state(runtime.c.engine, clock())
+                result['history'].append(state)
+                result['entry_cycles'].append(models[-1] if models else None)
+                assert state['submit_count'] == 2 * len(models) - 1, 'ENTRY_DID_NOT_ACCEPT_ONCE'
+                if len(models) == 3:
+                    receipt = unknown_checkpoint(runtime.c.engine, clock(), target[0], right, fault)
+                    assert receipt['before']['entry_halted']
+                    receipt.update(clock.checkpoint(), crash_point='COMPLETED_THIRD_CYCLE')
+                    save(output / 'crash.json', receipt)
+                    crash('EXPECTED_OWNER_CRASH_READY', 86)
+                return value
+
+            async def observed_tick():
+                value = await tick()
+                if phase == 'recover' and len(runtime.c.engine.venue.snapshot(clock()).positions) == 1:
+                    state = financial_state(runtime.c.engine, clock())
+                    assert state['submit_count'] == 5 and state['unresolved_orders'] == 0
+                    same_account(checkpoint['before'], state, ('model_calls_sha256', 'model_costs'))
+                    save(output / 'held-crash.json', {**clock.checkpoint(), 'before': state,
+                         'owner_pid': os.getpid(),
+                         'positions_sha256': fingerprint(runtime.c.engine.venue.snapshot(clock()).positions)})
+                    result['history'].append(state)
+                    crash('EXPECTED_HELD_OWNER_CRASH_READY', 87)
+                if phase == 'protect':
+                    verified_held[0] = True
+                return value
+
+            runtime._cycle, runtime.tick = observed_cycle, observed_tick
+            yield pair
+
+    async def collect(self, stop, **kwargs):
+        async def capture(capture_policy, **request):
+            at = clock()
+            result['capture_attempts'] += 1
+            runtime = active[0]
+            positions = runtime.c.engine.venue.snapshot(at).positions
+            # The synthetic market touches the approved target only after the
+            # fill is durable. Recovery first proves held identity before exit.
+            touch = bool(positions) and (phase == 'trade' or (phase == 'protect' and verified_held[0]))
+            response = await targeted_reader(at, policy, right, target[0] if touch else None)(
+                capture_policy, **request)
+            await asyncio.sleep(max(0, (response.collected_at - clock()).total_seconds()))
+            return response
+        await original_feed(self, stop, **kwargs, reader=capture)
+
+    def publish(self, *args, **kwargs):
+        value = original_publish(self, *args, **kwargs)
+        assert value['status'] == 'PUBLISHED', value
+        result['publications'] += 1
+        return value
+
+    stop = asyncio.Event()
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(connected, 'existing_runtime', opened)
+            patch.setattr(ContinuousFeed, 'run', collect)
+            patch.setattr(DashboardPublisher, 'publish', publish)
+            patch.setattr(asyncio, 'create_subprocess_exec', spawn)
+            patch.setattr(entry_judgment, 'run_entry_process', forbidden)
+            patch.setattr(position_judgment, 'run_position_process', forbidden)
+            patch.setattr('app.options.read_capture._collect_owned', forbidden)
+            args = owner, output / 'collector', output / 'policy.json', output / 'schemas.json'
+            state = connected.check(*args, clock_source=clock)[0]['owner_state']
+            operation = connected.run(*args, stop, clock_source=clock,
+                snapshot_directory=output / 'dashboard', reader_uid=os.getuid(), reader_gid=os.getgid(),
+                resume_flat_reviewed_revision=state['owner_revision'] if phase == 'trade' else None)
+            async with supervised_controller(operation, stop, result) as task:
+                await observe_controller(task, result, output, phase, clock, active, checkpoint)
+        view = MixedObserver(owner / 'options.db', settings.limits.population_id,
+                             clock=clock, native_journal=True).report(limit=100)
+        assert view['status'] == 'OK' and view['accounting'] == 'VERIFIED'
+        assert not view['positions'] and view['fill_count'] == 6, view
+        assert all(c.returncode is not None for c in children)
+        with closing(sqlite3.connect((owner / 'options.db').as_uri() + '?mode=ro', uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            binding = telemetry_store.binding(db)
+        with telemetry_store.connect_store(owner / 'options.db', binding) as db:
+            result['diagnostic_writers'] = [dict(row) for row in db.execute('SELECT * FROM telemetry_writers')]
+        assert sum(w['status'] != 'CLOSED' for w in result['diagnostic_writers']) == 2
+        result.update(status='RECOVERY_WORKLOAD_PASSED', final_accounting='VERIFIED_FLAT',
+                      final_cash=view['cash'], finished_at=clock().isoformat(),
+                      native_children=[{'pid': c.pid, 'exit_code': c.returncode} for c in children])
+    except BaseException as exc:
+        result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:500])
+        raise
+    finally:
+        save(output / (phase + '.json'), result)
+    return result
+
+
+async def observe_controller(task, result, output, phase, clock, active, checkpoint):
+    next_report = clock() + timedelta(seconds=5)
+    while True:
+        if task.done():
+            await task
+            raise AssertionError('CONTROLLER_STOPPED_EARLY')
+        if active[0] is not None and active[0].entry_fault is not None:
+            raise AssertionError('CONTROLLER_ENTRY_FAILED', active[0].entry_fault)
+        if clock() >= next_report:
+            report = await asyncio.to_thread(reports.report, output, BASE.isoformat(), clock().isoformat(),
+                                             scratch_directory=output / 'report-copies')
+            save(output / 'latest-report.json', report)
+            result['report_reads'] += 1
+            assert not report['runtime_failures'] and not report['publication_failures'], report
+            storage = report['runtime_timing'].get('storage') or {}
+            assert not storage.get('dropped') and not storage.get('write_failures'), storage
+            # Interrupted writers are expected only AFTER the two named
+            # abrupt deaths. Do not turn them into clean terminal proof.
+            assert storage.get('writers_not_closed', 0) <= {'trade': 1, 'recover': 2, 'protect': 3}[phase]
+            next_report = clock() + timedelta(seconds=30)
+            save(output / (phase + '.json'), result)
+        if phase == 'protect' and active[0] is not None:
+            current = financial_state(active[0].c.engine, clock())
+            if current['execution']['completed_round_trips'] == 3 and current['unresolved_orders'] == 0:
+                assert current['positions'] == 0 and current['submit_count'] == 6 and current['entry_halted']
+                same_account(checkpoint['before'], current, ('model_calls_sha256', 'model_costs'))
+                assert len(current['model_costs']) == 3 and all(Decimal(v) > 0 for v in current['model_costs'])
+                result['history'].append(current)
+                break
+        await asyncio.sleep(.25)
+
+
+def run(output, phase, *, right, fault):
+    if phase == 'trade':
+        prepare(output)
+    return asyncio.run(exercise(output, phase, right, fault))
