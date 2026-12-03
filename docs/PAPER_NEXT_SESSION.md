@@ -5,7 +5,9 @@ and resuming daily PAPER. [Retained-account migration rehearsal and read
 authentication now pass on the host](PAPER_MIGRATION_HOST_20261203.json). The
 original account is unchanged; [continuous recovery now passes](PAPER_RECOVERY_HOST_20261203.json)
 in the same qualified image. Do not repeat completed entry, recovery, migration-copy or auth checks
-without a changed source/artifact or a new failure.
+without a changed source/artifact or a new failure. The subsequent provider-schema
+failure is now repaired in source; the old image proofs do not qualify this new
+application. The bounded provider check below is the next host action.
 
 The first failed helper directory `trade-bot-migration-check-ha7c2rva` remains
 historical evidence. Its [startup repair](PAPER_MIGRATION_STARTUP_20261203.md)
@@ -56,80 +58,86 @@ it has not been installed for connected PAPER.
 
 ## Current host action
 
-Recovery is complete: both CALL and PUT cases finished three paid round trips,
-exactly six submissions and verified flat accounting, with no unresolved orders.
-The worker exited 0 without restart/OOM. Container-lifetime peak memory reached
-1,546,031,104 bytes under the 2-GiB limit, without memory-limit events.
+Real-provider preflight on the old qualified image stopped at `VALIDATE_PLAN`,
+with zero completed market reads. The saved schema added a required equity result
+symbol. [Repair, observed schema and validation](PAPER_SCHEMA_IDENTITY_20261203.md)
+now support that exact shape and require it to agree with `quote.symbol`.
 
-Run provider preflight using the already published handoff helper and the exact
-qualified runtime checkout. This reads the saved timeout evidence, temporarily
-quiesces/restores the timer, captures real provider catalogs and refreshes the
-derived account display. It does not migrate the original account, clear the
-review hold, launch a daily worker or resume scheduling. It can run independently
-of the remaining history/capacity work.
+Use runtime commit `b6c3b157daf1d1037ca314f7a01d4a89ad2da94d`. Build it once for this
+check, retain its image ID, and use that ID for both scheduler-selected catalogs.
+This check uses the existing production build and capture commands; it does not
+require an entry series just to diagnose provider compatibility. It does not
+qualify an image for deployment, install code, publish an account snapshot,
+rewrite discovery/enrollment, clear the old halt or resume scheduling. The read
+OAuth token may refresh. An active connected worker prevents capture.
+
+Paste this single block. Each command stays on one line; there are no backslash
+continuations. It selects dates from the actual exchange schedule rather than
+hardcoding December 4. Build/capture failures stop the block and leave evidence.
 
 ```bash
 (
 set -euo pipefail
 cd /opt/trade-bot-dashboard
-helper=908fa96eb1f2cf4fa78acbb3c59de96aa87b00a8
-release=fa21f7a812e8937dba2d9072c653543269ce5e77
-proof=/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fa21f7a812e8-6f3xo21b
+release=b6c3b157daf1d1037ca314f7a01d4a89ad2da94d
 git fetch origin slice2/robinhood-read-shadow
 git merge-base --is-ancestor HEAD "$release"
-git merge-base --is-ancestor "$release" "$helper"
-git merge-base --is-ancestor "$helper" FETCH_HEAD
+git merge-base --is-ancestor "$release" FETCH_HEAD
 test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
 candidate=$(mktemp -d)
-trap 'git worktree remove "$candidate/runtime" 2>/dev/null || true; git worktree remove "$candidate/helper" 2>/dev/null || true; rmdir "$candidate" 2>/dev/null || true' EXIT
-git worktree add --detach "$candidate/helper" "$helper"
-git worktree add --detach "$candidate/runtime" "$release"
-python3 "$candidate/helper/scripts/paper-release.py" preflight --runtime-checkout "$candidate/runtime" --checkout /opt/trade-bot-dashboard --qualification "$proof" --after-read-timeout daily-20261123
+git worktree add --detach "$candidate" "$release"
+trap 'git worktree remove "$candidate"' EXIT
+evidence=$(mktemp -d /root/trade-bot-provider-check-XXXXXXXX)
+printf 'Provider evidence: %s\n' "$evidence"
+python3 "$candidate/scripts/connected-session-host.py" build | tee "$evidence/build.json"
+image_id=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"] == "IMAGE_BUILT"; print(d["image_id"])' "$evidence/build.json")
+export TRADE_BOT_EXPECTED_IMAGE_ID="$image_id"
+python3 "$candidate/scripts/connected-session-host.py" daily-info | tee "$evidence/daily-info.json"
+dates=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"] == "DAILY_INFO" and d["live_enabled"] is False; print("\n".join(dict.fromkeys([d["target_session"]]+([d["swing_expiration"]] if d["swing_history_enrolled"] else []))))' "$evidence/daily-info.json")
+for day in $dates
+do
+python3 "$candidate/scripts/connected-session-host.py" capture-session --target-session "$day" | tee "$evidence/capture-$day.json"
+done
 )
 ```
 
-Expected success is `CANDIDATE_READ_CHECKED`, with a retained evidence directory.
-Supply the final JSON if it fails; do not retry unchanged or clear the saved hold.
-Authentication alone did not establish these market catalog reads. A successful
-preflight still does not establish sustained fresh quotes or strategy readiness.
-The dashboard continues to refer to the old installed session until deployment
-and a new daily worker are separately verified.
+Expected success: `IMAGE_BUILT`, followed by `CATALOG_CAPTURED` for each requested
+date. Return the printed JSON. The private provider-check directory retains the
+build identity, schedule inspection and capture summaries; each summary points
+to its original provider evidence. The build command also retains its source
+archive and build log in the reported build directory. No password/token is
+printed. Do not retry unchanged if a stage fails.
 
-The source entry series is
-`/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fa21f7a812e8-6f3xo21b`.
-The passed migration-copy receipt is
-`/var/lib/trade-bot-paper-soak/trade-bot-migration-check-w1hft2a1`.
-Provider authentication was verified, but market reads have not yet been tested.
+The build has a 1,200-second limit and each capture a 210-second limit. Catalog
+success confirms this bounded read path only. Sustained feed freshness and
+strategy readiness remain separate checks. The dashboard will continue to show
+the old failed daily session until installation and a new worker are verified.
 
-## Next source and host boundary
+## Remaining release boundary
 
-The [paused account handoff](PAPER_ACCOUNT_HANDOFF_20261203.md) now implements a
-verified durable backup and explicit migration without an unsafe old-code rollback.
-It accepts a separate clean runtime checkout so the original qualified image can
-be retained. It also checks the exact saved timeout before provider preflight and
-again after migration, without clearing the review hold. Successful installation
-will remain paused until the explicit existing resume operation succeeds.
+The old image's completed entry/recovery/migration results remain intact. The app
+has changed, so qualification must bind the repaired image explicitly; none of
+those passes is silently transferred. Keep the new image ID and provider
+receipts for that work. Do not rebuild or relabel old evidence.
 
-`paper-release.py preflight` is not read-only: it quiesces/restores the timer,
-captures provider inputs and publishes a derived display. An active offline
-qualification blocks it. Its exact `--after-read-timeout daily-20261123` review
-can accept only the retained stopped, flat owner with that specific timeout and
-saved worker identity. It cannot approve other errors or reset daily history.
-The consolidated command above is the current host action after recovery passed.
+The [paused account handoff](PAPER_ACCOUNT_HANDOFF_20261203.md) implements a
+verified durable backup and explicit migration without old-code rollback after
+migration starts. It checks the exact saved timeout before/after migration and
+leaves successful installation paused until the existing explicit resume step.
+Its release promotion contract is still blocked pending the remaining evidence.
+The old `908fa96` / `fa21f7a` preflight command is superseded for this incident.
 
 Supported financial-history/load and full-day behavior remain unverified. The
-real retained account's 9,412 events and 7,577 snapshots are now observed, but
-migration/publication success does not establish their effect on active admission.
-A [bounded local history measurement](PAPER_HISTORY_BOUNDARY_20261203.md) confirms
-that retained snapshots increase transaction cost; it is not a loaded entry pass.
-Keep intentional crash-related diagnostic gaps distinct from clean terminal proof.
-New duration starts and deployment still fail closed at their unfinished promotion
-contracts. The new installation/migration implementation does not bypass them.
+real retained account's 9,412 events and 7,577 snapshots are observed, but the
+passed migration/publication rehearsal does not establish active admission
+latency under that history. The [bounded local history measurement](PAPER_HISTORY_BOUNDARY_20261203.md)
+confirms that retained snapshots increase transaction cost; it is not a loaded
+entry pass. Keep intentional crash-related diagnostic gaps distinct from clean
+terminal proof. New duration starts and deployment remain blocked at their
+unfinished promotion contracts.
 
-Remaining sequence: finish the declared history and endurance promotion contract
-while checking authentic provider inputs, then install/migrate
-the original account, apply exact saved-timeout resume, and observe a new daily
-worker and current dashboard records. Current installed state remains the old
-failure until host evidence establishes otherwise. Preserve LIVE-disabled mode,
-bankroll, limits and all prior evidence throughout. Source work is tracked in
-[DELIVERY_PLAN.md](DELIVERY_PLAN.md).
+Continue the [delivery plan](DELIVERY_PLAN.md): verify provider inputs, finish
+supported-history and endurance promotion on the repaired artifact, install and
+migrate the original account, apply the exact saved-timeout resume, then verify
+a new daily worker and current dashboard records. Preserve LIVE-disabled mode,
+bankroll, limits, review holds and all prior evidence throughout.
