@@ -97,13 +97,16 @@
     "profile": "entry",
     "resources": "paper-2cpu-2g-v1",
     "observation_seconds": 335,
-    "status": "REQUESTED_NOT_YET_OBSERVED",
+    "status": "COMPLETED_AND_INDEPENDENTLY_VERIFIED",
     "acceptance": [
       "entry and exit",
       "verified flat final accounting",
       "closed writers with zero dropped/failed/pending records",
       "complete terminal evidence"
     ],
-    "stop_condition": "any retained failure; no unchanged retry or duration/deploy promotion"
-  }
+    "stop_condition": "any retained failure; no unchanged retry or duration/deploy promotion",
+    "result_reference": "PAPER_ENTRY_SERIES_HOST_20261203.json",
+    "followup_series_status": "ENTRY_SERIES_PASSED"
+  },
+  "qualification_boundary": "Short entry and repeated-entry verified; full promotion prerequisites remain open"
 }

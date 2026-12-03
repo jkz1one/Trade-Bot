@@ -1,11 +1,11 @@
 # Live timing report isolation — December 3, 2026
 
-Status: a report/writer contention defect is reproduced and repaired locally.
-The operator has supplied one closed writer with zero drops/pending records and
-one retained `SQLITE_BUSY` failure. This matches the reproduced conflict; the
-exact host lock holder was not captured. Host repair validation remains open.
-No new host launch, qualification, deployment or resume is claimed.
-[Recorded observations and checks](PAPER_REPORT_CONTENTION_20261203.json).
+Status: the report/writer contention defect has a local failing-before/passing-after
+regression and operator-verified short host results on the repaired image. The
+original failed run retains its `SQLITE_BUSY` and is not reclassified. Its exact
+host lock holder was not captured. No deployment, resume or full-day pass is claimed.
+[Original observations and checks](PAPER_REPORT_CONTENTION_20261203.json);
+[repaired host entry and series](PAPER_ENTRY_SERIES_HOST_20261203.json).
 
 ## Observed failure and decision
 
@@ -90,9 +90,19 @@ check passes. No long soak was used to find this defect.
 The implementing assistant separately reviewed the diff for concurrency, cleanup,
 failure semantics, accounting separation, disk bounds, API compatibility and
 observability. This was not an independent human review. The failed host result is
-preserved. The next host check is one 335-second entry profile of published
-`fa21f7a812e8937dba2d9072c653543269ce5e77`, under the same 2-CPU/2-GiB allowance.
-Require its original entry/exit, final flat accounting and complete terminal
-writer proof. Use the saved checker to independently qualify a successful run
-before considering repeated-entry work on that exact image. No automatic repeat,
-duration or deployment promotion is authorized by a launch or a running status.
+preserved. The repaired `fa21f7a` single entry was independently verified at
+18:14:11 UTC, followed by a three-fresh-account series verified at 19:06:15 UTC.
+Both used image `sha256:70319495246ed723eacc0e1f3ba21f83ef5e583d3484fa89057fd660bdee530b`
+and the unchanged 2-CPU/2-GiB allowance. The single run reported zero failed/dropped
+records and no unclosed writer. The terminal verifier accepted every series trial,
+with one entry/exit and flat accounting each. The minimum reported native
+budget-minus-transport margin was 3.708739 seconds. There were no series restarts,
+OOMs or recorded publication failures. This is bounded host confirmation of the
+repair and immutable-image handoff, not a reliability percentile or incident proof
+for every previously observed publisher/feed failure.
+
+The three trials use fresh accounts. Supported financial-history growth and
+continuous same-owner recovery remain source-work obligations before endurance.
+Container-lifetime memory peaks are cumulative across trials; the observed maximum
+of 1,601,036,288 bytes is not a per-trial reset or long-run capacity guarantee.
+No further host launch follows automatically from this milestone.
