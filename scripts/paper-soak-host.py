@@ -477,6 +477,7 @@ def session_report(directory, observed_at=None, *, finished):
             'evidence_clock': 'SYNTHETIC_REPORT_WINDOW',
             'runtime_evidence_at_cutoff': report.get('runtime_evidence'),
             'timing_coverage': timing.get('coverage'),
+            'timing_storage': timing.get('storage'),
             **{k: report.get(k) for k in (
                 'window_start', 'window_end', 'current_runtime', 'accepted_packet',
                 'cycle_count', 'cycle_outcomes', 'decision_count', 'decision_reason_counts',

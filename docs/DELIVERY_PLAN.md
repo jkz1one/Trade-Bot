@@ -1,6 +1,6 @@
 # Trade-Bot delivery plan
 
-Current work order: December 2, 2026. This replaces the accumulated sequence of
+Current work order: December 3, 2026. This replaces the accumulated sequence of
 historical next-step recommendations. [Review and sources](ENGINEERING_REVIEW_20261129.md).
 [Earlier checklist and evidence](https://github.com/jkz1one/Trade-Bot/blob/91003a833d24d4bc6e3acc2f4d6e66a03623d3e1/docs/DELIVERY_PLAN.md) remain in Git; they are not launch authority.
 
@@ -22,6 +22,12 @@ and strategy economics are separate outcomes. LIVE remains disabled.
 | 4 | Resource sizing and endurance | Use the chosen supported resource envelope. If stable demand needs more RAM/CPU, size it; if growth is unbounded, fix it. Only qualified identical artifacts enter wall-clock endurance, with repeated active lifecycle coverage and bounded history/report growth. No relaxed freshness/risk rules. |
 | 5 | Provider and strategy feasibility | Check actual pinned SDK/protocol and real read latency. Validate required current/history inputs per DEGEN, Swing and Scope; keep unsupported inputs explicit. Separate fixture correctness, connected feasibility and out-of-sample economics. No forced entries, silent provider/instrument substitution or threshold fitting to make a test pass. |
 | 6 | Operator interface, release and connected acceptance | Verify current/history status, feed/heartbeat distinction, exposure/protection, failures and mobile/read-only layouts in the browser. Require complete release evidence before proposing installation. Preserve original account. Then observe full connected sessions and lifecycle under the existing policies. |
+
+The December 3 host short run completed entry/exit and both decisions, then failed
+terminal writer evidence. [The focused report-contention repair](PAPER_REPORT_CONTENTION_20261203.md)
+has a failing-before/passing-after SQLite regression and 348 relevant passing
+checks. Match the requested saved writer rows before claiming host causality or
+launching another candidate. Preserve the failed proof; no duration/deploy advance.
 
 Resize and saved SHADOW health observations are complete. Continue source work;
 do not ask the operator to repeat this inventory or clear either halt. Do not

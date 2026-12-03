@@ -344,7 +344,9 @@ def saved_report():
             'collection': [{'status': 'DELIVERED', 'attempts': 6}],
             'decision_reason_counts': [], 'run_issues': [], 'runtime_failures': [],
             'publication_failures': [],
-            'runtime_timing': {'coverage': {'before_first_commit': 'UNOBSERVABLE'}},
+            'runtime_timing': {'coverage': {'before_first_commit': 'UNOBSERVABLE'},
+                               'storage': {'kind': 'DETACHED', 'writers_not_closed': 1,
+                                           'write_failures': 2, 'dropped': 0}},
             'unrelated_payload': 'not part of the compact report'}
 
 
@@ -377,6 +379,7 @@ def test_running_soak_exposes_saved_feed_decisions_and_fills_without_mutation(ev
     assert report['accepted_packet']['sequence'] == 6 and report['decision_count'] == 1
     assert report['run_execution']['completed_round_trips'] == 1
     assert report['timing_coverage']['before_first_commit'] == 'UNOBSERVABLE'
+    assert report['timing_storage']['write_failures'] == 2
     assert 'unrelated_payload' not in report
     assert value['progress']['decision_coverage'] is None  # No invented due-slot coverage.
     assert value['connected_health'] == 'UNVERIFIED'

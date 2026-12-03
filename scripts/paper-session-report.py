@@ -12,6 +12,7 @@ import stat
 import subprocess
 import time
 import tempfile
+from contextlib import closing
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, localcontext
 from zoneinfo import ZoneInfo
@@ -264,9 +265,8 @@ class ReportConnection(sqlite3.Connection):
                 scratch.cleanup()
 
 
-def connection(path, *, scratch_directory=None):
+def connection(path, *, scratch_directory=None, require_delete=False):
     # This host script deliberately has no installed application dependency.
-    from contextlib import closing
     if scratch_directory is not None:
         scratch_directory = Path(scratch_directory)
         info = scratch_directory.lstat()
@@ -284,6 +284,8 @@ def connection(path, *, scratch_directory=None):
         deadline = time.monotonic() + REPORT_COPY_SECONDS
         with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=0)) as source:
             source.execute('PRAGMA query_only=ON')
+            if require_delete and source.execute('PRAGMA journal_mode').fetchone()[0] != 'delete':
+                raise ValueError('TELEMETRY_REQUIRES_DELETE_JOURNAL')
             _copy.private_backup(source, db, deadline=deadline, max_bytes=MAX_REPORT_SOURCE_BYTES,
                                  capacity_error='REPORT_SOURCE_COPY_CAPACITY',
                                  deadline_error='REPORT_SOURCE_COPY_DEADLINE')
@@ -1389,7 +1391,7 @@ def runtime_timing_evidence(db, start, end, *, timing_db=None, telemetry_binding
     return result
 
 
-def stored_runtime_timing_evidence(db, journal_path, start, end):
+def stored_runtime_timing_evidence(db, journal_path, start, end, *, scratch_directory=None):
     """Financial commitments remain the denominator when diagnostics disappear."""
     try:
         binding = _telemetry.binding(db)
@@ -1399,8 +1401,13 @@ def stored_runtime_timing_evidence(db, journal_path, start, end):
         if path.stat().st_size > MAX_REPORT_SOURCE_BYTES:
             raise ValueError('TELEMETRY_SOURCE_TOO_LARGE')
         deadline = time.monotonic() + REPORT_COPY_SECONDS
-        with _telemetry.connect_store(journal_path, binding) as timings:
+        # Verify/query a bounded private snapshot, as with the financial report.
+        # Hashing the retained archive under a source read transaction can block
+        # DELETE-mode writer commits for the entire analysis. Copy in batches
+        # first; never weaken the writer's failure record or terminal verifier.
+        with closing(connection(path, scratch_directory=scratch_directory, require_delete=True)) as timings:
             timings.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+            _telemetry.check_identity(timings, binding)
             manifest = _telemetry.archive_manifest(timings, max_id=binding['archive_max_id'], deadline=deadline)
             if any(binding[k] != v for k, v in manifest.items()):
                 raise ValueError('TELEMETRY_ARCHIVE_CHANGED')
@@ -1410,7 +1417,8 @@ def stored_runtime_timing_evidence(db, journal_path, start, end):
             result['storage'] = {'kind': 'DETACHED', 'authority_id': binding['authority_id'],
                 'telemetry_id': binding['telemetry_id'], 'archive': 'CONTENT_VERIFIED',
                 'writers': writers[0], 'dropped': writers[1], 'write_failures': writers[2],
-                'writers_not_closed': writers[3], 'boundary': 'LIVE_OBSERVATION_NOT_TERMINAL_PROOF',
+                'writers_not_closed': writers[3], 'read_view': 'PRIVATE_SQLITE_SNAPSHOT',
+                'boundary': 'LIVE_OBSERVATION_NOT_TERMINAL_PROOF',
                 'qualification_ready': False}
             if writers[1] or writers[2]:
                 result['status'] = 'PARTIAL'
@@ -1493,7 +1501,8 @@ def report(directory, started, finished, *, scratch_directory=None):
                 "FROM execution_events WHERE kind='CONNECTED_PUBLICATION_FAILED' "
                 "AND occurred_at>=? AND occurred_at<=? ORDER BY rowid DESC LIMIT 10", (start, end))]
             if publication_available else [])
-        result["runtime_timing"] = stored_runtime_timing_evidence(db, directory / 'owner/options.db', start, end)
+        result["runtime_timing"] = stored_runtime_timing_evidence(
+            db, directory / 'owner/options.db', start, end, scratch_directory=scratch_directory)
         result.update(owner_diagnostics(db, start, end))
     finally:
         db.close()

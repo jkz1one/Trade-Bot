@@ -1,6 +1,6 @@
 # Current PAPER operator procedure
 
-Updated December 2, 2026. The operator's [post-resize output](PAPER_HOST_RESIZE_20261130.json)
+Updated December 3, 2026. The operator's [post-resize output](PAPER_HOST_RESIZE_20261130.json)
 confirms **2 CPUs, 3.8 GiB total RAM and 3.1 GiB available**. The root filesystem
 also grew to 76.45 GB (49.6% used in the login banner). Hardware inventory is now
 complete; do not repeat the resize or try to shrink the disk.
@@ -61,7 +61,8 @@ until full qualification is implemented; short entry repetition cannot authorize
 Migration is not exposed as an operator command by this change.
 
 New host duration starts remain blocked until promotion prerequisites exist.
-Only the bounded isolated check below is now requested; no deployment or resume.
+The bounded isolated check below has finished with a failure. Only the saved
+writer-health extraction is now requested; no new launch, deployment or resume.
 Zero fills alone
 does not establish failure; a running container alone does not establish a healthy
 feed. Real-provider and strategy operation remain separately unverified.
@@ -82,44 +83,34 @@ the reviewed local trees unchanged, with new commit metadata:
 | `55229cb0347538736cadd20d4f95d6e3dc37f38e` | `59174436066612671d24f67a46c134d87518ef4e` | `c559a5ff95c1d8a9660f3dad3e4dacdaf8eb24a4` |
 | `e1dd38ff3091a664161488d31a56a6ef9ec719dc` | `40859aacd8336f6af99a54a51dbbdaa4da1eef19` | `87100ef21131d8f160f1ae23a2a11dd5243fee26` |
 
-Use the published **40859aa** candidate below. This checks the actual production
-image's offline bootstrap and one synthetic entry/exit lifecycle on the resized
-host, with the approved 2-CPU/2-GiB worker allowance. It creates a disposable account
-and retained evidence. The worker has no network or credentials; the image build
-may download its pinned dependencies. The existing installed account, release,
-timer and review hold are preserved. The launcher refuses an active PAPER/test
-worker or insufficient headroom; do not work around those refusals.
+The published **40859aa** check has completed. The operator supplied its result
+at December 3, 15:58:53 UTC (10:58:53 AM ET): two decisions, one synthetic entry/exit
+round trip, 34 delivered captures, 335.561 seconds observed, then
+`TERMINAL_WRITERS_INCOMPLETE`. Peak memory was 962,121,728 of 2,147,483,648 bytes,
+with no limit/OOM events or restarts. Final accounting and qualification remain
+unavailable. The [report contention investigation](PAPER_REPORT_CONTENTION_20261203.md)
+reproduces a real source read-lock conflict and repairs live timing reports to use
+a private snapshot; host causality still requires the saved health rows.
 
-The runtime observation is 335 seconds, plus build/startup/finalization. It runs
-detached after launch, so disconnecting does not stop the worker. Run this block
-once and paste the complete launch output:
+Do not repeat the previous launch or reseal/alter its failed evidence. Run this
+single read-only extraction and paste its output. It reads only the stopped,
+disposable offline test database; the installed account, release, limits, timer
+and review hold remain unchanged.
 
 ```bash
-(
-  set -euo pipefail
-  cd /opt/trade-bot-dashboard
-  release=40859aacd8336f6af99a54a51dbbdaa4da1eef19
-  git fetch origin slice2/robinhood-read-shadow
-  git merge-base --is-ancestor HEAD "$release"
-  git merge-base --is-ancestor "$release" FETCH_HEAD
-  test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
-  candidate=$(mktemp -d)
-  git worktree add --detach "$candidate" "$release"
-  trap 'git worktree remove "$candidate"' EXIT
-  python3 "$candidate/scripts/paper-soak-host.py" start --profile entry --resource-profile paper-2cpu-2g-v1 --checkout /opt/trade-bot-dashboard
-)
+python3 - <<'PY'
+import json, sqlite3
+from pathlib import Path
+from contextlib import closing
+p = Path('/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-40859aacd833-5zorcrtm/data/run/owner/options.db.timings.db')
+with closing(sqlite3.connect(p.as_uri() + '?mode=ro', uri=True)) as db:
+    db.row_factory = sqlite3.Row
+    db.execute('PRAGMA query_only=ON')
+    rows = db.execute('SELECT id,status,dropped,failures,last_error,pending FROM telemetry_writers ORDER BY id').fetchmany(101)
+    print(json.dumps({'writers': [dict(r) for r in rows[:100]], 'truncated': len(rows) > 100}, indent=2))
+PY
 ```
 
-The launch output supplies the exact saved status command. Inspect it after about
-seven minutes. `RUNNING` is not a pass. A successful stopped workload still needs
-the saved checker's `qualify` operation to independently verify its terminal
-evidence in the same immutable image. Retain and inspect any failure instead of
-repeating an unchanged run. No automatic entry-repeat, long soak, deployment,
-migration or resume follows this check.
-
-Acceptance for this bounded check is an actual synthetic entry and exit, verified
-flat accounting, original admission deadlines, complete terminal timing evidence
-and no unexpected native/runtime/publication failure, restart or OOM. It does not
-close supported financial-history capacity, continuous-controller recovery,
-real-provider/strategy feasibility or full-day qualification. Those source work
-items can proceed independently while this host evidence is collected.
+The result distinguishes unclosed/pending writers from drops and sticky SQLite
+write failures. Match it before specifying a repaired-artifact host check. No
+new duration, qualification, deployment, migration or resume follows this read.

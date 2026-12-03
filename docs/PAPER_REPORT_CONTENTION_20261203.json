@@ -1,0 +1,84 @@
+{
+  "version": "paper-report-contention-review-v1",
+  "date": "2026-12-03",
+  "base_commit": "e164605e02b962673f9d1f2abaa6b0194a5239ed",
+  "host_observation": {
+    "source": "operator-supplied output; no direct host access",
+    "release": "40859aacd8336f6af99a54a51dbbdaa4da1eef19",
+    "image_id": "sha256:ff4d7dc7fd98c89d6a641b1aa0bdf0fb3081b5eb634404744a61e66e826177b5",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-40859aacd833-5zorcrtm",
+    "observed_at": "2026-12-03T15:58:53.344621+00:00",
+    "status": "FAILED",
+    "failure": "TERMINAL_WRITERS_INCOMPLETE",
+    "elapsed_seconds": 335.56137113898876,
+    "cycles_complete": 2,
+    "entry_fills": 1,
+    "exit_fills": 1,
+    "completed_round_trips": 1,
+    "capture_attempts": 34,
+    "native_snapshot_calls": 268,
+    "native_snapshot_failures": 0,
+    "native_snapshot_max_seconds": 0.2348507599963341,
+    "memory_peak_bytes": 962121728,
+    "memory_limit_bytes": 2147483648,
+    "memory_max_events": 0,
+    "oom_events": 0,
+    "oom_killed": false,
+    "restart_count": 0,
+    "final_accounting": null,
+    "writer_health_rows": "REQUESTED_NOT_YET_SUPPLIED",
+    "incident_causality": "UNCONFIRMED"
+  },
+  "reproduction": {
+    "scope": "local real SQLite read/write conflict, paused report archive analysis",
+    "before": {
+      "passed": false,
+      "last_error": "SQLITE_BUSY",
+      "write_failures": 1,
+      "pending": 1
+    },
+    "after": {
+      "passed": true,
+      "archive_sizes_mib": [
+        0,
+        112
+      ],
+      "write_failures": 0,
+      "pending": 0,
+      "source_financial_bytes_preserved": true,
+      "private_copies_cleaned": true
+    }
+  },
+  "validation": {
+    "python": "3.12.16",
+    "sqlite": "3.53.1",
+    "network": "ISOLATED",
+    "application_imports": "noneditable installed package",
+    "focused_tests": 348,
+    "failures": 0,
+    "errors": 0,
+    "elapsed_seconds": 13.474,
+    "junit_sha256": "0c671520257565d0ea6ed11a35f736489b18a49aedf07ef72f6a402604fa1f48",
+    "new_test_ruff": "PASSED",
+    "edited_existing_file_lint_findings": 22,
+    "additional_lint_findings": 0,
+    "docker_orchestration": "SIMULATED_NOT_HOST_ATTESTED"
+  },
+  "review": {
+    "reviewer": "implementing assistant; separate diff review, not independent audit",
+    "scope": [
+      "SQLite locking and cleanup",
+      "bounded disk copying",
+      "source identity and archive checks",
+      "financial authority unchanged",
+      "sticky writer failures unchanged",
+      "terminal verification unchanged",
+      "early failure reporting",
+      "operator procedure and preserved failed evidence"
+    ]
+  },
+  "connected_health": "UNVERIFIED",
+  "qualification_ready": false,
+  "deployed": false,
+  "live_enabled": false
+}

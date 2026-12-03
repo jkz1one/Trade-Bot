@@ -99,6 +99,20 @@ def test_soak_stops_on_recorded_failure_without_waiting_for_duration(field, mess
         reject_recorded_failure(report)
 
 
+@pytest.mark.parametrize('field,message', [('dropped', 'Timing records dropped'),
+                                         ('write_failures', 'Timing write failure')])
+def test_soak_stops_on_irrecoverable_timing_health_without_waiting_for_terminal(field, message):
+    from soak_worker import reject_recorded_failure
+
+    storage = {'kind': 'DETACHED', 'writers_not_closed': 1, 'dropped': 0, 'write_failures': 0}
+    report = {'runtime_timing': {'by_status': {}, 'storage': storage},
+              'runtime_failures': [], 'publication_failures': []}
+    reject_recorded_failure(report)  # A live writer is expected during observation.
+    storage[field] = 1
+    with pytest.raises(AssertionError, match=message):
+        reject_recorded_failure(report)
+
+
 @pytest.mark.parametrize('reason', ['ORIGINAL_PLAN_DEADLINE_EXPIRED',
                                   'NATIVE_DEADLINE_EXPIRED_BEFORE_SUBMISSION'])
 def test_soak_rejects_terminal_loss_of_its_only_fixture_entry(reason):

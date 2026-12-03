@@ -94,6 +94,10 @@ def reject_recorded_failure(report, *, fixture_entry_cycle=None):
     assert not report["runtime_timing"]["by_status"].get("NATIVE_ACCEPT:FAILED"), "Native acceptance failure"
     assert not report["runtime_failures"], "Runtime failure"
     assert not report["publication_failures"], "Publication failure"
+    storage = report['runtime_timing'].get('storage') or {}
+    if storage.get('kind') == 'DETACHED':
+        assert not storage.get('dropped'), 'Timing records dropped'
+        assert not storage.get('write_failures'), 'Timing write failure'
     if fixture_entry_cycle is not None:
         # This fixture emits ENTER once, then HOLD forever. A completed rejection
         # of that exact decision makes its required round trip impossible. Zero
