@@ -55,10 +55,14 @@ operate a separate clean checkout of the qualified runtime without rebuilding it
 This is local implementation evidence behind the unchanged release-promotion
 block, not an installed/resumed service.
 
-Complete supported-history/load and endurance promotion using the passed host
-recovery result. Provider preflight can now run independently while that source
-work continues; it is not deployment or resume. Then finish the original-account
-handoff.
+Provider preflight on `fa21f7a` subsequently stopped before market reads on a
+changed equity response schema. The [December 3 repair](PAPER_SCHEMA_IDENTITY_20261203.md)
+accepts the specifically reviewed required symbol and enforces agreement with the
+nested quote. Verify actual catalogs in the repaired image before another soak.
+The old image's entry/recovery/migration results remain valid for that image;
+they do not qualify changed application code. Continue supported-history/load and
+endurance promotion, explicitly identifying the repaired immutable artifact,
+then finish the original-account handoff. Catalog checks do not install or resume.
 Keep intentional crash-related diagnostic gaps distinct from clean-run terminal
 proof. The first migration-helper startup failure is preserved; its repaired
 host rehearsal does not need repeating without a source or artifact change.

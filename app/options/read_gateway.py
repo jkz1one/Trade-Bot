@@ -115,11 +115,12 @@ def _contract_metadata(metadata):
 
 @lru_cache(maxsize=32)
 def _compatible_contract(metadata):
-    """Only optional scalar metadata beside data results may be ignored.
+    """Compare the reviewed consumer shapes without changing saved schemas.
 
-    Existing fields, required lists, constraints, input schemas and permissions
-    remain exact. New fields are still validated against the discovered schema
-    in every response. They never supply prices, clocks, subjects or readiness.
+    Optional scalar metadata beside results and the reviewed redundant equity
+    result symbol are supported. All other fields/constraints remain exact.
+    Responses still validate against their original discovered schema; equity
+    mapping also requires the result symbol to agree with the nested quote.
     """
     candidate = json.loads(_contract_metadata(metadata))
     baseline = _consumer_contract()
@@ -127,6 +128,12 @@ def _compatible_contract(metadata):
         try:
             data = candidate[name]['outputSchema']['properties']['data']
             expected = original['outputSchema']['properties']['data']
+            if name == 'get_equity_quotes':
+                row = data['properties']['results']['items']
+                if (row['properties'].get('symbol') == {'type': 'string'}
+                        and row.get('required') == ['symbol', 'quote']):
+                    del row['properties']['symbol']
+                    row['required'] = expected['properties']['results']['items']['required']
             properties = data['properties']
             for field in properties.keys() - expected['properties'].keys():
                 value = properties[field]

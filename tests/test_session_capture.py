@@ -11,6 +11,9 @@ from test_read_schema_contract import (
     bar_limit_schemas as bar_limit_schemas,  # noqa: PLC0414
     date_and_chain_schemas as date_and_chain_schemas,  # noqa: PLC0414
     future_description_schemas as future_description_schemas,  # noqa: PLC0414
+    notice_schemas as notice_schemas,  # noqa: PLC0414
+    quote_symbol_schemas as quote_symbol_schemas,  # noqa: PLC0414
+    equity_row,
 )
 from test_read_schema_contract import (
     description_schemas as description_schemas,  # noqa: PLC0414
@@ -22,6 +25,7 @@ from test_robinhood_read_mapping import equity
 from test_robinhood_read_mapping import schemas as schemas  # noqa: PLC0414
 
 from app.mixed.session_capture import collect, contract_plan, plan, listed_strike, MAX_STRIKE_PAGES
+from app.options.read_gateway import ReadSchemas
 
 
 @pytest.mark.parametrize('updated_description', [False, True])
@@ -68,7 +72,7 @@ def context(captures):
                                          captures[0]["result"]["observations"], strict=True):
         q = equity(symbol)
         q.update(bid_price=price, ask_price=str(int(price) + .02))
-        quotes.append({"quote": q})
+        quotes.append(equity_row(ReadSchemas.model_validate(artifact['result']['schemas']), q))
         row = observation["raw"]["structuredContent"]["data"]["instruments"][0]
         listings.append({"chains": [{
             "id": row["chain_id"], "symbol": symbol, "can_open_position": True,
@@ -91,7 +95,7 @@ def context(captures):
 
 @pytest.mark.parametrize("future_quote", [False, True])
 @pytest.mark.parametrize("revision", [None, "interval_description_schemas", "date_and_chain_schemas",
-                                      "bar_limit_schemas", "future_description_schemas"])
+                                      "bar_limit_schemas", "future_description_schemas", "quote_symbol_schemas"])
 def test_capture_sequence_produces_reviewable_symbol_catalog(
         captures, future_quote, revision, request):
     if revision:
@@ -145,6 +149,15 @@ def test_context_refuses_ambiguous_or_missing_inputs(captures, problem):
     else:
         observations[1]["completed"] = False
     with pytest.raises(ValueError):
+        contract_plan(value, date(2026, 10, 28))
+
+
+def test_context_refuses_conflicting_result_identity_before_contract_probe(captures, quote_symbol_schemas):
+    captures[0]['result']['schemas'] = quote_symbol_schemas.model_dump(mode='json')
+    value = context(captures)
+    rows = value['result']['observations'][0]['raw']['structuredContent']['data']['results']
+    rows[0]['symbol'] = 'QQQ'
+    with pytest.raises(ValueError, match='symbols must agree'):
         contract_plan(value, date(2026, 10, 28))
 
 

@@ -67,8 +67,31 @@ def notice_schemas(bar_limit_schemas):
     return ReadSchemas.model_validate(value)
 
 
+@pytest.fixture
+def quote_symbol_schemas(notice_schemas):
+    # Reconstruct the observed wire contract, not missing description text.
+    # Its structural digest matches the operator's failed December 3 capture.
+    from app.options.read_gateway import schema_contract_digest
+    value = notice_schemas.model_dump()
+    row = value['tools']['get_equity_quotes']['outputSchema']['properties']['data']['properties']['results']['items']
+    row['properties']['symbol'] = {'description': 'Ticker symbol of this entry, the same as quote.symbol.', 'type': 'string'}
+    row['required'] = ['symbol', 'quote']
+    value['sha256'] = schema_digest(value['tools'])
+    assert value['sha256'] == '096a87e7b1b510032065b35a039fbf7bf102495c54122cd53f38b4822f020500'
+    assert schema_contract_digest(value['tools']) == 'e4a6e019cf8379b944bc26068f5a831b8a977c90a175c6640c76fa692d676895'
+    return ReadSchemas.model_validate(value)
+
+
+def equity_row(schemas, quote):
+    row = {'quote': quote}
+    shape = schemas.tools['get_equity_quotes']['outputSchema']['properties']['data']['properties']['results']['items']
+    if 'symbol' in shape['properties']:
+        row['symbol'] = quote['symbol']
+    return row
+
+
 REVISIONS = ['schemas' , 'description_schemas', 'interval_description_schemas', 'date_and_chain_schemas',
-             'bar_limit_schemas', 'future_description_schemas', 'notice_schemas']
+             'bar_limit_schemas', 'future_description_schemas', 'notice_schemas', 'quote_symbol_schemas']
 
 
 @pytest.fixture(params=REVISIONS[1:])
@@ -245,7 +268,7 @@ async def test_native_worker_and_parent_accept_reviewed_revision_only(
             raw = equity('SPY')
             if invalid_output:
                 raw['bid_price'] = {'not': 'a price'}
-            return envelope([{'quote': raw}])
+            return envelope([equity_row(compatible_schemas, raw)])
     @asynccontextmanager
     async def client():
         yield Client()
@@ -280,6 +303,9 @@ def test_collector_keeps_enrollment_and_raw_new_digest_across_restart(tmp_path, 
             for row in result.observations:
                 if row['tool'] == 'get_option_quotes':
                     row['raw']['structuredContent']['data']['results'][0]['quote']['updated_at'] = _at.isoformat()
+                elif row['tool'] == 'get_equity_quotes':
+                    data = row['raw']['structuredContent']['data']
+                    data['results'] = [equity_row(compatible_schemas, item['quote']) for item in data['results']]
             return result.model_copy(update={'schemas': compatible_schemas})
         feed = ContinuousFeed(path, p, schemas, create=n == 0)
         try:
@@ -357,6 +383,113 @@ def test_unseen_optional_scalar_metadata_is_compatible_without_hash_enrollment(s
     assert same_schema_contract(schemas, changed)
     assert schema_contract_changes(changed.tools) == {'compatible': True, 'limit_reached': False,
         'changes': [{'path': ['get_option_quotes', 'outputSchema', 'properties', 'data', 'properties', 'future_info'], 'change': 'ADDED'}]}
+
+
+@pytest.mark.parametrize('damage', ['nullable', 'optional', 'quote_optional', 'duplicate_required',
+                                  'constraint', 'reference', 'nested_symbol', 'extra_field', 'input', 'permission'])
+def test_equity_symbol_revision_is_not_a_general_required_field_exception(schemas, quote_symbol_schemas, damage):
+    from app.options.read_mapping import reviewed_schemas
+    value = quote_symbol_schemas.model_dump()
+    tool = value['tools']['get_equity_quotes']
+    row = tool['outputSchema']['properties']['data']['properties']['results']['items']
+    if damage == 'nullable':
+        row['properties']['symbol']['type'] = ['string', 'null']
+    elif damage == 'optional':
+        row['required'] = ['quote']
+    elif damage == 'quote_optional':
+        row['required'] = ['symbol']
+    elif damage == 'duplicate_required':
+        row['required'].append('symbol')
+    elif damage == 'constraint':
+        row['properties']['symbol']['pattern'] = 'SPY'
+    elif damage == 'reference':
+        row['properties']['symbol'] = {'$ref': 'https://invalid.example/schema'}
+    elif damage == 'nested_symbol':
+        row['properties']['quote']['required'].remove('symbol')
+    elif damage == 'extra_field':
+        row['properties']['ticker'] = {'type': 'string'}
+    elif damage == 'input':
+        tool['inputSchema']['required'].append('new_argument')
+    else:
+        tool['annotations']['readOnlyHint'] = False
+    value['sha256'] = schema_digest(value['tools'])
+    changed = ReadSchemas.model_validate(value)
+    assert not same_schema_contract(schemas, changed)
+    with pytest.raises(ValueError, match='Unreviewed'):
+        reviewed_schemas(changed)
+
+
+@pytest.mark.parametrize('problem', [None, 'mismatch', 'missing_symbol', 'null_symbol', 'missing_quote',
+                                   'null_quote', 'null_row', 'duplicate', 'unrequested'])
+def test_equity_result_symbol_preserves_mapping_and_rejects_ambiguous_subjects(schemas, quote_symbol_schemas, problem):
+    from jsonschema.exceptions import ValidationError
+    from test_robinhood_read_mapping import AT, call, envelope, equity
+
+    from app.options.read_mapping import equity_quotes
+    request = call('get_equity_quotes', symbols=['SPY', 'QQQ'])
+    old = envelope([{'quote': equity('QQQ')}, {'quote': equity('SPY')}])
+    new = envelope([equity_row(quote_symbol_schemas, equity('QQQ')),
+                    equity_row(quote_symbol_schemas, equity('SPY'))])
+    rows = new['structuredContent']['data']['results']
+    if problem == 'mismatch':
+        rows[0]['symbol'] = 'SPY'
+    elif problem == 'missing_symbol':
+        del rows[0]['symbol']
+    elif problem == 'null_symbol':
+        rows[0]['symbol'] = None
+    elif problem == 'missing_quote':
+        del rows[0]['quote']
+    elif problem == 'null_quote':
+        rows[0]['quote'] = None
+    elif problem == 'null_row':
+        rows[0] = None
+    elif problem == 'duplicate':
+        rows[0] = copy.deepcopy(rows[1])
+    elif problem == 'unrequested':
+        rows[0] = equity_row(quote_symbol_schemas, equity('IWM'))
+    before = copy.deepcopy(new)
+    at = AT + timedelta(seconds=2)
+    if problem:
+        with pytest.raises((ValueError, ValidationError)):
+            equity_quotes(quote_symbol_schemas, request, new, received_at=at)
+    else:
+        expected = equity_quotes(schemas, request, old, received_at=at)
+        actual = equity_quotes(quote_symbol_schemas, request, new, received_at=at)
+        assert actual == expected
+        assert [q.symbol for q in actual] == ['SPY', 'QQQ']
+    assert new == before
+
+
+def test_conflicting_equity_result_is_excluded_while_healthy_protection_quotes_continue(tmp_path, schemas, quote_symbol_schemas):
+    from test_portfolio_feed import policy, reader
+    from test_robinhood_read_mapping import AT, instrument
+
+    from app.mixed.continuous_feed import ContinuousFeed
+    from app.options.runtime import read_packet
+    p = policy()
+    base = reader(AT, [])
+    async def capture(cp, **kwargs):
+        result = await base(cp, **kwargs)
+        for row in result.observations:
+            if row['tool'] == 'get_equity_quotes':
+                data = row['raw']['structuredContent']['data']
+                data['results'] = [equity_row(quote_symbol_schemas, item['quote']) for item in data['results']]
+                data['results'][0]['symbol'] = 'UNREQUESTED'
+        return result.model_copy(update={'schemas': quote_symbol_schemas})
+    feed = ContinuousFeed(tmp_path/'feed', p, schemas, create=True)
+    try:
+        result = asyncio.run(feed.tick(now=AT, held=(p.stocks[0], instrument()), reader=capture))
+        assert result['status'] == 'DELIVERED', result
+        packet = read_packet(tmp_path/'feed/feed.json')
+        assert [q.symbol for q in packet.frame.underlyings] == ['QQQ']
+        assert [s.quote.instrument.symbol for s in packet.frame.stocks] == ['QQQ']
+        assert packet.frame.held_quotes[0].instrument == instrument()
+        assert 'UNUSABLE_EQUITY:SPY' in packet.coverage_issues
+        raw = json.loads(feed.db.execute('SELECT raw_json FROM attempts WHERE sequence=1').fetchone()[0])
+        assert raw['observations'][0]['raw']['structuredContent']['data']['results'][0]['symbol'] == 'UNREQUESTED'
+        assert feed.schemas == schemas
+    finally:
+        feed.close()
 
 
 def test_enrolled_feed_uses_response_schema_for_new_optional_quote_metadata(tmp_path, schemas):

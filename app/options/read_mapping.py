@@ -91,6 +91,8 @@ def quote_rows(data, expected, key):
         not isinstance(row, dict) or not isinstance(row.get("quote"), dict) for row in rows
     ):
         raise ValueError("Every requested quote must be available")
+    if key == 'symbol' and any('symbol' in row and row['symbol'] != row['quote']['symbol'] for row in rows):
+        raise ValueError("Equity result and quote symbols must agree")
     # Official closes/marks never substitute for executable bid/ask observations.
     return exact_rows([row["quote"] for row in rows], expected, lambda row: row[key])
 
