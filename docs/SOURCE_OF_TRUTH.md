@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.258. December 3, 2026. Entry series verified on the host; continuous same-owner CALL/PUT recovery now passes locally. User-authorized daily PAPER resumption is active work. Original-account migration, host recovery/history, provider and promotion checks remain open.
+Version 1.259. December 3, 2026. Entry series verified on the host; continuous same-owner CALL/PUT recovery passes locally. The first host migration helper failed at startup; its container-path defect is reproduced and repaired. Original-account migration, host recovery/history, provider and promotion checks remain open.
 
 The active work order is [DELIVERY_PLAN.md](DELIVERY_PLAN.md); the only current
 operator procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
@@ -14,6 +14,7 @@ qualification below does not establish the remaining promotion requirements.
 | Boundary | Evidence and limit |
 | --- | --- |
 | Connected deployment | Last operator-confirmed release `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`; no later deployment is established. Preserve account, enrollment, limits, timer and review hold. |
+| Migration helper launch | `d1ec6a9` exited in about 0.24 seconds with no result and no OOM/restart. [Startup repair](PAPER_MIGRATION_STARTUP_20261203.md) removes a repository-depth assumption invalid at `/probe.py`; the real relocated child now passes the local read-only-source migration/publication check. Actual host migration rehearsal, authentication and recovery have not passed. |
 | Short offline lifecycle | Operator output now verifies `fa21f7a` single entry and three fresh repeated-entry trials in the same immutable image under 2 CPU/2 GiB. All three series trials completed one round trip, verified flat accounting and their terminal evidence, with 3.709–3.886 seconds of native handoff margin; series exit 0, no restarts/OOM. [Exact host evidence](PAPER_ENTRY_SERIES_HOST_20261203.json). The failed `40859aa` proof and its retained `SQLITE_BUSY` remain failed historical evidence. [Repair and limits](PAPER_REPORT_CONTENTION_20261203.md). |
 | Same-owner local recovery | [Continuous December 3 checks](PAPER_CONTINUOUS_RECOVERY_20261203.md) complete three paid round trips per CALL/PUT account through the actual controller, normal five-minute slots, two abrupt restarts, unknown/held recovery and concurrent publication/reporting, with no clock jumps. Both finish verified flat with exactly six submits and three model charges. Local two-CPU affinity and sampled RSS only; host/cgroup, supported history and full-day checks remain open. The earlier manually driven checks remain historical evidence. |
 | Duration qualification | Another image built from `9c8161e` failed at its first entry, with 1.309 s remaining for native acceptance. No full-duration pass. |

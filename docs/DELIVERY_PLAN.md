@@ -43,6 +43,12 @@ continuous cases in the already qualified image using separately pinned test
 files. This preserves runtime identity and collects the real financial-history
 counts; it does not reset, deploy or resume the original account.
 
+The operator's first migration check exited before producing a result. The
+[container-path startup repair](PAPER_MIGRATION_STARTUP_20261203.md) addresses the
+reproduced helper defect and adds execution at the actual `/probe.py` destination.
+Preserve the failed receipt; authentication and host recovery remain pending.
+Use the repaired helper for the same bounded host action, not another entry series.
+
 Complete the remaining history/capacity and promotion contract with those results.
 The production handoff must explicitly migrate the original stopped account and
 preserve its financial state; installation currently does not do that. Verify the

@@ -6,6 +6,11 @@ host action checks the original account and provider access, then runs those
 recovery cases against the already qualified image. It does not install or resume
 the account yet. Do not repeat the completed entry series.
 
+The first migration helper launch at `d1ec6a9` exited before producing a result.
+Its container-path startup defect is [reproduced and repaired](PAPER_MIGRATION_STARTUP_20261203.md).
+Use the repaired published helper revision for the sequence below. Preserve
+`trade-bot-migration-check-ha7c2rva`; authentication and recovery did not run.
+
 ## Verified short-test result
 
 Candidate `fa21f7a812e8937dba2d9072c653543269ce5e77` used image

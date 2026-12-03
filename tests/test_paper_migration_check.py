@@ -3,7 +3,9 @@
 import fcntl
 import importlib.util
 import json
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -18,6 +20,41 @@ spec = importlib.util.spec_from_file_location('migration_check', Path(__file__).
                                             'scripts/paper-migration-check.py')
 probe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(probe)
+
+
+def test_standalone_child_at_container_path_with_readonly_source(initialized, tmp_path):
+    """Execute the real child CLI at /probe.py, not an import from the checkout."""
+    if not shutil.which('bwrap') or not shutil.which('unshare'):
+        pytest.skip('Requires Linux mount/user/network namespaces and bubblewrap')
+    root, _ = initialized
+    source = root / 'owner'
+    original = probe.identity(source)
+    output = tmp_path / 'container-output'
+    output.mkdir(mode=0o700)
+    # unshare creates the isolated network without configuring loopback; bwrap
+    # inherits only that namespace. This is a path/mount regression, not Docker
+    # or resource qualification. No source-path or migration logic is mocked.
+    args = ['unshare', '-Urn', '--', 'bwrap', '--unshare-all', '--share-net',
+            '--die-with-parent', '--clearenv', '--tmpfs', '/']
+    for directory in ('/usr', '/lib', '/lib64', '/opt', '/workspace'):
+        if Path(directory).exists():
+            args += ['--ro-bind', directory, directory]
+    args += ['--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp']
+    for directory in dict.fromkeys((sys.prefix, sys.base_prefix)):
+        args += ['--ro-bind', directory, directory]
+    args += ['--ro-bind', probe.__file__, '/probe.py', '--ro-bind', str(source), '/source',
+             '--bind', str(output), '/evidence', '--remount-ro', '/', '--chdir', '/', '--',
+             sys.executable, '-I', '-W', 'error', '/probe.py', 'child',
+             '--source', '/source', '--output', '/evidence/replay']
+    child = subprocess.run(args, text=True, capture_output=True, timeout=45, check=False)
+    assert child.returncode == 0, child.stderr
+    result = json.loads(child.stdout)
+    assert result['status'] == 'MIGRATION_REHEARSAL_PASSED'
+    assert result['source_modified'] is False
+    assert result['financial_history'] == 'UNCHANGED'
+    assert result['publication']['status'] == 'PUBLISHED'
+    assert json.loads((output / 'replay/result.json').read_text()) == result
+    assert probe.identity(source) == original
 
 
 @pytest.mark.parametrize('already_migrated', [False, True])
@@ -88,7 +125,8 @@ def test_probe_mounts_only_original_readonly_and_disposable_output(tmp_path):
     assert '--read-only' in args and '--init' in args
 
 
-def test_host_timeout_stops_only_its_probe_and_retains_failure(tmp_path, monkeypatch):
+@pytest.mark.parametrize('times_out', [False, True])
+def test_host_missing_result_or_timeout_stops_only_its_probe_and_retains_failure(tmp_path, monkeypatch, times_out):
     host = probe.module('paper-soak-host')
     host.EVIDENCE = tmp_path
     host.LOCK = tmp_path / 'lock'
@@ -105,6 +143,9 @@ def test_host_timeout_stops_only_its_probe_and_retains_failure(tmp_path, monkeyp
     calls = []
     def command(args):
         calls.append(args)
+        if args[:3] == ['docker', 'container', 'inspect']:
+            return json.dumps([{'State': {'Status': 'exited', 'ExitCode': 1, 'OOMKilled': False},
+                                'RestartCount': 0}])
         return 'c' * 64
     monkeypatch.setattr(host, 'command', command)
     modules = {'paper-soak-host': host, 'paper-publisher-replay': probe.module('paper-publisher-replay'),
@@ -112,13 +153,25 @@ def test_host_timeout_stops_only_its_probe_and_retains_failure(tmp_path, monkeyp
     monkeypatch.setattr(probe, 'module', modules.__getitem__)
     monkeypatch.setattr(probe, 'identity', lambda *a: {})
     monkeypatch.setattr(probe.os, 'geteuid', lambda: 0)
-    def timeout(*args, **kwargs):
-        raise subprocess.TimeoutExpired(args[0], kwargs['timeout'])
-    monkeypatch.setattr(probe.subprocess, 'run', timeout)
-    with pytest.raises(subprocess.TimeoutExpired):
+    def run(*args, **kwargs):
+        if times_out:
+            raise subprocess.TimeoutExpired(args[0], kwargs['timeout'])
+        kwargs['stdout'].write('Traceback retained in worker.log\nIndexError: 1\n')
+        return subprocess.CompletedProcess(args[0], 1)
+    monkeypatch.setattr(probe.subprocess, 'run', run)
+    if times_out:
+        with pytest.raises(subprocess.TimeoutExpired):
+            probe.start(evidence, tmp_path)
+    else:
         probe.start(evidence, tmp_path)
     assert calls[-1] == ['docker', 'stop', '--time', '5', 'c' * 64]
     saved, = tmp_path.glob('trade-bot-migration-check-*/check.json')
     report = json.loads(saved.read_text())
-    assert report['status'] == 'FAILED' and report['error_class'] == 'TimeoutExpired'
+    if times_out:
+        assert report['status'] == 'FAILED' and report['error_class'] == 'TimeoutExpired'
+    else:
+        assert report['status'] == 'MIGRATION_REHEARSAL_FAILED'
+        assert report['reason'] == 'MIGRATION_RESULT_MISSING' and report['result'] == {}
+        assert 'IndexError' in Path(report['worker_log']).read_text()
+    assert Path(report['worker_log']) == saved.with_name('worker.log')
     assert report['scheduler_resumed'] is False

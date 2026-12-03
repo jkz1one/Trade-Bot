@@ -23,14 +23,15 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 FILES = ('runtime.json', 'options.db', 'options.db.authority.db', 'venue.db', 'options.db.runtime.lock')
 SIDECAR = 'options.db.timings.db'
 MAX_BYTES = 512 * 1024**2
 
 
 def module(name):
-    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), ROOT / 'scripts' / (name + '.py'))
+    # Host helpers are siblings. The child is mounted at /probe.py and must not
+    # assume a repository ancestor exists before its CLI can even start.
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), Path(__file__).with_name(name + '.py'))
     value = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(value)
     return value
@@ -114,9 +115,6 @@ def copy_owner(source, target, files):
 
 
 def rehearse(source, output):
-    from app.execution import telemetry_store
-    from app.mixed.dashboard_snapshot import DashboardPublisher
-
     if (not output.is_absolute() or output.resolve() != output or output.exists()
             or source.is_relative_to(output) or output.is_relative_to(source)):
         raise ValueError('NEW_SEPARATE_ABSOLUTE_OUTPUT_REQUIRED')
@@ -128,6 +126,9 @@ def rehearse(source, output):
     before = None
     fd = None
     try:
+        from app.execution import telemetry_store
+        from app.mixed.dashboard_snapshot import DashboardPublisher
+
         # The same inode lease is observed by the host owner even through the
         # read-only bind mount. Do not copy a running or simultaneously resumed owner.
         before = identity(source)
@@ -206,6 +207,7 @@ def start(evidence, checkout, *, read_auth=False):
         script.write_bytes(Path(__file__).read_bytes())
         record = {'version': 'paper-migration-check-host-v1', 'status': 'STARTING',
                   'evidence_directory': str(output), 'image_id': receipt['image_id'], 'release': receipt['release'],
+                  'worker_log': str(output / 'worker.log'),
                   'resource_contract': receipt['resources'], 'source_mount': 'READ_ONLY',
                   'probe_sha256': hashlib.sha256(script.read_bytes()).hexdigest(),
                   'source_qualification': str(evidence), 'live_enabled': False, 'scheduler_resumed': False}
@@ -227,6 +229,8 @@ def start(evidence, checkout, *, read_auth=False):
                       and item['RestartCount'] == 0 and (record['result'] or {}).get('status') == 'MIGRATION_REHEARSAL_PASSED'
                       and (record['result'] or {}).get('source_modified') is False)
             record['status'] = 'MIGRATION_REHEARSAL_PASSED' if passed else 'MIGRATION_REHEARSAL_FAILED'
+            if not record['result']:
+                record['reason'] = 'MIGRATION_RESULT_MISSING'
             if passed and read_auth:
                 # This is a separate schema/authentication probe. It does not
                 # validate market freshness and never mounts auth in the copy test.
