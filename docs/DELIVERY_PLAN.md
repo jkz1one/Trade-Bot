@@ -1,8 +1,25 @@
 # Trade-Bot delivery plan
 
-Current work order: December 3, 2026. This replaces the accumulated sequence of
+Current work order: December 4 UTC / December 3 New York, 2026. This replaces the accumulated sequence of
 historical next-step recommendations. [Review and sources](ENGINEERING_REVIEW_20261129.md).
 [Earlier checklist and evidence](https://github.com/jkz1one/Trade-Bot/blob/91003a833d24d4bc6e3acc2f4d6e66a03623d3e1/docs/DELIVERY_PLAN.md) remain in Git; they are not launch authority.
+
+Current blocker: the operator's retained-history diagnostic failed during CALL
+preparation at the unchanged 600-second limit, before trading, with no OOM or
+restart. [Evidence and targeted repair](PAPER_HISTORY_PREPARATION_20261204.md)
+supersede the earlier instruction to rerun the unchanged `b6c3b15` image.
+Candidate `5438a0119871612d112d44457b14f08bce509283` removes duplicate mapping
+work and reuses the packet parser. Local full native preparation finished in
+226.125 seconds; 776 focused regressions pass. Host resolution remains unverified.
+
+Next operator action: the [current procedure](PAPER_NEXT_SESSION.md) launches
+one retained, detached controller which builds once and stops at the first failed
+gate: retained-history/recovery first, then entry and independently verified
+entry-series. No source-provider calls, installation, migration or resume occurs.
+`BOUNDED_CHECKS_PASSED` does not bypass endurance or full-release promotion.
+After this exact artifact's bounded result, finish the active endurance workload
+and promotion contract, provider readiness, preserved-account installation and
+reviewed daily PAPER resume. LIVE remains disabled.
 
 ## Outcome
 
@@ -65,10 +82,10 @@ The old image's entry/recovery/migration results remain valid for that image;
 they do not qualify changed application code. Continue supported-history/load and
 endurance promotion, explicitly identifying the repaired immutable artifact,
 then finish the original-account handoff. Catalog checks do not install or resume.
-The next discriminating workload is [declared flat retained history](PAPER_HISTORY_BOUNDARY_20261203.md):
+The attempted workload was [declared flat retained history](PAPER_HISTORY_BOUNDARY_20261203.md):
 10,000 native venue snapshots and 2,500 original mixed/Scope input packets before
 three active same-owner trades, fault recovery, protection and concurrent reports.
-The host helper accepts the exact already-built repaired image for this isolated
+That host helper accepted the exact already-built repaired image for the isolated
 diagnostic, with no rebuild, account mount or inherited qualification. It cannot
 turn an old image's proof into a new release pass. Entry and full-release gates
 remain separate. Keep intentional crash-related diagnostic gaps distinct from clean-run terminal
