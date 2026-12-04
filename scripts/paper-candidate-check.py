@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the existing bounded offline gates sequentially on one immutable image.
 
-Build once, check retained history/recovery, then verify entry and the entry
+Build once or explicitly reuse a pinned image, check history/recovery, then verify entry and the entry
 series. Stop on the first failure. No deployment, provider reads, account
 mount, retry, resume or full-duration qualification is authorized by this helper.
 """
@@ -22,7 +22,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = ('history-recovery', 'entry', 'entry-repeat')
-BOUNDS = (3450, 600, 1500)
 PASSED = ('HISTORY_RECOVERY_PASSED', 'ENTRY_GATE_PASSED', 'ENTRY_SERIES_PASSED')
 RUNNING = {'RUNNING', 'RUNNING_AWAITING_PROGRESS', 'RUNNING_STALE_PROGRESS'}
 
@@ -36,6 +35,8 @@ def module(name):
 
 host = module('paper-soak-host')
 recovery = module('paper-recovery-check')
+BOUNDS = (recovery.WORKER_TIMEOUT_SECONDS + 150, 600, 1500)
+CONTROLLER_TIMEOUT_SECONDS = 7800  # Stage bounds + 1,200 s build + launch/cleanup headroom.
 
 
 def source_identity(root):
@@ -46,11 +47,14 @@ def source_identity(root):
     return release
 
 
-def start(checkout):
+def start(checkout, *, runtime_checkout=None, image_id=None):
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
     checkout = checkout.resolve(strict=True)
-    release = source_identity(ROOT)
+    harness_release = source_identity(ROOT)
+    pinned = runtime_checkout is not None or image_id is not None
+    prior = recovery.pinned_runtime(host, runtime_checkout, image_id) if pinned else None
+    release = prior['release'] if pinned else harness_release
     host.command(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
                   source_identity(checkout), release])
     host.idle(checkout)
@@ -62,23 +66,32 @@ def start(checkout):
     source = output / 'source'
     # The caller can remove its temporary checkout after start returns. Keep
     # this exact source and every result independently of that shell session.
-    host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(source), release])
+    host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(source), harness_release])
+    runtime = output / 'runtime' if pinned else source
+    if pinned:
+        host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(runtime), release])
     unit = output.name + '.service'
     record = {'version': 'paper-candidate-check-v1', 'status': 'CREATED',
               'release': release, 'checkout': str(checkout), 'unit': unit, 'stages': [],
+              'harness_release': harness_release, 'runtime_checkout': str(runtime),
+              'artifact_selection': 'PINNED_IMAGE' if pinned else 'BUILD',
+              'controller_timeout_seconds': CONTROLLER_TIMEOUT_SECONDS,
               'created_at': datetime.now(UTC).isoformat(),
               'live_enabled': False, 'daily_paper_resumed': False, 'full_release_qualified': False}
+    if pinned:
+        record['image_id'] = image_id
     host.save(output / 'candidate.json', record)
     # A lost launcher response can hide an executing service. Leave the receipt
     # for inspection; do not overwrite a worker checkpoint or automatically retry.
     host.command(['systemd-run', '--quiet', '--collect', '--unit=' + unit,
-        '--property=Type=exec', '--property=RuntimeMaxSec=7200',
+        '--property=Type=exec', f'--property=RuntimeMaxSec={CONTROLLER_TIMEOUT_SECONDS}',
         '--property=KillMode=control-group', '--property=TimeoutStopSec=45',
         '--property=UMask=0077', '--property=StandardOutput=append:' + str(output / 'controller.log'),
         '--property=StandardError=inherit', '--expand-environment=no',
         sys.executable, '-I', str(source / 'scripts/paper-candidate-check.py'),
         'worker', '--evidence', str(output)])
-    return {'status': 'STARTED', 'release': release, 'evidence_directory': str(output),
+    return {'status': 'STARTED', 'release': release, 'harness_release': harness_release,
+            'artifact_selection': record['artifact_selection'], 'evidence_directory': str(output),
             'check_command': f'python3 {source}/scripts/paper-candidate-check.py status --evidence {output}',
             'scope': 'Entry, entry-series and history/recovery only; no deployment or daily resume',
             'live_enabled': False}
@@ -136,37 +149,51 @@ def worker(output):
 
         previous = signal.signal(signal.SIGTERM, interrupted)
         try:
+            selection = record.get('artifact_selection', 'BUILD')
+            if selection not in ('BUILD', 'PINNED_IMAGE'):
+                raise ValueError('EXPLICIT_CANDIDATE_ARTIFACT_REQUIRED')
+            runtime = Path(record.get('runtime_checkout', str(ROOT)))
+            expected_runtime = output / 'runtime' if selection == 'PINNED_IMAGE' else ROOT
+            if runtime != expected_runtime or runtime.resolve(strict=True) != runtime:
+                raise ValueError('RETAINED_RUNTIME_SOURCE_REQUIRED')
+            harness_release = record.get('harness_release', record['release'])
             record['status'] = 'RUNNING'
-            record['active_stage'] = 'build'
+            record['active_stage'] = 'verify-image' if selection == 'PINNED_IMAGE' else 'build'
             persist()
-            if source_identity(ROOT) != record['release']:
+            if source_identity(ROOT) != harness_release or source_identity(runtime) != record['release']:
                 raise ValueError('CANDIDATE_SOURCE_CHANGED')
             checkout = Path(record['checkout'])
-            build = output / 'build'
-            build.mkdir(mode=0o700)
             with host.LOCK.open('a') as build_lock:
                 fcntl.flock(build_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 host.idle(checkout)
                 host.resources.require_capacity(host.resources.PAPER)
-                image_id = host.artifact.build(ROOT, build, record['release'], command=host.command)
+                if selection == 'PINNED_IMAGE':
+                    prior = recovery.pinned_runtime(host, runtime, record['image_id'])
+                    if prior['release'] != record['release'] or prior['image_id'] != record['image_id']:
+                        raise ValueError('CANDIDATE_ARTIFACT_CHANGED')
+                    image_id = prior['image_id']
+                else:
+                    build = output / 'build'
+                    build.mkdir(mode=0o700)
+                    image_id = host.artifact.build(runtime, build, record['release'], command=host.command)
             record['image_id'] = image_id
             persist()
             entry = None
             for index, name in enumerate(STAGES):
                 current = None
-                if source_identity(ROOT) != record['release']:
+                if source_identity(ROOT) != harness_release or source_identity(runtime) != record['release']:
                     raise ValueError('CANDIDATE_SOURCE_CHANGED')
                 record['active_stage'] = name
                 persist()
                 if name == 'history-recovery':
                     result = recovery.start(None, checkout, history_profile=recovery.HISTORY_PROFILE,
-                                            runtime_checkout=ROOT, image_id=image_id)
+                                            runtime_checkout=runtime, image_id=image_id)
                 elif name == 'entry':
                     result = host.start(checkout, profile=name, resource_profile=host.resources.PAPER,
-                                        runtime_checkout=ROOT, image_id=image_id)
+                                        runtime_checkout=runtime, image_id=image_id)
                 else:
                     result = host.start(checkout, profile=name, resource_profile=host.resources.PAPER,
-                                        reuse_artifact=entry)
+                                        reuse_artifact=entry, runtime_checkout=runtime)
                 current = Path(result['evidence_directory']).resolve(strict=True)
                 receipt = json.loads((current / 'host.json').read_text())
                 if (receipt['release'] != record['release']
@@ -286,11 +313,15 @@ if __name__ == '__main__':
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='operation', required=True)
-    sub.add_parser('start').add_argument('--checkout', type=Path, required=True)
+    launch = sub.add_parser('start')
+    launch.add_argument('--checkout', type=Path, required=True)
+    launch.add_argument('--runtime-checkout', type=Path)
+    launch.add_argument('--image-id')
     for operation in ('worker', 'status'):
         sub.add_parser(operation).add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
-    result = start(args.checkout) if args.operation == 'start' else (
+    result = start(args.checkout, runtime_checkout=args.runtime_checkout,
+                   image_id=args.image_id) if args.operation == 'start' else (
         worker(args.evidence) if args.operation == 'worker' else status(args.evidence))
     print(json.dumps(result, indent=2))
     raise SystemExit(0 if result['status'] in ('STARTED', 'RUNNING', 'CREATED', 'BOUNDED_CHECKS_PASSED') else 1)

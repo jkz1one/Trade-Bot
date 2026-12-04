@@ -47,7 +47,7 @@ def pipeline(tmp_path, monkeypatch):
     def entry(checkout, *, profile, resource_profile, **kwargs):
         assert checkout == Path('/installed') and resource_profile == check.host.resources.PAPER
         assert kwargs == ({'runtime_checkout': source, 'image_id': IMAGE} if profile == 'entry'
-                          else {'reuse_artifact': tmp_path / 'entry'})
+                          else {'reuse_artifact': tmp_path / 'entry', 'runtime_checkout': source})
         return launched(profile)
 
     monkeypatch.setattr(check.recovery, 'start', recovery)
@@ -139,7 +139,8 @@ def test_launcher_retains_exact_source_in_a_bounded_detached_service(tmp_path, m
     assert calls[-2][-4:] == ['add', '--detach', str(source), RELEASE]
     launch = calls[-1]
     assert launch[0] == 'systemd-run' and '--property=Type=exec' in launch
-    assert '--property=RuntimeMaxSec=7200' in launch and '--property=KillMode=control-group' in launch
+    assert f'--property=RuntimeMaxSec={check.CONTROLLER_TIMEOUT_SECONDS}' in launch
+    assert '--property=KillMode=control-group' in launch
     assert '--property=UMask=0077' in launch and '--expand-environment=no' in launch
     assert str(source / 'scripts/paper-candidate-check.py') in launch
     assert not any('resume' in arg or arg == 'deploy' for call in calls for arg in call)
@@ -305,3 +306,90 @@ def test_evidence_changed_during_final_read_cannot_pass(completed_candidate, mon
 
     monkeypatch.setattr(check.host, 'status', status)
     assert check.status(output)['status'] == 'INCOMPLETE'
+
+
+@pytest.mark.parametrize('damage', ['none', 'missing_image', 'changed_image', 'changed_runtime', 'foreign_runtime'])
+def test_pinned_pipeline_uses_retained_runtime_for_every_stage_and_never_rebuilds(pipeline, monkeypatch, damage):
+    output, calls = pipeline
+    runtime = output / 'runtime'
+    runtime.mkdir()
+    record = json.loads((output / 'candidate.json').read_text())
+    record.update(harness_release='c' * 40, artifact_selection='PINNED_IMAGE',
+                  runtime_checkout=str(runtime), image_id=IMAGE)
+    if damage == 'foreign_runtime':
+        record['runtime_checkout'] = str(output / 'source')
+    check.host.save(output / 'candidate.json', record)
+    monkeypatch.setattr(check, 'source_identity',
+        lambda root: 'c' * 40 if root == check.ROOT else 'd' * 40 if damage == 'changed_runtime' else RELEASE)
+    monkeypatch.setattr(check.host.artifact, 'build', lambda *a, **k: pytest.fail('must not rebuild'))
+
+    def pin(host, root, image):
+        assert root == runtime and image == IMAGE
+        calls.append('inspect-image')
+        if damage == 'missing_image':
+            raise ValueError('IMAGE_MISSING')
+        return {'release': RELEASE, 'image_id': 'sha256:' + 'd' * 64 if damage == 'changed_image' else IMAGE}
+
+    def launch(name, kwargs):
+        assert kwargs['runtime_checkout'] == runtime
+        if name == 'entry-repeat':
+            assert kwargs['reuse_artifact'] == output / 'entry'
+        else:
+            assert kwargs['image_id'] == IMAGE
+        calls.append(name)
+        folder = output / name
+        folder.mkdir()
+        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE})
+        return {'evidence_directory': str(folder)}
+
+    monkeypatch.setattr(check.recovery, 'pinned_runtime', pin)
+    monkeypatch.setattr(check.recovery, 'start', lambda evidence, checkout, **kw: launch('history-recovery', kw))
+    monkeypatch.setattr(check.host, 'start', lambda checkout, *, profile, **kw: launch(profile, kw))
+    if damage != 'none':
+        with pytest.raises(ValueError):
+            check.worker(output)
+        assert calls == (['inspect-image'] if damage in ('missing_image', 'changed_image') else [])
+        assert json.loads((output / 'candidate.json').read_text())['status'] == 'FAILED'
+    else:
+        result = check.worker(output)
+        assert result['status'] == 'BOUNDED_CHECKS_PASSED'
+        assert calls == ['inspect-image', *check.STAGES]
+        assert result['release'] == RELEASE and result['harness_release'] == 'c' * 40
+        assert not result['daily_paper_resumed'] and not result['live_enabled']
+        assert not (output / 'build').exists()
+
+
+def test_pinned_launcher_preserves_helper_and_runtime_before_detaching(tmp_path, monkeypatch):
+    runtime = tmp_path / 'original-runtime'
+    runtime.mkdir()
+    calls = []
+    monkeypatch.setattr(check.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(check, 'source_identity', lambda _: 'c' * 40)
+    monkeypatch.setattr(check.host, 'EVIDENCE', tmp_path / 'evidence')
+    monkeypatch.setattr(check.host, 'idle', lambda _: None)
+    monkeypatch.setattr(check.host.resources, 'require_capacity', lambda _: {})
+    monkeypatch.setattr(check.host, 'command', lambda args: calls.append(args) or '')
+    def pin(host, root, image):
+        assert root == runtime and image == IMAGE
+        return {'release': RELEASE, 'image_id': IMAGE}
+    monkeypatch.setattr(check.recovery, 'pinned_runtime', pin)
+    result = check.start(tmp_path, runtime_checkout=runtime, image_id=IMAGE)
+    output = Path(result['evidence_directory'])
+    assert calls[-3][-4:] == ['add', '--detach', str(output / 'source'), 'c' * 40]
+    assert calls[-2][-4:] == ['add', '--detach', str(output / 'runtime'), RELEASE]
+    assert calls[-1][0] == 'systemd-run'
+    saved = json.loads((output / 'candidate.json').read_text())
+    assert saved['release'] == RELEASE and saved['harness_release'] == 'c' * 40
+    assert saved['image_id'] == IMAGE and saved['artifact_selection'] == 'PINNED_IMAGE'
+    assert saved['runtime_checkout'] == str(output / 'runtime')
+
+
+@pytest.mark.parametrize('source,image', [(None, IMAGE), ('runtime', None), ('runtime', 'latest')])
+def test_partial_or_tagged_pin_fails_before_launch(tmp_path, monkeypatch, source, image):
+    calls = []
+    monkeypatch.setattr(check.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(check, 'source_identity', lambda _: RELEASE)
+    monkeypatch.setattr(check.host, 'command', lambda args: calls.append(args) or '')
+    with pytest.raises(ValueError, match='EXACT_RUNTIME_CHECKOUT_AND_IMAGE_REQUIRED'):
+        check.start(tmp_path, runtime_checkout=tmp_path if source else None, image_id=image)
+    assert calls == []

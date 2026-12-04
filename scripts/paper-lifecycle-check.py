@@ -18,6 +18,10 @@ from contextlib import suppress
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Bulk fixture creation is outside the measured trading lifecycle. Host runs
+# reached 562.8 s and 2,477/2,500 inputs at 590.3 s; leave room for commit,
+# verification, telemetry migration and display setup without renewing any lease.
+HISTORY_PREPARE_SECONDS = 900
 
 
 def module(name):
@@ -64,7 +68,7 @@ def run(output, *, right, fault, continuous=False, history_profile=None):
 
     previous = signal.signal(signal.SIGTERM, interrupted)
     try:
-        phases = ([('prepare', 600, 0)] if history_profile else []) + [
+        phases = ([('prepare', HISTORY_PREPARE_SECONDS, 0)] if history_profile else []) + [
             ('trade', 720 if continuous else 240, 86),
             ('recover', 75 if continuous else 60, 87), ('protect', 90, 0)]
         for phase, bound, expected in phases:

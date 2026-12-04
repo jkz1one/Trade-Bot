@@ -1,0 +1,117 @@
+"""Exercise subprocess deadlines with a virtual monotonic clock, not performance claims."""
+
+import importlib.util
+import json
+import signal
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import soak_worker
+
+
+@pytest.fixture
+def lifecycle(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location('lifecycle_deadlines', root / 'scripts/paper-lifecycle-check.py')
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    clock = [0.0]
+    children, killed = [], []
+    output = tmp_path / 'case'
+    durations = {'prepare': 620, 'trade': 1, 'recover': 1, 'protect': 1}
+    exits = {'prepare': 0, 'trade': 86, 'recover': 87, 'protect': 0}
+    evidence = {'prepare': 'HISTORY_PREPARED', 'trade': 'EXPECTED_OWNER_CRASH_READY',
+                'recover': 'EXPECTED_HELD_OWNER_CRASH_READY', 'protect': 'RECOVERY_WORKLOAD_PASSED'}
+    modules = {'paper-soak': SimpleNamespace(validate=lambda *a: {'application_manifest_sha256': 'a' * 64}),
+               'paper-soak-proof': SimpleNamespace(fixture_imports=lambda: None),
+               'paper-soak-host': SimpleNamespace(artifact_inputs=lambda _: 'b' * 64)}
+    monkeypatch.setattr(runner, 'module', modules.__getitem__)
+    monkeypatch.setattr(runner.os, 'sched_getaffinity', lambda _: {0, 1})
+    monkeypatch.setattr(runner.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(runner.time, 'sleep', lambda _: clock.__setitem__(0, clock[0] + 1))
+    monkeypatch.setattr(soak_worker, 'tree_sample', lambda _: {'rss_bytes': 100})
+
+    class Child:
+        def __init__(self, args, **kwargs):
+            self.phase = next(p for p in durations if repr(p) + ',right=' in args[-1])
+            self.pid = 1000 + len(children)
+            self.until = clock[0] + durations[self.phase]
+            self.returncode = None
+            children.append(self)
+            # Records alone cannot bypass the process exit/deadline check.
+            (output / (self.phase + '.json')).write_text(json.dumps({'status': evidence[self.phase]}))
+            if self.phase == 'prepare':
+                (output / 'history-seed.json').write_text('{"profile":"retained-flat-history-v1"}')
+        def poll(self):
+            if self.returncode is None and clock[0] >= self.until:
+                self.returncode = exits[self.phase]
+            return self.returncode
+        def wait(self, timeout=None):
+            assert self.poll() is not None
+            return self.returncode
+
+    def kill(pid, sig):
+        assert sig == signal.SIGTERM
+        killed.append(pid)
+        next(c for c in children if c.pid == pid).returncode = -sig
+
+    monkeypatch.setattr(runner.subprocess, 'Popen', Child)
+    monkeypatch.setattr(runner.os, 'killpg', kill)
+    return runner, output, durations, evidence, children, killed
+
+
+def run(runner, output):
+    return runner.run(output, right='CALL', fault='CRASH_AFTER_ACCEPT', continuous=True,
+                      history_profile='retained-flat-history-v1')
+
+
+def test_setup_can_finish_after_old_cutoff_before_active_trading(lifecycle):
+    runner, output, _durations, _evidence, children, killed = lifecycle
+    result = run(runner, output)
+    assert result['status'] == 'LOCAL_CONTINUOUS_RECOVERY_PASSED'
+    assert result['phases'][0]['elapsed_seconds'] == 620
+    assert [p['timeout_seconds'] for p in result['phases']] == [900, 720, 75, 90]
+    assert [c.phase for c in children] == ['prepare', 'trade', 'recover', 'protect']
+    assert not killed
+
+
+@pytest.mark.parametrize('phase,ceiling', [('prepare', 900), ('trade', 720), ('recover', 75), ('protect', 90)])
+def test_expired_phase_kills_child_and_never_runs_later_phases(lifecycle, phase, ceiling):
+    runner, output, durations, _evidence, children, killed = lifecycle
+    durations[phase] = ceiling + 1
+    with pytest.raises(TimeoutError, match='LIFECYCLE_PHASE_DEADLINE'):
+        run(runner, output)
+    saved = json.loads((output / 'result.json').read_text())
+    assert saved['status'] == 'FAILED' and saved['error_class'] == 'TimeoutError'
+    last = saved['phases'][-1]
+    assert last['phase'] == phase and last['timed_out'] and last['exit_code'] == -signal.SIGTERM
+    assert last['elapsed_seconds'] == ceiling
+    assert children[-1].phase == phase and killed == [children[-1].pid]
+
+
+def test_old_setup_cutoff_reproduces_failure_before_trade(lifecycle, monkeypatch):
+    runner, output, _durations, _evidence, children, killed = lifecycle
+    monkeypatch.setattr(runner, 'HISTORY_PREPARE_SECONDS', 600)
+    with pytest.raises(TimeoutError, match='LIFECYCLE_PHASE_DEADLINE'):
+        run(runner, output)
+    assert [c.phase for c in children] == ['prepare'] and killed
+
+
+def test_missing_preparation_proof_cannot_advance_to_trade(lifecycle):
+    runner, output, _durations, evidence, children, killed = lifecycle
+    evidence['prepare'] = 'PREPARING'
+    with pytest.raises(ValueError, match='LIFECYCLE_PHASE_EVIDENCE_MISSING'):
+        run(runner, output)
+    assert [c.phase for c in children] == ['prepare'] and not killed
+
+
+def test_outer_budgets_cover_both_cases_and_finite_build_cleanup(lifecycle):
+    runner = lifecycle[0]
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location('candidate_bounds', root / 'scripts/paper-candidate-check.py')
+    candidate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(candidate)
+    assert candidate.recovery.WORKER_TIMEOUT_SECONDS >= 2 * (runner.HISTORY_PREPARE_SECONDS + 720 + 75 + 90) + 300
+    assert candidate.BOUNDS[0] > candidate.recovery.WORKER_TIMEOUT_SECONDS
+    assert candidate.CONTROLLER_TIMEOUT_SECONDS >= sum(candidate.BOUNDS) + 1200 + 45

@@ -25,6 +25,7 @@ OVERLAYS = {'runner.py': '/opt/trade-bot/scripts/paper-lifecycle-check.py',
 COMMAND = ['-I', '-W', 'error', '/workload/check.py', 'worker']
 STORED_FILES = {'check.py', 'runner.py', 'workload.py', 'paper-soak-host.py', 'paper-resources.py', 'paper-artifact.py'}
 HISTORY_PROFILE = 'retained-flat-history-v1'
+WORKER_TIMEOUT_SECONDS = 3900  # Two (900 + 720 + 75 + 90) cases plus 330 s startup/cleanup.
 
 
 def module(name):
@@ -303,7 +304,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     os.umask(0o077)
     if args.operation == 'worker':
-        signal.alarm(3300)  # Independent bound, including two 10-minute preparation phases.
+        signal.alarm(WORKER_TIMEOUT_SECONDS)
         result = worker()
     else:
         result = start(args.evidence, args.checkout, history_profile=args.history_profile,
