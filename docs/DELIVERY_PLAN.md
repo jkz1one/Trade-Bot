@@ -4,30 +4,30 @@ Current work order: December 4 New York, 2026. This replaces the accumulated seq
 historical next-step recommendations. [Review and sources](ENGINEERING_REVIEW_20261129.md).
 [Earlier checklist and evidence](https://github.com/jkz1one/Trade-Bot/blob/91003a833d24d4bc6e3acc2f4d6e66a03623d3e1/docs/DELIVERY_PLAN.md) remain in Git; they are not launch authority.
 
-Current blocker: the optimized `5438a01` host candidate cleared the original
-600-second preparation bound in 562.805 seconds, then failed its second CALL
-entry with `FixtureProcessTimeout`. Native handoff had only 0.619458 seconds left;
-stock screening consumed 0.972364 seconds. One round trip completed and the next
-order is UNKNOWN/halted. [Failure and timings](PAPER_HISTORY_ENTRY_FAILURE_20261204.json).
-The retained failed run must not be restarted unchanged.
+Current blocker: the `616d998` host candidate timed out in CALL preparation,
+before trading. It reported 2,477/2,500 inputs and 9,908/10,000 snapshots at
+590.269 seconds; the 600-second ceiling stopped it with history uncommitted.
+[Exact failure](PAPER_SETUP_TIMEOUT_HOST_20261204.json). Its runtime image already
+exists: `sha256:0c5cf1719a0bf2864388e9306e6ed9e72905fdd4e42bfc48dd4c1fc80a7d5906`.
+The screening repair remains untested on this loaded host; an earlier runtime's
+second-entry failure is still open. Do not repeat the unchanged setup or rebuild.
 
-The [targeted repair](PAPER_STOCK_SCREENING_20261204.md) makes routine portfolio
-screening read-only, including after a profitable round trip. Newly completed
-losses still receive durable recognition; paid-model and order authorization
-retain full checks and commits. Original deadlines, risk and ambiguous-outcome
-handling are unchanged. Local copied-history screening medians were 347.759 ms
-versus 11.703 ms across five alternating samples per arm with identical decisions.
-401 installed-package regressions pass, with no failures or skips. This is not a host entry/latency qualification.
+The [setup-budget correction](PAPER_SETUP_BUDGET_20261204.md) gives accelerated
+synthetic preparation a fixed 900-second allowance. All workload counts and
+completion evidence stay required; active trading/quote/plan deadlines stay
+unchanged. Outer helper budgets cover the increased setup work and cleanup.
+The candidate controller accepts the exact existing image with separate retained
+helper/runtime checkouts and runs history/recovery, entry and entry-series in
+sequence. Missing or mismatched images fail without rebuilding. 316 focused
+helper/harness checks pass; no application/dependency changes were made.
 
-Next: use release `616d9981928f0b23d62663621934c8712ff3723c` with the [single current procedure](PAPER_NEXT_SESSION.md) to build the
-changed application once and run retained-history CALL/PUT recovery, entry and
-entry-series sequentially on that image. The final-status verifier rechecks all
-three proofs and matching identities. No provider calls, installation, migration
-or resume occurs. A failure changes the next hypothesis; do not retry unchanged.
-`BOUNDED_CHECKS_PASSED` does not bypass duration/full-release promotion. After this
-artifact's bounded result, finish active endurance and promotion, provider
-readiness, preserved-account installation and reviewed daily PAPER resume.
-LIVE remains disabled.
+Next: use helper `7590b63d8c1de04e2f7a95262b4b7d70cf4bfe6d` and the [single current procedure](PAPER_NEXT_SESSION.md) with the new
+helper and the already-built `616d998` image. Keep the failed run and original
+account intact. The controller stops on failure and the final reader rechecks
+all stage proofs and matching image identities. A bounded pass still does not
+bypass endurance/full-release promotion. After actual loaded entry/recovery and
+entry-series evidence, finish endurance/promotion, provider readiness, original
+account handoff and reviewed daily PAPER resume. LIVE remains disabled.
 
 ## Outcome
 
