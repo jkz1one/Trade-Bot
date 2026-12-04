@@ -30,11 +30,9 @@ from app.options.read_capture import CapturePolicy, CaptureResult, collect
 from app.options.read_gateway import CapturePlan, ReadSample, same_schema_contract
 from app.options.read_mapping import (
     equity_history,
-    equity_quotes,
-    option_metadata,
-    option_quotes,
+    equity_and_stock_quotes,
+    option_quotes_and_metadata,
     reviewed_schemas,
-    stock_quotes,
 )
 from app.options.runtime_models import PortfolioRuntimePacket
 from app.options.selection import OptionInventory
@@ -230,8 +228,7 @@ def normalize(
         if call.tool == "get_equity_quotes":
             for one, raw in available_quotes(*args, issues=issues):
                 try:
-                    u = equity_quotes(schemas, one, raw, received_at=received)
-                    s = stock_quotes(
+                    u, s = equity_and_stock_quotes(
                         schemas,
                         one,
                         raw,
@@ -250,10 +247,7 @@ def normalize(
                     i for i in catalog if i.instrument_id in one.arguments["instrument_ids"]
                 )
                 try:
-                    q = option_quotes(
-                        schemas, one, raw, received_at=received, instruments=items
-                    )
-                    m = option_metadata(
+                    q, m = option_quotes_and_metadata(
                         schemas, one, raw, received_at=received, instruments=items
                     )
                     quotes += q

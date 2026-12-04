@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Run the existing bounded offline gates sequentially on one immutable image.
+
+Build once, check retained history/recovery, then verify entry and the entry
+series. Stop on the first failure. No deployment, provider reads, account
+mount, retry, resume or full-duration qualification is authorized by this helper.
+"""
+
+import argparse
+import fcntl
+import importlib.util
+import json
+import os
+import re
+import signal
+import sys
+import tempfile
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STAGES = ('history-recovery', 'entry', 'entry-repeat')
+BOUNDS = (3450, 600, 1500)
+PASSED = ('HISTORY_RECOVERY_PASSED', 'ENTRY_GATE_PASSED', 'ENTRY_SERIES_PASSED')
+RUNNING = {'RUNNING', 'RUNNING_AWAITING_PROGRESS', 'RUNNING_STALE_PROGRESS'}
+
+
+def module(name):
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), ROOT / 'scripts' / (name + '.py'))
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+
+host = module('paper-soak-host')
+recovery = module('paper-recovery-check')
+
+
+def source_identity(root):
+    release = host.command(['git', '-C', str(root), 'rev-parse', 'HEAD'])
+    if (not re.fullmatch('[a-f0-9]{40}', release)
+            or host.command(['git', '-C', str(root), 'status', '--porcelain'])):
+        raise ValueError('CLEAN_PINNED_CANDIDATE_REQUIRED')
+    return release
+
+
+def start(checkout):
+    if os.geteuid() != 0:
+        raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
+    checkout = checkout.resolve(strict=True)
+    release = source_identity(ROOT)
+    host.command(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
+                  source_identity(checkout), release])
+    host.idle(checkout)
+    host.resources.require_capacity(host.resources.PAPER)
+    host.EVIDENCE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if host.EVIDENCE.resolve() != host.EVIDENCE:
+        raise ValueError('CANONICAL_EVIDENCE_DIRECTORY_REQUIRED')
+    output = Path(tempfile.mkdtemp(prefix='trade-bot-candidate-', dir=host.EVIDENCE))
+    source = output / 'source'
+    # The caller can remove its temporary checkout after start returns. Keep
+    # this exact source and every result independently of that shell session.
+    host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(source), release])
+    unit = output.name + '.service'
+    record = {'version': 'paper-candidate-check-v1', 'status': 'CREATED',
+              'release': release, 'checkout': str(checkout), 'unit': unit, 'stages': [],
+              'created_at': datetime.now(UTC).isoformat(),
+              'live_enabled': False, 'daily_paper_resumed': False, 'full_release_qualified': False}
+    host.save(output / 'candidate.json', record)
+    # A lost launcher response can hide an executing service. Leave the receipt
+    # for inspection; do not overwrite a worker checkpoint or automatically retry.
+    host.command(['systemd-run', '--quiet', '--collect', '--unit=' + unit,
+        '--property=Type=exec', '--property=RuntimeMaxSec=7200',
+        '--property=KillMode=control-group', '--property=TimeoutStopSec=45',
+        '--property=UMask=0077', '--property=StandardOutput=append:' + str(output / 'controller.log'),
+        '--property=StandardError=inherit', '--expand-environment=no',
+        sys.executable, '-I', str(source / 'scripts/paper-candidate-check.py'),
+        'worker', '--evidence', str(output)])
+    return {'status': 'STARTED', 'release': release, 'evidence_directory': str(output),
+            'check_command': f'python3 {source}/scripts/paper-candidate-check.py status --evidence {output}',
+            'scope': 'Entry, entry-series and history/recovery only; no deployment or daily resume',
+            'live_enabled': False}
+
+
+def wait_stage(output, *, index):
+    is_recovery = STAGES[index] == 'history-recovery'
+    status = recovery.status if is_recovery else host.status
+    deadline = time.monotonic() + BOUNDS[index]
+    while True:
+        result = status(output)
+        if result['status'] not in RUNNING:
+            # Only the documented stopped-but-unsealed state can enter the
+            # independent verifier. A failed workload is never retried.
+            if not is_recovery and result['status'] == 'INCOMPLETE':
+                result = host.qualify(output)
+            if result['status'] != PASSED[index]:
+                raise ValueError('CANDIDATE_STAGE_FAILED:' + STAGES[index] + ':' + result['status'])
+            return result
+        if time.monotonic() >= deadline:
+            raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index])
+        time.sleep(10)
+
+
+def stop_owned(output, expected_image):
+    """Stop only this controller's exact worker, after checking its isolation."""
+    receipt = json.loads((output / 'host.json').read_text())
+    item, = json.loads(host.command(['docker', 'container', 'inspect', receipt['container_id']]))
+    valid = (recovery.isolation(host, item, receipt, output)
+             if receipt.get('version') == 'paper-continuous-host-v1'
+             else host.isolation_matches(item, receipt))
+    if not valid or item['Image'] != expected_image:
+        raise ValueError('OWNED_CANDIDATE_CONTAINER_REQUIRED')
+    if item['State']['Running']:
+        host.command(['docker', 'stop', '--time', '10', receipt['container_id']])
+
+
+def worker(output):
+    output = output.resolve(strict=True)
+    if ROOT != output / 'source':
+        raise ValueError('RETAINED_CANDIDATE_SOURCE_REQUIRED')
+    with (output / 'controller.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        record = json.loads((output / 'candidate.json').read_text())
+        if record['status'] != 'CREATED' or record['stages']:
+            raise ValueError('NEW_CANDIDATE_ONLY_NO_REPLAY')
+        current, image_id = None, None
+
+        def persist():
+            record['updated_at'] = datetime.now(UTC).isoformat()
+            host.save(output / 'candidate.json', record)
+
+        def interrupted(_signal, _frame):
+            raise KeyboardInterrupt
+
+        previous = signal.signal(signal.SIGTERM, interrupted)
+        try:
+            record['status'] = 'RUNNING'
+            record['active_stage'] = 'build'
+            persist()
+            if source_identity(ROOT) != record['release']:
+                raise ValueError('CANDIDATE_SOURCE_CHANGED')
+            checkout = Path(record['checkout'])
+            build = output / 'build'
+            build.mkdir(mode=0o700)
+            with host.LOCK.open('a') as build_lock:
+                fcntl.flock(build_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                host.idle(checkout)
+                host.resources.require_capacity(host.resources.PAPER)
+                image_id = host.artifact.build(ROOT, build, record['release'], command=host.command)
+            record['image_id'] = image_id
+            persist()
+            entry = None
+            for index, name in enumerate(STAGES):
+                current = None
+                if source_identity(ROOT) != record['release']:
+                    raise ValueError('CANDIDATE_SOURCE_CHANGED')
+                record['active_stage'] = name
+                persist()
+                if name == 'history-recovery':
+                    result = recovery.start(None, checkout, history_profile=recovery.HISTORY_PROFILE,
+                                            runtime_checkout=ROOT, image_id=image_id)
+                elif name == 'entry':
+                    result = host.start(checkout, profile=name, resource_profile=host.resources.PAPER,
+                                        runtime_checkout=ROOT, image_id=image_id)
+                else:
+                    result = host.start(checkout, profile=name, resource_profile=host.resources.PAPER,
+                                        reuse_artifact=entry)
+                current = Path(result['evidence_directory']).resolve(strict=True)
+                receipt = json.loads((current / 'host.json').read_text())
+                if (receipt['release'] != record['release']
+                        or (image_id is not None and receipt['image_id'] != image_id)):
+                    raise ValueError('CANDIDATE_ARTIFACT_CHANGED')
+                image_id = receipt['image_id']
+                record['image_id'] = image_id
+                stage = {'stage': name, 'status': 'RUNNING', 'evidence_directory': str(current)}
+                record['stages'].append(stage)
+                persist()
+                result = wait_stage(current, index=index)
+                stage['status'] = result['status']
+                persist()
+                if name == 'entry':
+                    entry = current
+                current = None
+            record.update(status='BOUNDED_CHECKS_PASSED', active_stage=None)
+        except BaseException as exc:
+            record.update(status='FAILED', error_class=type(exc).__name__, reason=str(exc)[:200])
+            if record['stages'] and record['stages'][-1]['status'] == 'RUNNING':
+                record['stages'][-1]['status'] = 'FAILED'
+            if current is not None and image_id is not None:
+                try:
+                    stop_owned(current, image_id)
+                except BaseException as cleanup:  # noqa: BLE001 -- retain cleanup evidence and re-raise the primary failure
+                    record['cleanup_error_class'] = type(cleanup).__name__
+            raise
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+            persist()
+    return record
+
+
+def status(output):
+    output = output.resolve(strict=True)
+    record = json.loads((output / 'candidate.json').read_text())
+    if record['version'] != 'paper-candidate-check-v1' or record['unit'] != output.name + '.service':
+        raise ValueError('CANDIDATE_RECEIPT_REQUIRED')
+    result = dict(record)
+    if record['status'] in ('CREATED', 'RUNNING'):
+        state = host.command(['systemctl', 'show', '--property=ActiveState', '--value', record['unit']])
+        if state not in ('active', 'activating'):
+            result.update(status='INTERRUPTED', controller_state=state)
+    if record['stages']:
+        stage = record['stages'][-1]
+        source = Path(stage['evidence_directory'])
+        value = recovery.status(source) if stage['stage'] == 'history-recovery' else host.status(source)
+        result['last_stage_result'] = value
+    return result
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='operation', required=True)
+    sub.add_parser('start').add_argument('--checkout', type=Path, required=True)
+    for operation in ('worker', 'status'):
+        sub.add_parser(operation).add_argument('--evidence', type=Path, required=True)
+    args = parser.parse_args()
+    result = start(args.checkout) if args.operation == 'start' else (
+        worker(args.evidence) if args.operation == 'worker' else status(args.evidence))
+    print(json.dumps(result, indent=2))
+    raise SystemExit(0 if result['status'] in ('STARTED', 'RUNNING', 'CREATED', 'BOUNDED_CHECKS_PASSED') else 1)

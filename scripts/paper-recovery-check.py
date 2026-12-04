@@ -236,6 +236,7 @@ def status(output):
     result = host.load_optional(output / 'data/result.json')
     active = result.get('active_case')
     active_result = host.load_optional(output / 'data' / active.lower() / 'result.json') if active in ('CALL', 'PUT') else None
+    history_progress = host.load_optional(output / 'data' / active.lower() / 'history-progress.json') if active in ('CALL', 'PUT') else None
     outcome = 'RUNNING' if item['State']['Running'] else 'INCOMPLETE'
     if item['State']['Status'] == 'exited':
         complete = (item['State']['ExitCode'] == 0 and not item['State']['OOMKilled'] and item['RestartCount'] == 0
@@ -243,6 +244,7 @@ def status(output):
         outcome = ('HISTORY_RECOVERY_PASSED' if receipt.get('history_profile') else 'CONTINUOUS_RECOVERY_PASSED') if complete else 'FAILED'
     return {'status': outcome, 'image_id': receipt['image_id'], 'worker': item['State'],
             'restart_count': item['RestartCount'], 'result': result, 'active_case_result': active_result,
+            'history_progress': history_progress,
             'live_enabled': False,
             'connected_health': 'UNVERIFIED', 'qualification_ready': False}
 

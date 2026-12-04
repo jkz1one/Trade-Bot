@@ -285,6 +285,54 @@ def test_option_quote_greeks_liquidity_and_original_catalog(schemas):
         )
 
 
+def test_paired_views_preserve_original_evidence_without_revalidating_or_caching(schemas, monkeypatch):
+    original = mapping.response
+    calls = []
+
+    def response(*args):
+        calls.append(args[-1])
+        return original(*args)
+
+    monkeypatch.setattr(mapping, 'response', response)
+    raw = envelope([{'quote': option()}])
+    before = copy.deepcopy(raw)
+    c = call('get_option_quotes', instrument_ids=['contract-one'])
+    (q,), (meta,) = mapping.option_quotes_and_metadata(
+        schemas, c, raw, received_at=AT, instruments=(instrument(),))
+    assert calls == ['get_option_quotes'] and raw == before
+    assert q.source_at == meta.source_at == AT and q.instrument == meta.instrument == instrument()
+    assert q.bid == Decimal(1) and q.greeks.delta == meta.delta == Decimal('.5')
+    assert meta.volume == 200 and meta.open_interest == 1000
+    # The same mutable response object must be validated again on the next call.
+    raw['structuredContent']['data']['results'][0]['quote']['updated_at'] = (AT + timedelta(seconds=1)).isoformat()
+    with pytest.raises(ValueError, match='Source quote'):
+        mapping.option_quotes_and_metadata(schemas, c, raw, received_at=AT, instruments=(instrument(),))
+    assert calls == ['get_option_quotes'] * 2
+
+
+def test_equity_and_stock_views_share_original_clock_without_inventing_sizes(schemas, monkeypatch):
+    original = mapping.response
+    calls = []
+
+    def response(*args):
+        calls.append(args[-1])
+        return original(*args)
+
+    monkeypatch.setattr(mapping, 'response', response)
+    item = StockInstrument(provider='robinhood', instrument_id='stock-spy', symbol='SPY',
+                           kind='ETF', tick='.01', metadata_complete=False, tradable=False)
+    raw = envelope([{'quote': equity()}])
+    before = copy.deepcopy(raw)
+    (u,), (s,) = mapping.equity_and_stock_quotes(
+        schemas, call('get_equity_quotes', symbols=['SPY']), raw,
+        received_at=AT + timedelta(seconds=2), instruments=(item,))
+    assert calls == ['get_equity_quotes'] and raw == before
+    assert s.instrument == item and s.source_at == u.source_at == AT
+    assert s.bid == u.bid == Decimal(600) and s.ask == u.ask == Decimal('600.01')
+    assert s.entitlement == u.entitlement == 'UNKNOWN'
+    assert s.bid_size is s.ask_size is None
+
+
 def test_absent_option_book_and_greeks_do_not_become_mark_or_zero_estimate(schemas):
     row = option()
     row.update(bid_price="0", ask_price="0", delta=None, theta=None, implied_volatility=None)
@@ -314,7 +362,8 @@ def test_absent_option_book_and_greeks_do_not_become_mark_or_zero_estimate(schem
         "wrong_provider",
     ],
 )
-def test_invalid_option_evidence_rejected(schemas, damage):
+@pytest.mark.parametrize('mapper', [mapping.option_quotes, mapping.option_quotes_and_metadata])
+def test_invalid_option_evidence_rejected(schemas, damage, mapper):
     row = option()
     i = instrument()
     if damage == "identity":
@@ -334,7 +383,7 @@ def test_invalid_option_evidence_rejected(schemas, damage):
     elif damage == "wrong_provider":
         i = i.model_copy(update={"provider": "fixture"})
     with pytest.raises((ValueError, SchemaError)):
-        mapping.option_quotes(
+        mapper(
             schemas,
             call("get_option_quotes", instrument_ids=["contract-one"]),
             envelope([{"quote": row}]),

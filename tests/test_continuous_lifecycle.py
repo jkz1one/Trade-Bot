@@ -47,6 +47,10 @@ def test_native_history_preserves_restore_lineage_money_and_collector_sequence(i
         assert seed['counts']['execution_mixed_runtime_inputs'] == 3
         assert seed['counts']['execution_option_scope_runtime_inputs'] == 3
         assert seed['collector_attempts'] == 3
+        import json
+        progress = json.loads((output / 'history-progress.json').read_text())
+        assert progress['status'] == 'PREPARED' and progress['history_committed'] is True
+        assert progress['completed_inputs'] == 3 and progress['completed_snapshots'] == 10
         workload.same_account(before, after, ('cash', 'settled_cash', 'positions', 'submit_count', 'model_costs'))
     finally:
         feed.close()

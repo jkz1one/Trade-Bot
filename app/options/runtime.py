@@ -24,6 +24,12 @@ from app.options.runtime_models import (
 from app.options.scope_runtime import ScopeRuntimeInputs, enrollment, protection
 
 MAX_PACKET_BYTES = 256 * 1024
+_PACKET_ADAPTER = TypeAdapter(
+    Annotated[
+        RuntimePacket | ScopeRuntimePacket | MixedRuntimePacket | PortfolioRuntimePacket,
+        Field(discriminator="version"),
+    ]
+)
 
 
 class RuntimePacketExpired(ValueError):
@@ -56,12 +62,7 @@ def read_packet(path):
     value = json.loads(raw)
     if isinstance(value, dict) and "version" not in value:
         return RuntimePacket.model_validate_json(raw)
-    return TypeAdapter(
-        Annotated[
-            RuntimePacket | ScopeRuntimePacket | MixedRuntimePacket | PortfolioRuntimePacket,
-            Field(discriminator="version"),
-        ]
-    ).validate_json(raw)
+    return _PACKET_ADAPTER.validate_json(raw)
 
 
 class OptionRuntime:

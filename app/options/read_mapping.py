@@ -123,6 +123,16 @@ def equity_quotes(schemas, call, raw, *, received_at):
 
 def stock_quotes(schemas, call, raw, *, received_at, instruments):
     quotes = equity_quotes(schemas, call, raw, received_at=received_at)
+    return _stock_quotes(quotes, instruments)
+
+
+def equity_and_stock_quotes(schemas, call, raw, *, received_at, instruments):
+    """Derive both views from one validated response; retain no response cache."""
+    quotes = equity_quotes(schemas, call, raw, received_at=received_at)
+    return quotes, _stock_quotes(quotes, instruments)
+
+
+def _stock_quotes(quotes, instruments):
     catalog = exact_rows(
         [
             StockInstrument.model_validate(i.model_dump(warnings=False)).model_dump()
@@ -149,6 +159,10 @@ def stock_quotes(schemas, call, raw, *, received_at, instruments):
 
 def option_quotes(schemas, call, raw, *, received_at, instruments):
     call, data = response(schemas, call, raw, "get_option_quotes")
+    return _option_quotes(call, data, received_at=received_at, instruments=instruments)
+
+
+def _option_quotes(call, data, *, received_at, instruments):
     received = instant(received_at)
     expected = call.arguments["instrument_ids"]
     rows = quote_rows(data, expected, "instrument_id")
@@ -205,12 +219,19 @@ def option_quotes(schemas, call, raw, *, received_at, instruments):
 
 
 def option_metadata(schemas, call, raw, *, received_at, instruments):
+    return option_quotes_and_metadata(
+        schemas, call, raw, received_at=received_at, instruments=instruments
+    )[1]
+
+
+def option_quotes_and_metadata(schemas, call, raw, *, received_at, instruments):
+    """Validate once, then derive quote and metadata from the same original rows."""
     from app.options.selection import ContractMetadata
 
-    quotes = option_quotes(schemas, call, raw, received_at=received_at, instruments=instruments)
-    _, data = response(schemas, call, raw, "get_option_quotes")
+    call, data = response(schemas, call, raw, "get_option_quotes")
+    quotes = _option_quotes(call, data, received_at=received_at, instruments=instruments)
     rows = quote_rows(data, call.arguments["instrument_ids"], "instrument_id")
-    return tuple(
+    metadata = tuple(
         ContractMetadata(
             instrument=q.instrument,
             source=q.source,
@@ -225,6 +246,7 @@ def option_metadata(schemas, call, raw, *, received_at, instruments):
         )
         for q, row in zip(quotes, rows)
     )
+    return quotes, metadata
 
 
 def equity_history(schemas, call, raw, *, received_at):

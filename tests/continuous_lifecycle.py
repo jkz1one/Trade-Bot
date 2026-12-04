@@ -81,6 +81,12 @@ async def seed_history(runtime, feed, settings, policy, times, *, right,
 
     engine = runtime.c.engine
     started = time.monotonic()
+    progress_path = feed.directory.parent / 'history-progress.json'
+    progress = {'status': 'PREPARING', 'stage': 'INGEST', 'planned_inputs': inputs,
+                'planned_snapshots': snapshots, 'completed_inputs': 0, 'completed_snapshots': 0,
+                'history_committed': False}
+    save(progress_path, progress)
+    next_progress = started + 5
     feed.cycle_needed = lambda _now: False  # Market history, never historical model calls.
     first = times[0]
     # Batch disposable preparation only. Active lifecycle transactions are not patched.
@@ -109,6 +115,17 @@ async def seed_history(runtime, feed, settings, policy, times, *, right,
                 if not result['reconciled']:
                     raise ValueError('HISTORY_RECONCILIATION_FAILED', result)
             runtime.mixed.complete(packet, None, _db=db)
+            progress.update(completed_inputs=index + 1,
+                            completed_snapshots=(snapshots // inputs) * (index + 1)
+                                + min(index + 1, snapshots % inputs),
+                            elapsed_seconds=time.monotonic() - started)
+            if time.monotonic() >= next_progress:
+                save(progress_path, progress)
+                next_progress = time.monotonic() + 5
+        progress.update(stage='COMMIT', elapsed_seconds=time.monotonic() - started)
+        save(progress_path, progress)
+    progress.update(stage='VERIFY', history_committed=True, elapsed_seconds=time.monotonic() - started)
+    save(progress_path, progress)
     with engine.journal.read(verify_restore=True) as db:
         tables = ('execution_snapshots', 'execution_events', 'execution_mixed_runtime_inputs',
                   'execution_option_scope_runtime_inputs', 'execution_portfolio_orders', 'execution_model_calls')
@@ -121,6 +138,8 @@ async def seed_history(runtime, feed, settings, policy, times, *, right,
             raise ValueError('HISTORY_SCOPE_LINEAGE_INCOMPLETE')
     if counts['execution_snapshots'] < snapshots or counts['execution_portfolio_orders'] or counts['execution_model_calls']:
         raise ValueError('HISTORY_FINANCIAL_BOUNDARY_CHANGED')
+    progress.update(status='PREPARED', stage='COMPLETE', elapsed_seconds=time.monotonic() - started)
+    save(progress_path, progress)
     return {'profile': HISTORY_PROFILE, 'counts': counts,
             'collector_attempts': feed.db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0],
             'preparation_seconds': time.monotonic() - started,

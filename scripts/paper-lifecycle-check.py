@@ -90,6 +90,8 @@ def run(output, *, right, fault, continuous=False, history_profile=None):
                     if rss > result['memory_limit_bytes']:
                         raise ValueError('LIFECYCLE_MEMORY_CEILING_EXCEEDED')
                     if time.monotonic() - phase_start >= bound:
+                        receipt.update(elapsed_seconds=time.monotonic() - phase_start,
+                                       timed_out=True)
                         raise TimeoutError('LIFECYCLE_PHASE_DEADLINE')
                     time.sleep(.25)
                 receipt.update(exit_code=child.wait(), elapsed_seconds=time.monotonic() - phase_start)
@@ -128,6 +130,10 @@ def run(output, *, right, fault, continuous=False, history_profile=None):
             raise
         finally:
             signal.signal(signal.SIGTERM, previous)
+            if child is not None and result['phases'] and result['phases'][-1].get('pid') == child.pid:
+                result['phases'][-1]['exit_code'] = child.poll()
+            with suppress(OSError, ValueError):
+                result['history_progress'] = json.loads((output / 'history-progress.json').read_text())
             result['elapsed_seconds'] = time.monotonic() - started
             save(output / 'result.json', result)
     return result
