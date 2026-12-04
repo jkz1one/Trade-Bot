@@ -4,27 +4,30 @@ Current work order: December 4 New York, 2026. This replaces the accumulated seq
 historical next-step recommendations. [Review and sources](ENGINEERING_REVIEW_20261129.md).
 [Earlier checklist and evidence](https://github.com/jkz1one/Trade-Bot/blob/91003a833d24d4bc6e3acc2f4d6e66a03623d3e1/docs/DELIVERY_PLAN.md) remain in Git; they are not launch authority.
 
-Current blocker: the operator's retained-history diagnostic failed during CALL
-preparation at the unchanged 600-second limit, before trading, with no OOM or
-restart. [Evidence and targeted repair](PAPER_HISTORY_PREPARATION_20261204.md)
-supersede the earlier instruction to rerun the unchanged `b6c3b15` image.
-Candidate `5438a0119871612d112d44457b14f08bce509283` removes duplicate mapping
-work and reuses the packet parser. Local full native preparation finished in
-226.125 seconds; 776 focused regressions pass. Host resolution remains unverified.
+Current blocker: the optimized `5438a01` host candidate cleared the original
+600-second preparation bound in 562.805 seconds, then failed its second CALL
+entry with `FixtureProcessTimeout`. Native handoff had only 0.619458 seconds left;
+stock screening consumed 0.972364 seconds. One round trip completed and the next
+order is UNKNOWN/halted. [Failure and timings](PAPER_HISTORY_ENTRY_FAILURE_20261204.json).
+The retained failed run must not be restarted unchanged.
 
-The [operator's first candidate status](PAPER_CANDIDATE_STARTED_HOST_20261204.json)
-now confirms the new image started CALL preparation. Zero completed inputs/cases
-were reported; this is not a preparation pass. The [current procedure](PAPER_NEXT_SESSION.md)
-inspects that existing detached run, which advances through history/recovery,
-entry and independently verified entry-series. Do not launch it again. The
-[final-status repair](PAPER_CANDIDATE_VERIFICATION_20261204.md) rechecks all three
-proofs and their matching artifact before accepting a completed aggregate;
-283 focused tests pass. Apply that reader at the next gate without rebuilding
-the runtime. No source-provider calls, installation, migration or resume occurs.
-`BOUNDED_CHECKS_PASSED` does not bypass endurance or full-release promotion.
-After this exact artifact's bounded result, finish the active endurance workload
-and promotion contract, provider readiness, preserved-account installation and
-reviewed daily PAPER resume. LIVE remains disabled.
+The [targeted repair](PAPER_STOCK_SCREENING_20261204.md) makes routine portfolio
+screening read-only, including after a profitable round trip. Newly completed
+losses still receive durable recognition; paid-model and order authorization
+retain full checks and commits. Original deadlines, risk and ambiguous-outcome
+handling are unchanged. Local copied-history screening medians were 347.759 ms
+versus 11.703 ms across five alternating samples per arm with identical decisions.
+401 installed-package regressions pass, with no failures or skips. This is not a host entry/latency qualification.
+
+Next: use release `616d9981928f0b23d62663621934c8712ff3723c` with the [single current procedure](PAPER_NEXT_SESSION.md) to build the
+changed application once and run retained-history CALL/PUT recovery, entry and
+entry-series sequentially on that image. The final-status verifier rechecks all
+three proofs and matching identities. No provider calls, installation, migration
+or resume occurs. A failure changes the next hypothesis; do not retry unchanged.
+`BOUNDED_CHECKS_PASSED` does not bypass duration/full-release promotion. After this
+artifact's bounded result, finish active endurance and promotion, provider
+readiness, preserved-account installation and reviewed daily PAPER resume.
+LIVE remains disabled.
 
 ## Outcome
 

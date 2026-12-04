@@ -1,54 +1,60 @@
 # Current PAPER operator procedure
 
-Updated December 4 New York, 2026. The user authorizes finishing
-Trade-Bot and resuming daily PAPER after its required evidence. LIVE remains off.
+Updated December 4 New York, 2026. The user authorizes finishing Trade-Bot and
+resuming daily PAPER after its required evidence. LIVE remains off.
 
 ## Current result
 
-`trade-bot-recovery-check-geavq1pf` [failed](PAPER_HISTORY_TIMEOUT_HOST_20261204.json)
-at 600.208 seconds in CALL preparation, before any trade/recovery phase. No OOM
-or restart was observed. Do not repeat that unchanged image/workload.
+The `5438a01` candidate at `trade-bot-candidate-qg_h7b55` is FAILED, not running.
+Its retained-history CALL preparation completed in 562.805 seconds; the second
+entry then timed out with only 0.619458 seconds left for native handoff. One
+round trip completed and the next order remains UNKNOWN/halted in the disposable
+fixture. [Exact failure/timings](PAPER_HISTORY_ENTRY_FAILURE_20261204.json).
+PUT, fresh entry and entry-series did not run. Do not restart that unchanged image.
 
-Candidate `5438a0119871612d112d44457b14f08bce509283` is now running in image
-`sha256:b499c683a8d714461dded07f9573ad239da84a47bb82e7555a8171428735624e`.
-The [operator's first status](PAPER_CANDIDATE_STARTED_HOST_20261204.json) reports
-CALL preparation with zero completed inputs/cases; the worker has no recorded
-restart/OOM. This is a launch observation, not evidence of elapsed-time progress
-or a passed preparation. The previous host timeout remains open.
+Release `616d9981928f0b23d62663621934c8712ff3723c` contains the
+[screening repair](PAPER_STOCK_SCREENING_20261204.md): routine portfolio candidate
+screening no longer advances the financial restore fence. New loss recognition,
+Swing locks, model/order authorization and original deadlines remain enforced.
+401 installed tests and the copied-history comparison pass; the host result is open.
 
 ## One host action
 
-The detached candidate is already started. Inspect the retained run; do not
-launch another candidate. It automatically runs:
-
-1. Retained-history CALL/PUT recovery, using the unchanged 600-second preparation
-   ceiling and normal trading deadlines.
-2. A fresh entry/exit and stopped terminal verification.
-3. Three fresh entry/exit trials and stopped terminal verification.
-
-The controller advances only after the prior stage passes and stops on the first
-failure. It runs detached from your terminal with a two-hour outer limit, retains
-all evidence, and prints one status command. It does not modify the daily timer,
-clear holds, call the provider, install code, migrate the account or resume PAPER.
-The disposable workload containers retain 2 CPU/2 GiB, no swap/network and no
-credentials or original account mount.
+Run this once. It builds the new application once and checks that exact image
+through retained-history CALL/PUT recovery, a fresh entry/exit, and three fresh
+entry/exit trials. Each prerequisite must pass before the next starts. The final
+reader rechecks every stage and matching artifact identity.
 
 ```bash
-python3 /var/lib/trade-bot-paper-soak/trade-bot-candidate-qg_h7b55/source/scripts/paper-candidate-check.py status --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-qg_h7b55
+(
+set -euo pipefail
+cd /opt/trade-bot-dashboard
+release=616d9981928f0b23d62663621934c8712ff3723c
+git fetch origin slice2/robinhood-read-shadow
+git merge-base --is-ancestor HEAD "$release"
+git merge-base --is-ancestor "$release" FETCH_HEAD
+test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
+candidate=$(mktemp -d)
+trap 'git worktree remove "$candidate"' EXIT
+git worktree add --detach "$candidate" "$release"
+python3 "$candidate/scripts/paper-candidate-check.py" start --checkout /opt/trade-bot-dashboard
+)
 ```
 
-Use this command to inspect progress or the terminal result. Preparation
-now reports input/snapshot counts and whether the owner's history transaction
-committed. Expected bounded terminal result: `BOUNDED_CHECKS_PASSED` with three
-passed stages. `FAILED` or `INTERRUPTED` requires inspection of the saved result;
-there is no automatic retry. A launch error may conceal a started transient
-service; inspect its retained candidate directory before any new launch.
+The helper returns a retained evidence directory and its exact status command.
+Use that returned command for progress and the terminal result. The work runs
+detached from the terminal and stops on the first failure; there is no automatic
+retry. A launch error may conceal a started transient service: inspect its
+retained candidate directory before trying another launch.
 
-The retained helper predates the [final-status verification repair](PAPER_CANDIDATE_VERIFICATION_20261204.md).
-After completion, the newer reader must recheck all three stage proofs and their
-matching identities before the next gate accepts the aggregate pass. Fold that
-read into the next consolidated operator action; no rebuild or unchanged rerun
-is needed to apply the reader repair.
+Expected bounded terminal result is `BOUNDED_CHECKS_PASSED`, with all three stages
+passed on one image. A failed or incomplete result remains failed/incomplete.
+The outer controller has a two-hour ceiling. Individual history preparation keeps
+600 seconds; its last successful host margin was narrow. Preserve all evidence.
+
+The helper does not install code, alter the timer, clear review holds, migrate or
+mount the original account, call providers or resume daily PAPER. Disposable
+workers retain their 2 CPU/2 GiB allowance, no swap/network and no credentials.
 
 ## Remaining release boundary
 
