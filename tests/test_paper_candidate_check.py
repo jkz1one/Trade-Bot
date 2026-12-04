@@ -177,3 +177,131 @@ def test_timeout_cleanup_refuses_a_different_image(tmp_path, monkeypatch, change
     else:
         check.stop_owned(tmp_path, expected)
         assert len(calls) == 2
+
+
+@pytest.fixture
+def completed_candidate(tmp_path, monkeypatch):
+    output = tmp_path / 'candidate'
+    output.mkdir()
+    record = {'version': 'paper-candidate-check-v1', 'status': 'BOUNDED_CHECKS_PASSED',
+              'release': RELEASE, 'image_id': IMAGE, 'unit': 'candidate.service',
+              'stages': [], 'live_enabled': False, 'daily_paper_resumed': False,
+              'full_release_qualified': False}
+    receipts, observed, calls = {}, {}, []
+    for index, name in enumerate(check.STAGES):
+        folder = tmp_path / name
+        folder.mkdir()
+        receipt = {'version': 'paper-continuous-host-v1' if index == 0 else 'paper-soak-host-v4',
+                   'release': RELEASE, 'image_id': IMAGE,
+                   'application_manifest_sha256': 'c' * 64, 'artifact_inputs_sha256': 'd' * 64,
+                   'resources': check.host.resources.limits(check.host.resources.PAPER)}
+        if index == 0:
+            receipt['history_profile'] = check.recovery.HISTORY_PROFILE
+        else:
+            receipt.update(profile=name, artifact_kind=check.host.artifact.KIND,
+                           artifact_source=str(tmp_path / 'entry') if index == 2 else None)
+        check.host.save(folder / 'host.json', receipt)
+        receipts[name] = folder / 'host.json'
+        observed[name] = {'status': check.PASSED[index], 'image_id': IMAGE, 'live_enabled': False}
+        record['stages'].append({'stage': name, 'status': check.PASSED[index],
+                                 'evidence_directory': str(folder)})
+    check.host.save(output / 'candidate.json', record)
+
+    def status(folder):
+        calls.append(folder.name)
+        return observed[folder.name]
+
+    monkeypatch.setattr(check.host, 'status', status)
+    monkeypatch.setattr(check.recovery, 'status', status)
+    # A read must not launch a verifier, build, restart or rewrite evidence.
+    monkeypatch.setattr(check.host, 'qualify', lambda *a: pytest.fail('unexpected qualification'))
+    monkeypatch.setattr(check.host, 'command', lambda *a: pytest.fail('unexpected command'))
+    return output, receipts, observed, calls
+
+
+@pytest.mark.parametrize('failed_stage', check.STAGES)
+def test_completed_candidate_rejects_a_stage_that_no_longer_passes(completed_candidate, failed_stage):
+    output, _receipts, observed, _calls = completed_candidate
+    observed[failed_stage]['status'] = 'FAILED'
+    result = check.status(output)
+    assert result['status'] == 'INCOMPLETE'
+    assert result['reason'] == 'CANDIDATE_PREREQUISITES_UNVERIFIED'
+
+
+def test_completed_status_rechecks_all_stages_without_rewriting_evidence(completed_candidate):
+    output, receipts, _observed, calls = completed_candidate
+    paths = [output / 'candidate.json', *receipts.values()]
+    before = {p: p.read_bytes() for p in paths}
+    result = check.status(output)
+    assert result['status'] == 'BOUNDED_CHECKS_PASSED'
+    assert calls == list(check.STAGES)
+    assert [s['status'] for s in result['verified_stages']] == list(check.PASSED)
+    assert result['observed_at']
+    assert not result['full_release_qualified'] and not result['daily_paper_resumed']
+    assert {p: p.read_bytes() for p in paths} == before
+
+
+@pytest.mark.parametrize(('stage', 'field', 'value'), [
+    ('history-recovery', 'release', 'e' * 40),
+    ('entry', 'image_id', 'sha256:' + 'e' * 64),
+    ('entry-repeat', 'application_manifest_sha256', 'e' * 64),
+    ('entry', 'artifact_inputs_sha256', 'e' * 64),
+    ('history-recovery', 'resources', check.host.resources.limits(check.host.resources.BASELINE)),
+    ('history-recovery', 'history_profile', None),
+    ('entry', 'profile', 'duration'),
+    ('entry', 'version', 'paper-soak-host-v3'),
+    ('entry-repeat', 'artifact_kind', 'different-image-kind'),
+    ('entry-repeat', 'artifact_source', '/unrelated-entry'),
+])
+def test_completed_candidate_rejects_mixed_artifacts_or_weaker_workloads(completed_candidate, stage, field, value):
+    output, receipts, _observed, _calls = completed_candidate
+    path = receipts[stage]
+    check.host.save(path, json.loads(path.read_text()) | {field: value})
+    assert check.status(output)['status'] == 'INCOMPLETE'
+
+
+@pytest.mark.parametrize('stage', check.STAGES)
+def test_missing_stage_receipt_never_reuses_a_controller_pass(completed_candidate, stage):
+    output, receipts, _observed, _calls = completed_candidate
+    receipts[stage].unlink()
+    result = check.status(output)
+    assert result['status'] == 'INCOMPLETE'
+    assert result['verification_error_class'] == 'FileNotFoundError'
+
+
+@pytest.mark.parametrize('field', ['image_id', 'live_enabled'])
+def test_completed_candidate_binds_fresh_reader_result(completed_candidate, field):
+    output, _receipts, observed, _calls = completed_candidate
+    observed['history-recovery'][field] = True if field == 'live_enabled' else 'sha256:' + 'e' * 64
+    assert check.status(output)['status'] == 'INCOMPLETE'
+
+
+@pytest.mark.parametrize('change', ['missing-stage', 'stage-failed', 'live', 'resumed', 'qualified'])
+def test_completed_candidate_requires_complete_offline_scope(completed_candidate, change):
+    output, _receipts, _observed, calls = completed_candidate
+    path = output / 'candidate.json'
+    record = json.loads(path.read_text())
+    if change == 'missing-stage':
+        record['stages'].pop(0)
+    elif change == 'stage-failed':
+        record['stages'][0]['status'] = 'FAILED'
+    else:
+        record[{'live': 'live_enabled', 'resumed': 'daily_paper_resumed',
+                'qualified': 'full_release_qualified'}[change]] = True
+    check.host.save(path, record)
+    assert check.status(output)['status'] == 'INCOMPLETE'
+    assert not calls
+
+
+@pytest.mark.parametrize('changed', ['candidate', 'history-recovery'])
+def test_evidence_changed_during_final_read_cannot_pass(completed_candidate, monkeypatch, changed):
+    output, receipts, observed, _calls = completed_candidate
+    path = output / 'candidate.json' if changed == 'candidate' else receipts[changed]
+
+    def status(folder):
+        if folder.name == 'entry-repeat':
+            check.host.save(path, json.loads(path.read_text()) | {'changed_during_read': True})
+        return observed[folder.name]
+
+    monkeypatch.setattr(check.host, 'status', status)
+    assert check.status(output)['status'] == 'INCOMPLETE'

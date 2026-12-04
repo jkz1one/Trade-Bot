@@ -1,6 +1,6 @@
 # Current PAPER operator procedure
 
-Updated December 4 UTC / December 3 New York, 2026. The user authorizes finishing
+Updated December 4 New York, 2026. The user authorizes finishing
 Trade-Bot and resuming daily PAPER after its required evidence. LIVE remains off.
 
 ## Current result
@@ -9,15 +9,17 @@ Trade-Bot and resuming daily PAPER after its required evidence. LIVE remains off
 at 600.208 seconds in CALL preparation, before any trade/recovery phase. No OOM
 or restart was observed. Do not repeat that unchanged image/workload.
 
-Candidate `5438a0119871612d112d44457b14f08bce509283` removes duplicate response
-mapping and parser construction. [Local measurements and review](PAPER_HISTORY_PREPARATION_20261204.md):
-full native 2,500-packet/10,000-snapshot preparation completed in 226.125 seconds;
-776 focused regressions passed. The host timeout is not yet closed.
+Candidate `5438a0119871612d112d44457b14f08bce509283` is now running in image
+`sha256:b499c683a8d714461dded07f9573ad239da84a47bb82e7555a8171428735624e`.
+The [operator's first status](PAPER_CANDIDATE_STARTED_HOST_20261204.json) reports
+CALL preparation with zero completed inputs/cases; the worker has no recorded
+restart/OOM. This is a launch observation, not evidence of elapsed-time progress
+or a passed preparation. The previous host timeout remains open.
 
 ## One host action
 
-Run this block once. It preserves the installed checkout and original account.
-It retains its own exact source, builds one new production image, then runs:
+The detached candidate is already started. Inspect the retained run; do not
+launch another candidate. It automatically runs:
 
 1. Retained-history CALL/PUT recovery, using the unchanged 600-second preparation
    ceiling and normal trading deadlines.
@@ -32,28 +34,21 @@ The disposable workload containers retain 2 CPU/2 GiB, no swap/network and no
 credentials or original account mount.
 
 ```bash
-(
-set -euo pipefail
-cd /opt/trade-bot-dashboard
-release=5438a0119871612d112d44457b14f08bce509283
-git fetch origin slice2/robinhood-read-shadow
-git merge-base --is-ancestor HEAD "$release"
-git merge-base --is-ancestor "$release" FETCH_HEAD
-test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
-candidate=$(mktemp -d)
-trap 'git worktree remove "$candidate"' EXIT
-git worktree add --detach "$candidate" "$release"
-python3 "$candidate/scripts/paper-candidate-check.py" start --checkout /opt/trade-bot-dashboard
-)
+python3 /var/lib/trade-bot-paper-soak/trade-bot-candidate-qg_h7b55/source/scripts/paper-candidate-check.py status --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-qg_h7b55
 ```
 
-Expected immediate result: `STARTED`, evidence directory and `check_command`.
-Use that printed command to inspect progress or the terminal result. Preparation
+Use this command to inspect progress or the terminal result. Preparation
 now reports input/snapshot counts and whether the owner's history transaction
 committed. Expected bounded terminal result: `BOUNDED_CHECKS_PASSED` with three
 passed stages. `FAILED` or `INTERRUPTED` requires inspection of the saved result;
 there is no automatic retry. A launch error may conceal a started transient
 service; inspect its retained candidate directory before any new launch.
+
+The retained helper predates the [final-status verification repair](PAPER_CANDIDATE_VERIFICATION_20261204.md).
+After completion, the newer reader must recheck all three stage proofs and their
+matching identities before the next gate accepts the aggregate pass. Fold that
+read into the next consolidated operator action; no rebuild or unchanged rerun
+is needed to apply the reader repair.
 
 ## Remaining release boundary
 

@@ -1,0 +1,58 @@
+{
+  "evidence_level": "OPERATOR_SUPPLIED_STATUS",
+  "selection": "Selected exact fields from the supplied launch and first status; no later progress or completion is inferred",
+  "candidate": {
+    "version": "paper-candidate-check-v1",
+    "status": "RUNNING",
+    "release": "5438a0119871612d112d44457b14f08bce509283",
+    "image_id": "sha256:b499c683a8d714461dded07f9573ad239da84a47bb82e7555a8171428735624e",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-qg_h7b55",
+    "unit": "trade-bot-candidate-qg_h7b55.service",
+    "created_at": "2026-12-04T05:52:20.320811+00:00",
+    "updated_at": "2026-12-04T05:53:24.170204+00:00",
+    "active_stage": "history-recovery",
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "full_release_qualified": false
+  },
+  "stage": {
+    "status": "RUNNING",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-t6_6p40m",
+    "restart_count": 0,
+    "worker": {
+      "Status": "running",
+      "Running": true,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 397382,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-12-04T05:53:24.019148961Z",
+      "FinishedAt": "0001-01-01T00:00:00Z"
+    },
+    "active_case": "CALL",
+    "completed_cases": [],
+    "application_manifest_sha256": "b3b0220c5f3f208a83c13c6088dd794c872ac1ee3b3c2b659231fbbadcc5ad72",
+    "artifact_inputs_sha256": "5f87c95c9cb07a4883bdfd03cbed24f65332f027565500d1eede31f6dbca5df2",
+    "phase": "prepare",
+    "timeout_seconds": 600,
+    "memory_limit_bytes": 2147483648,
+    "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+    "peak_tree_rss_bytes": 0,
+    "history_progress": {
+      "status": "PREPARING",
+      "stage": "INGEST",
+      "planned_inputs": 2500,
+      "planned_snapshots": 10000,
+      "completed_inputs": 0,
+      "completed_snapshots": 0,
+      "history_committed": false
+    },
+    "provider_calls": false,
+    "live_enabled": false,
+    "connected_health": "UNVERIFIED",
+    "qualification_ready": false
+  }
+}

@@ -13,6 +13,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -199,12 +200,76 @@ def worker(output):
     return record
 
 
+def verified_stages(output, record):
+    """Recheck completed prerequisites; an old controller flag grants no pass.
+
+    Existing readers verify the recovery harness and stopped entry proof. This
+    adds the cross-stage identity/link checks without launching new verification
+    containers, changing retained evidence or authorizing duration/deployment.
+    """
+    if (record['status'] != 'BOUNDED_CHECKS_PASSED'
+            or not re.fullmatch('[0-9a-f]{40}', record['release'])
+            or not re.fullmatch('sha256:[0-9a-f]{64}', record['image_id'])
+            or any(record.get(key) is not False for key in
+                   ('live_enabled', 'daily_paper_resumed', 'full_release_qualified'))
+            or [s['stage'] for s in record['stages']] != list(STAGES)
+            or [s['status'] for s in record['stages']] != list(PASSED)):
+        raise ValueError('COMPLETE_BOUNDED_CANDIDATE_REQUIRED')
+    checked, sources, folders = [], {}, []
+    identity = None
+    for index, stage in enumerate(record['stages']):
+        folder = Path(stage['evidence_directory'])
+        if not folder.is_absolute() or folder.resolve(strict=True) != folder or folder in folders:
+            raise ValueError('DISTINCT_CANONICAL_STAGE_EVIDENCE_REQUIRED')
+        folders.append(folder)
+        source = folder / 'host.json'
+        sources[source] = source.read_bytes()
+        receipt = json.loads(sources[source])
+        actual = {key: receipt[key] for key in ('release', 'image_id', 'application_manifest_sha256',
+                                              'artifact_inputs_sha256', 'resources')}
+        if (actual['release'] != record['release'] or actual['image_id'] != record['image_id']
+                or actual['resources'] != host.resources.limits(host.resources.PAPER)
+                or any(not re.fullmatch('[0-9a-f]{64}', actual[key]) for key in
+                       ('application_manifest_sha256', 'artifact_inputs_sha256'))
+                or (identity is not None and actual != identity)):
+            raise ValueError('CANDIDATE_ARTIFACT_CHANGED')
+        identity = actual
+        if index == 0:
+            valid = (receipt['version'] == 'paper-continuous-host-v1'
+                     and receipt.get('history_profile') == recovery.HISTORY_PROFILE)
+        else:
+            valid = (receipt['version'] == 'paper-soak-host-v4'
+                     and receipt.get('artifact_kind') == host.artifact.KIND
+                     and receipt.get('profile') == STAGES[index])
+        if not valid:
+            raise ValueError('CANDIDATE_STAGE_CONTRACT_CHANGED')
+        if index == 2 and receipt.get('artifact_source') != str(folders[1]):
+            raise ValueError('CANDIDATE_ENTRY_SERIES_LINK_CHANGED')
+        fresh = recovery.status(folder) if index == 0 else host.status(folder)
+        if (fresh['status'] != PASSED[index] or fresh.get('image_id') != record['image_id']
+                or fresh.get('live_enabled') is not False):
+            raise ValueError('CANDIDATE_STAGE_NO_LONGER_PASSES:' + STAGES[index])
+        checked.append({'stage': STAGES[index], 'status': fresh['status'],
+                        'evidence_directory': str(folder), 'receipt_sha256': host.digest(receipt)})
+    if (json.loads((output / 'candidate.json').read_bytes()) != record
+            or any(path.read_bytes() != contents for path, contents in sources.items())):
+        raise ValueError('CANDIDATE_EVIDENCE_CHANGED_DURING_READ')
+    return checked
+
+
 def status(output):
     output = output.resolve(strict=True)
     record = json.loads((output / 'candidate.json').read_text())
     if record['version'] != 'paper-candidate-check-v1' or record['unit'] != output.name + '.service':
         raise ValueError('CANDIDATE_RECEIPT_REQUIRED')
-    result = dict(record)
+    result = dict(record, observed_at=datetime.now(UTC).isoformat())
+    if record['status'] == 'BOUNDED_CHECKS_PASSED':
+        try:
+            result['verified_stages'] = verified_stages(output, record)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            result.update(status='INCOMPLETE', reason='CANDIDATE_PREREQUISITES_UNVERIFIED',
+                          verification_error_class=type(exc).__name__)
+        return result
     if record['status'] in ('CREATED', 'RUNNING'):
         state = host.command(['systemctl', 'show', '--property=ActiveState', '--value', record['unit']])
         if state not in ('active', 'activating'):

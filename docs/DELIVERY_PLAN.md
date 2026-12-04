@@ -1,6 +1,6 @@
 # Trade-Bot delivery plan
 
-Current work order: December 4 UTC / December 3 New York, 2026. This replaces the accumulated sequence of
+Current work order: December 4 New York, 2026. This replaces the accumulated sequence of
 historical next-step recommendations. [Review and sources](ENGINEERING_REVIEW_20261129.md).
 [Earlier checklist and evidence](https://github.com/jkz1one/Trade-Bot/blob/91003a833d24d4bc6e3acc2f4d6e66a03623d3e1/docs/DELIVERY_PLAN.md) remain in Git; they are not launch authority.
 
@@ -12,10 +12,15 @@ Candidate `5438a0119871612d112d44457b14f08bce509283` removes duplicate mapping
 work and reuses the packet parser. Local full native preparation finished in
 226.125 seconds; 776 focused regressions pass. Host resolution remains unverified.
 
-Next operator action: the [current procedure](PAPER_NEXT_SESSION.md) launches
-one retained, detached controller which builds once and stops at the first failed
-gate: retained-history/recovery first, then entry and independently verified
-entry-series. No source-provider calls, installation, migration or resume occurs.
+The [operator's first candidate status](PAPER_CANDIDATE_STARTED_HOST_20261204.json)
+now confirms the new image started CALL preparation. Zero completed inputs/cases
+were reported; this is not a preparation pass. The [current procedure](PAPER_NEXT_SESSION.md)
+inspects that existing detached run, which advances through history/recovery,
+entry and independently verified entry-series. Do not launch it again. The
+[final-status repair](PAPER_CANDIDATE_VERIFICATION_20261204.md) rechecks all three
+proofs and their matching artifact before accepting a completed aggregate;
+283 focused tests pass. Apply that reader at the next gate without rebuilding
+the runtime. No source-provider calls, installation, migration or resume occurs.
 `BOUNDED_CHECKS_PASSED` does not bypass endurance or full-release promotion.
 After this exact artifact's bounded result, finish the active endurance workload
 and promotion contract, provider readiness, preserved-account installation and
