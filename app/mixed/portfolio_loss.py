@@ -129,7 +129,8 @@ def outcomes(h):
 
 
 @exact
-def refresh(engine, db, p, now):
+def _evaluate(engine, db, p, now):
+    """Validate retained outcomes and project loss state without consuming it."""
     saved = stored_state(db)
     if saved is None or saved["policy"] != engine.policy.loss_control.model_dump(mode="json"):
         raise ExecutionBlocked("FROZEN_NATIVE_LOSS_POLICY_MISMATCH")
@@ -220,20 +221,6 @@ def refresh(engine, db, p, now):
             elif not state.locked:
                 changes["consecutive_losses"] = 0
             families[family] = state.model_copy(update=changes)
-        db.execute(
-            "INSERT INTO execution_option_loss_outcomes VALUES(?,?,?)",
-            (record["entry_client_id"], fingerprint(record), json.dumps(record, sort_keys=True)),
-        )
-        engine.journal.event(
-            db,
-            now,
-            "NATIVE_LOSS_OUTCOME_CONSUMED",
-            {
-                "entry_client_id": record["entry_client_id"],
-                "outcome": record["outcome"],
-                "outcome_hash": fingerprint(record),
-            },
-        )
     if locked:
         reasons.append("NATIVE_LOSS_LOCKED")
     if until and now < until:
@@ -249,6 +236,27 @@ def refresh(engine, db, p, now):
             f.model_copy(update={"reasons": family_reasons(f, now)}) for f in families.values()
         ),
     )
+    return state, pending
+
+
+@exact
+def refresh(engine, db, p, now):
+    state, pending = _evaluate(engine, db, p, now)
+    for record in pending:
+        db.execute(
+            "INSERT INTO execution_option_loss_outcomes VALUES(?,?,?)",
+            (record["entry_client_id"], fingerprint(record), json.dumps(record, sort_keys=True)),
+        )
+        engine.journal.event(
+            db,
+            now,
+            "NATIVE_LOSS_OUTCOME_CONSUMED",
+            {
+                "entry_client_id": record["entry_client_id"],
+                "outcome": record["outcome"],
+                "outcome_hash": fingerprint(record),
+            },
+        )
     db.execute(
         "UPDATE execution_option_loss_control SET state_json=? WHERE id=1",
         (state.model_dump_json(),),
@@ -258,6 +266,26 @@ def refresh(engine, db, p, now):
 
 def guard(engine, db, p, now, family):
     state = refresh(engine, db, p, now)
+    _require_allowed(state, family)
+
+
+def preview_guard(engine, db, p, now, family):
+    """Screen candidates only; authorization must still call durable refresh/guard."""
+    state, _ = _evaluate(engine, db, p, now)
+    _require_allowed(state, family)
+
+
+def loss_recognition_pending(engine, db, p, now):
+    """Start a new loss cooldown even if screening rejects every candidate.
+
+    Wins/flats can wait for ordinary durable model/order authorization. They
+    cannot start a cooldown, and preview still applies their effect on streaks.
+    """
+    _, pending = _evaluate(engine, db, p, now)
+    return any(record["outcome"] == "LOSS" for record in pending)
+
+
+def _require_allowed(state, family):
     reasons = (
         *state.reasons,
         *(r for f in state.families if f.family == family for r in f.reasons),

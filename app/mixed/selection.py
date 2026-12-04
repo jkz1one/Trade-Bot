@@ -2,7 +2,6 @@
 
 import json
 
-from app.options.models import paper_market_evidence
 from app.execution.engine import ExecutionBlocked
 from app.mixed.sources import (
     StockSelectionPolicy,
@@ -11,9 +10,10 @@ from app.mixed.sources import (
     validate_source,
 )
 from app.options.engine import fingerprint
+from app.options.models import paper_market_evidence
+from app.options.runtime_timing import measured
 from app.options.selection import parse_candidate
 from app.options.swing_base_models import SWING_FAMILIES
-from app.options.runtime_timing import measured
 
 
 def configuration(db):
@@ -220,9 +220,23 @@ def collect(c, key, frame, evidence, *, evaluated_at=None):
             item, histories[symbol], c.policy, c.stock_policy, c.engine.policy,
             c.engine.calendar, now=evaluated_at, swing_unavailable=frame.swing_unavailable,
         )
-    # Pure source rejections need no reservation, loss-control or terminal write.
-    # All state-dependent admissions and Swing locks still share the fenced writer.
-    writes = lock_swing or any(proposed or terminals for proposed, _, terminals in scans.values())
+    # Portfolio screening has no execution authority. Preview loss state in the
+    # same read snapshot; paid model and order authorization consume/recheck it.
+    # Swing locks/retirement and legacy native review still require a writer.
+    writes = lock_swing or any(
+        terminals or (proposed and c.engine.portfolio_policy is None)
+        for proposed, _, terminals in scans.values()
+    )
+    if not writes and any(proposed for proposed, _, _ in scans.values()):
+        from app.mixed.portfolio_loss import loss_recognition_pending
+
+        with c.engine.journal.read() as db:
+            try:
+                writes = loss_recognition_pending(c.engine, db, c.engine.portfolio_policy, evaluated_at)
+            except (ExecutionBlocked, ValueError):
+                # Preserve the existing guarded path and its rejection/error
+                # behavior. The writer revalidates; this read grants no authority.
+                writes = True
     transaction = c.engine.journal.write if writes else c.engine.journal.read
     with transaction() as db:
         c._bound(db)
@@ -256,11 +270,11 @@ def collect(c, key, frame, evidence, *, evaluated_at=None):
                         from app.mixed.governor import admit_stock
                         from app.mixed.native_execution import session
                         from app.mixed.portfolio_execution import selection_snapshot
-                        from app.mixed.portfolio_loss import guard
+                        from app.mixed.portfolio_loss import guard, preview_guard
 
                         account, h, _ = selection_snapshot(c.engine, db, evaluated_at)
                         window = session(c.engine, candidate.proposal.instrument, evaluated_at)
-                        guard(
+                        (guard if writes else preview_guard)(
                             c.engine,
                             db,
                             c.engine.portfolio_policy,
