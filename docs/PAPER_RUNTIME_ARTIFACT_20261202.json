@@ -1,0 +1,154 @@
+{
+  "version": "paper-runtime-artifact-local-check-v1",
+  "observed_at": "2026-12-02T19:14:51.196889+00:00",
+  "base_commit": "55229cb0347538736cadd20d4f95d6e3dc37f38e",
+  "artifact_kind": "paper-runtime-v1",
+  "artifact_inputs_sha256": "2178b03c65abcf1771c129e432c4e67d69e1adb99944fd8c7dafdde3c5de31b4",
+  "runtime": {
+    "python": "3.12.16",
+    "sqlite": "3.53.1"
+  },
+  "scope": "Local installed-code/import checks and simulated Docker/release orchestration; no host image build or performance qualification.",
+  "identity": {
+    "application_files": 343,
+    "application_manifest_sha256": "a8ae28aa1ecaa2de1fc3eec0f1b5f36948ba9ce12da5cfad3c7310c3adda1d83",
+    "runtime_pins": 60,
+    "unchanged_app": true,
+    "new_lint_diagnostics": 0,
+    "preexisting_lint_diagnostics": 11
+  },
+  "isolated_import_check": {
+    "helpers_loaded_explicitly": true,
+    "native_acceptance_lifecycles": [
+      "CALL",
+      "PUT"
+    ],
+    "native_snapshot_verified": true,
+    "python": "3.12.16",
+    "runtime_pytest_visible": false,
+    "scope": "LOCAL_IMPORT_CONTRACT_NOT_DOCKER",
+    "source_app_shadowed": false,
+    "status": "ISOLATED_IMPORTS_AND_NATIVE_SNAPSHOT_PASSED"
+  },
+  "regression": {
+    "tests": 490,
+    "passed": 490,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 19.05,
+    "files": [
+      "tests/test_paper_artifact_imports.py",
+      "tests/test_paper_runtime_artifact.py",
+      "tests/test_paper_soak_promotion.py",
+      "tests/test_paper_soak_host.py",
+      "tests/test_paper_release.py",
+      "tests/test_paper_daily.py",
+      "tests/test_session_host.py",
+      "tests/test_connected_dashboard_host.py",
+      "tests/test_paper_soak.py",
+      "tests/test_paper_terminal_evidence.py",
+      "tests/test_host_pipeline.py",
+      "tests/test_host_bundle.py"
+    ],
+    "environment": "Isolated Python; existing noneditable installed app; explicit fixture namespace; pytest pythonpath override empty; user/root and network namespaces; loopback only; process umask 022 at start.",
+    "source_checks": {
+      "tests/test_paper_artifact_imports.py": "6e3a550a5f4696f97e5b83304cae8f2701202cc5a8416c9e5e6a47356fb88615",
+      "tests/test_paper_runtime_artifact.py": "a1833bdef8c03108ac4e6edc11c802e20513a923d40ad2a39c141e78623fb752",
+      "tests/test_paper_soak_promotion.py": "8163541de1ab4ac86b98f08f15b4a06daa0b7dc29ef02b9fc7dd2fe2d8806157",
+      "tests/test_paper_soak_host.py": "ab0058efcb600cc6d02620a24ca0f0c16daa7211e002dbac81eb17f7b7e810ef",
+      "tests/test_paper_release.py": "a7a8293aee8407244c1cdb5f9911fb1f7f3d99bacfcfbadaec425e373cc7a8dc",
+      "tests/test_paper_daily.py": "9322823f8883db2d9c5a4bfd747b634ffbc5c8f0519dbb5ab08ca32d73845e2b",
+      "tests/test_session_host.py": "0dfb4d8e36beff25dce3b54474718da33cefe95fb63101c0d952f74a715ce444",
+      "tests/test_connected_dashboard_host.py": "cd410d94190fba96138767e7ded26d9ae7c728968aa541008ff777470560dc04",
+      "tests/test_paper_soak.py": "71bd59cb476bd590c0c67aa3c24ac4e7bfbff79d9075b78fe25fa891f9288000",
+      "tests/test_paper_terminal_evidence.py": "31ae1161974ace377d5ad1e98bed406bc6bfdd58293c9abe5d4470a31055b351",
+      "tests/test_host_pipeline.py": "5eaeab55c7c919b8cf42723737d4307e81c52be76cdeb3302b4b12ac06521bf8",
+      "tests/test_host_bundle.py": "6ce7913afb41d66965b037d2ecc4906becd9797f8512a09b57438579aa0dc673"
+    },
+    "junit_sha256": "556af992bc2898336299137bf79053102521083158c39397b062312f5a193dee",
+    "log_sha256": "c9e6d93181824b46af42958720ac9b468636b498a8558bdc28268bf36b4872a5"
+  },
+  "initial_checks": [
+    {
+      "passed": 225,
+      "failed": 2,
+      "elapsed_seconds": 11.33,
+      "cause": "Root fixture and saved status helper copy setup; corrected."
+    },
+    {
+      "passed": 281,
+      "failed": 5,
+      "elapsed_seconds": 12.74,
+      "cause": "Host ownership checks run as uid 1000; rerun in root user namespace."
+    },
+    {
+      "passed": 383,
+      "failed": 2,
+      "elapsed_seconds": 11.58,
+      "cause": "CLI umask leaked into intended 0711 directory fixture; explicit chmod added."
+    },
+    {
+      "passed": 0,
+      "failed": 1,
+      "elapsed_seconds": 4.25,
+      "cause": "Isolated helper fixture lacked source sqlite_copy.py used by explicit report loader; copied source tree while retaining import trap."
+    },
+    {
+      "passed": 0,
+      "failed": 1,
+      "elapsed_seconds": 5.04,
+      "cause": "Test used positions instead of actual singular snapshot.position; corrected."
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "elapsed_seconds": 5.41,
+      "scope": "Initial isolated imports/native snapshot before adding CALL/PUT lifecycle checks."
+    },
+    {
+      "passed": 478,
+      "failed": 3,
+      "elapsed_seconds": 19.12,
+      "cause": "Two permission fixture failures plus source-checkout import rejected by installed identity guard; corrected fixture mode and isolated installed-code runner."
+    },
+    {
+      "passed": 0,
+      "collection_errors": 1,
+      "cause": "Isolated pytest lacked tests namespace; use explicit existing fixture bootstrap."
+    },
+    {
+      "passed": 38,
+      "failed": 0,
+      "elapsed_seconds": 4.61,
+      "scope": "Affected binding/reader and native pipeline regressions after runner correction."
+    }
+  ],
+  "review": {
+    "reviewer": "Implementing assistant; not independent audit",
+    "areas": [
+      "correctness",
+      "complexity",
+      "concurrency",
+      "accounting",
+      "recovery",
+      "performance",
+      "observability"
+    ],
+    "changed_production_application_files": 0,
+    "full_project_lint_claim": false,
+    "focused_new_and_changed_core_lint": "PASSED",
+    "preexisting_lint_diagnostics": 11,
+    "new_lint_diagnostics": 0,
+    "lock_check": "60 runtime / 3 build / 6 dev packages match; qualification subset pinned",
+    "diff_check": "PASSED"
+  },
+  "host_qualification": "UNVERIFIED",
+  "connected_health": "UNVERIFIED",
+  "full_release_ready": false,
+  "duration_promotion": "BLOCKED",
+  "deployment_promotion": "BLOCKED",
+  "operator_state_modified": false,
+  "account_limits_modified": false,
+  "live_enabled": false
+}
