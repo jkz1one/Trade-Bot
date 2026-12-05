@@ -71,6 +71,8 @@ class ExecutionJournal:
                 "execution_alerts",
                 "execution_restore_binding",
                 "execution_telemetry_binding",
+                "execution_packet_history_binding",
+                "execution_packet_payloads",
                 "execution_retired_keys",
                 "execution_cost_policy",
                 "execution_model_calls",

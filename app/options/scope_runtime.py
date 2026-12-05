@@ -4,6 +4,7 @@ import asyncio
 import json
 from types import SimpleNamespace
 
+from app.execution import packet_history
 from app.execution.engine import ExecutionBlocked
 from app.options.engine import fingerprint
 from app.options.runtime_models import (
@@ -135,7 +136,7 @@ class ScopeRuntimeInputs:
                 (
                     packet.sequence,
                     digest,
-                    packet.model_dump_json(),
+                    packet_history.store(db, packet.model_dump_json()),
                     at.isoformat(),
                     packet.action.key if packet.action else None,
                     "PENDING" if packet.action else "OBSERVED",
@@ -288,7 +289,7 @@ def stored_inputs(db, now):
 
     statuses, actions, previous_at, previous_sequence = {}, [], None, 0
     for row in db.execute("SELECT * FROM execution_option_scope_runtime_inputs ORDER BY sequence"):
-        packet = packet_type.model_validate_json(row["packet_json"])
+        packet = packet_type.model_validate_json(packet_history.resolve(db, row["packet_json"]))
         validate_packet(c, packet)
         accepted = datetime.fromisoformat(row["accepted_at"])
         if (

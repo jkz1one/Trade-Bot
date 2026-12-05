@@ -25,7 +25,8 @@ SUITES = ('portfolio_controls', 'portfolio_models', 'entry_settlement_boundary',
           'protection_contention', 'swing_feed', 'swing_binding', 'portfolio_feed',
           'combined_session_feed', 'restore_encoding', 'snapshot_copy_lock', 'read_schema_contract',
           'paper_diagnose', 'paper_release', 'session_capture', 'contract_catalog', 'observed_simulation',
-          'paper_soak_host', 'paper_publisher_replay', 'failure_diagnostics')
+          'paper_soak_host', 'paper_publisher_replay', 'failure_diagnostics',
+          'packet_history', 'observed_profile_lifecycle', 'option_scope_runtime')
 
 
 def run(output, *, quick=False):
@@ -72,7 +73,8 @@ def run(output, *, quick=False):
         shutil.copy(ROOT / "app/mixed" / name, health / name)
     telemetry = output / 'stage/app/execution'
     telemetry.mkdir(parents=True)
-    shutil.copy(ROOT / 'app/execution/telemetry_store.py', telemetry / 'telemetry_store.py')
+    for name in ('telemetry_store.py', 'packet_history.py'):
+        shutil.copy(ROOT / 'app/execution' / name, telemetry / name)
     contract = output / 'stage/app/options'
     contract.mkdir(parents=True)
     shutil.copy(ROOT / 'app/options/read_contract.json', contract / 'read_contract.json')

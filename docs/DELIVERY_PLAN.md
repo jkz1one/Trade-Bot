@@ -12,6 +12,14 @@ been supplied for the later helper `7590b63`; do not infer that it ran or passed
 Preserve any running diagnostic and the original account, timer and review hold.
 LIVE remains disabled.
 
+Implementation progress: [runtime packet storage](PAPER_PACKET_HISTORY_20261205.md)
+completes the first lossless receipt/payload separation in step 1A. Native readers,
+exports and reports support it; every historical byte remains under the full
+restore checks. The finite local comparison reduces duplicated scan cost but does
+not complete bounded working state or qualify a host trading deadline. Step 1B's
+DEGEN read path is mapped; actual provider freshness remains unverified. The
+ordered milestones and completion criteria below are unchanged.
+
 ## Outcome
 
 Deliver a small, dependable PAPER release that produces usable trade records for

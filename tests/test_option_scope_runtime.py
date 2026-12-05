@@ -56,12 +56,17 @@ def send(r, frame, *, kind="MARKET", action=None, sequence=None, at=None):
 
 
 @contextmanager
-def owner(tmp_path, right="CALL"):
+def owner(tmp_path, right="CALL", *, compact_packets=False):
     req = request(tmp_path, right)
     s = settings(req, tmp_path)
     times = [req.tape.header.opens_at]
     directory = tmp_path / "runtime"
     initialize(directory, s, clock=lambda: times[0])
+    if compact_packets:
+        from app.execution import packet_history, telemetry_store
+
+        telemetry_store.migrate_stopped(directory / "options.db", now=times[0])
+        packet_history.migrate_stopped(directory / "options.db", now=times[0])
     v = DurableOptionVenue(directory / "venue.db")
     with OptionExecution.open(
         directory / "options.db", s.limits, s.execution, v, now=times[0]
@@ -83,8 +88,9 @@ def rows(r):
 
 
 @pytest.mark.parametrize("right", ["CALL", "PUT"])
-def test_continuous_watch_arming_cycle_fill_and_nested_protection(tmp_path, right):
-    with owner(tmp_path, right) as (r, req, times, venue):
+@pytest.mark.parametrize("compact_packets", [False, True])
+def test_continuous_watch_arming_cycle_fill_and_nested_protection(tmp_path, right, compact_packets):
+    with owner(tmp_path, right, compact_packets=compact_packets) as (r, req, times, venue):
 
         async def exercise():
             for action in req.watch_actions:

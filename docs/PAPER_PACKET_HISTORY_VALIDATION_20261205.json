@@ -1,0 +1,289 @@
+{
+  "baseline": "6b81e844a7e552b058328a9cd27cd4f5d1366004",
+  "date_new_york": "2026-12-05",
+  "scope": "Installed-package representation, accounting/recovery/reader regressions and finite local layout comparison",
+  "application_files": 344,
+  "application_manifest_sha256": "b1483b9a4f4387f200ddf5dcca6b60b718332b60462393575c290b401a57d4c0",
+  "runtime_pins_verified": 60,
+  "provider_calls": false,
+  "live_enabled": false,
+  "host_acceptance": "UNVERIFIED",
+  "duration_qualification": "NOT_RUN",
+  "imported_from": "noneditable site-packages; all source/resources and runtime pins matched",
+  "installed_test_files": [
+    "tests/test_packet_history.py",
+    "tests/test_observed_profile_lifecycle.py",
+    "tests/test_execution_restore.py",
+    "tests/test_restore_encoding.py",
+    "tests/test_restore_transaction.py",
+    "tests/test_detached_timings.py",
+    "tests/test_telemetry_report_isolation.py",
+    "tests/test_dashboard_snapshot.py",
+    "tests/test_mixed_observer.py",
+    "tests/test_option_scope_execution_replay.py",
+    "tests/test_mixed_replay.py",
+    "tests/test_mixed_replay_cli.py",
+    "tests/test_paper_session_report.py",
+    "tests/test_paper_soak.py",
+    "tests/test_paper_terminal_evidence.py",
+    "tests/test_portfolio_recovery.py",
+    "tests/test_portfolio_native.py",
+    "tests/test_portfolio_scope.py",
+    "tests/test_option_runtime.py",
+    "tests/test_mixed_runtime.py",
+    "tests/test_portfolio_runtime.py",
+    "tests/test_connected_publisher.py",
+    "tests/test_option_scope_runtime.py"
+  ],
+  "final_unique_test_outcomes": {
+    "total": 575,
+    "passed": 574,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0
+  },
+  "installed_runs": [
+    {
+      "run": "installed prefix; stopped on local-user host fixture",
+      "tests": 129,
+      "passed": 128,
+      "failed": 1,
+      "skipped": 0,
+      "seconds": 54.832,
+      "failed_tests": [
+        "test_host_refresh_reuses_native_snapshot_and_preserves_owner"
+      ]
+    },
+    {
+      "run": "failed and unrun checks after fixture correction",
+      "tests": 414,
+      "passed": 413,
+      "failed": 0,
+      "skipped": 1,
+      "seconds": 359.89,
+      "failed_tests": []
+    },
+    {
+      "run": "native Scope actions and portable exports, including compact packets",
+      "tests": 33,
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 79.81,
+      "failed_tests": []
+    }
+  ],
+  "continuation": "The first 128 passing checks were retained on the unchanged application manifest. The mocked host refresh fixture was corrected for its local-user directory; only the failed and unrun checks continued. Two completed dashboard cases were explicitly deselected. Root-only permission tests were not weakened.",
+  "skipped_cases": [
+    {
+      "test": "test_cross_uid_snapshot_is_readable_by_unprivileged_dashboard_without_auth_copy",
+      "reason": "Cross-UID publication requires root"
+    }
+  ],
+  "benchmark_setup_attempt": {
+    "status": "FAILED_SETUP",
+    "result_credited": false,
+    "error_class": "OperationalError",
+    "cause": "The new comparison connection omitted SQLite URI mode, so the authority attachment could not open. Set uri=True and a mode=rw URI; then run the declared comparison once with a 180-second outer bound."
+  },
+  "layout_comparison": {
+    "version": "packet-history-layout-comparison-v1",
+    "synthetic": true,
+    "provider_calls": false,
+    "live_enabled": false,
+    "qualification_ready": false,
+    "cpu_affinity": [
+      0,
+      1
+    ],
+    "address_space_limit_bytes": 2147483648,
+    "scope": "Generated native payload shapes; representation/scan comparison, not native ingestion or trading latency",
+    "cases": [
+      {
+        "inputs_per_table": 100,
+        "added_snapshots": 400,
+        "added_events": 400,
+        "logical_history_sha256": "5f66dfae069d5c08ae02e62e7898485976c0248975b25e7df4097f88f4f4c5a4",
+        "exact_logical_history_matches": true,
+        "migration": {
+          "status": "MIGRATED",
+          "version": "execution-packet-history-v1",
+          "rows": {
+            "execution_mixed_runtime_inputs": 100,
+            "execution_option_scope_runtime_inputs": 100
+          },
+          "original_packet_bytes": 3529184,
+          "unique_payloads": 100,
+          "encoded_bytes": 208440,
+          "live_enabled": false
+        },
+        "migration_seconds": 0.06384205899985318,
+        "measurements": {
+          "inline": {
+            "samples": [
+              {
+                "wall_seconds": 0.03710179400013658,
+                "cpu_seconds": 0.03710154799999987
+              },
+              {
+                "wall_seconds": 0.019459448999896267,
+                "cpu_seconds": 0.0194613480000001
+              },
+              {
+                "wall_seconds": 0.01708156599988797,
+                "cpu_seconds": 0.01708346900000013
+              }
+            ],
+            "warm_median_seconds": 0.01827050749989212
+          },
+          "compact": {
+            "samples": [
+              {
+                "wall_seconds": 0.022829345999980433,
+                "cpu_seconds": 0.022831258000000076
+              },
+              {
+                "wall_seconds": 0.01352630900009899,
+                "cpu_seconds": 0.013527611999999856
+              },
+              {
+                "wall_seconds": 0.016899361000014324,
+                "cpu_seconds": 0.016900908000000214
+              }
+            ],
+            "warm_median_seconds": 0.015212835000056657
+          }
+        }
+      },
+      {
+        "inputs_per_table": 2500,
+        "added_snapshots": 10000,
+        "added_events": 10000,
+        "logical_history_sha256": "3e3f96b195d5410778456e113465a769604f1cee6a68745ada8075ecf1d9c605",
+        "exact_logical_history_matches": true,
+        "migration": {
+          "status": "MIGRATED",
+          "version": "execution-packet-history-v1",
+          "rows": {
+            "execution_mixed_runtime_inputs": 2500,
+            "execution_option_scope_runtime_inputs": 2500
+          },
+          "original_packet_bytes": 88237786,
+          "unique_payloads": 2500,
+          "encoded_bytes": 5211848,
+          "live_enabled": false
+        },
+        "migration_seconds": 1.5273424490001162,
+        "measurements": {
+          "compact": {
+            "samples": [
+              {
+                "wall_seconds": 0.41467688600005204,
+                "cpu_seconds": 0.4146388810000001
+              },
+              {
+                "wall_seconds": 0.19584857399968314,
+                "cpu_seconds": 0.19584692699999984
+              },
+              {
+                "wall_seconds": 0.2183160009999483,
+                "cpu_seconds": 0.21829106000000031
+              }
+            ],
+            "warm_median_seconds": 0.20708228749981572
+          },
+          "inline": {
+            "samples": [
+              {
+                "wall_seconds": 0.8897464169999694,
+                "cpu_seconds": 0.8893392179999999
+              },
+              {
+                "wall_seconds": 0.45299233500008995,
+                "cpu_seconds": 0.4528759789999999
+              },
+              {
+                "wall_seconds": 0.4409745599996313,
+                "cpu_seconds": 0.44076816199999946
+              }
+            ],
+            "warm_median_seconds": 0.44698344749986063
+          }
+        }
+      },
+      {
+        "inputs_per_table": 5000,
+        "added_snapshots": 20000,
+        "added_events": 20000,
+        "logical_history_sha256": "ff3035fec312beec5df125c089592f0e1613cab1149cf2a309e447000e60da2f",
+        "exact_logical_history_matches": true,
+        "migration": {
+          "status": "MIGRATED",
+          "version": "execution-packet-history-v1",
+          "rows": {
+            "execution_mixed_runtime_inputs": 5000,
+            "execution_option_scope_runtime_inputs": 5000
+          },
+          "original_packet_bytes": 176477786,
+          "unique_payloads": 5000,
+          "encoded_bytes": 10423584,
+          "live_enabled": false
+        },
+        "migration_seconds": 3.9301818789999743,
+        "measurements": {
+          "inline": {
+            "samples": [
+              {
+                "wall_seconds": 2.258733380999729,
+                "cpu_seconds": 2.254276958000002
+              },
+              {
+                "wall_seconds": 1.3990699349997158,
+                "cpu_seconds": 1.3916236070000032
+              },
+              {
+                "wall_seconds": 1.3734629710002082,
+                "cpu_seconds": 1.3647777859999977
+              }
+            ],
+            "warm_median_seconds": 1.386266452999962
+          },
+          "compact": {
+            "samples": [
+              {
+                "wall_seconds": 0.6995210610002687,
+                "cpu_seconds": 0.6994677929999966
+              },
+              {
+                "wall_seconds": 0.36243090499965547,
+                "cpu_seconds": 0.3623822990000036
+              },
+              {
+                "wall_seconds": 0.3504552919998787,
+                "cpu_seconds": 0.3504399389999975
+              }
+            ],
+            "warm_median_seconds": 0.3564430984997671
+          }
+        }
+      }
+    ],
+    "status": "RECORDED",
+    "peak_process_rss_bytes": 537837568
+  },
+  "checks": {
+    "diff_whitespace": "PASSED",
+    "undefined_names_and_syntax_ruff": "PASSED",
+    "source_vs_installed": "344 application files/resources match",
+    "runtime_pins": "60 exact versions match"
+  },
+  "not_claimed": [
+    "bounded total financial history",
+    "server SQLite/runtime verification",
+    "host deadline acceptance",
+    "authentic provider freshness or entitlement",
+    "full duration/release qualification",
+    "account migration/deployment/resume",
+    "live execution or strategy profitability"
+  ]
+}

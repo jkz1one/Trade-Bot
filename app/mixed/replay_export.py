@@ -6,6 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
+from app.execution import packet_history
 from app.mixed.accounting import reconstruct
 from app.mixed.loss_export import export_losses
 from app.mixed.native_outcome import costed, stock_outcome
@@ -253,7 +254,7 @@ def export_mixed_execution(journal, *, now):
                 ).fetchall()
                 if len(rows) > 20000:
                     raise ValueError("Mixed export row capacity exceeded")
-                evidence[table] = [list(r) for r in rows]
+                evidence[table] = packet_history.portable_rows(db, table, names, rows)
         value = {
             "version": "mixed-native-export-v1",
             "as_of": now.isoformat(),

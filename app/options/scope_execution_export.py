@@ -201,7 +201,9 @@ def export_scope_execution(journal, *, now, data_cost=None, host_cost=None):
             ).fetchall()
             if len(rows) > 20000:
                 raise ValueError("Scope export row capacity exceeded")
-            evidence[table] = [list(r) for r in rows]
+            from app.execution import packet_history
+
+            evidence[table] = packet_history.portable_rows(db, table, names, rows)
         report = _report(db, now, data_cost, host_cost)
     value = {
         "version": "shared-scope-native-export-v1"

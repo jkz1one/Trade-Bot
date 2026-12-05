@@ -11,6 +11,13 @@ operator action only when host-only evidence is needed. No account reset, implic
 deployment or resume. The later approximately $200 live pilot is not activated by
 this plan.
 
+The [first packet-storage implementation](PAPER_PACKET_HISTORY_20261205.md) has
+local evidence only. Its explicit stopped migration is not wired into deploy,
+resume or the candidate runner; do not manually migrate the retained account from
+this implementation record. The older pinned image does not contain this change.
+Provider readiness can be checked independently when the short regular-session
+operator action is prepared; a catalog-only capture is not trading acceptance.
+
 The latest supplied server result remains `trade-bot-candidate-dx0vwtc1` failing
 CALL preparation at 600 seconds, before trading. Runtime `616d9981928f0b23d62663621934c8712ff3723c`
 and image `sha256:0c5cf1719a0bf2864388e9306e6ed9e72905fdd4e42bfc48dd4c1fc80a7d5906`

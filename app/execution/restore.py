@@ -266,7 +266,7 @@ def _attach(db, path, *, writable):
 
 
 def _check(db):
-    from app.execution import telemetry_store
+    from app.execution import packet_history, telemetry_store
 
     binding = _binding(db)
     if not binding:
@@ -278,12 +278,15 @@ def _check(db):
         raise ValueError("RESTORE_AUTHORITY_SCHEMA_INVALID")
     row = db.execute("SELECT * FROM authority.restore_authority WHERE id=1").fetchone()
     telemetry = telemetry_store.binding(db)
-    schema = telemetry_store.AUTHORITY_SCHEMA if telemetry else AUTHORITY_SCHEMA
+    packets = packet_history.binding(db)
+    schema = (packet_history.AUTHORITY_SCHEMA if packets else
+              telemetry_store.AUTHORITY_SCHEMA if telemetry else AUTHORITY_SCHEMA)
     if (
         not row
         or row["schema"] != schema
         or row["authority_id"] != binding["authority_id"]
         or (telemetry is not None and telemetry["authority_id"] != binding["authority_id"])
+        or (packets is not None and (telemetry is None or packets["authority_id"] != binding["authority_id"]))
     ):
         raise ValueError("RESTORE_AUTHORITY_BINDING_MISMATCH")
     _select_authority(binding["authority_id"])
@@ -318,10 +321,12 @@ def begin_fenced_write(db, path):
 
 
 def advance(db):
-    from app.execution import telemetry_store
+    from app.execution import packet_history, telemetry_store
 
     telemetry = telemetry_store.binding(db)
-    expected = telemetry_store.AUTHORITY_SCHEMA if telemetry else AUTHORITY_SCHEMA
+    packets = packet_history.binding(db)
+    expected = (packet_history.AUTHORITY_SCHEMA if packets else
+                telemetry_store.AUTHORITY_SCHEMA if telemetry else AUTHORITY_SCHEMA)
     if db.execute("SELECT schema FROM authority.restore_authority WHERE id=1").fetchone()[0] != expected:
         raise ValueError("RESTORE_AUTHORITY_BINDING_MISMATCH")
     db.execute("UPDATE main.execution_restore_binding SET generation=generation+1 WHERE id=1")

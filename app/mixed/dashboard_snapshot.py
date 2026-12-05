@@ -204,6 +204,7 @@ def published(directory, binding, *, include_runtime=False):
 def copy_display_tables(db):
     """Copy the portfolio reader's history windows from one pinned owner transaction."""
     from app.mixed.native_store import TRIGGERS
+    from app.execution import packet_history
 
     if db.execute("SELECT 1 FROM owner.sqlite_schema WHERE name='dashboard_snapshot'").fetchone():
         raise ValueError("A dashboard snapshot cannot be used as an execution source")
@@ -221,6 +222,8 @@ def copy_display_tables(db):
         if not re.fullmatch(r"execution_[a-z0-9_]+", name) or not ddl.startswith("CREATE TABLE "):
             raise ValueError("Unsupported native display table")
         db.execute(ddl)
+        if name == packet_history.PAYLOADS:
+            continue
         columns = [r[1] for r in db.execute(f"PRAGMA main.table_info({name})")]
         names = ",".join('"' + column.replace('"', '""') + '"' for column in columns)
         selected = names
@@ -236,6 +239,7 @@ def copy_display_tables(db):
             f"INSERT INTO main.{name}(rowid,{names}) SELECT rowid,{selected} FROM owner.{name}"
             + windows.get(name, "")
         )
+    packet_history.copy_display_payloads(db)
     # The accounting verifier checks the enrolled cross-asset lock definitions.
     for name, ddl in TRIGGERS.items():
         if db.execute(

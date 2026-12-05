@@ -124,6 +124,14 @@ def test_host_refresh_reuses_native_snapshot_and_preserves_owner(tmp_path, monke
     exports = tmp_path / 'exports'
     exports.mkdir(mode=0o700)
     monkeypatch.setattr(host, 'EXPORTS', exports)
+    # Docker is replaced by the native publisher below. Its local export
+    # directory belongs to this test user; root mount validation is covered by
+    # the separate real-host permission tests, not this refresh behavior test.
+    def fixture_parent(path):
+        assert path == exports and path.is_dir()
+        assert path.stat().st_uid == os.getuid()
+        assert stat.S_IMODE(path.stat().st_mode) == 0o700
+    monkeypatch.setattr(host, 'parent', fixture_parent)
     monkeypatch.setattr(host, 'bundle', lambda _: {'strategy_amendment_sha256': 'a' * 64})
     monkeypatch.setattr(host, 'config_mounts', lambda **kw: [])
     operations = []

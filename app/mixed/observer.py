@@ -4,6 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
+from app.execution import packet_history
 from app.options.models import paper_market_evidence
 from app.execution.engine import ExecutionBlocked
 from app.mixed.accounting import reconstruct
@@ -353,7 +354,7 @@ def stored_frames(db, tables, now):
         for row in db.execute(
             "SELECT * FROM execution_mixed_runtime_inputs ORDER BY sequence DESC LIMIT 100"
         ):
-            packet = MixedRuntimePacket.model_validate_json(row["packet_json"])
+            packet = MixedRuntimePacket.model_validate_json(packet_history.resolve(db, row["packet_json"]))
             if fingerprint(packet) != row["packet_hash"] or packet.recorded_at > now:
                 raise ValueError("Original mixed runtime packet changed")
             if row["status"] == "DELIVERED":

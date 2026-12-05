@@ -5,6 +5,7 @@ from contextlib import nullcontext
 import json
 from datetime import datetime
 
+from app.execution import packet_history
 from app.execution.engine import ExecutionBlocked
 from app.mixed.sources import StockSwingSource, geometry
 from app.options.engine import exact, fingerprint
@@ -192,7 +193,7 @@ class MixedRuntimeInputs:
                 )
             db.execute(
                 "INSERT INTO execution_mixed_runtime_inputs VALUES(?,?,?,?,'ACCEPTED')",
-                (packet.sequence, digest, packet.model_dump_json(), at.isoformat()),
+                (packet.sequence, digest, packet_history.store(db, packet.model_dump_json()), at.isoformat()),
             )
 
     def complete(self, packet, issue, *, _db=None):
@@ -333,7 +334,7 @@ def stored_inputs(db, now):
         ]
     statuses, last = {}, None
     for row in db.execute("SELECT * FROM execution_mixed_runtime_inputs ORDER BY sequence"):
-        packet = packet_type.model_validate_json(row["packet_json"])
+        packet = packet_type.model_validate_json(packet_history.resolve(db, row["packet_json"]))
         validate_packet(
             c,
             packet,
@@ -387,7 +388,7 @@ def stored_company_earnings(db, now):
     row = db.execute("SELECT * FROM execution_mixed_runtime_inputs ORDER BY sequence DESC LIMIT 1").fetchone()
     if row is None:
         return None
-    raw = json.loads(row["packet_json"])
+    raw = json.loads(packet_history.resolve(db, row["packet_json"]))
     if raw.get("version") != "mixed-normalized-portfolio-v2":
         return None
     packet = PortfolioRuntimePacket.model_validate(raw)

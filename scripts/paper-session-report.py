@@ -30,6 +30,12 @@ _telemetry_spec = importlib.util.spec_from_file_location(
 _telemetry = importlib.util.module_from_spec(_telemetry_spec)
 _telemetry_spec.loader.exec_module(_telemetry)
 
+_packets_spec = importlib.util.spec_from_file_location(
+    "paper_packet_history", Path(__file__).resolve().parents[1] / "app/execution/packet_history.py"
+)
+_packets = importlib.util.module_from_spec(_packets_spec)
+_packets_spec.loader.exec_module(_packets)
+
 CODE = re.compile(r"[A-Z][A-Z0-9_]{1,95}\Z")
 STATE = Path("/var/lib/trade-bot-connected")
 MAX_DECISION_BYTES = 16 * 1024 * 1024
@@ -1476,15 +1482,17 @@ def report(directory, started, finished, *, scratch_directory=None):
         result['accepted_packet'] = None
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='execution_mixed_runtime_inputs'").fetchone():
             accepted = db.execute(
-                "SELECT sequence,accepted_at,json_extract(packet_json,'$.kind') AS kind,"
-                "CASE WHEN length(json_extract(packet_json,'$.coverage_issues'))<=65536 "
-                "THEN json_extract(packet_json,'$.coverage_issues') END AS issues "
+                "SELECT sequence,accepted_at,packet_json "
                 "FROM execution_mixed_runtime_inputs WHERE status='DELIVERED' AND sequence="
                 "(SELECT feed_sequence FROM execution_option_runtime WHERE id=1) "
-                "AND accepted_at>=? AND accepted_at<=? AND json_valid(packet_json)", (start, end)).fetchone()
+                "AND accepted_at>=? AND accepted_at<=?", (start, end)).fetchone()
             if accepted:
+                packet = json.loads(_packets.resolve(db, accepted['packet_json']))
+                issues = packet.get('coverage_issues', [])
+                if len(json.dumps(issues)) > 65536:
+                    issues = []
                 result['accepted_packet'] = {'sequence': accepted['sequence'], 'accepted_at': accepted['accepted_at'],
-                    'kind': codes(accepted['kind']), 'coverage_issues': codes(json.loads(accepted['issues'] or '[]'))}
+                    'kind': codes(packet.get('kind')), 'coverage_issues': codes(issues)}
         result["current_control"] = [dict(r) for r in db.execute(
             "SELECT halted,halt_reason FROM execution_control WHERE id=1")]
         (result["account_total_fills"], result["fill_count_source"],
