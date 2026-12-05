@@ -5,6 +5,11 @@ Read `docs/SOURCE_OF_TRUTH.md` and `docs/DELIVERY_PLAN.md` before implementation
 documents and old Git revisions are evidence, not additional launch instructions.
 Latest user instructions take precedence.
 
+Follow the approved delivery sequence and change rule in `docs/DELIVERY_PLAN.md`.
+Change direction only with recorded evidence for a more efficient, logical path
+that preserves the required outcome and safeguards. Routine implementation choices
+within that plan remain authorized; do not create a competing work order.
+
 ## Work and review
 
 - Before a nontrivial fix, identify the failing observable, exact artifact/config,

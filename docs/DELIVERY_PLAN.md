@@ -1,21 +1,10 @@
 # Trade-Bot delivery plan
 
-Current work order: December 5 New York, 2026. The user's general-hardening request
-supersedes the immediate candidate rerun. [Current review and findings](ENGINEERING_HARDENING_20261205.md)
-record the verified fixes, remaining design problems and validation limits.
-The [operator page](PAPER_NEXT_SESSION.md) requests no new server launch.
-
-The next engineering deliverable is a bounded financial working state and verified
-history boundary with explicit migration, consumer and recovery equivalence.
-Keep current integrity checks until that replacement proves its guarantees.
-The telemetry split and read-only candidate screening do not remove retained
-financial-history scans. Do not add another cache or increase active deadlines.
-
-The duration and full-release promotion gates also remain unimplemented. Finish
-those mechanisms after representative loaded lifecycle qualification; their
-current refusal must remain in force. Provider freshness, strategy input coverage,
-retained-account handoff, operator interface and connected-day acceptance remain
-separate obligations. See the review's ordered work and closure criteria.
+Approved delivery plan: December 5 New York, 2026. The user explicitly committed
+to this path and requested that it change only when a more efficient, logical path
+is supported by new evidence. This is the authoritative work order; dated reviews
+are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
+current host procedure and requests no new server launch.
 
 The latest supplied host result is the `616d998` CALL preparation timeout before
 trading. The existing image and failed evidence remain available. No result has
@@ -25,21 +14,61 @@ LIVE remains disabled.
 
 ## Outcome
 
-Dependable daily PAPER operation: original fresh provider data, eligible strategy
-decisions, deterministic admission, durable simulated execution, independent
-protection, accurate accounting/recovery and an understandable interface. A
-legitimate HOLD day is allowed. Connected operational acceptance, trading lifecycle
-and strategy economics are separate outcomes. LIVE remains disabled.
+Deliver a small, dependable PAPER release that produces usable trade records for
+evaluation and tuning, followed by a closely monitored live research pilot funded
+with approximately $200. Broader production follows only after separate operational
+and economic acceptance. This plan authorizes engineering work, not live funding,
+order execution or activation.
+
+The first PAPER release qualifies one existing strategy and a small declared
+universe through the complete execution loop. Select the existing strategy using
+authentic input coverage and implementation readiness; record the choice and
+configuration before evaluation. Completing every strategy family or polishing
+the dashboard is not a prerequisite. Reuse the existing journal and reporting
+system, retaining the operator information needed to understand and halt trading.
+Do not silently change the original account's enrollment to obtain this scope.
+
+Original fresh provider data, eligible decisions, deterministic admission,
+durable simulated execution, independent protection and accurate accounting and
+recovery remain mandatory. A legitimate HOLD day is allowed. Connected operation,
+trading lifecycle correctness and strategy economics are distinct outcomes.
 
 ## Ordered work
 
 | Order | Deliverable | Completion evidence |
 | --- | --- | --- |
-| 1 | Bound financial-history work | Explicit active-state/history consumer map, versioned checkpoint/migration design and preserved tamper/rollback/accounting semantics. The current full scan remains until equivalence is demonstrated. Do not add another cache, weaken integrity or infer adequacy from idle host load. |
-| 2 | Qualify the loaded trading lifecycle | Original-deadline entries, protective exits and uncertain-order recovery on one owner at the declared retained workload, with concurrent publication/reporting. Record supported capacity and failure denominators on the exact immutable artifact. |
-| 3 | Complete duration/full-release promotion | Implement the currently refused gates so they consume matching artifact/configuration/workload receipts and require terminal verification. Then use duration to test accumulation and repeated activity. Do not rebuild between qualification and promotion. |
-| 4 | Verify actual provider and strategy inputs | SDK/protocol failures, original timestamps, sustained read latency and required DEGEN/Swing/Scope inputs. Offline implementation work can proceed independently; fixtures cannot establish connected feasibility or positive expectancy. |
-| 5 | Retained-account handoff and connected acceptance | Complete verified backup/migration/install, read-only/mobile operator-state checks, reviewed PAPER resume and full connected sessions. Preserve original enrollment, balances, limits and unresolved outcomes. |
+| 1A — immediate | Bound financial-history work | Explicit active-state/history consumer map, versioned checkpoint/migration design and preserved tamper/rollback/accounting semantics. Keep current integrity checks until replacement equivalence is demonstrated on copies. The telemetry split and read-only screening do not remove these scans. Do not add another cache or increase active deadlines. |
+| 1B — alongside 1A | Establish real-data feasibility early | Short, bounded checks of authentic required inputs, original timestamps, identity and read latency for the proposed first strategy/universe. Resolve SDK/protocol or entitlement blockers before expensive qualification. Continue independent offline work while host-only evidence is pending. Fixtures cannot establish connected feasibility; early checks do not replace sustained freshness acceptance. |
+| 2 | Qualify the loaded trading lifecycle | Repeated original-deadline entries, protective exits and uncertain-order recovery on one owner at representative retained history, with concurrent publication/reporting. Verify no duplicate submits or financial effects across restarts. Record supported capacity, elapsed time and failures on the exact immutable artifact before another long host run. |
+| 3 | Complete release gates and PAPER handoff | Implement the currently refused duration/full-release gates using matching artifact/configuration/workload receipts and terminal verification. Duration tests accumulation and repeated activity. Complete verified backup/migration/install and essential operator-state checks before reviewed PAPER resume. Preserve the original account and unresolved outcomes; do not rebuild between qualification and promotion. |
+| 4 | Operate one strategy in connected PAPER | Demonstrate authentic fresh inputs, legitimate decisions, simulated entries/fills/exits, reconciled cash/positions/costs, restart recovery and a complete journal. Meet the connected acceptance conditions below. Running services alone are not completion. |
+| 5 | Evaluate and tune reproducibly | Freeze strategy/configuration versions, retain every attempted version and evaluate net outcomes with complete denominators. Make one justified change at a time and evaluate on subsequent untouched data. Use a separate approximately $200 PAPER configuration to test the intended pilot's sizing and costs while preserving the original $1,000 account. |
+| 6 — later, explicitly activated | Closely monitored approximately $200 live research pilot | Verify the actual broker execution path, account permissions, order/recovery behavior, explicit per-trade/day/total loss caps, independent alerts and tested halt/reconciliation. Match the reviewed PAPER configuration and record real versus simulated execution. Funding is not a per-trade loss allowance; live activation remains a separate user decision. |
+| 7 — separate decision | Broader production | Credible held-out economics after all costs, acceptable drawdown and sustained operational evidence, followed by a reviewed production/scale decision. Neither a PAPER pass nor a small live pilot proves profitability or authorizes automatic scaling. |
+
+Steps 1A and 1B proceed alongside each other; later dependent steps do not skip
+their prerequisites. The duration and full-release gate refusals remain in force
+until their mechanisms and acceptance requirements are completed. Each additional
+strategy requires its own input, lifecycle and economic evidence.
+
+## Required trade and decision record
+
+Use the existing journal/reporting path to preserve original inputs and timestamps,
+source identity, strategy/configuration version, decision rationale and risk checks;
+intended orders versus simulated fills, execution assumptions, position changes,
+exit reasons and reconciled cash; and net P&L, drawdown, transaction and model costs.
+Report data/host costs separately where allocated. Retain HOLDs, rejections, missing
+inputs, missed slots, failures and unresolved outcomes so apparent performance
+cannot hide gaps. Live evaluation must additionally retain actual broker receipts
+and execution differences. Do not replace missing evidence with invented fills.
+
+Keep lifecycle proof and economic evaluation separate. Freeze development,
+validation and untouched evaluation periods/configurations before comparison.
+Do not tune against the same evaluation period repeatedly or require trades when
+the strategy correctly stays in cash. An unaffordable contract remains ineligible;
+the $200 cohort must not be topped up silently to manufacture an eligible trade.
+
+## Current evidence and boundaries
 
 The [hardening review](ENGINEERING_HARDENING_20261205.md) records the current code
 fixes and [validation](ENGINEERING_HARDENING_VALIDATION_20261205.json). These are
@@ -67,6 +96,12 @@ artifact/config, official versioned reference, alternatives, hypothesis and
 falsifier, representative check and measured result. Review the completed diff
 for correctness and complexity before publishing it. Test relevant invariants and
 failure recovery; a large passing test count cannot close an untested workload.
+Start with the smallest representative reproducing check, then the required
+broader gates. Reuse immutable artifacts and valid completed evidence when its
+inputs remain unchanged; invalidate evidence explicitly when the change affects
+its guarantee. Every experiment must state the decision it can change, bounded
+cost/duration, success and stop conditions, and retained result. Do not rerun the
+full suite for documentation-only changes or begin another open-ended audit.
 
 The existing targets include original strict quote/plan deadlines, no ambiguous
 resubmission or duplicate accounting, protection independent of entry/model work,
@@ -88,6 +123,22 @@ unchanged code only for a predeclared variability/causality experiment. New reso
 settings are a separate measured candidate. Authentication/host limitations are
 reported explicitly; never fabricate connected evidence or claim remote execution.
 
+## Rule for changing this plan
+
+Follow this sequence unless new evidence establishes a more efficient, logical
+path to the same outcome. Before changing direction, record in this plan or a
+linked decision record: the new evidence; current versus proposed path; expected
+time/resource benefit and switching cost; accounting/recovery/risk implications;
+and the smallest check that can distinguish the alternatives. Preserve acceptance
+requirements and invariants, then update this authoritative plan and explain the
+change to the user. An unchanged failure, a new feature idea or a preference for
+another rewrite is not by itself evidence of a better path.
+
+Routine implementation choices within the plan remain authorized and do not need
+another permission request. Material scope, spending, risk or live-activation
+decisions remain the user's. A failed prerequisite changes the specific hypothesis
+or repair; it does not justify bypassing the prerequisite or restarting the project.
+
 ## Decisions belonging to the user
 
 Ask for spending/hosting tradeoffs once actual capacity and prices are known,
@@ -95,6 +146,11 @@ material strategy/product choices, or original source documents that cannot be
 retrieved. Normal coding, official-source research and reversible offline checks
 remain authorized. Resolve the one-position product text versus enrolled two-play
 cap before changing a future enrollment; preserve existing limits meanwhile.
+The user has stated approximately $200 as the intended live pilot funding. Exact
+per-trade/day/total loss caps and broker permissions remain to be established before
+live activation. Preserve the original $1,000 PAPER bankroll, $1 daily/$5 total AI
+budgets and risk settings; the separate pilot-sized PAPER configuration must be
+identified explicitly in its evidence and journal.
 
 The server remains operator-managed. `main`, `feat/event-awareness-baseline`,
 newer work and draft PR #1 metadata are preserved. Current host instructions live

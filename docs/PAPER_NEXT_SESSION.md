@@ -1,11 +1,15 @@
 # Current PAPER operator procedure
 
-Updated December 5 New York, 2026, for the user's general hardening request.
+Updated December 5 New York, 2026, for the user's approved delivery plan.
 
-No new server launch is requested. Complete the [current engineering work order](ENGINEERING_HARDENING_20261205.md)
-before supplying another host candidate. The next work is financial-history
-scaling and the unfinished release mechanisms, followed by actual provider and
-connected PAPER acceptance. No account reset, implicit deployment or resume.
+No new server launch is requested. Follow the [approved delivery plan](DELIVERY_PLAN.md).
+Bound financial-history work and establish actual provider/input feasibility
+alongside it through short, measured checks. Complete representative lifecycle
+qualification before another long host run, then the unfinished release mechanisms
+and connected PAPER acceptance for one existing strategy. Request a consolidated
+operator action only when host-only evidence is needed. No account reset, implicit
+deployment or resume. The later approximately $200 live pilot is not activated by
+this plan.
 
 The latest supplied server result remains `trade-bot-candidate-dx0vwtc1` failing
 CALL preparation at 600 seconds, before trading. Runtime `616d9981928f0b23d62663621934c8712ff3723c`

@@ -125,7 +125,14 @@ failure. Passing status, expected exit codes and qualification rules are unchang
 The actual integration and failure cases were inspected; documentation is not
 treated as evidence that the provider, filesystem or host passed an operational test.
 
-## Work order after this review
+## Work order recorded at review time
+
+The user subsequently approved [DELIVERY_PLAN.md](DELIVERY_PLAN.md) as the
+authoritative sequence: authentic provider readiness now proceeds alongside the
+financial-history work, and the first connected PAPER release qualifies one
+existing strategy before evaluation and a separately reviewed approximately $200
+live pilot. The original review sequence below is retained as history, not a
+competing work order. Follow the approved plan and its evidence-based change rule.
 
 1. Complete the bounded financial-state/history design and its consumer map. Prove
    migration/recovery equivalence on copies before touching the original account.

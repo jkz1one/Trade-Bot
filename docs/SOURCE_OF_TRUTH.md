@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.268. December 5 New York, 2026. The user requested a general hardening review after repeated host failures. The [review and revised work order](ENGINEERING_HARDENING_20261205.md) identify retained financial-history cost, unfinished duration/full-release promotion, and sustained provider freshness as separate blockers. This change fixes subprocess pipe/group cleanup, credential persistence durability and loss of component failure evidence; local validation finishes with 1,088 passing checks and 12 explicit skips. No new host launch is requested. The last supplied server result remains the `616d998` preparation timeout; its screening repair remains unqualified under host history. The earlier helper's 900-second setup allowance remains available but does not resolve the architecture or release gaps. No deployment or daily PAPER resume is established.
+Version 1.269. December 5 New York, 2026. The user approved the concrete [delivery plan](DELIVERY_PLAN.md): bound financial-history work while checking authentic data readiness early, qualify one existing strategy through dependable PAPER operation and usable trade records, evaluate frozen versions, and prepare a separately reviewed approximately $200 live research pilot. Follow that plan unless new evidence establishes a more efficient, logical path; record the comparison and update the plan before changing direction. The [hardening review](ENGINEERING_HARDENING_20261205.md) and its 1,088 passing local checks with 12 explicit skips remain engineering evidence, not connected acceptance. This revision changes documentation only. No new host launch, deployment, daily PAPER resume or live activation is established. The last supplied server result remains the `616d998` preparation timeout; its screening repair remains unqualified under host history. The earlier helper's 900-second setup allowance does not resolve the architecture or release gaps.
 
 The active work order is [DELIVERY_PLAN.md](DELIVERY_PLAN.md); the only current
 operator procedure is [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
@@ -375,8 +375,14 @@ activation require explicit instructions beyond this plan-only turn.
 
 ## Open inputs and stop conditions
 
-Missing inputs for later LIVE review: the intended funded bankroll and acceptable
-full-premium/per-trade/session/drawdown losses; actual account options permissions
+The user has stated approximately $200 as the intended funding for a closely
+monitored live research pilot. This is neither authorization to fund/activate live
+trading nor a per-trade loss allowance. First evaluate a separately identified
+PAPER configuration at that size; preserve the original $1,000 PAPER account,
+enrollment, $1 daily/$5 total AI budgets and risk limits.
+
+Missing inputs for later LIVE review: acceptable full-premium/per-trade/session/
+total drawdown losses; actual account options permissions
 and account restrictions; required real-time data entitlement; secure target-host
 and independent archive/alert access. The remembered personal trading balance and
 the frozen $10 simulator are not approved new funding amounts. Credentials never
