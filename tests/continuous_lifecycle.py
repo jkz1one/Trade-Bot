@@ -209,6 +209,8 @@ async def supervised_controller(operation, stop, result):
             result['shutdown'] = await asyncio.wait_for(task, 40)
         except BaseException as exc:
             result['shutdown_error'] = type(exc).__name__
+            if isinstance(exc, connected.ComponentFailure):
+                result['shutdown_component_failures'] = exc.details
             if primary is None:
                 raise
 
@@ -371,6 +373,8 @@ async def exercise(output, phase, right, fault):
                       native_children=[{'pid': c.pid, 'exit_code': c.returncode} for c in children])
     except BaseException as exc:
         result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:500])
+        if isinstance(exc, connected.ComponentFailure):
+            result['component_failures'] = exc.details
         raise
     finally:
         save(output / (phase + '.json'), result)

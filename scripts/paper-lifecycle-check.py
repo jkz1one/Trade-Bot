@@ -31,6 +31,32 @@ def module(name):
     return value
 
 
+def phase_failure(output, phase):
+    """Keep actionable component evidence in status; never copy raw error text."""
+    try:
+        with (output / (phase + '.json')).open('rb') as stream:
+            raw = stream.read(512 * 1024 + 1)
+        if len(raw) > 512 * 1024:
+            return None
+        value = json.loads(raw)
+    except (OSError, ValueError, RecursionError):
+        return None
+    if not isinstance(value, dict) or value.get('status') != 'FAILED':
+        return None
+    project = module('paper-soak-host').failure_detail
+    result = {'phase': phase, **project(value)}
+    for key in ('component_failures', 'shutdown_component_failures'):
+        rows = value.get(key)
+        if not isinstance(rows, list):
+            continue
+        result[key] = []
+        for row in rows[:8]:
+            if (isinstance(row, dict) and row.get('component') in
+                    ('RUNTIME', 'COLLECTOR', 'PUBLISHER', 'TERMINAL_PUBLISHER')):
+                result[key].append({'component': row['component'], **project(row)})
+    return result
+
+
 def run(output, *, right, fault, continuous=False, history_profile=None):
     if right not in ('CALL', 'PUT') or fault not in ('CRASH_AFTER_ACCEPT', 'LOST_ACK'):
         raise ValueError('FIXED_LIFECYCLE_SCENARIO_REQUIRED')
@@ -100,6 +126,9 @@ def run(output, *, right, fault, continuous=False, history_profile=None):
                     time.sleep(.25)
                 receipt.update(exit_code=child.wait(), elapsed_seconds=time.monotonic() - phase_start)
             if receipt['exit_code'] != expected:
+                failure = phase_failure(output, phase)
+                if failure is not None:
+                    result['phase_failure'] = failure
                 raise ValueError('UNEXPECTED_LIFECYCLE_PROCESS_EXIT')
             observed = json.loads((output / (phase + '.json')).read_text())
             wanted = {'prepare': 'HISTORY_PREPARED', 'trade': 'EXPECTED_OWNER_CRASH_READY', 'recover': 'EXPECTED_HELD_OWNER_CRASH_READY',

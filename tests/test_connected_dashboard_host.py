@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -160,6 +161,12 @@ def host(monkeypatch, tmp_path):
     monkeypatch.setattr(h, "binding", lambda: copy.deepcopy(BINDING))
     monkeypatch.setattr(h.time, "sleep", lambda _seconds: None)
     monkeypatch.setattr(h, "LOCK", tmp_path / "switch.lock")
+    # This fixture already replaces Docker, enrollment and host paths. Exercise
+    # the coordinator as its intended operator on non-root development runners.
+    monkeypatch.setattr(h, "os", SimpleNamespace(**{
+        **vars(os), 'geteuid': lambda: 0,
+        'fstat': lambda fd: SimpleNamespace(st_mode=os.fstat(fd).st_mode, st_uid=0),
+    }))
     monkeypatch.setattr(h.os, "chdir", lambda _path: None)
     monkeypatch.setattr(h.signal, "signal", lambda *_args: None)
 
@@ -177,6 +184,21 @@ def mutations(fake):
     return [
         c for c in fake.calls if c[0] in {"rename", "stop", "start", "rm"} or c[:2] == ("run", "-d")
     ]
+
+
+def test_cli_rejects_non_root_before_host_operations(host, monkeypatch):
+    h, fake = host
+    monkeypatch.setattr(h.os, 'geteuid', lambda: 1000)
+    assert h.main(['switch']) == 2
+    assert not fake.calls and not h.LOCK.exists()
+
+
+def test_cli_rejects_foreign_operation_lock_before_host_operations(host, monkeypatch):
+    h, fake = host
+    monkeypatch.setattr(h.os, 'fstat', lambda fd: SimpleNamespace(
+        st_mode=os.fstat(fd).st_mode, st_uid=1000))
+    assert h.main(['switch']) == 2
+    assert not fake.calls
 
 
 def test_review_is_deterministic_without_container_changes(host):
@@ -287,8 +309,6 @@ def test_restore_never_stops_unrelated_active_container(host):
 
 def test_cli_exact_review_hash_and_repeat_guard(host, capsys):
     h, fake = host
-    if os.geteuid() != 0:
-        pytest.skip("Root-only host coordinator")
     assert h.main(["review"]) == 0
     plan = json.loads(capsys.readouterr().out)
     assert h.main(["activate", "--review-sha256", "0" * 64]) == 2
@@ -299,8 +319,6 @@ def test_cli_exact_review_hash_and_repeat_guard(host, capsys):
 
 def test_cli_concurrent_operation_lease_blocks_before_docker(host):
     h, fake = host
-    if os.geteuid() != 0:
-        pytest.skip("Root-only host coordinator")
     fd = os.open(h.LOCK, os.O_CREAT | os.O_RDWR, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -312,8 +330,6 @@ def test_cli_concurrent_operation_lease_blocks_before_docker(host):
 
 def test_changed_review_between_final_checks_never_switches(host, monkeypatch):
     h, fake = host
-    if os.geteuid() != 0:
-        pytest.skip("Root-only host coordinator")
     plan = h.review(RELEASE)
     real_review = h.review
     count = [0]

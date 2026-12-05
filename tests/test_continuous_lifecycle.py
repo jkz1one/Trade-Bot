@@ -1,6 +1,7 @@
 """Error-path ownership: a failed diagnostic must drain the isolated controller."""
 
 import asyncio
+import json
 from types import SimpleNamespace
 
 import continuous_lifecycle as workload
@@ -113,6 +114,29 @@ def test_controller_failure_is_retrieved_and_not_reported_as_clean_shutdown():
         assert result == {'shutdown_error': 'RuntimeError'}
 
     asyncio.run(check())
+
+
+def test_component_failure_survives_controller_shutdown_without_private_text():
+    from app.execution.process import FixtureProcessTimeout
+    from app.mixed.connected_runtime import ComponentFailure, supervise
+    result = {}
+
+    async def check():
+        async def fail(stop):
+            raise FixtureProcessTimeout('PRIVATE_PROVIDER_CONTENT')
+
+        async def wait(stop):
+            await stop.wait()
+
+        stop = asyncio.Event()
+        with pytest.raises(ComponentFailure):
+            async with workload.supervised_controller(supervise(fail, wait, stop), stop, result) as task:
+                await task
+
+    asyncio.run(check())
+    assert result['shutdown_component_failures'][0]['component'] == 'RUNTIME'
+    assert result['shutdown_component_failures'][0]['error_class'] == 'FixtureProcessTimeout'
+    assert 'PRIVATE_PROVIDER_CONTENT' not in json.dumps(result)
 
 
 def test_entry_failure_stops_observation_without_waiting_for_phase_deadline(tmp_path):

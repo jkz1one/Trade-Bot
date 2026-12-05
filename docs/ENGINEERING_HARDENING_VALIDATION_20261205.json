@@ -1,0 +1,240 @@
+{
+  "reviewed_baseline": "5c98833377436feb58e37510a8a6667c713d6d0a",
+  "date_new_york": "2026-12-05",
+  "scope": "Installed-package critical-path regressions and source review; no host qualification",
+  "application_files": 343,
+  "application_manifest_sha256": "01698ef673460ef5e955dff35ce5d1ea539a8fd6dc9e8c730205015eddc537f0",
+  "runtime_pins_verified": 60,
+  "python": "3.12.16",
+  "imported_from": "noneditable site-packages, with matching application source/resources",
+  "final_unique_test_outcomes": {
+    "total": 1100,
+    "passed": 1088,
+    "skipped": 12,
+    "failures": 0,
+    "errors": 0
+  },
+  "installed_test_files": [
+    "tests/test_connected_carry_intent.py",
+    "tests/test_connected_check.py",
+    "tests/test_connected_cycle_handoff.py",
+    "tests/test_connected_dashboard_host.py",
+    "tests/test_connected_enrollment.py",
+    "tests/test_connected_feed_recovery.py",
+    "tests/test_connected_owner.py",
+    "tests/test_connected_owner_paths.py",
+    "tests/test_connected_publisher.py",
+    "tests/test_connected_runtime.py",
+    "tests/test_connected_scope_refresh.py",
+    "tests/test_connected_system.py",
+    "tests/test_continuous_lifecycle.py",
+    "tests/test_execution_market_deadline.py",
+    "tests/test_execution_market_reads.py",
+    "tests/test_execution_process.py",
+    "tests/test_execution_restore.py",
+    "tests/test_failure_diagnostics.py",
+    "tests/test_model_process.py",
+    "tests/test_oauth_storage_durability.py",
+    "tests/test_option_entry_coordination.py",
+    "tests/test_option_entry_premium_protection.py",
+    "tests/test_option_entry_time_protection.py",
+    "tests/test_option_native_entry_attribution.py",
+    "tests/test_option_native_entry_enrollment.py",
+    "tests/test_option_process_trace.py",
+    "tests/test_option_read_capture.py",
+    "tests/test_paper_candidate_check.py",
+    "tests/test_paper_lifecycle_deadlines.py",
+    "tests/test_paper_recovery_check.py",
+    "tests/test_paper_release.py",
+    "tests/test_paper_runtime_artifact.py",
+    "tests/test_paper_soak_promotion.py",
+    "tests/test_portfolio_accounting.py",
+    "tests/test_portfolio_admin.py",
+    "tests/test_portfolio_admission.py",
+    "tests/test_portfolio_capacity.py",
+    "tests/test_portfolio_compatibility.py",
+    "tests/test_portfolio_controls.py",
+    "tests/test_portfolio_feed.py",
+    "tests/test_portfolio_loss_preview.py",
+    "tests/test_portfolio_models.py",
+    "tests/test_portfolio_native.py",
+    "tests/test_portfolio_recovery.py",
+    "tests/test_portfolio_replay.py",
+    "tests/test_portfolio_review_fixture.py",
+    "tests/test_portfolio_runtime.py",
+    "tests/test_portfolio_scope.py",
+    "tests/test_portfolio_selection.py",
+    "tests/test_portfolio_swing.py",
+    "tests/test_portfolio_venue.py",
+    "tests/test_protection_contention.py",
+    "tests/test_restore_encoding.py",
+    "tests/test_restore_transaction.py",
+    "tests/test_robinhood_client.py",
+    "tests/test_robinhood_oauth_refresh.py",
+    "tests/test_robinhood_read_mapping.py",
+    "tests/test_subprocess_cleanup.py"
+  ],
+  "installed_runs": [
+    {
+      "run": "initial broad attempt",
+      "status": "INTERRUPTED",
+      "reason": "Cancellation-test wrapper rejected the newly supplied optional keyword and waited for an unset event; default call shape restored. No completed result credited."
+    },
+    {
+      "run": "corrected installed prefix",
+      "status": "FAILED_TEST_FIXTURE",
+      "reason": "Crash-test child imported tests from the checkout; repaired by serializing its synthetic packet. Completed passing/skipped tests retained.",
+      "tests": 313,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 12,
+      "seconds": 255.723
+    },
+    {
+      "run": "first continuation",
+      "status": "FAILED_TEST_FIXTURE",
+      "reason": "Launcher test mistook resume in a temporary-directory name for a resume command; corrected to inspect exact arguments. Passing results retained.",
+      "tests": 252,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 227.553
+    },
+    {
+      "run": "remaining failed and unrun checks only",
+      "status": "PASSED",
+      "tests": 537,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 107.329
+    }
+  ],
+  "skipped_cases": [
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-v1-none]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-v1-public_binding]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-v1-symlink]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-v1-public_parent]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-v1-wrong_source]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-v1-wrong_uid]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-price-options-v1-none]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-price-options-v1-public_binding]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-price-options-v1-symlink]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-price-options-v1-public_parent]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-price-options-v1-wrong_source]",
+      "reason": "Root-owned publisher preflight"
+    },
+    {
+      "test": "tests.test_connected_dashboard_host.test_real_binding_file_checks[connected-price-options-v1-wrong_uid]",
+      "reason": "Root-owned publisher preflight"
+    }
+  ],
+  "before_fix_regressions": {
+    "process_group_and_pipe_cleanup": {
+      "tests": 2,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 3.157
+    },
+    "oauth_durability_and_component_evidence": {
+      "tests": 5,
+      "failures": 5,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 2.521
+    }
+  },
+  "earlier_focused_runs_not_added_to_unique_total": {
+    "process": {
+      "tests": 102,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 54.248
+    },
+    "storage-diagnostics": {
+      "tests": 59,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 4.362
+    },
+    "focused": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 2.92
+    },
+    "dashboard-fixed": {
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 12,
+      "seconds": 0.332
+    },
+    "cancel-compat": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.659
+    }
+  },
+  "static_checks": {
+    "application_python_files_parsed": 316,
+    "script_python_files_parsed": 30,
+    "undefined_name_and_syntax_rules": "PASS: F821,F822,F823,E9",
+    "diff_whitespace": "PASS",
+    "await_inside_explicit_application_write_contexts": 0,
+    "broader_selected_lint_findings": 25,
+    "triage": "Review document; not all lint findings are runtime defects."
+  },
+  "provider_calls": false,
+  "paid_provider_model_calls": false,
+  "real_orders": false,
+  "docker_host_acceptance": false,
+  "endurance": false,
+  "deployed": false,
+  "daily_paper_resumed": false,
+  "live_enabled": false,
+  "remaining_blockers": [
+    "Financial-history-dependent transaction cost and loaded deadline margin",
+    "Duration/full-release gate implementation and evidence",
+    "Sustained authentic provider freshness and strategy input feasibility",
+    "Retained-account handoff, operator UI and connected-session acceptance"
+  ],
+  "review_by": "Implementing assistant; not independent audit"
+}

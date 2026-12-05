@@ -290,7 +290,7 @@ async def _read(request):
             if not spawn.cancelled() and spawn.exception() is None:
                 child = spawn.result()
         if child is not None:
-            await _cleanup(child)
+            await _cleanup(child, stderr_task=diagnostics)
         if diagnostics is not None:
             diagnostics.cancel()
             await asyncio.gather(diagnostics, return_exceptions=True)

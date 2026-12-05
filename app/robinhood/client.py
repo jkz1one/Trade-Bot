@@ -44,9 +44,18 @@ class JsonOAuthStorage:
         try:
             with os.fdopen(fd, "w") as handle:
                 json.dump(payload, handle, separators=(",", ":"))
-            os.chmod(tmp_name, 0o600)
+                # A rotated refresh token must not be acknowledged from page
+                # cache alone. Fix the private mode even under a restrictive umask.
+                os.fchmod(handle.fileno(), 0o600)
+                handle.flush()
+                os.fsync(handle.fileno())
             os.replace(tmp_name, self.path)
-            os.chmod(self.path, 0o600)
+            if os.name == "posix":
+                directory = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(directory)
+                finally:
+                    os.close(directory)
         finally:
             if os.path.exists(tmp_name):
                 os.unlink(tmp_name)

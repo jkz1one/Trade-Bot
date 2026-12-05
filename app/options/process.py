@@ -250,7 +250,7 @@ async def _run_option_process(
             if child is not None:
                 if trace_task is None:
                     trace_task = asyncio.create_task(trace.drain(child.stderr))
-                await _cleanup(child)
+                await _cleanup(child, stderr_task=trace_task)
         finally:
             if trace_task is not None:
                 trace_task.cancel()

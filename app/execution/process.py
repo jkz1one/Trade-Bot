@@ -54,20 +54,29 @@ class FixtureResult(Contract):
     snapshot: Snapshot | None = None
 
 
-async def _terminate(process):
+async def _terminate(process, *, stderr_task=None):
     def send(sig):
-        if process.returncode is not None:
-            return
+        # All callers create a new session. A reaped leader can leave children
+        # holding its pipes; they still belong to this owned process group.
         try:
             os.killpg(process.pid, sig)
         except ProcessLookupError:
             pass
 
-    async def drain():
-        while await process.stdout.read(65536):
-            pass
+    async def drain(stream, reader=None):
+        if reader is not None:
+            # Retain valid diagnostics, with exactly one reader on the pipe.
+            # A failed/cancelled parser cannot leave the remainder undrained.
+            try:
+                await reader
+            except (Exception, asyncio.CancelledError):  # noqa: BLE001, S110 -- cleanup must drain after parser failure
+                pass
+        if stream is not None:
+            while await stream.read(65536):
+                pass
 
-    output = asyncio.create_task(drain())
+    output = asyncio.create_task(drain(process.stdout))
+    errors = asyncio.create_task(drain(process.stderr, stderr_task))
     if process.stdin is not None:
         process.stdin.close()
     send(signal.SIGTERM)
@@ -78,11 +87,13 @@ async def _terminate(process):
     finally:
         send(signal.SIGKILL)
         await process.wait()
-        await output
+        await asyncio.gather(output, errors)
 
 
-async def _cleanup(process):
-    task = asyncio.create_task(_terminate(process))
+async def _cleanup(process, *, stderr_task=None):
+    operation = (_terminate(process) if stderr_task is None
+                 else _terminate(process, stderr_task=stderr_task))
+    task = asyncio.create_task(operation)
     cancelled = False
     # Even repeated cancellation cannot advance past cleanup or orphan the child.
     while not task.done():

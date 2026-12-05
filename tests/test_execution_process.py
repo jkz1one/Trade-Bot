@@ -391,7 +391,7 @@ from app.config import Settings
 from app.execution.models import ExecutionLimits
 from app.execution.engine import ExecutionEngine
 from app.execution.durable_fixture import DurableFixtureVenue
-from tests.test_execution_rehearsal import packet
+from app.domain.models import MarketPacket
 engine=ExecutionEngine(sys.argv[1], Settings(_env_file=None, mode='PAPER', live_enabled=False, starting_capital=10), limits=ExecutionLimits.model_validate_json(sys.argv[4]))
 venue=DurableFixtureVenue(sys.argv[2], fault='IGNORE_TERM_AFTER_ACCEPT')
 spawn=asyncio.create_subprocess_exec
@@ -402,7 +402,8 @@ async def capture(*args, **kwargs):
 asyncio.create_subprocess_exec=capture
 async def run():
     at=datetime.fromisoformat(sys.argv[6])
-    asyncio.create_task(engine.dispatch_async(sys.argv[3], venue, now=at, packet=packet(at)))
+    asyncio.create_task(engine.dispatch_async(sys.argv[3], venue, now=at,
+        packet=MarketPacket.model_validate_json(sys.argv[7])))
     async with asyncio.timeout(10):
         while venue.submit_count!=1:
             await asyncio.sleep(.01)
@@ -421,6 +422,7 @@ asyncio.run(run())
                 engine.limits.model_dump_json(),
                 str(pid_path),
                 NOW.isoformat(),
+                packet(NOW).model_dump_json(),
             ],
             timeout=15,
             capture_output=True,

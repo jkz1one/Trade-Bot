@@ -17,6 +17,7 @@ ERROR_TYPES = (
             "PermissionError",
             "FileNotFoundError",
             "MemoryError",
+            "AssertionError",
         )
     }
     | {

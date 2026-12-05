@@ -143,7 +143,9 @@ def test_launcher_retains_exact_source_in_a_bounded_detached_service(tmp_path, m
     assert '--property=KillMode=control-group' in launch
     assert '--property=UMask=0077' in launch and '--expand-environment=no' in launch
     assert str(source / 'scripts/paper-candidate-check.py') in launch
-    assert not any('resume' in arg or arg == 'deploy' for call in calls for arg in call)
+    # Check command arguments, not incidental directory names such as
+    # /tmp/recovery-resume-evidence in an otherwise read-only test launch.
+    assert not any(arg in {'resume', 'deploy'} for call in calls for arg in call)
 
 
 def test_interrupted_controller_is_reported_without_restart(pipeline, monkeypatch):

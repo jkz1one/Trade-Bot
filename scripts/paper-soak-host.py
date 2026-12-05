@@ -512,7 +512,7 @@ def failure_detail(value):
         'OSError', 'PermissionError', 'FileNotFoundError', 'MemoryError',
         'FixtureProcessTimeout', 'FixtureProcessFailed', 'FixtureProcessProtocolError',
         'OperationalError', 'DatabaseError', 'IntegrityError', 'ProgrammingError',
-        'CancelledError', 'ExecutionBlocked', 'OTHER_ERROR',
+        'CancelledError', 'ExecutionBlocked', 'AssertionError', 'ComponentFailure', 'OTHER_ERROR',
     }:
         result['error_class'] = value['error_class']
     code, name = value.get('sqlite_errorcode'), value.get('sqlite_errorname')

@@ -115,3 +115,46 @@ def test_outer_budgets_cover_both_cases_and_finite_build_cleanup(lifecycle):
     assert candidate.recovery.WORKER_TIMEOUT_SECONDS >= 2 * (runner.HISTORY_PREPARE_SECONDS + 720 + 75 + 90) + 300
     assert candidate.BOUNDS[0] > candidate.recovery.WORKER_TIMEOUT_SECONDS
     assert candidate.CONTROLLER_TIMEOUT_SECONDS >= sum(candidate.BOUNDS) + 1200 + 45
+
+
+def test_failed_phase_exposes_safe_component_cause_in_status(lifecycle, monkeypatch):
+    from test_paper_soak_host import host
+    runner, output, _durations, _evidence, children, _killed = lifecycle
+    runner.module('paper-soak-host').failure_detail = host.failure_detail
+    launch = runner.subprocess.Popen
+
+    def fail(*args, **kwargs):
+        child = launch(*args, **kwargs)
+        if child.phase == 'trade':
+            child.returncode = 1
+            (output / 'trade.json').write_text(json.dumps({
+                'status': 'FAILED', 'error_class': 'ComponentFailure', 'error': 'PRIVATE_MESSAGE',
+                'component_failures': [{'component': 'RUNTIME', 'error_class': 'AssertionError',
+                    'message': 'PRIVATE_MESSAGE', 'frames': [
+                        {'file': 'app/options/runtime.py', 'line': 123},
+                        {'file': '/private/credentials', 'line': 1}]}],
+            }))
+        return child
+
+    monkeypatch.setattr(runner.subprocess, 'Popen', fail)
+    with pytest.raises(ValueError, match='UNEXPECTED_LIFECYCLE_PROCESS_EXIT'):
+        run(runner, output)
+    saved = json.loads((output / 'result.json').read_text())
+    failure = saved['phase_failure']
+    assert failure['phase'] == 'trade' and failure['error_class'] == 'ComponentFailure'
+    assert failure['component_failures'] == [{
+        'component': 'RUNTIME', 'evidence_available': True, 'error_class': 'AssertionError',
+        'frames': [{'file': 'app/options/runtime.py', 'line': 123}],
+    }]
+    assert 'PRIVATE_MESSAGE' not in json.dumps(saved) and '/private/' not in json.dumps(saved)
+    assert [c.phase for c in children] == ['prepare', 'trade']
+
+
+@pytest.mark.parametrize('value', [None, b'broken', b'[]', b'{}',
+                                  b'x' * (512 * 1024 + 1), b'[' * 2000 + b']' * 2000])
+def test_invalid_or_missing_phase_detail_cannot_mask_original_failure(lifecycle, value):
+    runner, output, *_ = lifecycle
+    output.mkdir()
+    if value is not None:
+        (output / 'trade.json').write_bytes(value)
+    assert runner.phase_failure(output, 'trade') is None

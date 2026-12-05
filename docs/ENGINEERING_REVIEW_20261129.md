@@ -1,5 +1,10 @@
 # Engineering review and decisions — November 29, 2026
 
+December 5 follow-up: [the general hardening review](ENGINEERING_HARDENING_20261205.md)
+records new fixes and supersedes the immediate candidate-rerun recommendation.
+Financial-history scaling, unfinished release gates and provider acceptance
+remain separate blockers. No new host launch is requested.
+
 Reviewed source: `91003a833d24d4bc6e3acc2f4d6e66a03623d3e1`, including the
 unqualified runtime candidate `fc6d41db8d7b26cf6a83d984db815b953278c381`.
 This is a source/evidence review by the implementing assistant, not independent
