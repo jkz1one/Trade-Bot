@@ -17,7 +17,9 @@ completes the first lossless receipt/payload separation in step 1A. Native reade
 exports and reports support it; every historical byte remains under the full
 restore checks. The finite local comparison reduces duplicated scan cost but does
 not complete bounded working state or qualify a host trading deadline. Step 1B's
-DEGEN read path is mapped; actual provider freshness remains unverified. The
+DEGEN read path now has a [bounded native input check](PAPER_INPUT_READINESS_20261206.md)
+with retained attempts, original clocks and explicit failure stages; actual
+provider freshness remains unverified until it runs on authentic current data. The
 ordered milestones and completion criteria below are unchanged.
 
 ## Outcome

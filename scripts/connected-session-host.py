@@ -8,6 +8,7 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -738,6 +739,62 @@ def run(args, release):
     image_id = image(release)
     if args.operation in ("check-read-auth", "login-read-auth"):
         return read_auth(image_id, login=args.operation == "login-read-auth")
+    if args.operation == 'check-degen-inputs':
+        from datetime import date
+        target = date.fromisoformat(args.target_session).isoformat()
+        no_active_session()
+        captures = Path(args.capture_directory or '')
+        if not captures.is_absolute():
+            raise ValueError('Absolute original catalog directory required')
+        private(captures, True)
+        for name in ('contracts.json', 'quotes-1.json', 'quotes-2.json', 'quotes-3.json'):
+            private(captures / name)
+        for path in (STATE / 'config/policy.json', STATE / 'config/schemas.json',
+                     AUTH / 'robinhood-oauth.json'):
+            private(path)
+        private(AUTH, True)
+        destination = Path(tempfile.mkdtemp(prefix='trade-bot-readiness-', dir='/root'))
+        name = destination.name
+        try:
+            result = h.docker(
+                'run', '--name', name, '--network', 'bridge', *isolation(),
+                *mount(AUTH, '/auth', False), *mount(captures, '/catalog'),
+                *mount(STATE / 'config/policy.json', '/config/policy.json'),
+                *mount(STATE / 'config/schemas.json', '/config/schemas.json'),
+                *mount(destination, '/out', False), image_id,
+                'python', '-I', '-W', 'error', '-m', 'app.mixed.feed_readiness',
+                '--policy', '/config/policy.json', '--schemas', '/config/schemas.json',
+                '--capture-directory', '/catalog', '--target-session', target,
+                '--directory', '/out', timeout=240, allow_failure=True,
+            )
+        except subprocess.TimeoutExpired:
+            return {'status': 'INPUTS_UNAVAILABLE', 'reason': 'HOST_READINESS_TIMEOUT',
+                    'evidence_directory': str(destination), 'image_id': image_id,
+                    'release': release, 'live_enabled': False, 'trading_ready': False,
+                    'owner_modified': False}
+        finally:
+            # A CLI timeout must not leave a detached provider reader running.
+            h.docker('rm', '--force', name, timeout=30, allow_failure=True)
+        path = destination / 'report.json'
+        if not path.is_file() or path.stat().st_size > 65536:
+            return {'status': 'INPUTS_UNAVAILABLE', 'reason': 'READINESS_REPORT_UNAVAILABLE',
+                    'evidence_directory': str(destination), 'exit_code': result.returncode,
+                    'failure': capture_failure(result.stdout), 'live_enabled': False}
+        private(path)
+        report = json.loads(path.read_text())
+        if (not isinstance(report, dict) or report.get('version') != 'degen-input-readiness-v1'
+                or report.get('target_session') != target
+                or report.get('status') not in {'INPUTS_OBSERVED', 'INPUTS_UNAVAILABLE', 'NOT_TESTED'}
+                or report.get('live_enabled') is not False
+                or report.get('trading_ready') is not False
+                or report.get('owner_modified') is not False
+                or (result.returncode == 0) != (report['status'] == 'INPUTS_OBSERVED')
+                or (report['status'] == 'INPUTS_OBSERVED' and (
+                    any(report.get(key) != 3 for key in ('planned_samples', 'attempted_samples', 'usable_samples'))
+                    or not isinstance(report.get('samples'), list) or len(report['samples']) != 3
+                    or any(not isinstance(s, dict) or s.get('inputs_observed') is not True for s in report['samples'])))):
+            raise RuntimeError('READINESS_REPORT_INVALID')
+        return report | {'evidence_directory': str(destination), 'image_id': image_id, 'release': release}
     if args.operation == "capture-session":
         from datetime import date
         target = date.fromisoformat(args.target_session).isoformat()
@@ -968,6 +1025,7 @@ def main(argv=None):
             "prepare-session",
             "review-scope-setup",
             "capture-session",
+            "check-degen-inputs",
             "review-session",
             "enroll-session",
             "review-run",
@@ -987,6 +1045,8 @@ def main(argv=None):
     p.add_argument("--seconds", type=int)
     p.add_argument("--sequence", type=int)
     a = p.parse_args(argv)
+    if a.operation == 'check-degen-inputs' and (not a.capture_directory or not a.target_session):
+        p.error('check-degen-inputs requires --capture-directory and --target-session')
     if a.operation == "preopen-report" and a.sequence is None:
         p.error("preopen-report requires --sequence")
     if a.sequence is not None and a.operation not in ("preopen-report", "preopen-inputs"):
@@ -1031,6 +1091,7 @@ def main(argv=None):
         result = run(a, release)
         print(json.dumps(result, sort_keys=True))
         return 2 if ((a.operation == "preopen-inputs" and result.get("status") != "PREOPEN_INPUTS_PREPARED")
+                     or (a.operation == 'check-degen-inputs' and result.get('status') != 'INPUTS_OBSERVED')
                      or (a.operation == "preopen-report" and result.get("status") != "SAVED_PREOPEN_REPLAY")
                      or result.get("status") == "CAPTURE_FAILED"
                      or (a.operation in ("check-read-auth", "login-read-auth")

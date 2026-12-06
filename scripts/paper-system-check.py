@@ -26,7 +26,7 @@ SUITES = ('portfolio_controls', 'portfolio_models', 'entry_settlement_boundary',
           'combined_session_feed', 'restore_encoding', 'snapshot_copy_lock', 'read_schema_contract',
           'paper_diagnose', 'paper_release', 'session_capture', 'contract_catalog', 'observed_simulation',
           'paper_soak_host', 'paper_publisher_replay', 'failure_diagnostics',
-          'packet_history', 'observed_profile_lifecycle', 'option_scope_runtime')
+          'packet_history', 'observed_profile_lifecycle', 'option_scope_runtime', 'feed_readiness')
 
 
 def run(output, *, quick=False):

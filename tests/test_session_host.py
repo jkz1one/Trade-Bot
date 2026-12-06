@@ -66,6 +66,80 @@ def load():
     return m
 
 
+@pytest.mark.parametrize('outcome', ['INPUTS_OBSERVED', 'INPUTS_UNAVAILABLE', 'NOT_TESTED', 'timeout',
+                                     'incomplete_report', 'exit_mismatch'])
+def test_readiness_mounts_no_owner_or_model_and_always_cleans_up(tmp_path, monkeypatch, outcome):
+    m = load()
+    source, output, state, auth = [tmp_path / name for name in ('catalog', 'output', 'state', 'auth')]
+    for path in (source, output, state, auth):
+        path.mkdir(mode=0o700)
+    config = state / 'config'
+    config.mkdir(mode=0o700)
+    for path in [*(source / name for name in ('contracts.json', 'quotes-1.json', 'quotes-2.json', 'quotes-3.json')),
+                 config / 'policy.json', config / 'schemas.json', auth / 'robinhood-oauth.json']:
+        path.write_text('{}')
+        path.chmod(0o600)
+    monkeypatch.setattr(m, 'STATE', state)
+    monkeypatch.setattr(m, 'AUTH', auth)
+    monkeypatch.setattr(m, 'image', lambda _: IMAGE)
+    monkeypatch.setattr(m, 'no_active_session', lambda: None)
+    # Ownership is covered by existing host tests; these fixtures are local-user files.
+    monkeypatch.setattr(m, 'private', lambda *args: None)
+    monkeypatch.setattr(m.tempfile, 'mkdtemp', lambda **kwargs: str(output))
+    calls = []
+    def docker(*args, **kwargs):
+        calls.append((args, kwargs))
+        if args[0] == 'run':
+            if outcome == 'timeout':
+                raise subprocess.TimeoutExpired('docker', 240)
+            observed = outcome in ('INPUTS_OBSERVED', 'incomplete_report', 'exit_mismatch')
+            (output / 'report.json').write_text(json.dumps({
+                'version': 'degen-input-readiness-v1', 'target_session': '2026-10-28',
+                'status': 'INPUTS_OBSERVED' if observed else outcome,
+                'planned_samples': 3, 'attempted_samples': 3, 'usable_samples': 3,
+                'samples': [{'inputs_observed': True}] * (2 if outcome == 'incomplete_report' else 3),
+                'live_enabled': False, 'trading_ready': False, 'owner_modified': False}))
+            return subprocess.CompletedProcess(args, 0 if observed and outcome != 'exit_mismatch' else 2, '', '')
+        return subprocess.CompletedProcess(args, 0, '', '')
+    monkeypatch.setattr(m.h, 'docker', docker)
+    command = SimpleNamespace(operation='check-degen-inputs', target_session='2026-10-28',
+                              capture_directory=str(source))
+    if outcome in ('incomplete_report', 'exit_mismatch'):
+        with pytest.raises(RuntimeError, match='READINESS_REPORT_INVALID'):
+            m.run(command, RELEASE)
+    else:
+        result = m.run(command, RELEASE)
+        assert result['status'] == ('INPUTS_UNAVAILABLE' if outcome == 'timeout' else outcome)
+        assert result['evidence_directory'] == str(output)
+    args, kwargs = calls[0]
+    assert kwargs['timeout'] == 240 and 'app.mixed.feed_readiness' in args
+    assert args[args.index('--network') + 1] == 'bridge'
+    mounts = [v for v in args if v.startswith('type=bind')]
+    assert len(mounts) == 5
+    assert f'type=bind,src={source},dst=/catalog,readonly' in mounts
+    assert f'type=bind,src={auth},dst=/auth' in mounts  # token refresh/lease only
+    assert all('/owner' not in v and '/run/secrets' not in v and '/collector' not in v for v in args)
+    assert calls[-1][0] == ('rm', '--force', output.name)
+
+
+def test_readiness_rejects_running_session_before_provider_or_output(monkeypatch):
+    m = load()
+    monkeypatch.setattr(m, 'image', lambda _: IMAGE)
+    def blocked():
+        raise ValueError('ACTIVE_SESSION')
+    monkeypatch.setattr(m, 'no_active_session', blocked)
+    monkeypatch.setattr(m.h, 'docker', lambda *a, **k: pytest.fail('Unexpected provider command'))
+    with pytest.raises(ValueError, match='ACTIVE_SESSION'):
+        m.run(SimpleNamespace(operation='check-degen-inputs', target_session='2026-10-28'), RELEASE)
+
+
+@pytest.mark.parametrize('extra', [[], ['--target-session', '2026-10-28'], ['--capture-directory', '/catalog']])
+def test_readiness_cli_requires_target_and_catalog_before_host_access(extra):
+    with pytest.raises(SystemExit) as caught:
+        load().main(['check-degen-inputs', *extra])
+    assert caught.value.code == 2
+
+
 @pytest.mark.parametrize('operation', ['review-strategy-upgrade', 'apply-strategy-upgrade'])
 def test_strategy_upgrade_mounts_only_apply_configuration_writable(tmp_path, monkeypatch, operation):
     m = load()

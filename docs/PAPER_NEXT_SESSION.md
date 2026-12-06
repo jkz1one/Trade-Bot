@@ -1,6 +1,6 @@
 # Current PAPER operator procedure
 
-Updated December 5 New York, 2026, for the user's approved delivery plan.
+Updated December 6 New York, 2026, under the user's approved delivery plan.
 
 No new server launch is requested. Follow the [approved delivery plan](DELIVERY_PLAN.md).
 Bound financial-history work and establish actual provider/input feasibility
@@ -17,6 +17,22 @@ resume or the candidate runner; do not manually migrate the retained account fro
 this implementation record. The older pinned image does not contain this change.
 Provider readiness can be checked independently when the short regular-session
 operator action is prepared; a catalog-only capture is not trading acceptance.
+
+The [bounded DEGEN input check](PAPER_INPUT_READINESS_20261206.md) is implemented
+and locally tested. Its host operation is `check-degen-inputs`, requiring
+`--target-session` and `--capture-directory` naming the original reviewed catalog
+for that session. It samples the actual native history/equity/option read plan
+without mounting the owner or model credential. It stops on the first unavailable
+sample and retains failure stages and complete attempt denominators. A pass is
+only three observed input samples, never permission to resume PAPER.
+
+The next host-only handoff must pin the newly published code/image and supply a
+current session catalog; the installed older release and December 4 expired
+contracts cannot exercise this new check for a later session. Prepare that as one
+consolidated operator action during a regular session after its first completed
+five-minute bar. Preserve existing workers/evidence and do not start another
+candidate/endurance run to obtain this input-only evidence. No such host action
+has been performed or requested in the December 6 implementation record.
 
 The latest supplied server result remains `trade-bot-candidate-dx0vwtc1` failing
 CALL preparation at 600 seconds, before trading. Runtime `616d9981928f0b23d62663621934c8712ff3723c`
