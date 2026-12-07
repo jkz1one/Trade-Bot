@@ -9,14 +9,13 @@ for live observations, then requires a complete native report after shutdown.
 The latest saved entry-cycle state is not a terminal reconstruction; it does not
 establish the failed run's final fill count.
 
-No new server action is requested. The 381 installed-code regression checks pass,
-with one cross-UID privilege skip, but the loaded local CALL **failed** at entry
-three. Two round trips and 21 live published reads completed. The third native
-acceptance timed out after starting with only 1.06 seconds of its original lease
-remaining; the workload stopped before either forced-recovery phase. A subsequent
-stopped full report confirms four fills, and a read-only cold restore verifies
-unchanged journal/authority files. This is not a completed lifecycle or host pass.
-[Validation receipt](PAPER_LIVE_REPORTING_VALIDATION_20261207.json).
+No new server action is requested while the new loaded tests run. The
+[entry-history repair](PAPER_ENTRY_HISTORY_20261207.md) passes 668 installed-build
+checks and 58 launcher checks. Its loaded CALL and PUT recovery cases are still
+running, with unchanged trading/recovery deadlines and mandatory terminal audits.
+[Validation receipt](PAPER_ENTRY_HISTORY_VALIDATION_20261207.json).
+The earlier local CALL failed third-entry acceptance after two round trips; that
+failure is retained and has not been turned into a pass.
 
 Preserve the failed run and its existing immutable image:
 `sha256:53e942db25cd05bdc901e72b410cdf6040e0938579f88fa455da8d676ce40adc`,

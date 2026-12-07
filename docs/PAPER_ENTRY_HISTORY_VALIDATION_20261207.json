@@ -1,0 +1,194 @@
+{
+  "version": "paper-entry-history-validation-v1",
+  "base_release": "dc672116dcf31a30f65f601af31024a10786a056",
+  "scope": "Local offline installed-package verification; no Docker, host or connected acceptance",
+  "identity": {
+    "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+    "application_files": 346,
+    "runtime_pins": 60,
+    "installed_release": {
+      "version": "options-installed-release-v1",
+      "status": "VERIFIED_FILES",
+      "observed_at": "2026-12-07T18:44:13.335860Z",
+      "package": "autonomous-compounding-trader",
+      "package_version": "0.1.0",
+      "python_version": "3.12.16",
+      "application_sha256": "c2ad34ef8dcf336aeb7b7749ddf2888be0a88c3b665835c264e5130a0edab253",
+      "wheel_sha256": null,
+      "file_count": 346,
+      "reason": null,
+      "execution_authority": false
+    }
+  },
+  "comparison": {
+    "baseline": {
+      "variant": "installed-base",
+      "import": "/workspace/scratch/b29c7148e65c/entry-atomic-env/lib/python3.12/site-packages/app/__init__.py",
+      "warmups": 3,
+      "trials": 7,
+      "seconds": [
+        0.08177083299960941,
+        0.07336578399917926,
+        0.06951830099933431,
+        0.07032794199767523,
+        0.07290488700164133,
+        0.0784092639987648,
+        0.07331488099953276
+      ],
+      "median_seconds": 0.07331488099953276,
+      "history_sha256": "9f7e50042e786a38ded91f4c44eda2b3e36eb9674464a7860d24fb8ec0356bc1",
+      "projection_sha256": "591b4567353f86b168218aa4219b0578171f2b360060cc94f04e8e8f95a391d8",
+      "positions": 0,
+      "cash": "1057.40"
+    },
+    "candidate": {
+      "variant": "source-candidate",
+      "import": "/workspace/scratch/dd628cda3621/trade-bot/app/__init__.py",
+      "warmups": 3,
+      "trials": 7,
+      "seconds": [
+        0.0446258880001551,
+        0.05094038799870759,
+        0.053018020997114945,
+        0.046637319999717874,
+        0.07323628999802168,
+        0.04894709400105057,
+        0.058228562000294914
+      ],
+      "median_seconds": 0.05094038799870759,
+      "history_sha256": "9f7e50042e786a38ded91f4c44eda2b3e36eb9674464a7860d24fb8ec0356bc1",
+      "projection_sha256": "591b4567353f86b168218aa4219b0578171f2b360060cc94f04e8e8f95a391d8",
+      "positions": 0,
+      "cash": "1057.40"
+    },
+    "scope": "Retained failed account, read only; two CPUs; no end-to-end latency or reliability claim"
+  },
+  "tests": [
+    {
+      "name": "existing focused source regressions",
+      "passed": 84,
+      "seconds": 39.52
+    },
+    {
+      "name": "new source regressions",
+      "scope": "Source package; not disjoint from installed selection",
+      "tests": "28",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "14.123"
+    },
+    {
+      "name": "installed regression selection",
+      "scope": "Noneditable application; network namespace; warning errors; all app imports verified",
+      "tests": "668",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "351.399"
+    },
+    {
+      "name": "candidate orchestration",
+      "scope": "Mock host/build orchestration; no Docker operation",
+      "tests": "58",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.323"
+    }
+  ],
+  "collection_error": {
+    "result": "0 tests; exit 4",
+    "reason": "Initial selection named nonexistent tests/test_mixed_governor.py; corrected to tests/test_mixed_admission.py"
+  },
+  "static_checks": {
+    "ruff_F": "PASSED",
+    "diff_check": "PASSED"
+  },
+  "loaded_cases": {
+    "call": {
+      "result": {
+        "version": "paper-loaded-lifecycle-v1",
+        "status": "RUNNING",
+        "application_files": 346,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+        "artifact_inputs_sha256": "17af130c9d40c2523a8a312ad4ee06e6f96363c983fbe759bcb4ce0182951aad",
+        "right": "CALL",
+        "fault": "CRASH_AFTER_ACCEPT",
+        "cpu_affinity": [
+          0,
+          1
+        ],
+        "memory_limit_bytes": 2147483648,
+        "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+        "peak_tree_rss_bytes": 0,
+        "phases": [
+          {
+            "phase": "prepare",
+            "timeout_seconds": 900,
+            "expected_exit_code": 0
+          }
+        ],
+        "seed_mib": 112,
+        "controller": "CONTINUOUS",
+        "history_profile": "retained-flat-history-v1",
+        "storage_profile": "row-checkpoint-v1",
+        "observation_profile": "published-live-terminal-audit-v1",
+        "live_reports": {},
+        "connected_health": "UNVERIFIED",
+        "host_qualification": "UNVERIFIED",
+        "qualification_ready": false,
+        "provider_calls": false,
+        "live_enabled": false
+      }
+    },
+    "put": {
+      "result": {
+        "version": "paper-loaded-lifecycle-v1",
+        "status": "RUNNING",
+        "application_files": 346,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+        "artifact_inputs_sha256": "17af130c9d40c2523a8a312ad4ee06e6f96363c983fbe759bcb4ce0182951aad",
+        "right": "PUT",
+        "fault": "LOST_ACK",
+        "cpu_affinity": [
+          2,
+          3
+        ],
+        "memory_limit_bytes": 2147483648,
+        "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+        "peak_tree_rss_bytes": 0,
+        "phases": [
+          {
+            "phase": "prepare",
+            "timeout_seconds": 900,
+            "expected_exit_code": 0
+          }
+        ],
+        "seed_mib": 112,
+        "controller": "CONTINUOUS",
+        "history_profile": "retained-flat-history-v1",
+        "storage_profile": "row-checkpoint-v1",
+        "observation_profile": "published-live-terminal-audit-v1",
+        "live_reports": {},
+        "connected_health": "UNVERIFIED",
+        "host_qualification": "UNVERIFIED",
+        "qualification_ready": false,
+        "provider_calls": false,
+        "live_enabled": false
+      }
+    }
+  },
+  "case_schedule": "Concurrent independent cases, CALL CPUs 0/1; PUT CPUs 2/3; shared local tmpfs; two CPUs and sampled 2 GiB per case",
+  "earlier_failed_trial": "PAPER_LIVE_REPORTING_VALIDATION_20261207.json",
+  "live_enabled": false,
+  "provider_calls": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "host_qualification": "UNVERIFIED",
+  "loaded_trials_started": 2,
+  "loaded_trials_passed": 0,
+  "loaded_trials_failed": 0
+}

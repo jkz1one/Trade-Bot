@@ -47,9 +47,10 @@ def source_identity(root):
     return release
 
 
-def start(checkout, *, runtime_checkout=None, image_id=None):
+def start(checkout, *, runtime_checkout=None, image_id=None, storage_profile=None):
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
+    recovery.profiles(recovery.HISTORY_PROFILE, storage_profile)
     checkout = checkout.resolve(strict=True)
     harness_release = source_identity(ROOT)
     pinned = runtime_checkout is not None or image_id is not None
@@ -75,6 +76,7 @@ def start(checkout, *, runtime_checkout=None, image_id=None):
               'release': release, 'checkout': str(checkout), 'unit': unit, 'stages': [],
               'harness_release': harness_release, 'runtime_checkout': str(runtime),
               'artifact_selection': 'PINNED_IMAGE' if pinned else 'BUILD',
+              'storage_profile': storage_profile,
               'controller_timeout_seconds': CONTROLLER_TIMEOUT_SECONDS,
               'created_at': datetime.now(UTC).isoformat(),
               'live_enabled': False, 'daily_paper_resumed': False, 'full_release_qualified': False}
@@ -92,6 +94,7 @@ def start(checkout, *, runtime_checkout=None, image_id=None):
         'worker', '--evidence', str(output)])
     return {'status': 'STARTED', 'release': release, 'harness_release': harness_release,
             'artifact_selection': record['artifact_selection'], 'evidence_directory': str(output),
+            'storage_profile': storage_profile,
             'check_command': f'python3 {source}/scripts/paper-candidate-check.py status --evidence {output}',
             'scope': 'Entry, entry-series and history/recovery only; no deployment or daily resume',
             'live_enabled': False}
@@ -149,6 +152,8 @@ def worker(output):
 
         previous = signal.signal(signal.SIGTERM, interrupted)
         try:
+            storage_profile = record.get('storage_profile')
+            recovery.profiles(recovery.HISTORY_PROFILE, storage_profile)
             selection = record.get('artifact_selection', 'BUILD')
             if selection not in ('BUILD', 'PINNED_IMAGE'):
                 raise ValueError('EXPLICIT_CANDIDATE_ARTIFACT_REQUIRED')
@@ -187,7 +192,8 @@ def worker(output):
                 persist()
                 if name == 'history-recovery':
                     result = recovery.start(None, checkout, history_profile=recovery.HISTORY_PROFILE,
-                                            runtime_checkout=runtime, image_id=image_id)
+                                            runtime_checkout=runtime, image_id=image_id,
+                                            storage_profile=storage_profile)
                 elif name == 'entry':
                     result = host.start(checkout, profile=name, resource_profile=host.resources.PAPER,
                                         runtime_checkout=runtime, image_id=image_id)
@@ -199,6 +205,8 @@ def worker(output):
                 if (receipt['release'] != record['release']
                         or (image_id is not None and receipt['image_id'] != image_id)):
                     raise ValueError('CANDIDATE_ARTIFACT_CHANGED')
+                if name == 'history-recovery' and receipt.get('storage_profile') != storage_profile:
+                    raise ValueError('CANDIDATE_STAGE_CONTRACT_CHANGED')
                 image_id = receipt['image_id']
                 record['image_id'] = image_id
                 stage = {'stage': name, 'status': 'RUNNING', 'evidence_directory': str(current)}
@@ -234,6 +242,7 @@ def verified_stages(output, record):
     adds the cross-stage identity/link checks without launching new verification
     containers, changing retained evidence or authorizing duration/deployment.
     """
+    recovery.profiles(recovery.HISTORY_PROFILE, record.get('storage_profile'))
     if (record['status'] != 'BOUNDED_CHECKS_PASSED'
             or not re.fullmatch('[0-9a-f]{40}', record['release'])
             or not re.fullmatch('sha256:[0-9a-f]{64}', record['image_id'])
@@ -263,7 +272,8 @@ def verified_stages(output, record):
         identity = actual
         if index == 0:
             valid = (receipt['version'] == 'paper-continuous-host-v1'
-                     and receipt.get('history_profile') == recovery.HISTORY_PROFILE)
+                     and receipt.get('history_profile') == recovery.HISTORY_PROFILE
+                     and receipt.get('storage_profile') == record.get('storage_profile'))
         else:
             valid = (receipt['version'] == 'paper-soak-host-v4'
                      and receipt.get('artifact_kind') == host.artifact.KIND
@@ -317,11 +327,12 @@ if __name__ == '__main__':
     launch.add_argument('--checkout', type=Path, required=True)
     launch.add_argument('--runtime-checkout', type=Path)
     launch.add_argument('--image-id')
+    launch.add_argument('--storage-profile', choices=(recovery.STORAGE_PROFILE,))
     for operation in ('worker', 'status'):
         sub.add_parser(operation).add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
     result = start(args.checkout, runtime_checkout=args.runtime_checkout,
-                   image_id=args.image_id) if args.operation == 'start' else (
+                   image_id=args.image_id, storage_profile=args.storage_profile) if args.operation == 'start' else (
         worker(args.evidence) if args.operation == 'worker' else status(args.evidence))
     print(json.dumps(result, indent=2))
     raise SystemExit(0 if result['status'] in ('STARTED', 'RUNNING', 'CREATED', 'BOUNDED_CHECKS_PASSED') else 1)

@@ -66,6 +66,10 @@ def control(engine, db, policy):
 
 
 def intent(row):
+    return _intent(row, json.loads(row["approval_json"]))
+
+
+def _intent(row, approval):
     cls = StockIntent if row["asset"] == "STOCK" else OptionIntent
     value = cls.model_validate_json(row["intent_json"])
     if (
@@ -74,7 +78,6 @@ def intent(row):
         or value.source_key != row["source_key"]
     ):
         raise ValueError("Portfolio order identity changed")
-    approval = json.loads(row["approval_json"])
     if approval["intent_hash"] != fingerprint(value):
         raise ValueError("Portfolio approved intent changed")
     return value
@@ -94,8 +97,22 @@ def history(engine, db, policy, now, *, exclude=None, snapshot=None):
         raise ExecutionBlocked("PORTFOLIO_SNAPSHOT_REQUIRED")
     events, reservations, terminals = [], [], []
     observations = {o.client_id: o for o in (*snapshot.orders, *snapshot.stock_orders)}
-    for row in db.execute("SELECT * FROM execution_portfolio_orders ORDER BY rowid"):
-        i = verify_order(engine, db, policy, row)
+    rows = db.execute("SELECT * FROM execution_portfolio_orders ORDER BY rowid").fetchall()
+    # This one read belongs to the caller's current SQLite transaction. Do not
+    # retain event rows or verification results across calls, writes or restarts.
+    proofs = {r["client_id"]: {"PORTFOLIO_RESERVED": [], "PORTFOLIO_ATTEMPT_STARTED": []}
+              for r in rows}
+    if rows:
+        for event in db.execute(
+            "SELECT * FROM execution_events WHERE kind IN "
+            "('PORTFOLIO_RESERVED','PORTFOLIO_ATTEMPT_STARTED') "
+            "AND client_id IN (SELECT client_id FROM execution_portfolio_orders)"
+        ):
+            proofs[event["client_id"]][event["kind"]].append(event)
+    for row in rows:
+        proof = proofs[row["client_id"]]
+        i = _verify_order(engine, policy, row, proof["PORTFOLIO_RESERVED"],
+                          proof["PORTFOLIO_ATTEMPT_STARTED"])
         o = observations.pop(i.client_id, None)
         if o:
             if row["attempted_at"] is None or (
@@ -195,18 +212,26 @@ def reserve(engine, db, policy, value, approval, now):
 
 def verify_order(engine, db, policy, row):
     """Replay the frozen native approval and verify its immutable event/attempt bindings."""
-    from app.mixed.governor import admit_stock
+    events = db.execute(
+        "SELECT * FROM execution_events WHERE client_id=? AND kind='PORTFOLIO_RESERVED'",
+        (row["client_id"],),
+    ).fetchall()
+    attempts = db.execute(
+        "SELECT * FROM execution_events WHERE client_id=? AND kind='PORTFOLIO_ATTEMPT_STARTED'",
+        (row["client_id"],),
+    ).fetchall()
+    return _verify_order(engine, policy, row, events, attempts)
+
+
+def _verify_order(engine, policy, row, events, attempts):
+    from app.mixed.governor import _admit_validated_history as admit_stock
     from app.mixed.models import StockProposal
-    from app.mixed.portfolio_admission import admit_portfolio_option
+    from app.mixed.portfolio_admission import _admit_validated_history as admit_portfolio_option
     from app.mixed.stock_models import StockQuote
     from app.options.models import OptionProposal, OptionQuote, SessionWindow, parse_underlying
 
-    i = intent(row)
     approval = json.loads(row["approval_json"])
-    events = db.execute(
-        "SELECT * FROM execution_events WHERE client_id=? AND kind='PORTFOLIO_RESERVED'",
-        (i.client_id,),
-    ).fetchall()
+    i = _intent(row, approval)
     if (
         len(events) != 1
         or json.loads(events[0]["payload"]) != {"play_id": row["play_id"], "approval": approval}
@@ -267,10 +292,6 @@ def verify_order(engine, db, policy, row):
             raise ValueError("PORTFOLIO_PAID_OPTION_CEILING_EXCEEDED")
     if (row["status"] in TERMINAL) != (row["active_play"] is None):
         raise ValueError("PORTFOLIO_RESERVATION_STATUS_CHANGED")
-    attempts = db.execute(
-        "SELECT * FROM execution_events WHERE client_id=? AND kind='PORTFOLIO_ATTEMPT_STARTED'",
-        (i.client_id,),
-    ).fetchall()
     if row["attempted_at"] is None:
         if attempts or row["status"] not in {"PREPARED", "REJECTED"}:
             raise ValueError("PORTFOLIO_UNATTEMPTED_ORDER_CHANGED")

@@ -31,18 +31,20 @@ def pipeline(tmp_path, monkeypatch):
               'live_enabled': False, 'daily_paper_resumed': False, 'full_release_qualified': False}
     check.host.save(output / 'candidate.json', record)
 
-    def launched(name):
+    def launched(name, **fields):
         calls.append(name)
         folder = tmp_path / name
         folder.mkdir()
-        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE})
+        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE, **fields})
         return {'status': 'STARTED', 'evidence_directory': str(folder)}
 
     def recovery(evidence, checkout, **kwargs):
         assert evidence is None and checkout == Path('/installed')
+        saved = json.loads((output / 'candidate.json').read_text())
         assert kwargs == {'history_profile': check.recovery.HISTORY_PROFILE,
-                          'runtime_checkout': source, 'image_id': IMAGE}
-        return launched('history-recovery')
+                          'runtime_checkout': source, 'image_id': IMAGE,
+                          'storage_profile': saved.get('storage_profile')}
+        return launched('history-recovery', storage_profile=kwargs['storage_profile'])
 
     def entry(checkout, *, profile, resource_profile, **kwargs):
         assert checkout == Path('/installed') and resource_profile == check.host.resources.PAPER
@@ -126,7 +128,8 @@ def test_running_worker_has_a_finite_wait_without_automatic_retry(tmp_path, monk
         check.wait_stage(tmp_path, index=0)
 
 
-def test_launcher_retains_exact_source_in_a_bounded_detached_service(tmp_path, monkeypatch):
+@pytest.mark.parametrize('profile', [None, check.recovery.STORAGE_PROFILE])
+def test_launcher_retains_exact_source_in_a_bounded_detached_service(tmp_path, monkeypatch, profile):
     calls = []
     monkeypatch.setattr(check.os, 'geteuid', lambda: 0)
     monkeypatch.setattr(check, 'source_identity', lambda _: RELEASE)
@@ -134,8 +137,10 @@ def test_launcher_retains_exact_source_in_a_bounded_detached_service(tmp_path, m
     monkeypatch.setattr(check.host, 'idle', lambda _: None)
     monkeypatch.setattr(check.host.resources, 'require_capacity', lambda _: {})
     monkeypatch.setattr(check.host, 'command', lambda args: calls.append(args) or '')
-    result = check.start(tmp_path)
+    result = check.start(tmp_path, storage_profile=profile)
     source = Path(result['evidence_directory']) / 'source'
+    saved = json.loads((source.parent / 'candidate.json').read_text())
+    assert result['storage_profile'] == saved['storage_profile'] == profile
     assert calls[-2][-4:] == ['add', '--detach', str(source), RELEASE]
     launch = calls[-1]
     assert launch[0] == 'systemd-run' and '--property=Type=exec' in launch
@@ -395,3 +400,55 @@ def test_partial_or_tagged_pin_fails_before_launch(tmp_path, monkeypatch, source
     with pytest.raises(ValueError, match='EXACT_RUNTIME_CHECKOUT_AND_IMAGE_REQUIRED'):
         check.start(tmp_path, runtime_checkout=tmp_path if source else None, image_id=image)
     assert calls == []
+
+
+def test_row_checkpoint_pipeline_passes_explicit_profile_to_recovery(pipeline):
+    output, calls = pipeline
+    path = output / 'candidate.json'
+    check.host.save(path, json.loads(path.read_text()) | {'storage_profile': check.recovery.STORAGE_PROFILE})
+    result = check.worker(output)
+    assert result['status'] == 'BOUNDED_CHECKS_PASSED'
+    assert result['storage_profile'] == check.recovery.STORAGE_PROFILE
+    assert calls == ['build', *check.STAGES]
+
+
+def test_unknown_storage_profile_stops_before_any_build(pipeline):
+    output, calls = pipeline
+    path = output / 'candidate.json'
+    check.host.save(path, json.loads(path.read_text()) | {'storage_profile': 'unknown'})
+    with pytest.raises(ValueError, match='HISTORY_STORAGE_PROFILE_REQUIRED'):
+        check.worker(output)
+    assert calls == []
+
+
+@pytest.mark.parametrize(('requested', 'actual', 'passes'), [
+    (check.recovery.STORAGE_PROFILE, check.recovery.STORAGE_PROFILE, True),
+    (check.recovery.STORAGE_PROFILE, None, False),
+    (None, check.recovery.STORAGE_PROFILE, False),
+    ('unknown', 'unknown', False),
+])
+def test_completed_recovery_cannot_substitute_a_different_storage_mode(
+    completed_candidate, requested, actual, passes,
+):
+    output, receipts, _observed, _calls = completed_candidate
+    path = output / 'candidate.json'
+    check.host.save(path, json.loads(path.read_text()) | {'storage_profile': requested})
+    path = receipts['history-recovery']
+    check.host.save(path, json.loads(path.read_text()) | {'storage_profile': actual})
+    assert check.status(output)['status'] == ('BOUNDED_CHECKS_PASSED' if passes else 'INCOMPLETE')
+
+
+def test_wrong_storage_mode_stops_pipeline_before_entry(pipeline, monkeypatch):
+    output, calls = pipeline
+    original = check.recovery.start
+
+    def wrong_mode(*args, **kwargs):
+        result = original(*args, **kwargs)
+        path = Path(result['evidence_directory']) / 'host.json'
+        check.host.save(path, json.loads(path.read_text()) | {'storage_profile': check.recovery.STORAGE_PROFILE})
+        return result
+
+    monkeypatch.setattr(check.recovery, 'start', wrong_mode)
+    with pytest.raises(ValueError, match='CANDIDATE_STAGE_CONTRACT_CHANGED'):
+        check.worker(output)
+    assert calls == ['build', 'history-recovery', 'stop-owned']

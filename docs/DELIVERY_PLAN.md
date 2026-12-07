@@ -4,11 +4,12 @@ Approved delivery plan: December 5 New York, 2026. The user explicitly committed
 to this path and requested that it change only when a more efficient, logical path
 is supported by new evidence. This is the authoritative work order; dated reviews
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
-current host procedure. The saved exception now identifies the full-report
-observer. Its correction passed the installed regression selection, but the
-bounded local lifecycle failed at the third native entry. No new server launch
-is requested. The next owner-path work is the duplicated financial history and
-approval reconstruction identified in that retained run.
+current host procedure. The [entry-history repair](PAPER_ENTRY_HISTORY_20261207.md)
+now consolidates the duplicated approval work identified in the failed local case.
+Its 668 installed-build checks and 58 helper checks pass. New loaded CALL/PUT
+recovery tests are running on the matching installed application; they must finish
+before a new-image host handoff. The earlier failures and all original deadlines
+remain controlling evidence. No new server action is requested yet.
 
 The latest [supplied host result](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history

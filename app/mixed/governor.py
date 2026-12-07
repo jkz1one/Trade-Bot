@@ -8,7 +8,7 @@ from datetime import timedelta
 from decimal import ROUND_CEILING, ROUND_FLOOR, Context, Decimal, localcontext
 
 from app.options.models import paper_market_evidence
-from app.mixed.accounting import reconstruct
+from app.mixed.accounting import _reconstruct, reconstruct
 from app.mixed.models import StockAdmission, StockProposal, StockQuote
 from app.options.engine import clock, fingerprint
 from app.options.governor import _fresh
@@ -84,12 +84,21 @@ def admit_stock(
     proposal, quote, history, session, *, now, reconciled=False, entry_halted=False, play_id=None
 ):
     """Pure deterministic review; quantities use the common complete loss envelope."""
-    now = clock(now)
-    proposal = StockProposal.model_validate(proposal.model_dump(warnings=False))
     from app.mixed.portfolio_accounting import parse_history
 
     history = parse_history(history)
-    result = reconstruct(history)
+    return _admit_validated_history(
+        proposal, quote, history, session, now=now, reconciled=reconciled,
+        entry_halted=entry_halted, play_id=play_id,
+    )
+
+
+def _admit_validated_history(
+    proposal, quote, history, session, *, now, reconciled=False, entry_halted=False, play_id=None,
+):
+    """Use only a history freshly parsed by admission or frozen-approval replay."""
+    now = clock(now)
+    proposal = StockProposal.model_validate(proposal.model_dump(warnings=False))
     quote = (
         StockQuote.model_validate(quote.model_dump(warnings=False)) if quote is not None else None
     )
@@ -99,6 +108,7 @@ def admit_stock(
         else None
     )
     with localcontext(Context(prec=192)):
+        result = _reconstruct(history)
         return _admit(
             proposal, quote, history, result, session, now, reconciled, entry_halted, play_id
         )

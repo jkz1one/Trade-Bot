@@ -7,7 +7,7 @@ atomic reservation and fresh dispatch are still responsibilities of the owner.
 from decimal import Context, localcontext
 from typing import Literal
 
-from app.mixed.accounting import reconstruct
+from app.mixed.accounting import _reconstruct
 from app.mixed.governor import _account
 from app.mixed.models import Digest
 from app.mixed.portfolio_accounting import (
@@ -43,13 +43,24 @@ def admit_portfolio_option(
     play_id=None,
 ):
     history = parse_history(history)
+    return _admit_validated_history(
+        proposal, quote, underlying, history, session, now=now,
+        reconciled=reconciled, entry_halted=entry_halted, play_id=play_id,
+    )
+
+
+def _admit_validated_history(
+    proposal, quote, underlying, history, session, *, now,
+    reconciled=False, entry_halted=False, play_id=None,
+):
+    """Replay a history freshly validated in this call stack; retain no proof."""
     if not isinstance(history, PortfolioHistory):
         raise ValueError("Versioned portfolio history required")  # noqa: TRY004 -- enrollment version
     proposal = OptionProposal.model_validate(proposal.model_dump(warnings=False))
     if (proposal.action == "CLOSE") != (play_id is not None):
         raise ValueError("Only a portfolio close requires exact play identity")
     with localcontext(Context(prec=192)):
-        result = reconstruct(history)
+        result = _reconstruct(history)
         admitted = _admit_projected_option(
             proposal,
             quote,

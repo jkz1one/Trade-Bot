@@ -35,6 +35,22 @@ def option(h, **kwargs):
     )
 
 
+@pytest.mark.parametrize('review', [stock, option])
+@pytest.mark.parametrize('damage', ['policy', 'event'])
+def test_public_admission_revalidates_unchecked_model_copies(review, damage):
+    a, _ = two_stocks()
+    h = portfolio((trade(a, 1),))
+    if damage == 'policy':
+        h = h.model_copy(update={'policy': h.policy.model_copy(update={'capital': 'invalid'})})
+    else:
+        event = h.events[0]
+        h = h.model_copy(update={'events': (
+            event.model_copy(update={'fill': event.fill.model_copy(update={'quantity': 0})}),
+        )})
+    with pytest.raises(ValueError):
+        review(h)
+
+
 def test_second_stock_is_sized_against_remaining_shared_risk():
     a, b = two_stocks()
     h = portfolio((trade(a, 1),))
