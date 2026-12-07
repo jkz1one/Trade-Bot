@@ -70,8 +70,7 @@ def contract(output, manifest, *, trial=None):
     host = module('paper-soak-host')
     terminal = module('paper-terminal-evidence')
     host.checked_manifest(manifest)
-    if host.artifact_inputs(ROOT, kind=manifest.get('artifact_kind')) != manifest['artifact_inputs_sha256']:
-        raise ValueError('QUALIFICATION_HARNESS_CHANGED')
+    host.verify_runtime_inputs(ROOT, manifest)
     profile = manifest['profile']
     if (profile == 'entry-repeat') != (type(trial) is int and 1 <= trial <= 3):
         raise ValueError('EXACT_QUALIFICATION_TRIAL_REQUIRED')

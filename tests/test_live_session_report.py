@@ -48,6 +48,34 @@ def test_live_projection_succeeds_with_all_owner_sources_locked(published, monke
     assert 'delivered 0' not in text
 
 
+def test_live_accounting_does_not_render_dashboard_history(published, monkeypatch):
+    from app.mixed import observer, runtime
+
+    monkeypatch.setattr(observer, 'history_chart', forbidden)
+    monkeypatch.setattr(observer, 'stored_stream', forbidden)
+    monkeypatch.setattr(runtime, 'stored_company_earnings', forbidden)
+    result = live(published)
+    assert result['accounting'] == 'VERIFIED' and result['account_total_fills'] == 0
+
+
+@pytest.mark.parametrize('damage', ['cash', 'settled_cash', 'account', 'future', 'incomplete', 'issues'])
+def test_live_financial_reader_preserves_receipt_reconciliation(published, monkeypatch, damage):
+    monkeypatch.setattr(reports, 'connection', forbidden)
+    monkeypatch.setattr(reports, 'report', forbidden)
+    with sqlite3.connect(published / 'dashboard/options.db') as db:
+        row = db.execute('SELECT snapshot_json FROM execution_portfolio_control').fetchone()
+        snapshot = json.loads(row[0])
+        if damage in ('cash', 'settled_cash'):
+            snapshot[damage] = str(int(snapshot[damage]) + 1)
+        elif damage == 'account': snapshot['account_id'] = 'foreign'
+        elif damage == 'future': snapshot['captured_at'] = (BASE + timedelta(seconds=10)).isoformat()
+        elif damage == 'incomplete': snapshot['complete'] = False
+        else: db.execute("UPDATE execution_control SET issues_json='[\"UNRECONCILED\"]'")
+        db.execute('UPDATE execution_portfolio_control SET snapshot_json=?', (json.dumps(snapshot),))
+    with pytest.raises(ValueError, match='LIVE_REPORT_ACCOUNTING_UNAVAILABLE'):
+        live(published)
+
+
 @pytest.mark.parametrize('damage', ['stale', 'prior_run', 'source', 'destination', 'terminal', 'accounting', 'missing'])
 def test_missing_stale_foreign_or_invalid_publication_never_falls_back_to_owner(published, monkeypatch, damage):
     monkeypatch.setattr(reports, 'report', forbidden)

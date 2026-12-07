@@ -75,6 +75,46 @@ def test_atomic_migration_keeps_all_financial_rows_and_archived_clocks(tmp_path)
         assert db.execute('SELECT schema FROM restore_authority').fetchone()[0] != restore.AUTHORITY_SCHEMA
 
 
+@pytest.mark.parametrize('damage', [None, 'archive', 'identity', 'wrong-lease', 'active-owner'])
+def test_stopped_timing_audit_requires_owner_lease_and_full_original_archive(tmp_path, monkeypatch, damage):
+    import fcntl
+    s = seed(tmp_path)
+    binding = store.migrate_stopped(s.journal.path, now=NOW)
+    path = store.store_path(s.journal.path)
+    if damage in ('archive', 'identity'):
+        with closing(sqlite3.connect(path)) as db:
+            if damage == 'archive':
+                db.execute('DROP TRIGGER archive_no_update')  # Inject a damaged retained copy.
+                db.execute("UPDATE execution_runtime_timings SET payload_json='{}'")
+            else:
+                db.execute("UPDATE telemetry_identity SET telemetry_id='changed'")
+            db.commit()
+    before = {p: p.read_bytes() for p in (s.journal.path, path)}
+    lock = s.journal.path.with_name(s.journal.path.name + '.runtime.lock')
+    lock.touch(exist_ok=True)
+    other = tmp_path / 'unrelated.lock'
+    other.touch()
+    with lock.open('rb') as holder, (other if damage == 'wrong-lease' else lock).open('rb') as lease:
+        if damage == 'active-owner':
+            fcntl.flock(holder, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        def no_copy(*args, **kwargs):
+            pytest.fail('Stopped telemetry must not use the private-copy path')
+        monkeypatch.setattr(reports, 'connection', no_copy)
+        with s.journal.read(verify_restore=True) as db:
+            value = reports.stored_runtime_timing_evidence(
+                db, s.journal.path, NOW.isoformat(), NOW.isoformat(), stopped_lease=lease.fileno())
+        if damage is None:
+            assert value['status'] == 'OBSERVED'
+            assert value['storage']['archive'] == 'CONTENT_VERIFIED'
+            assert value['storage']['read_view'] == 'STOPPED_NATIVE_READ_TRANSACTION'
+            assert value['storage']['telemetry_id'] == binding['telemetry_id']
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(holder, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        else:
+            assert value['status'] == 'UNAVAILABLE'
+    assert all(p.read_bytes() == raw for p, raw in before.items())
+
+
 def test_detached_trace_never_uses_a_financial_commit(tmp_path):
     s = seed(tmp_path)
     receipt = store.migrate_stopped(s.journal.path, now=NOW)

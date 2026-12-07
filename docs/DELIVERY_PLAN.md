@@ -8,17 +8,22 @@ current host procedure. The [entry-history repair](PAPER_ENTRY_HISTORY_20261207.
 passes 668 installed checks, 58 helper checks and both loaded local recovery
 cases. CALL and PUT each complete three round trips, both forced crashes,
 mandatory stopped audits and unchanged-file cold restores. The user has now
-[supplied the running host candidate](PAPER_ENTRY_HISTORY_HOST_20261207.json)
-with explicit row-checkpoint recovery: `HISTORY_RECOVERY_PASSED` now confirms
-both CALL and PUT through the pinned checker. The earlier full CALL detail
-records three round trips, both crashes, stopped audit and unchanged-file cold
-restore; the latest status does not reprint the PUT case details. Entry is now
-running in the same image. The current operator action reads that existing run;
-entry and entry-repeat remain pending. Original deadlines and earlier failures remain recorded; full host and
-connected acceptance remain unverified. Independent
-[daily/soak reporting work](PAPER_LIVE_CONSUMERS_20261207.md) applies the
-published-live/stopped-audit separation to those remaining consumers; its exact
-test attempts and limits are in the linked validation receipt.
+[supplied the completed host candidate](PAPER_ENTRY_HISTORY_HOST_20261207.json):
+`BOUNDED_CHECKS_PASSED` on the same immutable `fd36022` image. The terminal status
+reverified all three stage receipts: history/recovery, entry and entry-repeat.
+The earlier full CALL detail records three round trips, both crashes, stopped
+audit and unchanged-file cold restore. The final receipt confirms both cases and
+all three repeated-entry trials through their checker contracts without reprinting
+every per-case metric. This completes the current bounded host milestone; do not
+rerun the entire candidate without a new reason. Daily PAPER remains paused.
+
+Proceed to step 3. The [reporting consumer repair](PAPER_LIVE_CONSUMERS_20261207.md)
+is outside the passed image's original harness. [Explicit harness reuse](PAPER_HARNESS_REUSE_20261207.md)
+now binds six read-only diagnostic files to that image with separate original and
+effective input hashes. A short host check of this changed consumer is distinct
+from the completed candidate. It does not authorize duration or inherit its pass.
+The sustained workload must still include accumulating history and repeated
+activity, and the duration/full-release gates remain refused until complete.
 
 The earlier failed [supplied host preflight](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history
@@ -52,8 +57,8 @@ the first unavailable prerequisite. Its 245 installed-code checks pass; this is
 not connected acceptance. The subsequent host run failed despite matching
 application bytes and runtime pins. That failure takes precedence over the local
 passes when judging server readiness. The reporting and entry-history repairs now
-pass both loaded local cases and the host history/recovery stage; finish the
-same-image entry and entry-repeat stages before duration and release mechanisms. The daily controller and older duration harness
+pass both loaded local cases and all three bounded host stages. Continue with
+duration and release mechanisms. The daily controller and older duration harness
 now use published live reads with a full audit after shutdown. Their newer
 scripts/fixtures require an explicitly bound, validated harness in later host
 qualification; the current retained candidate does not exercise these edits.

@@ -1414,7 +1414,31 @@ def runtime_timing_evidence(db, start, end, *, timing_db=None, telemetry_binding
     return result
 
 
-def stored_runtime_timing_evidence(db, journal_path, start, end, *, scratch_directory=None):
+def stopped_timing_connection(path, journal_path, lease):
+    """Read the original diagnostic store only while excluding its owner."""
+    held = os.fstat(lease)
+    lock = journal_path.with_name(journal_path.name + '.runtime.lock')
+    expected = lock.lstat()
+    if (not stat.S_ISREG(held.st_mode) or not stat.S_ISREG(expected.st_mode)
+            or (held.st_dev, held.st_ino) != (expected.st_dev, expected.st_ino)):
+        raise ValueError('STOPPED_REPORT_OWNER_LEASE_REQUIRED')
+    # Reassert the same open-file-description lock; a different active owner
+    # cannot be bypassed by passing an unlocked descriptor to this helper.
+    fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    result = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=0)
+    try:
+        result.row_factory = sqlite3.Row
+        result.execute('PRAGMA query_only=ON')
+        if result.execute('PRAGMA journal_mode').fetchone()[0] != 'delete':
+            raise ValueError('TELEMETRY_REQUIRES_DELETE_JOURNAL')
+        result.execute('BEGIN')
+        return result
+    except BaseException:
+        result.close()
+        raise
+
+
+def stored_runtime_timing_evidence(db, journal_path, start, end, *, scratch_directory=None, stopped_lease=None):
     """Financial commitments remain the denominator when diagnostics disappear."""
     try:
         binding = _telemetry.binding(db)
@@ -1428,7 +1452,12 @@ def stored_runtime_timing_evidence(db, journal_path, start, end, *, scratch_dire
         # Hashing the retained archive under a source read transaction can block
         # DELETE-mode writer commits for the entire analysis. Copy in batches
         # first; never weaken the writer's failure record or terminal verifier.
-        with closing(connection(path, scratch_directory=scratch_directory, require_delete=True)) as timings:
+        # The stopped audit already excludes the owner. Avoid copying its
+        # retained archive a second time before hashing it under the same 5s
+        # budget. Other callers retain the bounded private snapshot behavior.
+        source = (stopped_timing_connection(path, journal_path, stopped_lease) if stopped_lease is not None else
+                  connection(path, scratch_directory=scratch_directory, require_delete=True))
+        with closing(source) as timings:
             timings.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
             _telemetry.check_identity(timings, binding)
             manifest = _telemetry.archive_manifest(timings, max_id=binding['archive_max_id'], deadline=deadline)
@@ -1440,7 +1469,8 @@ def stored_runtime_timing_evidence(db, journal_path, start, end, *, scratch_dire
             result['storage'] = {'kind': 'DETACHED', 'authority_id': binding['authority_id'],
                 'telemetry_id': binding['telemetry_id'], 'archive': 'CONTENT_VERIFIED',
                 'writers': writers[0], 'dropped': writers[1], 'write_failures': writers[2],
-                'writers_not_closed': writers[3], 'read_view': 'PRIVATE_SQLITE_SNAPSHOT',
+                'writers_not_closed': writers[3],
+                'read_view': 'STOPPED_NATIVE_READ_TRANSACTION' if stopped_lease is not None else 'PRIVATE_SQLITE_SNAPSHOT',
                 'boundary': 'LIVE_OBSERVATION_NOT_TERMINAL_PROOF',
                 'qualification_ready': False}
             if writers[1] or writers[2]:
@@ -1448,6 +1478,8 @@ def stored_runtime_timing_evidence(db, journal_path, start, end, *, scratch_dire
             return result
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
         unavailable = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+        if isinstance(exc, TimeoutError) and CODE.fullmatch(str(exc)):
+            unavailable = str(exc)
     return {'status': 'UNAVAILABLE', 'reason': unavailable,
             'records': 0, 'measured': 0, 'missing_or_invalid': 0,
             'coverage': runtime_timing_coverage(db, start, end),
@@ -1535,12 +1567,13 @@ def owner_report(db, start, end, *, timing=None):
     return result
 
 
-def report(directory, started, finished, *, scratch_directory=None):
+def report(directory, started, finished, *, scratch_directory=None, _stopped_lease=None):
     start, end = report_window(started, finished)
     db = connection(directory / "owner/options.db", scratch_directory=scratch_directory)
     try:
         result = owner_report(db, start, end, timing=lambda: stored_runtime_timing_evidence(
-            db, directory / "owner/options.db", start, end, scratch_directory=scratch_directory))
+            db, directory / "owner/options.db", start, end, scratch_directory=scratch_directory,
+            **({'stopped_lease': _stopped_lease} if _stopped_lease is not None else {})))
     finally:
         db.close()
     db = connection(directory / "collector/collector.db", scratch_directory=scratch_directory)
@@ -1631,7 +1664,7 @@ def stopped_report(directory, started, finished, *, scratch_directory=None):
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise ValueError('STOPPED_REPORT_OWNER_ACTIVE') from exc
-        return report(directory, started, finished, scratch_directory=scratch_directory)
+        return report(directory, started, finished, scratch_directory=scratch_directory, _stopped_lease=fd)
     finally:
         os.close(fd)
 
@@ -1641,7 +1674,7 @@ def published_report(directory, binding, started, *, expected_source, expected_d
     """Use the installed reader's binding/replacement/freshness and financial checks."""
     from app.mixed.dashboard_reader import parse_binding, read_publication
     from app.mixed.dashboard_snapshot import connect_readonly
-    from app.mixed.observer import MixedObserver
+    from app.mixed.observer import PortfolioAccountingObserver
 
     binding = parse_binding(json.dumps(binding))
     if (binding['source_journal'] != expected_source or binding['destination'] != expected_destination):
@@ -1650,7 +1683,10 @@ def published_report(directory, binding, started, *, expected_source, expected_d
     def project():
         now = clock_source()
         start, end = report_window(started, now.isoformat())
-        observer = MixedObserver(directory / 'options.db', binding['population_id'], clock=lambda: now)
+        # Use the installed financial projection without rendering a second
+        # dashboard's charts/decision history. The separate dashboard consumer
+        # is exercised by its own request; both retain their original deadlines.
+        observer = PortfolioAccountingObserver(directory / 'options.db', binding['population_id'], clock=lambda: now)
         view = observer.report(limit=5)
         if view.get('status') != 'OK' or view.get('accounting') != 'VERIFIED':
             raise ValueError('LIVE_REPORT_ACCOUNTING_UNAVAILABLE')

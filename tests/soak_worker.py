@@ -101,6 +101,9 @@ def require_entry_diagnostic(value):
 
 def reject_recorded_failure(report, *, fixture_entry_cycle=None):
     """Stop on evidence that already makes the final soak gate fail."""
+    timing = report.get('runtime_timing') or {}
+    if timing.get('status') == 'UNAVAILABLE' or not isinstance(timing.get('by_status'), dict):
+        raise ValueError('SOAK_RUNTIME_TIMING_UNAVAILABLE:' + str(timing.get('reason', 'MISSING_COUNTS'))[:120])
     assert not report["runtime_timing"]["by_status"].get("NATIVE_ACCEPT:FAILED"), "Native acceptance failure"
     assert not report["runtime_failures"], "Runtime failure"
     assert not report["publication_failures"], "Publication failure"

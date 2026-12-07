@@ -13,7 +13,7 @@
     "scope": "Entry, entry-series and history/recovery only; no deployment or daily resume",
     "live_enabled": false
   },
-  "outcome": "HISTORY_RECOVERY_PASSED_ENTRY_RUNNING",
+  "outcome": "BOUNDED_CHECKS_PASSED",
   "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
   "stage_results": [
     {
@@ -23,21 +23,26 @@
     },
     {
       "stage": "entry",
-      "status": "RUNNING",
+      "status": "ENTRY_GATE_PASSED",
       "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j"
+    },
+    {
+      "stage": "entry-repeat",
+      "status": "ENTRY_SERIES_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-i6dzwxff"
     }
   ],
   "qualification_ready": false,
   "daily_paper_resumed": false,
   "live_enabled": false,
   "limits": [
-    "History/recovery has passed; the overall candidate remains RUNNING, with entry and entry-repeat incomplete.",
-    "The latest observation is 2026-12-07T20:04:09.807698+00:00; do not infer later progress.",
-    "Preserve early-report FUTURE heartbeat and no-decision fields as supplied; they are not relabelled fresh or successful.",
+    "All three bounded stages pass on the pinned runtime; duration, full-release and connected acceptance remain unverified.",
+    "The latest user-supplied observation is 2026-12-07T20:36:53.824161+00:00. No direct server access is claimed.",
+    "Earlier observations and failures retain their original status; the final receipt does not reprint every trial or PUT detail.",
     "The fixture is synthetic and credential-free; cash results are not evidence of strategy returns.",
     "Later reporting-helper changes are absent from the retained fd36022 harness."
   ],
-  "observed_at": "2026-12-07T20:04:09.807698+00:00",
+  "observed_at": "2026-12-07T20:36:53.824161+00:00",
   "status_observations": [
     {
       "version": "paper-candidate-check-v1",
@@ -529,24 +534,82 @@
         "live_enabled": false,
         "state_modified": false
       }
+    },
+    {
+      "version": "paper-candidate-check-v1",
+      "status": "BOUNDED_CHECKS_PASSED",
+      "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "checkout": "/opt/trade-bot-dashboard",
+      "unit": "trade-bot-candidate-sg1wjd6h.service",
+      "stages": [
+        {
+          "stage": "history-recovery",
+          "status": "HISTORY_RECOVERY_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag"
+        },
+        {
+          "stage": "entry",
+          "status": "ENTRY_GATE_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j"
+        },
+        {
+          "stage": "entry-repeat",
+          "status": "ENTRY_SERIES_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-i6dzwxff"
+        }
+      ],
+      "harness_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "runtime_checkout": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h/source",
+      "artifact_selection": "BUILD",
+      "storage_profile": "row-checkpoint-v1",
+      "controller_timeout_seconds": 7800,
+      "created_at": "2026-12-07T19:18:54.856475+00:00",
+      "live_enabled": false,
+      "daily_paper_resumed": false,
+      "full_release_qualified": false,
+      "active_stage": null,
+      "updated_at": "2026-12-07T20:28:13.196112+00:00",
+      "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+      "observed_at": "2026-12-07T20:36:53.824161+00:00",
+      "verified_stages": [
+        {
+          "stage": "history-recovery",
+          "status": "HISTORY_RECOVERY_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag",
+          "receipt_sha256": "75fb82fd9b9ba1dd9cfd6b59f4e33d99050f222fd84843e59a139f183e4962d5"
+        },
+        {
+          "stage": "entry",
+          "status": "ENTRY_GATE_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j",
+          "receipt_sha256": "57c397e9200b6c32b31fbb640f56f42c246740ddbd05fbdd6c12e3aacbe4c161"
+        },
+        {
+          "stage": "entry-repeat",
+          "status": "ENTRY_SERIES_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-i6dzwxff",
+          "receipt_sha256": "a912cb0d9299c4553c4265cd879bda6130aaa650cd6b69dad30ceb2fd7268ff6"
+        }
+      ]
     }
   ],
   "interpretation": {
-    "completed_stage": "history-recovery",
+    "completed_stages": [
+      "history-recovery",
+      "entry",
+      "entry-repeat"
+    ],
     "completed_cases_reported_by_gate": [
       "CALL",
       "PUT"
     ],
-    "basis": "The pinned candidate reports HISTORY_RECOVERY_PASSED and has advanced to entry in the same image. Its recovery checker requires both cases, full stopped audits and row-checkpoint restore proofs.",
-    "put_detail_limit": "No full PUT per-case timings/accounting/memory detail was reprinted in the latest supplied status.",
-    "active_stage": "entry",
-    "active_progress_seconds": 34.11015044292435,
-    "planned_entry_seconds": 335,
-    "remaining_stages": [
-      "entry completion",
-      "entry-repeat"
-    ],
-    "entry_report_limit": "Zero fills and NO_DECISION_RECORDED describe the saved first 5.203085 synthetic seconds, not the latest 34.11015044292435-second worker progress. Do not infer an entry pass or failure from that early report.",
-    "connected_health": "UNVERIFIED"
+    "basis": "The supplied terminal candidate status rechecked all three stage receipts against the same image and returned their hashes.",
+    "active_stage": null,
+    "remaining_bounded_stages": [],
+    "next_delivery_step": "3: finish duration/full-release mechanisms and PAPER handoff; reuse this runtime when its identity remains unchanged.",
+    "connected_health": "UNVERIFIED",
+    "daily_paper_resumed": false,
+    "full_release_qualified": false,
+    "detail_limit": "The final status is the three-stage verification result, not a fresh dump of every lifecycle or entry trial."
   }
 }

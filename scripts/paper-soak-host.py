@@ -66,6 +66,7 @@ def artifact_inputs(root, *, kind=None):
 def workload(manifest):
     return digest({k: manifest[k] for k in ('artifact_inputs_sha256', 'profile', 'resources')}
                   | ({'artifact_kind': manifest['artifact_kind']} if 'artifact_kind' in manifest else {})
+                  | ({'harness': manifest['harness']} if 'harness' in manifest else {})
                   | {'seconds': PROFILES[manifest['profile']], 'seed_mib': 112,
                      'storage': 'DETACHED', 'feed_recoveries': 0, 'opening_profile': True})
 
@@ -77,6 +78,11 @@ def checked_manifest(value):
         if value['artifact_kind'] != artifact.KIND:
             raise ValueError('PRODUCTION_RUNTIME_IMAGE_REQUIRED')
         keys.add('artifact_kind')
+    if isinstance(value, dict) and 'harness' in value:
+        harness_module().checked(value['harness'])
+        if value.get('artifact_kind') != artifact.KIND:
+            raise ValueError('PRODUCTION_RUNTIME_IMAGE_REQUIRED')
+        keys.add('harness')
     if not isinstance(value, dict) or set(value) != keys or value.get('profile') not in PROFILES:
         raise ValueError('QUALIFICATION_MANIFEST_REQUIRED')
     patterns = {'run_id': r'[a-zA-Z0-9_-]{1,80}', 'release': r'[0-9a-f]{40}',
@@ -88,6 +94,21 @@ def checked_manifest(value):
     if value['workload_sha256'] != workload(value):
         raise ValueError('QUALIFICATION_WORKLOAD_CHANGED')
     return value
+
+
+def harness_module():
+    # Lazy for old retained checker bundles, which intentionally have no overlay.
+    spec = importlib.util.spec_from_file_location('soak_harness', Path(__file__).with_name('paper-soak-harness.py'))
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+
+def verify_runtime_inputs(root, manifest):
+    if 'harness' in manifest:
+        harness_module().verify_runtime(root, manifest, artifact)
+    elif artifact_inputs(root, kind=manifest.get('artifact_kind')) != manifest['artifact_inputs_sha256']:
+        raise ValueError('QUALIFICATION_HARNESS_CHANGED')
 
 
 def inspect_image(receipt):
@@ -163,7 +184,7 @@ def idle(checkout):
 
 
 def create_args(name, release, image, data, *, profile='duration', resource_profile=resources.BASELINE,
-                manifest=None, artifact_kind=None):
+                manifest=None, artifact_kind=None, harness=None):
     contract = resources.limits(resource_profile)
     args = ['docker', 'create', '--name', name, '--label', LABEL + '=true',
             '--label', 'trade-bot.offline-soak.release=' + release,
@@ -177,6 +198,12 @@ def create_args(name, release, image, data, *, profile='duration', resource_prof
             '--mount', f'type=bind,src={data},dst=/evidence']
     if manifest is not None:
         args += ['--mount', f'type=bind,src={manifest},dst=/qualification.json,readonly']
+    if harness is not None:
+        if artifact_kind != artifact.KIND or manifest is None:
+            raise ValueError('PINNED_RUNTIME_HARNESS_REQUIRED')
+        harness_module().verify(data.parent / 'harness', harness)
+        for bind in harness_module().mounts(data.parent, harness):
+            args += ['--mount', f"type=bind,src={bind['Source']},dst={bind['Destination']},readonly"]
     launch = []
     if artifact_kind is not None:
         if artifact_kind != artifact.KIND:
@@ -189,8 +216,11 @@ def create_args(name, release, image, data, *, profile='duration', resource_prof
         ['--qualification-contract', '/qualification.json'] if manifest is not None else [])
 
 
-def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_checkout=None, image_id=None):
+def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_checkout=None, image_id=None,
+          use_harness=False):
     run_args(profile, resource_profile)  # Reject unknown profiles before any mutation.
+    if use_harness and (runtime_checkout is None or (image_id is None and reuse_artifact is None)):
+        raise ValueError('HARNESS_REQUIRES_EXISTING_RUNTIME_ARTIFACT')
     if image_id is not None and (profile != 'entry' or reuse_artifact is not None
                                 or not re.fullmatch(r'sha256:[0-9a-f]{64}', image_id)):
         raise ValueError('PINNED_IMAGE_FOR_INITIAL_ENTRY_ONLY')
@@ -251,6 +281,11 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
                    'provider_calls': False, 'model_service_calls': False, 'live_enabled': False}
         save(output / 'host.json', receipt)
         try:
+            if use_harness:
+                shutil.copyfile(harness_module().__file__, output / 'paper-soak-harness.py')
+                receipt['harness'] = harness_module().prepare(runtime_root, ROOT, output, helper_release, BUILD_INPUTS)
+            if prior_artifact and prior_artifact.get('harness') != receipt.get('harness'):
+                raise ValueError('REUSED_ENTRY_HARNESS_MISMATCH')
             # Only committed files enter the build. No working-directory secrets.
             if prior_artifact:
                 image = prior_artifact['image_id']
@@ -264,6 +299,8 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
             inspect_image(receipt)
             manifest = {k: receipt[k] for k in ('profile', 'release', 'image_id', 'artifact_kind',
                         'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
+            if 'harness' in receipt:
+                manifest['harness'] = receipt['harness']
             manifest['run_id'] = name
             manifest['workload_sha256'] = workload(manifest)
             checked_manifest(manifest)
@@ -273,11 +310,16 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
             receipt['host_capacity_at_launch'] = resources.require_capacity(resource_profile)
             container = command(create_args(name, release, image, data, profile=profile,
                                             resource_profile=resource_profile,
-                                            manifest=output / 'manifest.json', artifact_kind=artifact.KIND))
+                                            manifest=output / 'manifest.json', artifact_kind=artifact.KIND,
+                                            **({'harness': receipt['harness']} if 'harness' in receipt else {})))
             if not re.fullmatch(r'[0-9a-f]{64}', container):
                 raise ValueError('CONTAINER_ID_REQUIRED')
             receipt.update(status='CREATED', container_id=container)
             save(output / 'host.json', receipt)
+            if 'harness' in receipt:
+                inspected, = json.loads(command(['docker', 'container', 'inspect', container]))
+                if not isolation_matches(inspected, receipt):
+                    raise ValueError('HARNESS_CONTAINER_ISOLATION_MISMATCH')
             command(['docker', 'start', container])
             receipt['status'] = 'STARTED'
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
@@ -332,11 +374,15 @@ def bound_manifest(output, receipt):
     expected = {k: receipt[k] for k in ('profile', 'release', 'image_id',
                 'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
     expected['run_id'] = receipt['name']
+    if 'harness' in receipt:
+        expected['harness'] = receipt['harness']
+        harness_module().verify(output / 'harness', receipt['harness'])
     if receipt.get('version') == 'paper-soak-host-v4':
         expected['artifact_kind'] = artifact.KIND
         if receipt.get('artifact_kind') != artifact.KIND:
             raise ValueError('PRODUCTION_RUNTIME_IMAGE_REQUIRED')
-    if (digest(manifest) != receipt.get('manifest_sha256')
+    if (set(manifest) != set(expected) | {'workload_sha256'}
+            or digest(manifest) != receipt.get('manifest_sha256')
             or receipt['data'] != str(output / 'data')
             or any(manifest[k] != v for k, v in expected.items())):
         raise ValueError('QUALIFICATION_MANIFEST_CHANGED')
@@ -406,7 +452,8 @@ def qualify(output):
             name = receipt['name'] + '-verify-' + uuid.uuid4().hex[:8]
             args = create_args(name, receipt['release'], receipt['image_id'], Path(receipt['data']),
                                profile=receipt['profile'], resource_profile=receipt['resources']['profile'],
-                               manifest=output / 'manifest.json', artifact_kind=receipt.get('artifact_kind'))
+                               manifest=output / 'manifest.json', artifact_kind=receipt.get('artifact_kind'),
+                               **({'harness': receipt['harness']} if 'harness' in receipt else {}))
             index = args.index(receipt['image_id'])
             if '--entrypoint' in args[:index]:
                 entry_index = args.index('--entrypoint')
@@ -643,6 +690,13 @@ def isolation_matches(item, receipt, *, verification=None):
     if modern:
         expected_binds.append({'Type': 'bind', 'RW': False, 'Source': str(Path(receipt['data']).parent / 'manifest.json'),
                                'Destination': '/qualification.json'})
+    if 'harness' in receipt:
+        try:
+            if receipt.get('version') != 'paper-soak-host-v4':
+                return False
+            expected_binds.extend(harness_module().mounts(Path(receipt['data']).parent, receipt['harness']))
+        except (ValueError, TypeError, KeyError):
+            return False
     binds_match = len(binds) == len(expected_binds) and all(
         any(all(m.get(k) == v for k, v in expected.items()) for m in binds) for expected in expected_binds)
     return (item['Id'] == receipt['container_id'] and item['Name'] == '/' + receipt['name']
@@ -801,6 +855,8 @@ def repeat_status(output, item, receipt, *, terminal_verified=False):
 
 def status(output, *, _terminal_verified=False):
     receipt = json.loads((output / 'host.json').read_text())
+    if 'harness' in receipt and 'container_id' in receipt:
+        bound_manifest(output, receipt)
     if 'container_id' not in receipt:
         return {'status': 'INCOMPLETE', 'launch_status': receipt['status'], 'evidence_directory': str(output)}
     items = json.loads(command(['docker', 'container', 'inspect', receipt['container_id']]))
@@ -867,8 +923,10 @@ if __name__ == '__main__':
     launch.add_argument('--reuse-artifact', type=Path,
                         help='Verified entry evidence; reuse its immutable image without rebuilding (required for entry-repeat)')
     launch.add_argument('--runtime-checkout', type=Path,
-                        help='Clean ancestor checkout matching the existing runtime image; no source overlay')
+                        help='Clean ancestor checkout matching the existing runtime image')
     launch.add_argument('--image-id', help='Existing production image for initial entry; verified against runtime checkout')
+    launch.add_argument('--use-harness', action='store_true',
+                        help='Bind six hashed diagnostic files read-only; preserve installed application and original image')
     sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
     sub.add_parser('qualify').add_argument('--evidence', type=Path, required=True,
                                          help='Independently recheck a stopped v3/v4 run inside its exact image')
@@ -877,7 +935,7 @@ if __name__ == '__main__':
         os.umask(0o077)
         result = (start(args.checkout, profile=args.profile, resource_profile=args.resource_profile,
                         reuse_artifact=args.reuse_artifact, runtime_checkout=args.runtime_checkout,
-                        image_id=args.image_id) if args.operation == 'start'
+                        image_id=args.image_id, use_harness=args.use_harness) if args.operation == 'start'
                   else qualify(args.evidence) if args.operation == 'qualify' else status(args.evidence))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         result = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__,

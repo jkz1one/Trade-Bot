@@ -99,6 +99,13 @@ def test_soak_stops_on_recorded_failure_without_waiting_for_duration(field, mess
         reject_recorded_failure(report)
 
 
+def test_unavailable_timing_preserves_the_failure_instead_of_a_secondary_keyerror():
+    from soak_worker import reject_recorded_failure
+    with pytest.raises(ValueError, match='SOAK_RUNTIME_TIMING_UNAVAILABLE:TimeoutError'):
+        reject_recorded_failure({'runtime_timing': {'status': 'UNAVAILABLE', 'reason': 'TimeoutError'},
+                                 'runtime_failures': [], 'publication_failures': []})
+
+
 @pytest.mark.parametrize('field,message', [('dropped', 'Timing records dropped'),
                                          ('write_failures', 'Timing write failure')])
 def test_soak_stops_on_irrecoverable_timing_health_without_waiting_for_terminal(field, message):
