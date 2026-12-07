@@ -128,7 +128,7 @@ def test_repeated_commits_cannot_restart_private_copy_indefinitely(tmp_path, mon
         with pytest.raises(TimeoutError):
             private_view()
         assert time.monotonic() - began < .4
-        assert copy_modes.count(True) == 1
+        assert copy_modes.count(True) == 3
         assert commits
         before = len(commits)
         commit_marker()
@@ -144,7 +144,7 @@ def test_repeated_commits_cannot_restart_private_copy_indefinitely(tmp_path, mon
         assert snapshot.execute("SELECT value FROM marker").fetchone()[0] == a
     if stall in {"transient", "advancing"}:
         assert not commit_at_pages
-        assert copy_modes == [False, True, False]
+        assert copy_modes == [False, True, True, True, False]
 
 
 @pytest.mark.parametrize("stop", ["pinned_deadline", "final_deadline", "final_capacity"])
@@ -156,7 +156,8 @@ def test_private_copy_enforces_original_bounds_after_restart(monkeypatch, stop):
     # on the scheduler. The tests above exercise real file backups and writers.
     now = [0.0]
     attempts = []
-    monkeypatch.setattr(sqlite_copy, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(sqlite_copy, 'MAX_PINNED_ATTEMPTS', 1)
+    monkeypatch.setattr(sqlite_copy, "time", SimpleNamespace(monotonic=lambda: now[0], sleep=lambda _seconds: None))
 
     class ControlledBackup(sqlite3.Connection):
         def backup(self, target, *, progress, **kwargs):
@@ -182,3 +183,42 @@ def test_private_copy_enforces_original_bounds_after_restart(monkeypatch, stop):
                                            capacity_error="size", deadline_error="time")
         assert not source.in_transaction
     assert attempts == ([False, True] if stop == "pinned_deadline" else [False, True, False])
+
+
+def test_fresh_pinned_copy_retry_releases_source_and_does_not_reuse_partial_rows(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from app.mixed import sqlite_copy
+    source_path = tmp_path / 'source.db'
+    with sqlite3.connect(source_path) as db:
+        db.executescript('CREATE TABLE marker(n); INSERT INTO marker VALUES(1);')
+    actual_clock = time.monotonic
+    elapsed, modes, releases = [0.0], [], []
+
+    def pause(_seconds):
+        # The waiting writer can commit after the first pinned attempt expires.
+        with closing(sqlite3.connect(source_path, timeout=0)) as writer:
+            writer.execute('UPDATE marker SET n=n+1')
+            writer.commit()
+        releases.append(True)
+
+    class DelayedCopy(sqlite3.Connection):
+        def backup(self, target, *, progress, **kwargs):
+            modes.append(self.in_transaction)
+            if len(modes) == 1:
+                progress(sqlite3.SQLITE_OK, 1, 2)
+                progress(sqlite3.SQLITE_OK, 1, 2)
+            elif len(modes) == 2:
+                def expire(status, remaining, total):
+                    elapsed[0] += sqlite_copy.PINNED_COPY_SECONDS
+                    progress(status, remaining, total)
+                return super().backup(target, progress=expire, **(kwargs | {'pages': 1}))
+            else:
+                return super().backup(target, progress=progress, **kwargs)
+
+    monkeypatch.setattr(sqlite_copy, 'time', SimpleNamespace(monotonic=lambda: actual_clock()+elapsed[0], sleep=pause))
+    with closing(sqlite3.connect(source_path, factory=DelayedCopy)) as source, closing(sqlite3.connect(':memory:')) as target:
+        sqlite_copy.private_backup(source, target, deadline=actual_clock()+2, max_bytes=1_000_000,
+                                  capacity_error='size', deadline_error='time')
+        assert not source.in_transaction
+        assert target.execute('SELECT n FROM marker').fetchone() == (2,)
+    assert modes == [False, True, True] and releases == [True]

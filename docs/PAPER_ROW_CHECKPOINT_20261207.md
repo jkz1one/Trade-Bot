@@ -181,6 +181,48 @@ CPUs and the existing 2 GiB sampled-RSS ceiling. Their final candidate identity 
 application `9163439f7ce20cc962f17c7bbbd092a106c9da221d09716492f39dc978edeea3`,
 artifact inputs `2c14996e6039200937ce2714632a80fe9ccd7d59453cc5cc119e8ebdcd1228f1`.
 
+## Report backup repair under continuous writes
+
+The next immutable candidate (`5b677b6`, application `9163439f...`, full hashes in
+the receipt) kept publication healthy, but both loaded cases exposed the common
+report backup path. CALL failed in trade at 311.83 seconds. PUT passed the
+610.79-second trade/crash and 9.06-second held-position recovery, then failed in
+protection at 12.05 seconds. Both report `REPORT_SOURCE_COPY_DEADLINE`. The async
+report error does not identify which source failed; owner, timing and collector
+copies all use `sqlite_copy.private_backup`. These runs remain failed evidence.
+
+The helper previously allowed only one half-second pinned attempt after an
+incremental-copy restart, then one advancing unpinned attempt. A transient stall
+could exhaust those attempts well before the five-second overall allowance.
+The targeted repair permits at most three fresh pinned attempts, each still
+limited to half a second, with rollback and a short unlocked yield between them.
+The original total deadline, capacity checks and final advancing unpinned fallback
+remain. Persistent failures still fail the report; no error is suppressed.
+
+Alternatives considered: extending the active deadline would weaken the contract;
+copying only report projections would require a new schema/accounting boundary for
+three distinct databases; compacting the owner would not address dense timing and
+collector copies. Reusing the existing SQLite backup API with bounded fresh retries
+is the smallest repair that preserves every row and the existing report contract.
+Whole-file report copying remains linear in database size and is not a claim of
+unbounded report capacity.
+
+A deterministic test interrupts a real partial SQLite backup, verifies the source
+read transaction is released, lets a waiting writer commit, then verifies the fresh
+retry contains that new complete snapshot. Together with existing persistent-lock,
+restart, final-deadline and capacity cases, the focused selection passes 16 checks.
+A bounded two-CPU comparison copies the three retained files with header commits
+every 10 ms (two attempts per version/file): old code passes 4/6, timing out twice
+on the owner; repaired code passes 6/6 with every row/schema equal and integrity
+checks successful. Repaired trials needed only their first pinned attempt, so
+cache/order differences can explain that comparison. The deterministic test, not
+the six successes, demonstrates the added retry path. This diagnostic is not
+financial activity or a reliability percentile. The affected installed regression
+passes 180 checks with one privilege-dependent skip in 57.63 seconds. Fresh loaded
+CALL/PUT checks are running on application
+`81217e2f2cba64bff1ce9abb03c9a086052c24aa376c6e1baf304803e70a13da`,
+artifact inputs `7812c52a3f828d7b8d9dd6ab6561ab8eae86c9bdc16c4bcd194c82171d1baa7a`.
+
 ## Dependency behaviors relied upon
 
 Validated locally with Python 3.12.16, SQLite 3.53.1 and all 60 pinned runtime
@@ -204,6 +246,13 @@ dependencies. The production image must be separately built and qualified.
   are atomic across database files when the main database is on disk and journal
   mode is not WAL. Both files retain DELETE/FULL; this implementation does not
   substitute WAL or split the authority update into a second commit.
+
+- SQLite's [backup API](https://www.sqlite.org/c3ref/backup_finish.html) restarts
+  an incremental backup when another connection changes its source. Abandoning an
+  incomplete backup rolls back its destination transaction. The wrapper therefore
+  retries complete fresh snapshots after releasing the source read transaction;
+  it never appends partial rows from a failed attempt. Fatal SQLite errors are not
+  treated as retryable timeouts.
 
 ## Validation and interpretation
 

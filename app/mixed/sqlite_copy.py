@@ -4,8 +4,10 @@ import sqlite3
 import time
 
 # A continuously rewritten source can restart an incremental SQLite backup at
-# page one. Only a restarted copy may briefly hold one consistent source view.
+# page one. Only a restarted copy may briefly hold a consistent source view; bounded
+# retries release that view between attempts.
 PINNED_COPY_SECONDS = 0.5
+MAX_PINNED_ATTEMPTS = 3
 
 
 class _CopyRestarted(Exception):
@@ -58,17 +60,21 @@ def private_backup(source, target, *, deadline, max_bytes, capacity_error, deadl
     try:
         copy(deadline)
     except _CopyRestarted:
-        limit = min(deadline, time.monotonic() + PINNED_COPY_SECONDS)
-        source.execute("BEGIN")
-        try:
-            copy(limit, pinned=True)
-        except TimeoutError:
-            if not limit <= time.monotonic() < deadline:
-                raise
-        else:
-            return
-        finally:
-            source.rollback()
+        for _ in range(MAX_PINNED_ATTEMPTS):
+            limit = min(deadline, time.monotonic() + PINNED_COPY_SECONDS)
+            source.execute("BEGIN")
+            try:
+                copy(limit, pinned=True)
+            except TimeoutError:
+                if not limit <= time.monotonic() < deadline:
+                    raise
+            else:
+                return
+            finally:
+                source.rollback()
+            # Retry a fresh snapshot only after releasing the native reader.
+            # The per-read and total copy deadlines remain unchanged.
+            time.sleep(max(0, min(.01, deadline - time.monotonic())))
         # Let writers commit between batches while the copy reaches new pages.
         # Repeated rewinds at the same point stop without another pinned read.
         try:
