@@ -266,7 +266,10 @@ def _attach(db, path, *, writable):
 
 
 def _check(db):
-    from app.execution import packet_history, telemetry_store
+    from app.execution import incremental_restore, packet_history, telemetry_store
+
+    if incremental_restore.binding(db) is not None:
+        return incremental_restore.verify(db)
 
     binding = _binding(db)
     if not binding:

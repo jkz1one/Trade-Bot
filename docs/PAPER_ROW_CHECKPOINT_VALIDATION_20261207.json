@@ -1,0 +1,598 @@
+{
+  "version": "paper-row-checkpoint-validation-v1",
+  "status": "CHANGED_CANDIDATE_VALIDATION_IN_PROGRESS",
+  "identity": {
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "0aa8e7e3dc7058d339ef571fdbbf31ba481e3445613e2f4a17b6b365fe3b6622"
+  },
+  "artifact_inputs_sha256": "f6f9dec0b0b19edb14af3f40b7d70854d2f3562c7918e814165fb1a07c1b8f92",
+  "runtime": {
+    "python": "3.12.16",
+    "sqlite": "3.53.1"
+  },
+  "installed_regression": {
+    "suites": [
+      {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "497",
+        "time": "257.671",
+        "timestamp": "2026-12-06T22:16:57.812446-05:00",
+        "hostname": "e6d23e7638d7"
+      }
+    ],
+    "reported_summary": "497 passed in 257.69s",
+    "junit_sha256": "f58ea58685be369f32c1ee33bc716a1ba0fd7972a498687f96b35df4ab07d7cb",
+    "selection": [
+      "incremental_restore",
+      "execution_restore",
+      "packet_history",
+      "restore_transaction",
+      "restore_encoding",
+      "detached_timings",
+      "execution_checkpoint",
+      "execution_checkpoint_durability",
+      "execution_checkpoint_catalog",
+      "portfolio_accounting",
+      "mixed_accounting",
+      "portfolio_native",
+      "portfolio_recovery",
+      "portfolio_controls",
+      "portfolio_admission",
+      "portfolio_runtime",
+      "portfolio_loss_preview",
+      "observed_profile_lifecycle",
+      "option_scope_runtime",
+      "paper_lifecycle_deadlines",
+      "continuous_lifecycle",
+      "protection_contention"
+    ]
+  },
+  "comparison": {
+    "version": "row-checkpoint-comparison-v1",
+    "synthetic": true,
+    "provider_calls": false,
+    "live_enabled": false,
+    "qualification_ready": false,
+    "scope": "Generated native packet/snapshot shapes; not native ingestion or trading latency",
+    "cpu_affinity": [
+      0,
+      1
+    ],
+    "address_space_limit_bytes": 2147483648,
+    "cases": [
+      {
+        "inputs_per_table": 100,
+        "added_snapshots": 400,
+        "migration_seconds": 0.04322467599990887,
+        "migration": {
+          "status": "MIGRATED",
+          "version": "execution-row-checkpoint-v1",
+          "rows": 1143,
+          "live_enabled": false
+        },
+        "logical_packet_history_equal": true,
+        "measurements": {
+          "full_scan": {
+            "samples": [
+              {
+                "wall_seconds": 0.025037252000174703,
+                "cpu_seconds": 0.02502592899999989
+              },
+              {
+                "wall_seconds": 0.014257514999826526,
+                "cpu_seconds": 0.014259317999999688
+              },
+              {
+                "wall_seconds": 0.015027426999949967,
+                "cpu_seconds": 0.01502856000000019
+              }
+            ],
+            "warm_median_seconds": 0.014642470999888246
+          },
+          "checkpoint": {
+            "full_open_verification_seconds": 0.016385489999947822,
+            "samples": [
+              {
+                "wall_seconds": 0.0010076420001041697,
+                "cpu_seconds": 0.001007890999999539
+              },
+              {
+                "wall_seconds": 0.0009135650000189344,
+                "cpu_seconds": 0.0009147540000000731
+              },
+              {
+                "wall_seconds": 0.0007663600001706072,
+                "cpu_seconds": 0.0007673430000005865
+              },
+              {
+                "wall_seconds": 0.0008766440000727016,
+                "cpu_seconds": 0.0008776040000002538
+              },
+              {
+                "wall_seconds": 0.0007801799999924697,
+                "cpu_seconds": 0.0007811320000001842
+              },
+              {
+                "wall_seconds": 0.0006712229999266128,
+                "cpu_seconds": 0.0006719159999999391
+              },
+              {
+                "wall_seconds": 0.0007080400000631926,
+                "cpu_seconds": 0.0007087910000000974
+              },
+              {
+                "wall_seconds": 0.0007000450000305136,
+                "cpu_seconds": 0.0007006159999995987
+              }
+            ],
+            "median_write_seconds": 0.0007732700000815385
+          }
+        }
+      },
+      {
+        "inputs_per_table": 2500,
+        "added_snapshots": 10000,
+        "migration_seconds": 0.8887887660000615,
+        "migration": {
+          "status": "MIGRATED",
+          "version": "execution-row-checkpoint-v1",
+          "rows": 27543,
+          "live_enabled": false
+        },
+        "logical_packet_history_equal": true,
+        "measurements": {
+          "checkpoint": {
+            "full_open_verification_seconds": 0.2805786420001368,
+            "samples": [
+              {
+                "wall_seconds": 0.0015300780000870873,
+                "cpu_seconds": 0.00152862400000231
+              },
+              {
+                "wall_seconds": 0.000793006000094465,
+                "cpu_seconds": 0.0007938639999984787
+              },
+              {
+                "wall_seconds": 0.0010783249999803957,
+                "cpu_seconds": 0.0010797470000021292
+              },
+              {
+                "wall_seconds": 0.0015125990000797174,
+                "cpu_seconds": 0.0015139680000011424
+              },
+              {
+                "wall_seconds": 0.0013681430000360706,
+                "cpu_seconds": 0.0013695439999992232
+              },
+              {
+                "wall_seconds": 0.0007403480001357821,
+                "cpu_seconds": 0.000741289999997008
+              },
+              {
+                "wall_seconds": 0.000850265000053696,
+                "cpu_seconds": 0.0008511599999998509
+              },
+              {
+                "wall_seconds": 0.0009937840000020515,
+                "cpu_seconds": 0.0009950250000017036
+              }
+            ],
+            "median_write_seconds": 0.0010360544999912236
+          },
+          "full_scan": {
+            "samples": [
+              {
+                "wall_seconds": 0.460769474000017,
+                "cpu_seconds": 0.46073975999999917
+              },
+              {
+                "wall_seconds": 0.2518425359999128,
+                "cpu_seconds": 0.25165980300000257
+              },
+              {
+                "wall_seconds": 0.23971069599997463,
+                "cpu_seconds": 0.23969767100000183
+              }
+            ],
+            "warm_median_seconds": 0.24577661599994371
+          }
+        }
+      },
+      {
+        "inputs_per_table": 5000,
+        "added_snapshots": 20000,
+        "migration_seconds": 1.6701986740001757,
+        "migration": {
+          "status": "MIGRATED",
+          "version": "execution-row-checkpoint-v1",
+          "rows": 55043,
+          "live_enabled": false
+        },
+        "logical_packet_history_equal": true,
+        "measurements": {
+          "full_scan": {
+            "samples": [
+              {
+                "wall_seconds": 0.9570830109998951,
+                "cpu_seconds": 0.9552877609999939
+              },
+              {
+                "wall_seconds": 0.5220560529999148,
+                "cpu_seconds": 0.517033804999997
+              },
+              {
+                "wall_seconds": 0.5258561709999867,
+                "cpu_seconds": 0.5252125489999955
+              }
+            ],
+            "warm_median_seconds": 0.5239561119999507
+          },
+          "checkpoint": {
+            "full_open_verification_seconds": 0.6215514870000334,
+            "samples": [
+              {
+                "wall_seconds": 0.0018982290000622015,
+                "cpu_seconds": 0.001897393000000136
+              },
+              {
+                "wall_seconds": 0.001589018999993641,
+                "cpu_seconds": 0.0015838139999999612
+              },
+              {
+                "wall_seconds": 0.0008576539999012311,
+                "cpu_seconds": 0.0008585910000036279
+              },
+              {
+                "wall_seconds": 0.0009190339999349817,
+                "cpu_seconds": 0.000920232000005683
+              },
+              {
+                "wall_seconds": 0.0007884830001785303,
+                "cpu_seconds": 0.0007893470000013281
+              },
+              {
+                "wall_seconds": 0.000988086999996085,
+                "cpu_seconds": 0.0009890279999993368
+              },
+              {
+                "wall_seconds": 0.0008977509999112954,
+                "cpu_seconds": 0.0008987599999983331
+              },
+              {
+                "wall_seconds": 0.0007683999999699154,
+                "cpu_seconds": 0.0007691940000000841
+              }
+            ],
+            "median_write_seconds": 0.0009083924999231385
+          }
+        }
+      }
+    ],
+    "peak_rss_bytes": 531857408
+  },
+  "continuous_cases": [
+    {
+      "result": {
+        "version": "paper-loaded-lifecycle-v1",
+        "status": "FAILED",
+        "application_files": 346,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "0aa8e7e3dc7058d339ef571fdbbf31ba481e3445613e2f4a17b6b365fe3b6622",
+        "artifact_inputs_sha256": "f6f9dec0b0b19edb14af3f40b7d70854d2f3562c7918e814165fb1a07c1b8f92",
+        "right": "CALL",
+        "fault": "CRASH_AFTER_ACCEPT",
+        "cpu_affinity": [
+          0,
+          1
+        ],
+        "memory_limit_bytes": 2147483648,
+        "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+        "peak_tree_rss_bytes": 548999168,
+        "phases": [
+          {
+            "phase": "prepare",
+            "timeout_seconds": 900,
+            "expected_exit_code": 0,
+            "pid": 7,
+            "exit_code": 0,
+            "elapsed_seconds": 295.2922787969999
+          },
+          {
+            "phase": "trade",
+            "timeout_seconds": 720,
+            "expected_exit_code": 86,
+            "pid": 23,
+            "exit_code": 1,
+            "elapsed_seconds": 20.19267432999959
+          }
+        ],
+        "seed_mib": 112,
+        "controller": "CONTINUOUS",
+        "history_profile": "retained-flat-history-v1",
+        "storage_profile": "row-checkpoint-v1",
+        "connected_health": "UNVERIFIED",
+        "host_qualification": "UNVERIFIED",
+        "qualification_ready": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "history_seed": {
+          "profile": "retained-flat-history-v1",
+          "counts": {
+            "execution_snapshots": 10001,
+            "execution_events": 10013,
+            "execution_mixed_runtime_inputs": 2500,
+            "execution_option_scope_runtime_inputs": 2500,
+            "execution_portfolio_orders": 0,
+            "execution_model_calls": 0
+          },
+          "collector_attempts": 2500,
+          "preparation_seconds": 278.5961915119999,
+          "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+          "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+          "source_account_used": false,
+          "provider_calls": false
+        },
+        "phase_failure": {
+          "phase": "trade",
+          "evidence_available": true,
+          "frames": [],
+          "error_class": "AssertionError",
+          "shutdown_component_failures": [
+            {
+              "component": "PUBLISHER",
+              "evidence_available": true,
+              "frames": [
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 662
+                },
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 283
+                },
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 273
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 304
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 330
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 88
+                },
+                {
+                  "file": "app/mixed/sqlite_copy.py",
+                  "line": 77
+                }
+              ],
+              "error_class": "TimeoutError",
+              "stage": "RUNNING"
+            }
+          ]
+        },
+        "error_class": "ValueError",
+        "error": "UNEXPECTED_LIFECYCLE_PROCESS_EXIT",
+        "history_progress": {
+          "status": "PREPARED",
+          "stage": "COMPLETE",
+          "planned_inputs": 2500,
+          "planned_snapshots": 10000,
+          "completed_inputs": 2500,
+          "completed_snapshots": 10000,
+          "history_committed": true,
+          "elapsed_seconds": 278.59555006799997
+        },
+        "elapsed_seconds": 315.5287666090003
+      },
+      "trade": {
+        "version": "paper-continuous-recovery-v1",
+        "phase": "trade",
+        "status": "FAILED",
+        "right": "CALL",
+        "fault": "CRASH_AFTER_ACCEPT",
+        "clock": "CONTINUOUS_REAL_ELAPSED",
+        "controller": "app.mixed.connected_runtime.run",
+        "provider_calls": false,
+        "live_enabled": false,
+        "qualification_ready": false,
+        "history": [
+          {
+            "counts": {
+              "execution_portfolio_orders": 0,
+              "execution_model_calls": 0,
+              "execution_events": 10013,
+              "execution_option_opportunities": 0,
+              "execution_option_runtime_slots": 0
+            },
+            "execution": {
+              "status": "RECORDED",
+              "entry_fills": 0,
+              "exit_fills": 0,
+              "completed_round_trips": 0,
+              "carry_in_exits": 0
+            },
+            "cash": "1000",
+            "settled_cash": "1000",
+            "positions": 0,
+            "submit_count": 0,
+            "entry_halted": 1,
+            "unresolved_orders": 0,
+            "order_payload_bytes": 0,
+            "model_calls_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "model_costs": [],
+            "database_bytes": 261136384
+          },
+          {
+            "counts": {
+              "execution_portfolio_orders": 1,
+              "execution_model_calls": 1,
+              "execution_events": 10035,
+              "execution_option_opportunities": 1,
+              "execution_option_runtime_slots": 7
+            },
+            "execution": {
+              "status": "RECORDED",
+              "entry_fills": 0,
+              "exit_fills": 0,
+              "completed_round_trips": 0,
+              "carry_in_exits": 0
+            },
+            "cash": "1000",
+            "settled_cash": "1000",
+            "positions": 0,
+            "submit_count": 1,
+            "entry_halted": 0,
+            "unresolved_orders": 1,
+            "order_payload_bytes": 31309,
+            "model_calls_sha256": "37b15f6fe3028936ed8fe0f2ede0ef5b64a9118f38062eb606ca6763c02bc221",
+            "model_costs": [
+              "0.00002"
+            ],
+            "database_bytes": 261136384
+          }
+        ],
+        "capture_attempts": 2,
+        "report_reads": 1,
+        "publications": 2,
+        "entry_cycles": [
+          "degen:5977320:portfolio:0"
+        ],
+        "native_children": [],
+        "shutdown_error": "ComponentFailure",
+        "shutdown_component_failures": [
+          {
+            "component": "PUBLISHER",
+            "stage": "RUNNING",
+            "error_class": "TimeoutError",
+            "frames": [
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 662
+              },
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 283
+              },
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 273
+              },
+              {
+                "file": "app/mixed/dashboard_snapshot.py",
+                "line": 304
+              },
+              {
+                "file": "app/mixed/dashboard_snapshot.py",
+                "line": 330
+              },
+              {
+                "file": "app/mixed/dashboard_snapshot.py",
+                "line": 88
+              },
+              {
+                "file": "app/mixed/sqlite_copy.py",
+                "line": 77
+              }
+            ]
+          }
+        ],
+        "error_class": "AssertionError",
+        "error": "('CONTROLLER_ENTRY_FAILED', 'CONNECTED_PUBLICATION_FAILED')"
+      }
+    }
+  ],
+  "review": "Implementing agent; not independent human audit",
+  "connected_health": "UNVERIFIED",
+  "host_qualification": "UNVERIFIED",
+  "qualification_ready": false,
+  "daily_paper_resumed": false,
+  "source_account_used": false,
+  "provider_calls": false,
+  "live_enabled": false,
+  "storage_pair_copy": {
+    "status": "PASSED",
+    "scope": "Stopped options storage pair copy through existing helper; not full runtime handoff",
+    "source_file_count": 5,
+    "source_bytes_unchanged": true,
+    "logical_contents_equal": true,
+    "copied_pair_verified_before_and_after_write": true,
+    "legacy_generic_export": "Correctly rejected option-paper-execution-v1 as incompatible; no source mutation",
+    "source_account_used": false,
+    "live_enabled": false
+  },
+  "publication_profile": {
+    "cpu_affinity": [
+      0,
+      1
+    ],
+    "seconds": 0.03112655899985839,
+    "source_bytes": 261136384,
+    "projection_bytes": 3670016
+  },
+  "environment": {
+    "filesystem": "Local /tmp tmpfs; not host persistent-disk or Docker qualification",
+    "memory": "Per-process/address-space or sampled process-tree limits as recorded; filesystem cache not included in RSS",
+    "source_account_used": false
+  },
+  "publication_revision_history": [
+    {
+      "variant": "Direct projection from native source",
+      "application_manifest_sha256": "8a7c3b81eb9016504fdfc2b5fe03b38d433237d1e69e150395534d6987b26081",
+      "status": "FAILED",
+      "passed": 279,
+      "skipped": 1,
+      "failed": 1,
+      "failure": "test_display_projection_releases_native_read_lock: delayed projection blocked native commit",
+      "decision": "Capture selected source rows to private staging, release native source before final display projection; preserve original test"
+    },
+    {
+      "variant": "Selected-row capture then private projection",
+      "source_validation": {
+        "passed": 63,
+        "skipped": 1,
+        "elapsed_seconds": 45.51
+      },
+      "installed_validation": "PENDING"
+    }
+  ],
+  "candidate_identity": {
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "8b45a4c392bc584b9d6bff2409ba5207392e24b69f3b96e429cad7d481084783",
+    "artifact_inputs_sha256": "d96a6da6b11d4e038cbf0b66ab7c2887984b715b26351cf9c6e20ec1f1410501"
+  },
+  "repaired_loaded_publication": {
+    "status": "PUBLISHED",
+    "source_database_bytes": 261136384,
+    "display_database_bytes": 3674112,
+    "population_id": "offline-duration-capacity-v1",
+    "version": "native-dashboard-snapshot-v1",
+    "binding_sha256": "0bc2d867eebf5305b9c7646c5f202e81adba18ba21795c9e9aff65b4145207ea",
+    "published_at": "2026-10-28T14:00:30+00:00",
+    "display_history": "portfolio-snapshot-v1",
+    "checkpoint": {
+      "owner_revision": 10040,
+      "runtime_generation": 2,
+      "feed_sequence": 2502
+    },
+    "held_plays": 0,
+    "fills": 0,
+    "source_modified": false,
+    "provider_calls": false,
+    "credentials_opened": false,
+    "execution_authority": false,
+    "live_enabled": false,
+    "elapsed_seconds_including_binding": 0.10133360399959201,
+    "source_pair_and_venue_unchanged": true
+  }
+}

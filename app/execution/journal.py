@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from contextlib import contextmanager
+import stat
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from pathlib import Path
+from threading import RLock
 from urllib.parse import quote
 
 from app.execution import (
@@ -42,6 +44,8 @@ class ExecutionJournal:
         from app.execution.timing_journal import RuntimeTimings
 
         self.runtime_timings = RuntimeTimings()
+        self._write_lock = RLock()
+        self._checkpoint_writer = None
         self.path = Path(path).expanduser().resolve()
         self.writable = config is not None
         if config is None:
@@ -73,6 +77,7 @@ class ExecutionJournal:
                 "execution_telemetry_binding",
                 "execution_packet_history_binding",
                 "execution_packet_payloads",
+                "execution_row_checkpoint_binding",
                 "execution_retired_keys",
                 "execution_cost_policy",
                 "execution_model_calls",
@@ -144,50 +149,93 @@ class ExecutionJournal:
                     "INSERT INTO execution_control VALUES(1,?,?,0,NULL,NULL,'[]')",
                     (frozen, ledger.model_dump_json()),
                 )
-        self.path.chmod(0o600)
+        if stat.S_IMODE(self.path.stat().st_mode) != 0o600:
+            self.path.chmod(0o600)
 
     @contextmanager
     def write(self):
+        if not self._write_lock.acquire(timeout=10):
+            raise TimeoutError('EXECUTION_WRITER_BUSY')
+        try:
+            with self._write() as db:
+                yield db
+        finally:
+            self._write_lock.release()
+
+    @contextmanager
+    def _write(self):
+        from app.execution import incremental_restore
+
         if not self.writable:
             raise ValueError("Journal was opened read-only")
-        db = sqlite3.connect(
-            "file:" + quote(str(self.path)) + "?mode=rw", uri=True, timeout=10, isolation_level=None,
-            factory=restore.FencedConnection,
-        )
-        db.row_factory = sqlite3.Row
+        if self._checkpoint_writer is not None and self._checkpoint_writer.db is None:
+            self._checkpoint_writer = None
+        db = None
+        if self._checkpoint_writer is None:
+            db = sqlite3.connect(
+                "file:" + quote(str(self.path)) + "?mode=rw", uri=True, timeout=10, isolation_level=None,
+                factory=restore.FencedConnection,
+            )
+            db.row_factory = sqlite3.Row
+            try:
+                checkpoint = incremental_restore.binding(db)
+            except BaseException:
+                db.close()
+                raise
+            if checkpoint is not None:
+                db.close()
+                db = None
+                self._checkpoint_writer = incremental_restore.Writer(self.path)
+        writer = self._checkpoint_writer
         timings = ()
         try:
-            db.execute("PRAGMA foreign_keys=ON")
-            fenced = restore.begin_fenced_write(db, restore.authority_path(self.path))
-            from app.execution.telemetry_store import binding
-            from app.execution.telemetry_writer import DetachedTimings
+            with writer.transaction() if writer is not None else nullcontext(db) as connection:
+                if writer is None:
+                    connection.execute("PRAGMA foreign_keys=ON")
+                    fenced = restore.begin_fenced_write(connection, restore.authority_path(self.path))
+                else:
+                    fenced = True
+                from app.execution.telemetry_store import binding
+                from app.execution.telemetry_writer import DetachedTimings
 
-            telemetry = binding(db)
-            if telemetry is not None:
-                if not fenced:
-                    raise ValueError("TELEMETRY_REQUIRES_RESTORE_FENCE")
-                if not isinstance(self.runtime_timings, DetachedTimings):
-                    if self.runtime_timings.pending:
-                        raise ValueError("TELEMETRY_OWNER_REOPEN_REQUIRED")
-                    self.runtime_timings = DetachedTimings(self.path, telemetry)
-                elif self.runtime_timings.binding != telemetry:
+                telemetry = binding(connection)
+                if telemetry is not None:
+                    if not fenced:
+                        raise ValueError("TELEMETRY_REQUIRES_RESTORE_FENCE")
+                    if not isinstance(self.runtime_timings, DetachedTimings):
+                        if self.runtime_timings.pending:
+                            raise ValueError("TELEMETRY_OWNER_REOPEN_REQUIRED")
+                        self.runtime_timings = DetachedTimings(self.path, telemetry)
+                    elif self.runtime_timings.binding != telemetry:
+                        raise ValueError("TELEMETRY_OWNER_BINDING_CHANGED")
+                elif isinstance(self.runtime_timings, DetachedTimings):
                     raise ValueError("TELEMETRY_OWNER_BINDING_CHANGED")
-            elif isinstance(self.runtime_timings, DetachedTimings):
-                raise ValueError("TELEMETRY_OWNER_BINDING_CHANGED")
-            timings = self.runtime_timings.flush(db)
-            yield db
-            if fenced:
-                restore.advance(db)
-            db.commit()
+                timings = self.runtime_timings.flush(connection)
+                yield connection
+                if writer is None:
+                    if fenced:
+                        restore.advance(connection)
+                    connection.commit()
             self.runtime_timings.committed(timings)
         except BaseException:
-            db.rollback()
+            if db is not None:
+                db.rollback()
             self.runtime_timings.rolled_back(timings)
             raise
         finally:
-            db.close()
+            if db is not None:
+                db.close()
 
     def flush_timings(self):
+        try:
+            self._flush_timings()
+        finally:
+            with self._write_lock:
+                if self._checkpoint_writer is not None:
+                    self._checkpoint_writer.close()
+                    self._checkpoint_writer = None
+
+    def _flush_timings(self):
         """Owner-close flush; read-only/report callers never flush buffered state."""
         from app.execution.telemetry_writer import DetachedTimings
 

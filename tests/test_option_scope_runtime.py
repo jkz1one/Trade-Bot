@@ -67,6 +67,9 @@ def owner(tmp_path, right="CALL", *, compact_packets=False):
 
         telemetry_store.migrate_stopped(directory / "options.db", now=times[0])
         packet_history.migrate_stopped(directory / "options.db", now=times[0])
+        if compact_packets == 'row_checkpoint':
+            from app.execution.incremental_restore import migrate_stopped
+            migrate_stopped(directory / "options.db", now=times[0])
     v = DurableOptionVenue(directory / "venue.db")
     with OptionExecution.open(
         directory / "options.db", s.limits, s.execution, v, now=times[0]
@@ -88,7 +91,7 @@ def rows(r):
 
 
 @pytest.mark.parametrize("right", ["CALL", "PUT"])
-@pytest.mark.parametrize("compact_packets", [False, True])
+@pytest.mark.parametrize("compact_packets", [False, True, 'row_checkpoint'])
 def test_continuous_watch_arming_cycle_fill_and_nested_protection(tmp_path, right, compact_packets):
     with owner(tmp_path, right, compact_packets=compact_packets) as (r, req, times, venue):
 

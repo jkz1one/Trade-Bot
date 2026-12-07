@@ -57,13 +57,15 @@ def phase_failure(output, phase):
     return result
 
 
-def run(output, *, right, fault, continuous=False, history_profile=None):
+def run(output, *, right, fault, continuous=False, history_profile=None, storage_profile=None):
     if right not in ('CALL', 'PUT') or fault not in ('CRASH_AFTER_ACCEPT', 'LOST_ACK'):
         raise ValueError('FIXED_LIFECYCLE_SCENARIO_REQUIRED')
     if type(continuous) is not bool:
         raise ValueError('BOOLEAN_CONTROLLER_MODE_REQUIRED')
     if history_profile not in (None, 'retained-flat-history-v1') or (history_profile and not continuous):
         raise ValueError('CONTINUOUS_HISTORY_PROFILE_REQUIRED')
+    if storage_profile not in (None, 'row-checkpoint-v1') or (storage_profile and not history_profile):
+        raise ValueError('HISTORY_STORAGE_PROFILE_REQUIRED')
     identity = module('paper-soak').validate(output, 335, 112)
     affinity = sorted(os.sched_getaffinity(0))[:2]
     if len(affinity) != 2:
@@ -80,6 +82,7 @@ def run(output, *, right, fault, continuous=False, history_profile=None):
               'peak_tree_rss_bytes': 0, 'phases': [], 'seed_mib': 112,
               'controller': 'CONTINUOUS' if continuous else 'MANUAL_TICKS',
               'history_profile': history_profile,
+              'storage_profile': storage_profile,
               'connected_health': 'UNVERIFIED', 'host_qualification': 'UNVERIFIED',
               'qualification_ready': False, 'provider_calls': False, 'live_enabled': False}
     save(output / 'result.json', result)
@@ -105,7 +108,7 @@ def run(output, *, right, fault, continuous=False, history_profile=None):
                 'p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();'
                 f'from pathlib import Path;from {workload} import run;run(Path({str(output)!r}),'
                 f'{phase!r},right={right!r},fault={fault!r}'
-                + (f',history_profile={history_profile!r}' if continuous else '') + ')')
+                + (f',history_profile={history_profile!r},storage_profile={storage_profile!r}' if continuous else '') + ')')
             receipt = {'phase': phase, 'timeout_seconds': bound, 'expected_exit_code': expected}
             result['phases'].append(receipt)
             save(output / 'result.json', result)
@@ -180,6 +183,7 @@ if __name__ == '__main__':
     parser.add_argument('--fault', choices=('CRASH_AFTER_ACCEPT', 'LOST_ACK'), required=True)
     parser.add_argument('--continuous', action='store_true', help='Use the actual controller without skipping idle slots')
     parser.add_argument('--history-profile', choices=('retained-flat-history-v1',))
+    parser.add_argument('--storage-profile', choices=('row-checkpoint-v1',))
     args = parser.parse_args()
     print(json.dumps(run(args.output, right=args.right, fault=args.fault, continuous=args.continuous,
-                         history_profile=args.history_profile), indent=2))
+                         history_profile=args.history_profile, storage_profile=args.storage_profile), indent=2))

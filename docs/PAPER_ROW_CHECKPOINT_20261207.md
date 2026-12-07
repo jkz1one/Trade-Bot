@@ -1,0 +1,233 @@
+# Bounded financial-write verification
+
+This implements the write-verification part of delivery-plan step 1A on disposable
+copies. It does not migrate the deployed account or authorize PAPER resume. The
+operator procedure remains [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).
+
+## Problem, decision and falsifier
+
+The retained-history host candidate `616d998` timed out during preparation at
+2,477/2,500 inputs; the earlier `5438a01` completed preparation but failed its
+second CALL entry. Packet normalization reduced duplicate bytes but still hashed
+every retained financial row before and after each transaction. More caching or a
+larger trading deadline would leave that history-dependent work in the entry path.
+
+Use a versioned durable row fingerprint index in the independent restore authority
+and one continuously verified writer connection. Fully verify all retained rows
+when opening a writer, recovering, verifying a backup or explicitly checking a report.
+While that connection remains intact, record its changed row identities with
+connection-local triggers and advance only those fingerprints in the same atomic
+transaction as the journal. No rows or original payloads are discarded.
+
+This is a storage-protocol replacement, not a cache of past validation results.
+It avoids rewriting every history consumer or the financial reducers to address
+the measured repeated integrity scan. A reducer checkpoint/archive remains a
+separate option if a declared order-history workload demonstrates that need.
+
+| Alternative | Consequence and decision |
+| --- | --- |
+| Keep complete scans and add CPU | Does not remove growth with retained history; retain 2 CPU/2 GiB as the selected worker comparison profile. No new hosting purchase. |
+| Another encoding cache | Still scans history and adds invalidation state; rejected by the approved plan and the measured mechanism. |
+| Move all history to archives and rewrite reducers/readers | Larger accounting, recovery and compatibility surface. Defer until order-history evidence requires it. |
+| Durable row index with one guarded SQLite writer | Selected. Preserves native rows and accounting while making the verification work of a continuing transaction proportional to changed rows. Startup and independent verification remain linear in retained history. |
+
+The falsifier is concrete: after one complete verification, ordinary native writes
+must succeed with full-history verification functions disabled; outside edits and
+uncertain commits must never reuse that writer. Retained-load trading must still
+complete under the original entry/protection clocks, including two abrupt deaths,
+with no duplicated submit or charge. A microbenchmark alone cannot close this.
+
+## Consumer and working-state map
+
+| Consumer/state | Retained behavior |
+| --- | --- |
+| `ExecutionJournal.write`, native admission, reconciliation and protection | All writes share a serialized connection; transaction receipts and changed-row fingerprints advance atomically. The SQLite writer is held only for each transaction. |
+| `execution_control`, current runtime state, risk/ledger and active orders | Same native schema and validators. No copied or independently funded account. No admission/risk/quote-clock changes. |
+| Runtime packet readers and Scope action evidence | Existing packet references resolve original bytes through `packet_history`; sequence and identity checks remain. |
+| `mixed.accounting.reconstruct`, portfolio history/reservations, model spending | Same complete financial inputs and reducers. No financial event is summarized away. Work can still grow with retained **trade** history; the flat-history workload is not a many-trade capacity claim. |
+| Events, snapshots, closed orders, decisions and model receipts | All retained in the journal and independently indexed. Reporting/export schemas and public order receipts are unchanged. |
+| Dashboard publisher | Existing pinned read transaction and bounded display windows, with all required order/cost evidence. A display database is never accepted as an execution source. |
+| `read(verify_restore=True)`, restore status and options backup verification | Stream every protected row against the durable authority index. Ordinary reads that did not request restore verification keep their existing behavior. |
+| Detached timing writer | Existing separate telemetry protocol and gaps; no financial authority gained. Closing the owner also closes its persistent financial connection. |
+
+## Protocol and failure boundaries
+
+The explicit stopped migration requires a verified v3 packet-history pair, private
+files and the exclusive runtime lease. It refuses active owners and unsupported
+table layouts. It adds `execution_row_checkpoint_binding` to the journal and
+`restore_checkpoint` / `restore_rows` to the authority, changing its schema to
+`execution-restore-authority-v4`. Original financial rows compare exactly before
+and after migration. The source authority hash/version, schema definitions,
+authority identity and migration timestamp remain bound in both files. Old code
+rejects the new protocol; rollback cannot mean installing an older writer against
+a migrated account. No deploy/resume/candidate helper enrolls this migration.
+
+The new head is a versioned transaction receipt over the prior head, generation
+and changed-row fingerprints, rather than the old whole-state digest. A new writer
+streams every row and rowid against the authority index, checks exact catalog and
+authority layout, and cross-checks the two generation/head bindings. Both database
+files use disk-backed DELETE journals and FULL synchronization. Main and authority
+advance in the same attached transaction.
+
+Each successful writer session retains only its connection, fixed schema catalog,
+file identity/stamps and a changed-row set bounded at 8,192 identities per
+transaction. TEMP AFTER triggers cover insert/update/delete, including changed
+rowids and unique-key REPLACE victims. Savepoint or statement rollback can leave
+extra identities in this set; the final row is reread before updating its index,
+so an aborted statement cannot leave a false fingerprint. Exceeding the bound
+poisons the transaction even if the caller catches the immediate SQLite error.
+
+The journal serializes threads and rejects nested/unavailable/forked writer use.
+Same-connection `data_version`, inode/device and private-file metadata checks
+detect other-connection commits and file replacement. Unknown DDL, direct authority
+or binding writes, transaction termination and connection-control APIs are denied
+to callers. Statement caching is disabled so internally prepared authority SQL
+cannot be reused under caller authorization. Failures discard the connection;
+reopening starts with a full audit. A post-commit uncertainty remains an error,
+requiring reconciliation instead of pretending the transaction did not happen.
+
+The trust boundary remains the trusted application process, SQLite/VFS and private
+owner files. This is not protection against arbitrary hostile Python in that
+process, privileged concurrent filesystem surgery, or rollback of **both** files
+together. No external monotonic service is introduced. Crash tests exercise
+process death immediately before and after commit, not physical disk power loss.
+Restore verification must not be described as a cryptographic signature or an
+independent off-host witness.
+
+## Loaded-run finding: unnecessary whole-database publication copies
+
+The first loaded CALL run prepared all history in 295.29 seconds, then stopped
+20.19 seconds into trading with `CONNECTED_PUBLICATION_FAILED`. Its existing
+incremental backup exhausted the bounded restart policy while the account was
+being written. It remains a failed run; no deadline or result was relabeled.
+
+The prepared journal occupied 261,136,384 bytes, of which 47,735 4-KiB pages were
+free. A full backup still copied those pages. Reproducing the existing display
+projection on that account, pinned to two CPUs, produced the same required table
+windows in 0.031 seconds and 3,670,016 bytes. The broad backup comparison showed
+cache/order sensitivity, so changing backup batch size was not accepted as proof
+of a durable repair.
+
+Publication now captures only the required display input rows in one bounded
+read transaction, then detaches the owner **before** final display projection and
+expensive accounting checks. A small private staging database preserves the
+existing separation between trading and potentially slow display work.
+It retains all existing display evidence and the original five-second publication
+budget, half-second source-read allowance, source/display capacity bounds,
+identity checks, final fsync, and retained failed-pending-file behavior. It retries
+lock acquisition only before a snapshot is acquired. A projection that exceeds its
+read allowance fails and releases the source; it does not retry while holding or
+renewing that snapshot. There is no source VACUUM, history deletion or change to
+financial transactions. General session reports still retain their independent
+full-source copy path.
+
+This targeted consumer repair follows step 1A's active-state/history map and the
+actual loaded failure. It replaces redundant copying of unused pages, avoiding a
+new account migration/compaction mechanism or a looser trading/protection deadline.
+SQLite [read transactions](https://www.sqlite.org/lang_transaction.html) retain a
+consistent snapshot until the transaction ends; all display tables and their
+checkpoint are copied in that single snapshot. Only the unfinished private target
+uses synchronous=OFF; completed publication is explicitly fsynced after accounting
+verification. Native journal and authority remain DELETE/FULL.
+
+The initial direct-projection variant passed 54 focused checks but the broader
+installed run stopped at 279 passes, one skip and one failure: delayed display
+projection still blocked native commits. That failed experiment changed the
+implementation to the two-stage capture above; the existing protection test was
+not relaxed. The final source run passed 63 checks with one privilege-dependent
+skip, including delayed display processing while native protection completes.
+Tests also cover unchanged display/accounting, source locks, transient acquisition
+contention, read-bound expiry, retained previous display and unchanged source bytes.
+The skip is not a host permission pass. The installed repaired publisher also published directly from the failed loaded
+fixture in 0.101 seconds including binding checks; the original journal, authority
+and venue remained byte-identical. This was a stopped fixture, not concurrent
+trading or server evidence. Installed and continuous results follow in the
+validation receipt.
+
+## Dependency behaviors relied upon
+
+Validated locally with Python 3.12.16, SQLite 3.53.1 and all 60 pinned runtime
+dependencies. The production image must be separately built and qualified.
+
+- SQLite's [data_version contract](https://www.sqlite.org/pragma.html#pragma_data_version)
+  changes on another connection's commit, not on this connection's own commits.
+  Values are meaningful only when compared on the **same** connection. Therefore
+  losing/replacing the writer requires a full verification; a new connection's
+  counter is never treated as proof of continuity.
+- [TEMP triggers](https://www.sqlite.org/lang_createtrigger.html#temp_triggers_on_non_temp_tables)
+  fire only for the connection that defines them. They are explicitly attached to
+  `main.<table>`; outside writers are caught by continuity checks, not credited as
+  authorized changes by persistent triggers.
+- SQLite [REPLACE semantics](https://www.sqlite.org/lang_conflict.html)
+  fire delete triggers for replaced rows only with recursive triggers enabled;
+  the update hook does not report those deletions. This writer enables and protects
+  recursive triggers and tests replacement victims instead of relying on an update
+  hook or change count.
+- SQLite [attached transactions](https://www.sqlite.org/lang_attach.html)
+  are atomic across database files when the main database is on disk and journal
+  mode is not WAL. Both files retain DELETE/FULL; this implementation does not
+  substitute WAL or split the authority update into a second commit.
+
+## Validation and interpretation
+
+The initial write-checkpoint application matched 346 application files and all
+60 runtime pins. The later publication repair has its own candidate identity in
+the [validation receipt](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json).
+Application manifest: `0aa8e7e3dc7058d339ef571fdbbf31ba481e3445613e2f4a17b6b365fe3b6622`.
+Artifact-input hash, including fixtures/scripts:
+`f6f9dec0b0b19edb14af3f40b7d70854d2f3562c7918e814165fb1a07c1b8f92`.
+
+The selected installed regression run passed **497 tests in 257.69 seconds**.
+It covers migration atomicity/lease refusal, logical equivalence, journal-only
+rollback, outside row/schema/authority edits, denied connection controls, bounded
+change tracking, savepoints/REPLACE, concurrent writes, before/after-commit process
+death, accounting, native CALL/PUT entry/exit, Scope and recovery. It is not a full
+repository test count or connected-provider acceptance. `ruff --select F` and
+`git diff --check` pass; repository-wide style cleanliness is not claimed.
+
+The first native checkpoint lifecycle exposed an unconditional constructor chmod
+that changed ctime and correctly invalidated continuity. The constructor now sets
+the existing required mode only when necessary. The native CALL/PUT tests then
+passed; private-file checks remain unchanged. The first benchmark candidate was
+also superseded after strengthening non-prefixed index/trigger schema coverage.
+
+Final finite comparison, two CPUs, 2 GiB address-space ceiling, local `/tmp` tmpfs
+(storage latency is not representative of the server disk):
+
+| Inputs per packet table / added flat snapshots | Prior v3 warm write median | v4 continuing write median | v4 full writer-open verification |
+| --- | --- | --- | --- |
+| 100 / 400 | 14.64 ms | 0.77 ms | 16.39 ms |
+| 2,500 / 10,000 | 245.78 ms | 1.04 ms | 280.58 ms |
+| 5,000 / 20,000 | 523.96 ms | 0.91 ms | 621.55 ms |
+
+Each v3 case has one cold and two warm transactions; each v4 case has eight
+continuing transactions plus a separate full open. The measurement order alternates
+for the middle case. Generated copies use native packet/snapshot shapes and preserve
+logical packet hashes, but do not represent new market observations. Peak process
+RSS was 531,857,408 bytes. These medians describe this finite local comparison;
+they are not admission latency, a reliability percentile or host qualification.
+
+A stopped options storage pair was also copied through the existing migration
+helper under the owner lease and both reserved database locks. Its logical contents
+matched, all five source files remained byte-identical, and the copy passed full
+verification before and after a new write. This is not a complete runtime handoff.
+The older generic checkpoint exporter correctly rejected the options schema; its
+execution-rehearsal-only boundary is preserved.
+
+The subsequent continuous checks use the actual controller, original five-minute
+slots, 2,500 native input captures, at least 10,000 flat snapshots, 112 MiB initial
+timing evidence, concurrent publisher/reports, three paid round trips and two
+abrupt deaths per owner. Preparation remains bounded at 900 seconds; trade,
+recovery and protection remain 720/75/90 seconds. No live/provider credentials or
+network are available. Local memory is sampled process-tree RSS, not a Docker
+cgroup limit or cross-UID host permission proof. Filesystem cache is outside that
+RSS measurement. Terminal results are recorded in
+the accompanying validation receipt when complete.
+
+Review is by the implementing agent, not an independent human audit. The separate
+diff review covers atomicity, rollback, connection ownership, schema coverage,
+accounting consumers, reporting contention and finite performance limits.
+
+The next dependent work remains loaded lifecycle acceptance, supported trade-history
+capacity and the unfinished duration/full-release/promotion mechanisms, alongside
+authentic input feasibility. No performance number grants deployment permission.

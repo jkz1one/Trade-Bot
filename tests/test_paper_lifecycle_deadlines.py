@@ -76,6 +76,14 @@ def test_setup_can_finish_after_old_cutoff_before_active_trading(lifecycle):
     assert not killed
 
 
+def test_checkpoint_profile_keeps_original_active_phase_budgets(lifecycle):
+    runner, output, _, _, _, _ = lifecycle
+    result = runner.run(output, right='CALL', fault='CRASH_AFTER_ACCEPT', continuous=True,
+                        history_profile='retained-flat-history-v1', storage_profile='row-checkpoint-v1')
+    assert result['storage_profile'] == 'row-checkpoint-v1'
+    assert [p['timeout_seconds'] for p in result['phases']] == [900, 720, 75, 90]
+
+
 @pytest.mark.parametrize('phase,ceiling', [('prepare', 900), ('trade', 720), ('recover', 75), ('protect', 90)])
 def test_expired_phase_kills_child_and_never_runs_later_phases(lifecycle, phase, ceiling):
     runner, output, durations, _evidence, children, killed = lifecycle

@@ -22,6 +22,15 @@ with retained attempts, original clocks and explicit failure stages; actual
 provider freshness remains unverified until it runs on authentic current data. The
 ordered milestones and completion criteria below are unchanged.
 
+The [row-checkpoint write protocol](PAPER_ROW_CHECKPOINT_20261207.md) now removes
+repeated full-journal scans from a continuously verified writer after explicit
+stopped migration on copies. Full open/recovery verification and every native
+financial row remain. The installed 497-check regression and finite comparison
+pass; retained-load continuous CALL/PUT evidence is pending. This closes the
+write-fence implementation portion of 1A, not order-history capacity or host
+qualification. Financial reducers still consume retained trade history. No
+release gate, deadline or operator boundary changes.
+
 ## Outcome
 
 Deliver a small, dependable PAPER release that produces usable trade records for

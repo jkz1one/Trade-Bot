@@ -148,7 +148,7 @@ async def seed_history(runtime, feed, settings, policy, times, *, right,
             'source_account_used': False, 'provider_calls': False}
 
 
-def prepare(output, *, right='CALL', history_profile=None):
+def prepare(output, *, right='CALL', history_profile=None, storage_profile=None):
     if history_profile not in (None, HISTORY_PROFILE):
         raise ValueError('KNOWN_HISTORY_PROFILE_REQUIRED')
     settings, policy = proof_module().fixture_settings(output)
@@ -182,6 +182,14 @@ def prepare(output, *, right='CALL', history_profile=None):
                 feed.close()
         seed_capacity(runtime.c.engine.journal, 112)
     telemetry_store.migrate_stopped(output / 'owner/options.db', now=times[0])
+    if storage_profile == 'row-checkpoint-v1':
+        from app.execution import incremental_restore, packet_history
+        packets = packet_history.migrate_stopped(output / 'owner/options.db', now=times[0])
+        checkpoint = incremental_restore.migrate_stopped(output / 'owner/options.db', now=times[0])
+        save(output / 'storage-profile.json', {'profile': storage_profile,
+                                              'packets': packets, 'checkpoint': checkpoint})
+    elif storage_profile is not None:
+        raise ValueError('KNOWN_STORAGE_PROFILE_REQUIRED')
     publisher = DashboardPublisher(output / 'owner', output / 'dashboard', os.getuid(), os.getgid(),
                                    create=True, clock_source=lambda: BASE)
     try:
@@ -413,17 +421,21 @@ async def observe_controller(task, result, output, phase, clock, active, checkpo
         await asyncio.sleep(.25)
 
 
-def run(output, phase, *, right, fault, history_profile=None):
+def run(output, phase, *, right, fault, history_profile=None, storage_profile=None):
     if history_profile not in (None, HISTORY_PROFILE):
         raise ValueError('KNOWN_HISTORY_PROFILE_REQUIRED')
+    if storage_profile not in (None, 'row-checkpoint-v1') or (storage_profile and not history_profile):
+        raise ValueError('HISTORY_STORAGE_PROFILE_REQUIRED')
     if phase == 'prepare':
         if history_profile is None:
             raise ValueError('HISTORY_PROFILE_REQUIRED')
-        prepare(output, right=right, history_profile=history_profile)
+        prepare(output, right=right, history_profile=history_profile, storage_profile=storage_profile)
         save(output / 'prepare.json', {'status': 'HISTORY_PREPARED'})
         return
     if phase == 'trade' and history_profile is None:
         prepare(output, right=right)
     if history_profile and json.loads((output / 'history-seed.json').read_text())['profile'] != history_profile:
         raise ValueError('HISTORY_SEED_REQUIRED')
+    if storage_profile and json.loads((output / 'storage-profile.json').read_text())['profile'] != storage_profile:
+        raise ValueError('STORAGE_PROFILE_REQUIRED')
     return asyncio.run(exercise(output, phase, right, fault))

@@ -15,6 +15,10 @@ The [first packet-storage implementation](PAPER_PACKET_HISTORY_20261205.md) has
 local evidence only. Its explicit stopped migration is not wired into deploy,
 resume or the candidate runner; do not manually migrate the retained account from
 this implementation record. The older pinned image does not contain this change.
+The later [row-checkpoint protocol](PAPER_ROW_CHECKPOINT_20261207.md) also remains
+copy-only: its native regression and finite comparison pass, while loaded
+continuous and promotion evidence is still being completed. Do not invoke its
+migration on the retained server account or use these local results to resume it.
 Provider readiness can be checked independently when the short regular-session
 operator action is prepared; a catalog-only capture is not trading acceptance.
 

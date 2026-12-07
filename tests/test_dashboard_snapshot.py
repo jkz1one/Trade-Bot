@@ -706,3 +706,104 @@ def test_accounting_only_publication_still_rejects_damaged_account(tmp_path, mon
         assert (destination / '.pending.db').exists()
     finally:
         p.close()
+
+
+def test_projection_never_copies_full_source_and_releases_owner_before_accounting(tmp_path, monkeypatch):
+    source, settings = owner(tmp_path, positions=True)
+    before = digest(source)
+    original_copy = snapshot._copy_selected_tables
+    original_report = snapshot.PortfolioAccountingObserver.report
+    stages = []
+
+    def forbidden(*args, **kwargs):
+        pytest.fail('Display publication copied the full retained database')
+
+    def project(db):
+        owner_file = next(r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'owner')
+        native = Path(owner_file) == source / 'options.db'
+        with closing(sqlite3.connect(source / 'options.db', timeout=0)) as contender:
+            if native:
+                with pytest.raises(sqlite3.OperationalError, match='locked'):
+                    contender.execute('BEGIN EXCLUSIVE')
+            else:
+                contender.execute('BEGIN EXCLUSIVE')
+                contender.rollback()
+        original_copy(db)
+        stages.append('captured' if native else 'projected')
+
+    def report(self, **kwargs):
+        # Expensive accounting must not retain a native read lock.
+        with closing(sqlite3.connect(source / 'options.db', timeout=0)) as contender:
+            contender.execute('BEGIN EXCLUSIVE')
+            contender.rollback()
+        stages.append('accounting')
+        return original_report(self, **kwargs)
+
+    monkeypatch.setattr(snapshot, 'copy_source', forbidden)
+    monkeypatch.setattr(snapshot, '_copy_selected_tables', project)
+    monkeypatch.setattr(snapshot.PortfolioAccountingObserver, 'report', report)
+    destination = tmp_path / 'dashboard'
+    with closing(publisher(source, destination)) as p:
+        assert p.publish()['status'] == 'PUBLISHED'
+    assert stages == ['captured', 'projected', 'accounting']
+    assert digest(source) == before
+    assert view(destination / 'options.db', settings) == view(source / 'options.db', settings)
+
+
+def test_projection_read_lock_deadline_releases_owner_and_preserves_display(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    source, _ = owner(tmp_path)
+    destination = tmp_path / 'dashboard'
+    with closing(publisher(source, destination)) as p:
+        p.publish()
+        previous = (destination / 'options.db').read_bytes()
+        before = digest(source)
+        original = snapshot._copy_selected_tables
+        real = snapshot.time.monotonic
+        elapsed = [0.0]
+
+        def expired(db):
+            original(db)
+            elapsed[0] = 1.0
+
+        with monkeypatch.context() as patch:
+            patch.setattr(snapshot, 'time', SimpleNamespace(monotonic=lambda: real() + elapsed[0]))
+            patch.setattr(snapshot, '_copy_selected_tables', expired)
+            with pytest.raises(TimeoutError, match='read-lock bound'):
+                p.publish()
+        with closing(sqlite3.connect(source / 'options.db', timeout=0)) as contender:
+            contender.execute('BEGIN EXCLUSIVE')
+            contender.rollback()
+        assert (destination / 'options.db').read_bytes() == previous
+        assert (destination / '.pending.db').exists()
+        assert digest(source) == before
+
+
+@pytest.mark.parametrize('release', [False, True])
+def test_projection_retries_only_before_acquiring_snapshot(tmp_path, release):
+    from concurrent.futures import ThreadPoolExecutor
+    import time
+    source, _ = owner(tmp_path)
+    with closing(publisher(source, tmp_path / 'dashboard')) as p:
+        binding = p.binding
+    writer = sqlite3.connect(source / 'options.db')
+    writer.execute('BEGIN EXCLUSIVE')
+
+    def copy():
+        with closing(sqlite3.connect((tmp_path / 'projected.db').as_uri(), uri=True, timeout=0)) as target:
+            return snapshot.project_source(source / 'options.db', target, binding,
+                                           deadline=time.monotonic() + (1 if release else .05))
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            result = pool.submit(copy)
+            if release:
+                time.sleep(.05)
+                assert not result.done()
+                writer.rollback()
+                assert result.result(timeout=2)['owner_revision'] >= 0
+            else:
+                with pytest.raises(TimeoutError, match='projection exceeded'):
+                    result.result(timeout=1)
+    finally:
+        writer.rollback()
+        writer.close()

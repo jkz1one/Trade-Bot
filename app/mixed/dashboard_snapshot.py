@@ -90,6 +90,77 @@ def copy_source(source, destination, deadline):
                        deadline_error="Snapshot source copy exceeded its bound")
 
 
+def project_source(source, target, binding, *, deadline):
+    """Pin only display rows, releasing the native reader before accounting.
+
+    Retry only before acquiring a snapshot. Once acquired, use the existing
+    half-second read-lock allowance; never extend it to finish a projection.
+    """
+    from app.mixed.sqlite_copy import PINNED_COPY_SECONDS
+
+    while True:
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Snapshot projection exceeded its bound")
+        try:
+            target.execute("ATTACH DATABASE ? AS owner", (source.as_uri() + "?mode=ro",))
+            break
+        except sqlite3.OperationalError as exc:
+            if getattr(exc, "sqlite_errorcode", None) not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise
+            time.sleep(min(.01, max(0, deadline - time.monotonic())))
+    try:
+        while True:
+            acquired = False
+            limit = min(deadline, time.monotonic() + PINNED_COPY_SECONDS)
+            target.set_progress_handler(lambda: int(time.monotonic() >= limit), 1000)
+            try:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Snapshot projection exceeded its bound")
+                target.execute("BEGIN")
+                original = checkpoint(target, binding, schema="owner")
+                acquired = True
+                pages = target.execute("PRAGMA owner.page_count").fetchone()[0]
+                page_size = target.execute("PRAGMA owner.page_size").fetchone()[0]
+                if pages * page_size > MAX_SOURCE_COPY_BYTES:
+                    raise ValueError("Diagnostic source copy exceeds its storage bound")
+                _copy_selected_tables(target)
+                if checkpoint(target, binding) != original:
+                    raise ValueError("Snapshot differs from the native owner checkpoint")
+                if time.monotonic() >= limit:
+                    raise TimeoutError("Snapshot projection exceeded its read-lock bound")
+                target.commit()
+                return original
+            except sqlite3.OperationalError as exc:
+                target.rollback()
+                code = getattr(exc, "sqlite_errorcode", None)
+                if code == sqlite3.SQLITE_INTERRUPT and time.monotonic() >= limit:
+                    raise TimeoutError("Snapshot projection exceeded its read-lock bound") from exc
+                if acquired or code not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Snapshot projection exceeded its bound") from exc
+                time.sleep(min(.01, max(0, deadline - time.monotonic())))
+            except BaseException:
+                target.rollback()
+                raise
+    finally:
+        target.set_progress_handler(None, 0)
+        target.execute("DETACH DATABASE owner")
+
+
+def capture_source(source, destination, binding, *, deadline):
+    """Capture only native rows required by the display into a private staging DB."""
+    fd = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    os.close(fd)
+    with closing(sqlite3.connect(destination.as_uri() + "?mode=rw", uri=True, timeout=0)) as target:
+        target.execute("PRAGMA synchronous=OFF")
+        target.execute("PRAGMA trusted_schema=OFF")
+        page_size = target.execute("PRAGMA page_size").fetchone()[0]
+        target.execute(f"PRAGMA max_page_count={MAX_DATABASE_BYTES // page_size}")
+        target.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_DATABASE_BYTES)
+        return project_source(source, target, binding, deadline=deadline)
+
+
 def binding_for(owner, destination, reader_uid, reader_gid, *, clock_source):
     owner, destination = Path(owner), Path(destination)
     if any(not p.is_absolute() or p.resolve() != p for p in (owner, destination)):
@@ -202,7 +273,12 @@ def published(directory, binding, *, include_runtime=False):
 
 
 def copy_display_tables(db):
-    """Copy the portfolio reader's history windows from one pinned owner transaction."""
+    """Project display tables only after the native source has been released."""
+    _copy_selected_tables(db)
+
+
+def _copy_selected_tables(db):
+    """Shared row selection for the bounded capture and private final projection."""
     from app.mixed.native_store import TRIGGERS
     from app.execution import packet_history
 
@@ -320,14 +396,14 @@ class DashboardPublisher:
         fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
         os.close(fd)
         deadline = time.monotonic() + BACKUP_SECONDS
-        # Projection and accounting can be expensive. Pin a private copy first,
-        # then release every native connection before either operation begins.
+        # Capture the small display input set, then release every native read
+        # before final projection and accounting. Never copy unused source pages.
         self.stage = "COPY_SOURCE"
         with tempfile.TemporaryDirectory(prefix='.source-', dir=self.directory) as scratch, closing(
             sqlite3.connect(temporary.as_uri() + "?mode=rw", uri=True, timeout=1)
         ) as target_db:
             copied = Path(scratch) / 'source.db'
-            copy_source(source, copied, deadline)
+            original = capture_source(source, copied, self.binding, deadline=deadline)
             self.stage = "PROJECT_DISPLAY"
             target_db.execute("PRAGMA trusted_schema=OFF")
             target_db.execute("PRAGMA journal_mode=DELETE")
@@ -337,9 +413,6 @@ class DashboardPublisher:
             target_db.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
             target_db.execute("ATTACH DATABASE ? AS owner", (copied.as_uri() + "?mode=ro",))
             target_db.execute("BEGIN")
-            if time.monotonic() > deadline:
-                raise TimeoutError("Snapshot publication exceeded its bound")
-            original = checkpoint(target_db, self.binding, schema="owner")
             copy_display_tables(target_db)
             if journal_identity(source, native_journal=True) != source_identity:
                 raise ValueError("Source journal identity changed during publication")
