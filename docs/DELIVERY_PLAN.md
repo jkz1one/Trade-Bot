@@ -5,11 +5,13 @@ to this path and requested that it change only when a more efficient, logical pa
 is supported by new evidence. This is the authoritative work order; dated reviews
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure. The [entry-history repair](PAPER_ENTRY_HISTORY_20261207.md)
-now consolidates the duplicated approval work identified in the failed local case.
-Its 668 installed-build checks and 58 helper checks pass. New loaded CALL/PUT
-recovery tests are running on the matching installed application; they must finish
-before a new-image host handoff. The earlier failures and all original deadlines
-remain controlling evidence. No new server action is requested yet.
+passes 668 installed checks, 58 helper checks and both loaded local recovery
+cases. CALL and PUT each complete three round trips, both forced crashes,
+mandatory stopped audits and unchanged-file cold restores. The next host action
+builds the matching new image and runs explicit row-checkpoint recovery and short
+entry checks. Original deadlines and earlier failures remain recorded; host and
+connected acceptance remain pending. Daily/duration reporting consumers still
+need the published-live/stopped-audit separation before those later stages.
 
 The latest [supplied host result](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history
@@ -36,14 +38,14 @@ operator status reports its first `INPUTS_OBSERVED`; the individual sample repor
 have not been supplied, and sustained freshness remains unverified. The ordered
 milestones and completion criteria below are unchanged.
 
-The [December 7 preflight](PAPER_PREFLIGHT_20261207.md) completes the next operator
+The earlier [December 7 preflight](PAPER_PREFLIGHT_20261207.md) provided an operator
 handoff: one production image, a current calendar/catalog/input check first, then
 the explicit checkpoint profile through both loaded recovery cases. It stops at
 the first unavailable prerequisite. Its 245 installed-code checks pass; this is
 not connected acceptance. The subsequent host run failed despite matching
 application bytes and runtime pins. That failure takes precedence over the local
-passes when judging server readiness. Diagnose the retained failure, then validate
-a targeted correction under the relevant host conditions before advancing to
+passes when judging server readiness. The reporting and entry-history repairs now
+pass the new loaded local cases; validate their matching new image under host conditions before advancing to
 duration and release mechanisms. The daily controller and older duration harness
 must also move their active full-report reads to the published view before resume
 or duration qualification. A dependable loop remains the priority over tuning.

@@ -85,6 +85,34 @@ Python 3.12.15, host disk or cgroup qualification. No provider/model call or liv
 broker action is made. A changed application requires a newly built matching
 image; the earlier host image cannot inherit this repair's results.
 
+## Completed local recovery results
+
+Implementation commit `fd360222adbe05d5ac6fbfc3aebccf1a749efdae` passes both
+loaded cases, one attempt per case. There were no retries of this candidate.
+All 668 installed regression checks and 58 candidate-helper checks pass. Earlier
+failed trials remain separate evidence and are not counted as successes.
+
+| Case | Prepare seconds | Trade seconds | Recovery seconds | Protection/audit seconds | Trade live reads |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CALL | 444.24 | 619.65 | 17.10 | 36.68 | 20 |
+| PUT | 445.04 | 619.96 | 16.86 | 36.94 | 20 |
+
+Each case completes three round trips, exactly six fills/submits and three
+synthetic model charges, ending with no position or unresolved order. The forced
+acceptance crash and subsequent held-owner crash both reach their required exit
+codes; recovery preserves the account and exits the held position without replay.
+Both mandatory full stopped audits pass and both independent cold restores verify
+the unchanged native journal/authority pair. Application and complete harness
+hashes match across the cases and remain unchanged through execution.
+
+This is the new local evidence needed to proceed to a host check on a newly built
+matching image. It does not supersede the earlier host failure with a host pass.
+The sole current action builds once, selects the explicit checkpoint profile,
+and runs history/recovery followed by short entry checks, stopping at the first
+failure. It runs detached from SSH and performs no market capture or deployment.
+Daily/duration active full-report consumers still require their separate repair
+before duration qualification or daily resume.
+
 ## Review
 
 The implementing agent reviewed correctness, complexity, transaction boundaries,
