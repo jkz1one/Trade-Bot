@@ -1,0 +1,173 @@
+{
+  "version": "paper-preflight-host-observation-v1",
+  "source": "Operator-pasted status for trade-bot-preflight-u1cz060d",
+  "independently_retrieved_from_host": false,
+  "status": "FAILED",
+  "release": "2f4f620c79fe63b21783a152d132aadd3ce8e120",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-preflight-u1cz060d",
+  "recovery_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-yn4mp5qk",
+  "image_id": "sha256:53e942db25cd05bdc901e72b410cdf6040e0938579f88fa455da8d676ce40adc",
+  "target_session": "2026-12-07",
+  "created_at": "2026-12-07T16:14:23.895002+00:00",
+  "updated_at": "2026-12-07T16:30:47.321487+00:00",
+  "observed_at": "2026-12-07T16:47:57.927055+00:00",
+  "controller_timeout_seconds": 6300,
+  "source_inputs_sha256": "4677eb921f48df4e4f99a13adc62e814b820bdd325c9af39b295577d599c4964",
+  "application_manifest_sha256": "81217e2f2cba64bff1ce9abb03c9a086052c24aa376c6e1baf304803e70a13da",
+  "resources": {
+    "profile": "paper-2cpu-2g-v1",
+    "cpus": 2,
+    "memory_bytes": 2147483648,
+    "memory_swap_bytes": 2147483648,
+    "pids_limit": 128
+  },
+  "stages": [
+    {
+      "stage": "window",
+      "status": "WINDOW_OPEN",
+      "sha256": "a150431d251fbb76ee4df8caba53ebe41e9ab2dfed1235b5a36f554da00704ef"
+    },
+    {
+      "stage": "catalog",
+      "status": "CATALOG_CAPTURED",
+      "sha256": "8bc7481b9e273affeabe4636c50fa88b3864c910817ead30e7b45ecda1ace508"
+    },
+    {
+      "stage": "inputs",
+      "status": "INPUTS_OBSERVED",
+      "sha256": "75ed5356858528e9bd83b7ba2e1afd5f0840aee61dea4d6db9f4ce86f15c9ec0"
+    }
+  ],
+  "active_stage": "history-recovery",
+  "error_class": "ValueError",
+  "configuration_sha256": {
+    "/var/lib/trade-bot-connected/config/policy.json": "f34c6e85e63cbc299d8cdc221e9ae7050d7d2f9b9b4db46b5f7bec5ba94bee82",
+    "/var/lib/trade-bot-connected/config/schemas.json": "a79a476b4b16dca3f4ba0d582614f65dd01ae951177cea7abf097f97cb4dd89d",
+    "/var/lib/trade-bot-read-auth/discovery.json": "673f149f795f1057dcd488d5f2127baf91945ca667daddcbe76639ba855d5832"
+  },
+  "catalog": "/root/trade-bot-options-proof-y7housc7",
+  "inputs": "/root/trade-bot-readiness-360hbmy9",
+  "source_receipts": {
+    "/root/trade-bot-options-proof-y7housc7/report.json": "fa5b42aeba19cc38783edbaa5a9f70adb7719655b37f2f30c2ea4be95d0ba664",
+    "/root/trade-bot-options-proof-y7housc7/contracts.json": "3c39ecbfdb77c9157684d506fff9e08781679aeb4cf1c721abf8efc62261194a",
+    "/root/trade-bot-options-proof-y7housc7/quotes-1.json": "99a0d99047a33a3d3ddd488581b28b3f7ca2c268b567e921626593c68553e6ae",
+    "/root/trade-bot-options-proof-y7housc7/quotes-2.json": "41ce18c51e19261490e4c74708ae22c06a7a8120887a1ed147277c5123fbf3fd",
+    "/root/trade-bot-options-proof-y7housc7/quotes-3.json": "e57eee9a62f30047d11ec094c71a8e352132f6afeb4b9f1d0f433429c2b285ef",
+    "/root/trade-bot-readiness-360hbmy9/report.json": "c407c715f9758d9bf0c659dedb0d44aa9337694540ea8c96907b0340fc791504"
+  },
+  "worker": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 1,
+    "Error": "",
+    "StartedAt": "2026-12-07T16:16:52.620168275Z",
+    "FinishedAt": "2026-12-07T16:30:46.868967661Z"
+  },
+  "restart_count": 0,
+  "recovery_result": {
+    "status": "FAILED",
+    "cases": [],
+    "image_id": "sha256:53e942db25cd05bdc901e72b410cdf6040e0938579f88fa455da8d676ce40adc",
+    "qualification_ready": false,
+    "provider_calls": false,
+    "live_enabled": false,
+    "active_case": "CALL",
+    "error_class": "ValueError"
+  },
+  "active_case_result": {
+    "version": "paper-loaded-lifecycle-v1",
+    "status": "FAILED",
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "81217e2f2cba64bff1ce9abb03c9a086052c24aa376c6e1baf304803e70a13da",
+    "artifact_inputs_sha256": "6242408b42cd0185de64d3dc1c31d4e4acc6b38e1fa839188e2622fe94ce773c",
+    "right": "CALL",
+    "fault": "CRASH_AFTER_ACCEPT",
+    "cpu_affinity": [0, 1],
+    "memory_limit_bytes": 2147483648,
+    "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+    "peak_tree_rss_bytes": 551690240,
+    "phases": [
+      {
+        "phase": "prepare",
+        "timeout_seconds": 900,
+        "expected_exit_code": 0,
+        "pid": 8,
+        "exit_code": 0,
+        "elapsed_seconds": 632.7907193590654
+      },
+      {
+        "phase": "trade",
+        "timeout_seconds": 720,
+        "expected_exit_code": 86,
+        "pid": 17,
+        "exit_code": 1,
+        "elapsed_seconds": 193.44593140203506
+      }
+    ],
+    "seed_mib": 112,
+    "controller": "CONTINUOUS",
+    "history_profile": "retained-flat-history-v1",
+    "storage_profile": "row-checkpoint-v1",
+    "connected_health": "UNVERIFIED",
+    "host_qualification": "UNVERIFIED",
+    "qualification_ready": false,
+    "provider_calls": false,
+    "live_enabled": false,
+    "history_seed": {
+      "profile": "retained-flat-history-v1",
+      "counts": {
+        "execution_snapshots": 10001,
+        "execution_events": 10013,
+        "execution_mixed_runtime_inputs": 2500,
+        "execution_option_scope_runtime_inputs": 2500,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      },
+      "collector_attempts": 2500,
+      "preparation_seconds": 605.6916036920156,
+      "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+      "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+      "source_account_used": false,
+      "provider_calls": false
+    },
+    "phase_failure": {
+      "phase": "trade",
+      "evidence_available": true,
+      "frames": [],
+      "error_class": "TimeoutError"
+    },
+    "error_class": "ValueError",
+    "error": "UNEXPECTED_LIFECYCLE_PROCESS_EXIT",
+    "history_progress": {
+      "status": "PREPARED",
+      "stage": "COMPLETE",
+      "planned_inputs": 2500,
+      "planned_snapshots": 10000,
+      "completed_inputs": 2500,
+      "completed_snapshots": 10000,
+      "history_committed": true,
+      "elapsed_seconds": 605.6875085940119
+    },
+    "elapsed_seconds": 826.2669144419488
+  },
+  "interpretation": {
+    "current_input_stage": "Operator reports INPUTS_OBSERVED; individual sample reports have not been supplied",
+    "history_preparation": "Completed and committed under the 900-second setup budget",
+    "trade_phase": "Process exited 1 after 193.45 seconds, before the 720-second outer deadline",
+    "inner_failure": "TimeoutError; message and operation absent from supplied status",
+    "trade_or_fill_count": "UNVERIFIED; not present in supplied status",
+    "put_case": "NOT_STARTED",
+    "next_evidence": "Existing CALL trade.log and trade.json; no rebuild or rerun"
+  },
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "trading_ready": false,
+  "connected_health": "UNVERIFIED",
+  "live_enabled": false
+}

@@ -4,14 +4,16 @@ Approved delivery plan: December 5 New York, 2026. The user explicitly committed
 to this path and requested that it change only when a more efficient, logical path
 is supported by new evidence. This is the authoritative work order; dated reviews
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
-current host procedure. It now supplies one pinned input/recovery preflight;
-the host result remains pending.
+current host procedure. It now requests only the saved exception from the failed
+December 7 preflight; no new launch or rebuild is requested.
 
-The latest supplied host result is the `616d998` CALL preparation timeout before
-trading. The existing image and failed evidence remain available. No result has
-been supplied for the later helper `7590b63`; do not infer that it ran or passed.
-Preserve any running diagnostic and the original account, timer and review hold.
-LIVE remains disabled.
+The latest [supplied host result](PAPER_PREFLIGHT_HOST_20261207.json) is the
+`2f4f620` preflight: current window, catalog and input checks passed; full history
+committed in 632.79 seconds; CALL then failed with an inner `TimeoutError` after
+193.45 trading seconds. This is before the 720-second outer trading deadline.
+The status omits the failing operation; retrieve the existing trade log/result
+before changing code or repeating the workload. Preserve its image and evidence,
+the original account, timer and review hold. LIVE remains disabled.
 
 Implementation progress: [runtime packet storage](PAPER_PACKET_HISTORY_20261205.md)
 completes the first lossless receipt/payload separation in step 1A. Native readers,
@@ -19,18 +21,20 @@ exports and reports support it; every historical byte remains under the full
 restore checks. The finite local comparison reduces duplicated scan cost but does
 not complete bounded working state or qualify a host trading deadline. Step 1B's
 DEGEN read path now has a [bounded native input check](PAPER_INPUT_READINESS_20261206.md)
-with retained attempts, original clocks and explicit failure stages; actual
-provider freshness remains unverified until it runs on authentic current data. The
-ordered milestones and completion criteria below are unchanged.
+with retained attempts, original clocks and explicit failure stages. The December 7
+operator status reports its first `INPUTS_OBSERVED`; the individual sample reports
+have not been supplied, and sustained freshness remains unverified. The ordered
+milestones and completion criteria below are unchanged.
 
 The [December 7 preflight](PAPER_PREFLIGHT_20261207.md) completes the next operator
 handoff: one production image, a current calendar/catalog/input check first, then
 the explicit checkpoint profile through both loaded recovery cases. It stops at
 the first unavailable prerequisite. Its 245 installed-code checks pass; this is
-not host execution or connected acceptance. Reuse the existing local lifecycle
-proof because the application bytes and runtime dependencies are unchanged. Host
-output will decide whether to repair input/host issues or advance to the remaining
-duration and release mechanisms; do not launch those mechanisms prematurely.
+not connected acceptance. The subsequent host run failed despite matching
+application bytes and runtime pins. That failure takes precedence over the local
+passes when judging server readiness. Diagnose the retained failure, then validate
+a targeted correction under the relevant host conditions before advancing to
+duration and release mechanisms.
 
 The [row-checkpoint write protocol](PAPER_ROW_CHECKPOINT_20261207.md) now removes
 repeated full-journal scans from a continuously verified writer after explicit
