@@ -1,6 +1,6 @@
 {
   "version": "paper-row-checkpoint-validation-v1",
-  "status": "CHANGED_CANDIDATE_VALIDATION_IN_PROGRESS",
+  "status": "RETRY_CANDIDATE_INSTALLED_CHECKS_PASSED_LIFECYCLES_RUNNING",
   "identity": {
     "application_files": 346,
     "runtime_pins": 60,
@@ -509,6 +509,4184 @@
         "error_class": "AssertionError",
         "error": "('CONTROLLER_ENTRY_FAILED', 'CONNECTED_PUBLICATION_FAILED')"
       }
+    },
+    {
+      "result": {
+        "version": "paper-loaded-lifecycle-v1",
+        "status": "LOCAL_CONTINUOUS_RECOVERY_PASSED",
+        "application_files": 346,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "8b45a4c392bc584b9d6bff2409ba5207392e24b69f3b96e429cad7d481084783",
+        "artifact_inputs_sha256": "d96a6da6b11d4e038cbf0b66ab7c2887984b715b26351cf9c6e20ec1f1410501",
+        "right": "CALL",
+        "fault": "CRASH_AFTER_ACCEPT",
+        "cpu_affinity": [
+          0,
+          1
+        ],
+        "memory_limit_bytes": 2147483648,
+        "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+        "peak_tree_rss_bytes": 669646848,
+        "phases": [
+          {
+            "phase": "prepare",
+            "timeout_seconds": 900,
+            "expected_exit_code": 0,
+            "pid": 7,
+            "exit_code": 0,
+            "elapsed_seconds": 266.2682973629999
+          },
+          {
+            "phase": "trade",
+            "timeout_seconds": 720,
+            "expected_exit_code": 86,
+            "pid": 23,
+            "exit_code": 86,
+            "elapsed_seconds": 610.1561109169998
+          },
+          {
+            "phase": "recover",
+            "timeout_seconds": 75,
+            "expected_exit_code": 87,
+            "pid": 458,
+            "exit_code": 87,
+            "elapsed_seconds": 9.53565621900043
+          },
+          {
+            "phase": "protect",
+            "timeout_seconds": 90,
+            "expected_exit_code": 0,
+            "pid": 465,
+            "exit_code": 0,
+            "elapsed_seconds": 26.139847514000394
+          }
+        ],
+        "seed_mib": 112,
+        "controller": "CONTINUOUS",
+        "history_profile": "retained-flat-history-v1",
+        "storage_profile": "row-checkpoint-v1",
+        "connected_health": "UNVERIFIED",
+        "host_qualification": "UNVERIFIED",
+        "qualification_ready": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "history_seed": {
+          "profile": "retained-flat-history-v1",
+          "counts": {
+            "execution_snapshots": 10001,
+            "execution_events": 10013,
+            "execution_mixed_runtime_inputs": 2500,
+            "execution_option_scope_runtime_inputs": 2500,
+            "execution_portfolio_orders": 0,
+            "execution_model_calls": 0
+          },
+          "collector_attempts": 2500,
+          "preparation_seconds": 253.0048600780001,
+          "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+          "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+          "source_account_used": false,
+          "provider_calls": false
+        },
+        "scope": "Three same-owner lifecycles through the continuous controller, no clock jumps; declared flat history volume only; no full-day or order-history capacity claim",
+        "history_progress": {
+          "status": "PREPARED",
+          "stage": "COMPLETE",
+          "planned_inputs": 2500,
+          "planned_snapshots": 10000,
+          "completed_inputs": 2500,
+          "completed_snapshots": 10000,
+          "history_committed": true,
+          "elapsed_seconds": 253.00195151300022
+        },
+        "elapsed_seconds": 912.3374639459998
+      },
+      "phases": {
+        "prepare": {
+          "status": "HISTORY_PREPARED"
+        },
+        "trade": {
+          "version": "paper-continuous-recovery-v1",
+          "phase": "trade",
+          "status": "EXPECTED_OWNER_CRASH_READY",
+          "right": "CALL",
+          "fault": "CRASH_AFTER_ACCEPT",
+          "clock": "CONTINUOUS_REAL_ELAPSED",
+          "controller": "app.mixed.connected_runtime.run",
+          "provider_calls": false,
+          "live_enabled": false,
+          "qualification_ready": false,
+          "history": [
+            {
+              "counts": {
+                "execution_portfolio_orders": 0,
+                "execution_model_calls": 0,
+                "execution_events": 10013,
+                "execution_option_opportunities": 0,
+                "execution_option_runtime_slots": 0
+              },
+              "execution": {
+                "status": "RECORDED",
+                "entry_fills": 0,
+                "exit_fills": 0,
+                "completed_round_trips": 0,
+                "carry_in_exits": 0
+              },
+              "cash": "1000",
+              "settled_cash": "1000",
+              "positions": 0,
+              "submit_count": 0,
+              "entry_halted": 1,
+              "unresolved_orders": 0,
+              "order_payload_bytes": 0,
+              "model_calls_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "model_costs": [],
+              "database_bytes": 261136384
+            },
+            {
+              "counts": {
+                "execution_portfolio_orders": 1,
+                "execution_model_calls": 1,
+                "execution_events": 10035,
+                "execution_option_opportunities": 1,
+                "execution_option_runtime_slots": 7
+              },
+              "execution": {
+                "status": "RECORDED",
+                "entry_fills": 0,
+                "exit_fills": 0,
+                "completed_round_trips": 0,
+                "carry_in_exits": 0
+              },
+              "cash": "1000",
+              "settled_cash": "1000",
+              "positions": 0,
+              "submit_count": 1,
+              "entry_halted": 0,
+              "unresolved_orders": 1,
+              "order_payload_bytes": 31310,
+              "model_calls_sha256": "de929e8f10a11e49d800bfe6db9bbf58f2a5d98d8964357804715a1a18594e6c",
+              "model_costs": [
+                "0.00002"
+              ],
+              "database_bytes": 261136384
+            },
+            {
+              "counts": {
+                "execution_portfolio_orders": 3,
+                "execution_model_calls": 2,
+                "execution_events": 10280,
+                "execution_option_opportunities": 2,
+                "execution_option_runtime_slots": 8
+              },
+              "execution": {
+                "status": "RECORDED",
+                "entry_fills": 1,
+                "exit_fills": 1,
+                "completed_round_trips": 1,
+                "carry_in_exits": 0
+              },
+              "cash": "1028.70",
+              "settled_cash": "896.35",
+              "positions": 0,
+              "submit_count": 3,
+              "entry_halted": 0,
+              "unresolved_orders": 1,
+              "order_payload_bytes": 111981,
+              "model_calls_sha256": "a250d48899bfd0ab1952659f435aa3c231a0e59e63de1a50b2d6f6f18fe0ca04",
+              "model_costs": [
+                "0.00002",
+                "0.00002"
+              ],
+              "database_bytes": 261136384
+            },
+            {
+              "counts": {
+                "execution_portfolio_orders": 5,
+                "execution_model_calls": 3,
+                "execution_events": 10523,
+                "execution_option_opportunities": 3,
+                "execution_option_runtime_slots": 9
+              },
+              "execution": {
+                "status": "RECORDED",
+                "entry_fills": 2,
+                "exit_fills": 2,
+                "completed_round_trips": 2,
+                "carry_in_exits": 0
+              },
+              "cash": "1057.40",
+              "settled_cash": "792.70",
+              "positions": 0,
+              "submit_count": 5,
+              "entry_halted": 1,
+              "unresolved_orders": 1,
+              "order_payload_bytes": 232218,
+              "model_calls_sha256": "518aed41bd40a56101ffead10436e54d7c65647e1e2d0a0d264dfb06199a8ace",
+              "model_costs": [
+                "0.00002",
+                "0.00002",
+                "0.00002"
+              ],
+              "database_bytes": 261136384
+            }
+          ],
+          "capture_attempts": 61,
+          "report_reads": 19,
+          "publications": 118,
+          "entry_cycles": [
+            "degen:5977320:portfolio:0",
+            "degen:5977321:portfolio:0",
+            "degen:5977322:portfolio:0"
+          ],
+          "native_children": [
+            {
+              "pid": 25,
+              "exit_code": 0
+            },
+            {
+              "pid": 28,
+              "exit_code": 0
+            },
+            {
+              "pid": 29,
+              "exit_code": 0
+            },
+            {
+              "pid": 30,
+              "exit_code": 0
+            },
+            {
+              "pid": 31,
+              "exit_code": 0
+            },
+            {
+              "pid": 33,
+              "exit_code": 0
+            },
+            {
+              "pid": 34,
+              "exit_code": 0
+            },
+            {
+              "pid": 35,
+              "exit_code": 0
+            },
+            {
+              "pid": 36,
+              "exit_code": 0
+            },
+            {
+              "pid": 37,
+              "exit_code": 0
+            },
+            {
+              "pid": 39,
+              "exit_code": 0
+            },
+            {
+              "pid": 40,
+              "exit_code": 0
+            },
+            {
+              "pid": 41,
+              "exit_code": 0
+            },
+            {
+              "pid": 42,
+              "exit_code": 0
+            },
+            {
+              "pid": 43,
+              "exit_code": 0
+            },
+            {
+              "pid": 44,
+              "exit_code": 0
+            },
+            {
+              "pid": 45,
+              "exit_code": 0
+            },
+            {
+              "pid": 47,
+              "exit_code": 0
+            },
+            {
+              "pid": 48,
+              "exit_code": 0
+            },
+            {
+              "pid": 49,
+              "exit_code": 0
+            },
+            {
+              "pid": 50,
+              "exit_code": 0
+            },
+            {
+              "pid": 51,
+              "exit_code": 0
+            },
+            {
+              "pid": 52,
+              "exit_code": 0
+            },
+            {
+              "pid": 53,
+              "exit_code": 0
+            },
+            {
+              "pid": 54,
+              "exit_code": 0
+            },
+            {
+              "pid": 55,
+              "exit_code": 0
+            },
+            {
+              "pid": 57,
+              "exit_code": 0
+            },
+            {
+              "pid": 58,
+              "exit_code": 0
+            },
+            {
+              "pid": 59,
+              "exit_code": 0
+            },
+            {
+              "pid": 60,
+              "exit_code": 0
+            },
+            {
+              "pid": 61,
+              "exit_code": 0
+            },
+            {
+              "pid": 62,
+              "exit_code": 0
+            },
+            {
+              "pid": 63,
+              "exit_code": 0
+            },
+            {
+              "pid": 64,
+              "exit_code": 0
+            },
+            {
+              "pid": 65,
+              "exit_code": 0
+            },
+            {
+              "pid": 66,
+              "exit_code": 0
+            },
+            {
+              "pid": 67,
+              "exit_code": 0
+            },
+            {
+              "pid": 68,
+              "exit_code": 0
+            },
+            {
+              "pid": 69,
+              "exit_code": 0
+            },
+            {
+              "pid": 70,
+              "exit_code": 0
+            },
+            {
+              "pid": 71,
+              "exit_code": 0
+            },
+            {
+              "pid": 72,
+              "exit_code": 0
+            },
+            {
+              "pid": 73,
+              "exit_code": 0
+            },
+            {
+              "pid": 74,
+              "exit_code": 0
+            },
+            {
+              "pid": 75,
+              "exit_code": 0
+            },
+            {
+              "pid": 76,
+              "exit_code": 0
+            },
+            {
+              "pid": 77,
+              "exit_code": 0
+            },
+            {
+              "pid": 78,
+              "exit_code": 0
+            },
+            {
+              "pid": 79,
+              "exit_code": 0
+            },
+            {
+              "pid": 80,
+              "exit_code": 0
+            },
+            {
+              "pid": 81,
+              "exit_code": 0
+            },
+            {
+              "pid": 82,
+              "exit_code": 0
+            },
+            {
+              "pid": 83,
+              "exit_code": 0
+            },
+            {
+              "pid": 84,
+              "exit_code": 0
+            },
+            {
+              "pid": 85,
+              "exit_code": 0
+            },
+            {
+              "pid": 86,
+              "exit_code": 0
+            },
+            {
+              "pid": 87,
+              "exit_code": 0
+            },
+            {
+              "pid": 88,
+              "exit_code": 0
+            },
+            {
+              "pid": 89,
+              "exit_code": 0
+            },
+            {
+              "pid": 90,
+              "exit_code": 0
+            },
+            {
+              "pid": 91,
+              "exit_code": 0
+            },
+            {
+              "pid": 92,
+              "exit_code": 0
+            },
+            {
+              "pid": 93,
+              "exit_code": 0
+            },
+            {
+              "pid": 94,
+              "exit_code": 0
+            },
+            {
+              "pid": 95,
+              "exit_code": 0
+            },
+            {
+              "pid": 96,
+              "exit_code": 0
+            },
+            {
+              "pid": 97,
+              "exit_code": 0
+            },
+            {
+              "pid": 98,
+              "exit_code": 0
+            },
+            {
+              "pid": 99,
+              "exit_code": 0
+            },
+            {
+              "pid": 100,
+              "exit_code": 0
+            },
+            {
+              "pid": 101,
+              "exit_code": 0
+            },
+            {
+              "pid": 102,
+              "exit_code": 0
+            },
+            {
+              "pid": 103,
+              "exit_code": 0
+            },
+            {
+              "pid": 104,
+              "exit_code": 0
+            },
+            {
+              "pid": 105,
+              "exit_code": 0
+            },
+            {
+              "pid": 106,
+              "exit_code": 0
+            },
+            {
+              "pid": 107,
+              "exit_code": 0
+            },
+            {
+              "pid": 108,
+              "exit_code": 0
+            },
+            {
+              "pid": 109,
+              "exit_code": 0
+            },
+            {
+              "pid": 110,
+              "exit_code": 0
+            },
+            {
+              "pid": 111,
+              "exit_code": 0
+            },
+            {
+              "pid": 112,
+              "exit_code": 0
+            },
+            {
+              "pid": 113,
+              "exit_code": 0
+            },
+            {
+              "pid": 114,
+              "exit_code": 0
+            },
+            {
+              "pid": 115,
+              "exit_code": 0
+            },
+            {
+              "pid": 116,
+              "exit_code": 0
+            },
+            {
+              "pid": 117,
+              "exit_code": 0
+            },
+            {
+              "pid": 118,
+              "exit_code": 0
+            },
+            {
+              "pid": 119,
+              "exit_code": 0
+            },
+            {
+              "pid": 120,
+              "exit_code": 0
+            },
+            {
+              "pid": 121,
+              "exit_code": 0
+            },
+            {
+              "pid": 122,
+              "exit_code": 0
+            },
+            {
+              "pid": 123,
+              "exit_code": 0
+            },
+            {
+              "pid": 124,
+              "exit_code": 0
+            },
+            {
+              "pid": 125,
+              "exit_code": 0
+            },
+            {
+              "pid": 126,
+              "exit_code": 0
+            },
+            {
+              "pid": 127,
+              "exit_code": 0
+            },
+            {
+              "pid": 128,
+              "exit_code": 0
+            },
+            {
+              "pid": 129,
+              "exit_code": 0
+            },
+            {
+              "pid": 130,
+              "exit_code": 0
+            },
+            {
+              "pid": 131,
+              "exit_code": 0
+            },
+            {
+              "pid": 132,
+              "exit_code": 0
+            },
+            {
+              "pid": 133,
+              "exit_code": 0
+            },
+            {
+              "pid": 134,
+              "exit_code": 0
+            },
+            {
+              "pid": 135,
+              "exit_code": 0
+            },
+            {
+              "pid": 136,
+              "exit_code": 0
+            },
+            {
+              "pid": 137,
+              "exit_code": 0
+            },
+            {
+              "pid": 138,
+              "exit_code": 0
+            },
+            {
+              "pid": 139,
+              "exit_code": 0
+            },
+            {
+              "pid": 140,
+              "exit_code": 0
+            },
+            {
+              "pid": 141,
+              "exit_code": 0
+            },
+            {
+              "pid": 142,
+              "exit_code": 0
+            },
+            {
+              "pid": 143,
+              "exit_code": 0
+            },
+            {
+              "pid": 144,
+              "exit_code": 0
+            },
+            {
+              "pid": 145,
+              "exit_code": 0
+            },
+            {
+              "pid": 146,
+              "exit_code": 0
+            },
+            {
+              "pid": 147,
+              "exit_code": 0
+            },
+            {
+              "pid": 148,
+              "exit_code": 0
+            },
+            {
+              "pid": 149,
+              "exit_code": 0
+            },
+            {
+              "pid": 150,
+              "exit_code": 0
+            },
+            {
+              "pid": 151,
+              "exit_code": 0
+            },
+            {
+              "pid": 153,
+              "exit_code": 0
+            },
+            {
+              "pid": 154,
+              "exit_code": 0
+            },
+            {
+              "pid": 155,
+              "exit_code": 0
+            },
+            {
+              "pid": 156,
+              "exit_code": 0
+            },
+            {
+              "pid": 157,
+              "exit_code": 0
+            },
+            {
+              "pid": 158,
+              "exit_code": 0
+            },
+            {
+              "pid": 159,
+              "exit_code": 0
+            },
+            {
+              "pid": 160,
+              "exit_code": 0
+            },
+            {
+              "pid": 161,
+              "exit_code": 0
+            },
+            {
+              "pid": 162,
+              "exit_code": 0
+            },
+            {
+              "pid": 163,
+              "exit_code": 0
+            },
+            {
+              "pid": 164,
+              "exit_code": 0
+            },
+            {
+              "pid": 165,
+              "exit_code": 0
+            },
+            {
+              "pid": 166,
+              "exit_code": 0
+            },
+            {
+              "pid": 167,
+              "exit_code": 0
+            },
+            {
+              "pid": 168,
+              "exit_code": 0
+            },
+            {
+              "pid": 169,
+              "exit_code": 0
+            },
+            {
+              "pid": 171,
+              "exit_code": 0
+            },
+            {
+              "pid": 172,
+              "exit_code": 0
+            },
+            {
+              "pid": 173,
+              "exit_code": 0
+            },
+            {
+              "pid": 174,
+              "exit_code": 0
+            },
+            {
+              "pid": 175,
+              "exit_code": 0
+            },
+            {
+              "pid": 176,
+              "exit_code": 0
+            },
+            {
+              "pid": 177,
+              "exit_code": 0
+            },
+            {
+              "pid": 178,
+              "exit_code": 0
+            },
+            {
+              "pid": 179,
+              "exit_code": 0
+            },
+            {
+              "pid": 180,
+              "exit_code": 0
+            },
+            {
+              "pid": 181,
+              "exit_code": 0
+            },
+            {
+              "pid": 182,
+              "exit_code": 0
+            },
+            {
+              "pid": 183,
+              "exit_code": 0
+            },
+            {
+              "pid": 184,
+              "exit_code": 0
+            },
+            {
+              "pid": 185,
+              "exit_code": 0
+            },
+            {
+              "pid": 186,
+              "exit_code": 0
+            },
+            {
+              "pid": 187,
+              "exit_code": 0
+            },
+            {
+              "pid": 188,
+              "exit_code": 0
+            },
+            {
+              "pid": 189,
+              "exit_code": 0
+            },
+            {
+              "pid": 190,
+              "exit_code": 0
+            },
+            {
+              "pid": 191,
+              "exit_code": 0
+            },
+            {
+              "pid": 192,
+              "exit_code": 0
+            },
+            {
+              "pid": 193,
+              "exit_code": 0
+            },
+            {
+              "pid": 194,
+              "exit_code": 0
+            },
+            {
+              "pid": 195,
+              "exit_code": 0
+            },
+            {
+              "pid": 196,
+              "exit_code": 0
+            },
+            {
+              "pid": 197,
+              "exit_code": 0
+            },
+            {
+              "pid": 199,
+              "exit_code": 0
+            },
+            {
+              "pid": 200,
+              "exit_code": 0
+            },
+            {
+              "pid": 201,
+              "exit_code": 0
+            },
+            {
+              "pid": 202,
+              "exit_code": 0
+            },
+            {
+              "pid": 203,
+              "exit_code": 0
+            },
+            {
+              "pid": 204,
+              "exit_code": 0
+            },
+            {
+              "pid": 205,
+              "exit_code": 0
+            },
+            {
+              "pid": 206,
+              "exit_code": 0
+            },
+            {
+              "pid": 207,
+              "exit_code": 0
+            },
+            {
+              "pid": 208,
+              "exit_code": 0
+            },
+            {
+              "pid": 209,
+              "exit_code": 0
+            },
+            {
+              "pid": 210,
+              "exit_code": 0
+            },
+            {
+              "pid": 211,
+              "exit_code": 0
+            },
+            {
+              "pid": 212,
+              "exit_code": 0
+            },
+            {
+              "pid": 213,
+              "exit_code": 0
+            },
+            {
+              "pid": 214,
+              "exit_code": 0
+            },
+            {
+              "pid": 215,
+              "exit_code": 0
+            },
+            {
+              "pid": 216,
+              "exit_code": 0
+            },
+            {
+              "pid": 217,
+              "exit_code": 0
+            },
+            {
+              "pid": 218,
+              "exit_code": 0
+            },
+            {
+              "pid": 219,
+              "exit_code": 0
+            },
+            {
+              "pid": 220,
+              "exit_code": 0
+            },
+            {
+              "pid": 221,
+              "exit_code": 0
+            },
+            {
+              "pid": 222,
+              "exit_code": 0
+            },
+            {
+              "pid": 223,
+              "exit_code": 0
+            },
+            {
+              "pid": 224,
+              "exit_code": 0
+            },
+            {
+              "pid": 225,
+              "exit_code": 0
+            },
+            {
+              "pid": 226,
+              "exit_code": 0
+            },
+            {
+              "pid": 227,
+              "exit_code": 0
+            },
+            {
+              "pid": 228,
+              "exit_code": 0
+            },
+            {
+              "pid": 229,
+              "exit_code": 0
+            },
+            {
+              "pid": 230,
+              "exit_code": 0
+            },
+            {
+              "pid": 231,
+              "exit_code": 0
+            },
+            {
+              "pid": 232,
+              "exit_code": 0
+            },
+            {
+              "pid": 233,
+              "exit_code": 0
+            },
+            {
+              "pid": 234,
+              "exit_code": 0
+            },
+            {
+              "pid": 235,
+              "exit_code": 0
+            },
+            {
+              "pid": 236,
+              "exit_code": 0
+            },
+            {
+              "pid": 237,
+              "exit_code": 0
+            },
+            {
+              "pid": 238,
+              "exit_code": 0
+            },
+            {
+              "pid": 239,
+              "exit_code": 0
+            },
+            {
+              "pid": 240,
+              "exit_code": 0
+            },
+            {
+              "pid": 241,
+              "exit_code": 0
+            },
+            {
+              "pid": 242,
+              "exit_code": 0
+            },
+            {
+              "pid": 243,
+              "exit_code": 0
+            },
+            {
+              "pid": 244,
+              "exit_code": 0
+            },
+            {
+              "pid": 245,
+              "exit_code": 0
+            },
+            {
+              "pid": 246,
+              "exit_code": 0
+            },
+            {
+              "pid": 247,
+              "exit_code": 0
+            },
+            {
+              "pid": 248,
+              "exit_code": 0
+            },
+            {
+              "pid": 250,
+              "exit_code": 0
+            },
+            {
+              "pid": 251,
+              "exit_code": 0
+            },
+            {
+              "pid": 252,
+              "exit_code": 0
+            },
+            {
+              "pid": 253,
+              "exit_code": 0
+            },
+            {
+              "pid": 254,
+              "exit_code": 0
+            },
+            {
+              "pid": 255,
+              "exit_code": 0
+            },
+            {
+              "pid": 256,
+              "exit_code": 0
+            },
+            {
+              "pid": 257,
+              "exit_code": 0
+            },
+            {
+              "pid": 258,
+              "exit_code": 0
+            },
+            {
+              "pid": 259,
+              "exit_code": 0
+            },
+            {
+              "pid": 260,
+              "exit_code": 0
+            },
+            {
+              "pid": 261,
+              "exit_code": 0
+            },
+            {
+              "pid": 262,
+              "exit_code": 0
+            },
+            {
+              "pid": 263,
+              "exit_code": 0
+            },
+            {
+              "pid": 265,
+              "exit_code": 0
+            },
+            {
+              "pid": 266,
+              "exit_code": 0
+            },
+            {
+              "pid": 267,
+              "exit_code": 0
+            },
+            {
+              "pid": 268,
+              "exit_code": 0
+            },
+            {
+              "pid": 269,
+              "exit_code": 0
+            },
+            {
+              "pid": 270,
+              "exit_code": 0
+            },
+            {
+              "pid": 271,
+              "exit_code": 0
+            },
+            {
+              "pid": 272,
+              "exit_code": 0
+            },
+            {
+              "pid": 273,
+              "exit_code": 0
+            },
+            {
+              "pid": 274,
+              "exit_code": 0
+            },
+            {
+              "pid": 275,
+              "exit_code": 0
+            },
+            {
+              "pid": 276,
+              "exit_code": 0
+            },
+            {
+              "pid": 277,
+              "exit_code": 0
+            },
+            {
+              "pid": 278,
+              "exit_code": 0
+            },
+            {
+              "pid": 279,
+              "exit_code": 0
+            },
+            {
+              "pid": 280,
+              "exit_code": 0
+            },
+            {
+              "pid": 281,
+              "exit_code": 0
+            },
+            {
+              "pid": 282,
+              "exit_code": 0
+            },
+            {
+              "pid": 283,
+              "exit_code": 0
+            },
+            {
+              "pid": 284,
+              "exit_code": 0
+            },
+            {
+              "pid": 285,
+              "exit_code": 0
+            },
+            {
+              "pid": 286,
+              "exit_code": 0
+            },
+            {
+              "pid": 287,
+              "exit_code": 0
+            },
+            {
+              "pid": 288,
+              "exit_code": 0
+            },
+            {
+              "pid": 289,
+              "exit_code": 0
+            },
+            {
+              "pid": 290,
+              "exit_code": 0
+            },
+            {
+              "pid": 291,
+              "exit_code": 0
+            },
+            {
+              "pid": 292,
+              "exit_code": 0
+            },
+            {
+              "pid": 293,
+              "exit_code": 0
+            },
+            {
+              "pid": 294,
+              "exit_code": 0
+            },
+            {
+              "pid": 295,
+              "exit_code": 0
+            },
+            {
+              "pid": 296,
+              "exit_code": 0
+            },
+            {
+              "pid": 297,
+              "exit_code": 0
+            },
+            {
+              "pid": 298,
+              "exit_code": 0
+            },
+            {
+              "pid": 299,
+              "exit_code": 0
+            },
+            {
+              "pid": 300,
+              "exit_code": 0
+            },
+            {
+              "pid": 301,
+              "exit_code": 0
+            },
+            {
+              "pid": 302,
+              "exit_code": 0
+            },
+            {
+              "pid": 303,
+              "exit_code": 0
+            },
+            {
+              "pid": 304,
+              "exit_code": 0
+            },
+            {
+              "pid": 305,
+              "exit_code": 0
+            },
+            {
+              "pid": 306,
+              "exit_code": 0
+            },
+            {
+              "pid": 307,
+              "exit_code": 0
+            },
+            {
+              "pid": 308,
+              "exit_code": 0
+            },
+            {
+              "pid": 309,
+              "exit_code": 0
+            },
+            {
+              "pid": 310,
+              "exit_code": 0
+            },
+            {
+              "pid": 311,
+              "exit_code": 0
+            },
+            {
+              "pid": 312,
+              "exit_code": 0
+            },
+            {
+              "pid": 313,
+              "exit_code": 0
+            },
+            {
+              "pid": 314,
+              "exit_code": 0
+            },
+            {
+              "pid": 315,
+              "exit_code": 0
+            },
+            {
+              "pid": 316,
+              "exit_code": 0
+            },
+            {
+              "pid": 317,
+              "exit_code": 0
+            },
+            {
+              "pid": 318,
+              "exit_code": 0
+            },
+            {
+              "pid": 319,
+              "exit_code": 0
+            },
+            {
+              "pid": 320,
+              "exit_code": 0
+            },
+            {
+              "pid": 321,
+              "exit_code": 0
+            },
+            {
+              "pid": 322,
+              "exit_code": 0
+            },
+            {
+              "pid": 323,
+              "exit_code": 0
+            },
+            {
+              "pid": 324,
+              "exit_code": 0
+            },
+            {
+              "pid": 325,
+              "exit_code": 0
+            },
+            {
+              "pid": 326,
+              "exit_code": 0
+            },
+            {
+              "pid": 327,
+              "exit_code": 0
+            },
+            {
+              "pid": 328,
+              "exit_code": 0
+            },
+            {
+              "pid": 329,
+              "exit_code": 0
+            },
+            {
+              "pid": 330,
+              "exit_code": 0
+            },
+            {
+              "pid": 331,
+              "exit_code": 0
+            },
+            {
+              "pid": 332,
+              "exit_code": 0
+            },
+            {
+              "pid": 333,
+              "exit_code": 0
+            },
+            {
+              "pid": 334,
+              "exit_code": 0
+            },
+            {
+              "pid": 335,
+              "exit_code": 0
+            },
+            {
+              "pid": 336,
+              "exit_code": 0
+            },
+            {
+              "pid": 337,
+              "exit_code": 0
+            },
+            {
+              "pid": 338,
+              "exit_code": 0
+            },
+            {
+              "pid": 339,
+              "exit_code": 0
+            },
+            {
+              "pid": 340,
+              "exit_code": 0
+            },
+            {
+              "pid": 341,
+              "exit_code": 0
+            },
+            {
+              "pid": 342,
+              "exit_code": 0
+            },
+            {
+              "pid": 343,
+              "exit_code": 0
+            },
+            {
+              "pid": 344,
+              "exit_code": 0
+            },
+            {
+              "pid": 345,
+              "exit_code": 0
+            },
+            {
+              "pid": 346,
+              "exit_code": 0
+            },
+            {
+              "pid": 347,
+              "exit_code": 0
+            },
+            {
+              "pid": 348,
+              "exit_code": 0
+            },
+            {
+              "pid": 349,
+              "exit_code": 0
+            },
+            {
+              "pid": 350,
+              "exit_code": 0
+            },
+            {
+              "pid": 351,
+              "exit_code": 0
+            },
+            {
+              "pid": 352,
+              "exit_code": 0
+            },
+            {
+              "pid": 353,
+              "exit_code": 0
+            },
+            {
+              "pid": 354,
+              "exit_code": 0
+            },
+            {
+              "pid": 355,
+              "exit_code": 0
+            },
+            {
+              "pid": 356,
+              "exit_code": 0
+            },
+            {
+              "pid": 357,
+              "exit_code": 0
+            },
+            {
+              "pid": 358,
+              "exit_code": 0
+            },
+            {
+              "pid": 359,
+              "exit_code": 0
+            },
+            {
+              "pid": 360,
+              "exit_code": 0
+            },
+            {
+              "pid": 361,
+              "exit_code": 0
+            },
+            {
+              "pid": 362,
+              "exit_code": 0
+            },
+            {
+              "pid": 363,
+              "exit_code": 0
+            },
+            {
+              "pid": 364,
+              "exit_code": 0
+            },
+            {
+              "pid": 365,
+              "exit_code": 0
+            },
+            {
+              "pid": 366,
+              "exit_code": 0
+            },
+            {
+              "pid": 367,
+              "exit_code": 0
+            },
+            {
+              "pid": 368,
+              "exit_code": 0
+            },
+            {
+              "pid": 369,
+              "exit_code": 0
+            },
+            {
+              "pid": 370,
+              "exit_code": 0
+            },
+            {
+              "pid": 371,
+              "exit_code": 0
+            },
+            {
+              "pid": 372,
+              "exit_code": 0
+            },
+            {
+              "pid": 373,
+              "exit_code": 0
+            },
+            {
+              "pid": 374,
+              "exit_code": 0
+            },
+            {
+              "pid": 375,
+              "exit_code": 0
+            },
+            {
+              "pid": 376,
+              "exit_code": 0
+            },
+            {
+              "pid": 377,
+              "exit_code": 0
+            },
+            {
+              "pid": 378,
+              "exit_code": 0
+            },
+            {
+              "pid": 379,
+              "exit_code": 0
+            },
+            {
+              "pid": 380,
+              "exit_code": 0
+            },
+            {
+              "pid": 381,
+              "exit_code": 0
+            },
+            {
+              "pid": 382,
+              "exit_code": 0
+            },
+            {
+              "pid": 383,
+              "exit_code": 0
+            },
+            {
+              "pid": 384,
+              "exit_code": 0
+            },
+            {
+              "pid": 385,
+              "exit_code": 0
+            },
+            {
+              "pid": 386,
+              "exit_code": 0
+            },
+            {
+              "pid": 387,
+              "exit_code": 0
+            },
+            {
+              "pid": 388,
+              "exit_code": 0
+            },
+            {
+              "pid": 389,
+              "exit_code": 0
+            },
+            {
+              "pid": 390,
+              "exit_code": 0
+            },
+            {
+              "pid": 391,
+              "exit_code": 0
+            },
+            {
+              "pid": 392,
+              "exit_code": 0
+            },
+            {
+              "pid": 393,
+              "exit_code": 0
+            },
+            {
+              "pid": 394,
+              "exit_code": 0
+            },
+            {
+              "pid": 395,
+              "exit_code": 0
+            },
+            {
+              "pid": 396,
+              "exit_code": 0
+            },
+            {
+              "pid": 397,
+              "exit_code": 0
+            },
+            {
+              "pid": 398,
+              "exit_code": 0
+            },
+            {
+              "pid": 399,
+              "exit_code": 0
+            },
+            {
+              "pid": 400,
+              "exit_code": 0
+            },
+            {
+              "pid": 401,
+              "exit_code": 0
+            },
+            {
+              "pid": 402,
+              "exit_code": 0
+            },
+            {
+              "pid": 403,
+              "exit_code": 0
+            },
+            {
+              "pid": 404,
+              "exit_code": 0
+            },
+            {
+              "pid": 405,
+              "exit_code": 0
+            },
+            {
+              "pid": 406,
+              "exit_code": 0
+            },
+            {
+              "pid": 407,
+              "exit_code": 0
+            },
+            {
+              "pid": 408,
+              "exit_code": 0
+            },
+            {
+              "pid": 409,
+              "exit_code": 0
+            },
+            {
+              "pid": 410,
+              "exit_code": 0
+            },
+            {
+              "pid": 411,
+              "exit_code": 0
+            },
+            {
+              "pid": 412,
+              "exit_code": 0
+            },
+            {
+              "pid": 413,
+              "exit_code": 0
+            },
+            {
+              "pid": 414,
+              "exit_code": 0
+            },
+            {
+              "pid": 415,
+              "exit_code": 0
+            },
+            {
+              "pid": 416,
+              "exit_code": 0
+            },
+            {
+              "pid": 417,
+              "exit_code": 0
+            },
+            {
+              "pid": 418,
+              "exit_code": 0
+            },
+            {
+              "pid": 419,
+              "exit_code": 0
+            },
+            {
+              "pid": 420,
+              "exit_code": 0
+            },
+            {
+              "pid": 421,
+              "exit_code": 0
+            },
+            {
+              "pid": 422,
+              "exit_code": 0
+            },
+            {
+              "pid": 423,
+              "exit_code": 0
+            },
+            {
+              "pid": 424,
+              "exit_code": 0
+            },
+            {
+              "pid": 425,
+              "exit_code": 0
+            },
+            {
+              "pid": 426,
+              "exit_code": 0
+            },
+            {
+              "pid": 427,
+              "exit_code": 0
+            },
+            {
+              "pid": 428,
+              "exit_code": 0
+            },
+            {
+              "pid": 429,
+              "exit_code": 0
+            },
+            {
+              "pid": 430,
+              "exit_code": 0
+            },
+            {
+              "pid": 431,
+              "exit_code": 0
+            },
+            {
+              "pid": 432,
+              "exit_code": 0
+            },
+            {
+              "pid": 433,
+              "exit_code": 0
+            },
+            {
+              "pid": 434,
+              "exit_code": 0
+            },
+            {
+              "pid": 435,
+              "exit_code": 0
+            },
+            {
+              "pid": 436,
+              "exit_code": 0
+            },
+            {
+              "pid": 437,
+              "exit_code": 0
+            },
+            {
+              "pid": 438,
+              "exit_code": 0
+            },
+            {
+              "pid": 439,
+              "exit_code": 0
+            },
+            {
+              "pid": 440,
+              "exit_code": 0
+            },
+            {
+              "pid": 441,
+              "exit_code": 0
+            },
+            {
+              "pid": 442,
+              "exit_code": 0
+            },
+            {
+              "pid": 443,
+              "exit_code": 0
+            },
+            {
+              "pid": 445,
+              "exit_code": 0
+            },
+            {
+              "pid": 446,
+              "exit_code": 0
+            },
+            {
+              "pid": 447,
+              "exit_code": 0
+            },
+            {
+              "pid": 448,
+              "exit_code": 0
+            },
+            {
+              "pid": 449,
+              "exit_code": 0
+            },
+            {
+              "pid": 450,
+              "exit_code": 0
+            },
+            {
+              "pid": 451,
+              "exit_code": 0
+            },
+            {
+              "pid": 452,
+              "exit_code": 0
+            },
+            {
+              "pid": 453,
+              "exit_code": 0
+            },
+            {
+              "pid": 454,
+              "exit_code": 0
+            },
+            {
+              "pid": 455,
+              "exit_code": 0
+            },
+            {
+              "pid": 457,
+              "exit_code": 95
+            }
+          ]
+        },
+        "recover": {
+          "version": "paper-continuous-recovery-v1",
+          "phase": "recover",
+          "status": "EXPECTED_HELD_OWNER_CRASH_READY",
+          "right": "CALL",
+          "fault": "CRASH_AFTER_ACCEPT",
+          "clock": "CONTINUOUS_REAL_ELAPSED",
+          "controller": "app.mixed.connected_runtime.run",
+          "provider_calls": false,
+          "live_enabled": false,
+          "qualification_ready": false,
+          "history": [
+            {
+              "counts": {
+                "execution_portfolio_orders": 5,
+                "execution_model_calls": 3,
+                "execution_events": 10524,
+                "execution_option_opportunities": 3,
+                "execution_option_runtime_slots": 9
+              },
+              "execution": {
+                "status": "RECORDED",
+                "entry_fills": 2,
+                "exit_fills": 2,
+                "completed_round_trips": 2,
+                "carry_in_exits": 0
+              },
+              "cash": "1057.40",
+              "settled_cash": "792.70",
+              "positions": 0,
+              "submit_count": 5,
+              "entry_halted": 1,
+              "unresolved_orders": 1,
+              "order_payload_bytes": 232218,
+              "model_calls_sha256": "518aed41bd40a56101ffead10436e54d7c65647e1e2d0a0d264dfb06199a8ace",
+              "model_costs": [
+                "0.00002",
+                "0.00002",
+                "0.00002"
+              ],
+              "database_bytes": 261136384
+            },
+            {
+              "counts": {
+                "execution_portfolio_orders": 5,
+                "execution_model_calls": 3,
+                "execution_events": 10531,
+                "execution_option_opportunities": 3,
+                "execution_option_runtime_slots": 9
+              },
+              "execution": {
+                "status": "RECORDED",
+                "entry_fills": 3,
+                "exit_fills": 2,
+                "completed_round_trips": 2,
+                "carry_in_exits": 0
+              },
+              "cash": "953.75",
+              "settled_cash": "689.05",
+              "positions": 1,
+              "submit_count": 5,
+              "entry_halted": 1,
+              "unresolved_orders": 0,
+              "order_payload_bytes": 235772,
+              "model_calls_sha256": "518aed41bd40a56101ffead10436e54d7c65647e1e2d0a0d264dfb06199a8ace",
+              "model_costs": [
+                "0.00002",
+                "0.00002",
+                "0.00002"
+              ],
+              "database_bytes": 261136384
+            }
+          ],
+          "capture_attempts": 1,
+          "report_reads": 0,
+          "publications": 1,
+          "entry_cycles": [],
+          "native_children": [
+            {
+              "pid": 461,
+              "exit_code": 0
+            },
+            {
+              "pid": 463,
+              "exit_code": 0
+            },
+            {
+              "pid": 464,
+              "exit_code": 0
+            }
+          ]
+        },
+        "protect": {
+          "version": "paper-continuous-recovery-v1",
+          "phase": "protect",
+          "status": "RECOVERY_WORKLOAD_PASSED",
+          "right": "CALL",
+          "fault": "CRASH_AFTER_ACCEPT",
+          "clock": "CONTINUOUS_REAL_ELAPSED",
+          "controller": "app.mixed.connected_runtime.run",
+          "provider_calls": false,
+          "live_enabled": false,
+          "qualification_ready": false,
+          "history": [
+            {
+              "counts": {
+                "execution_portfolio_orders": 5,
+                "execution_model_calls": 3,
+                "execution_events": 10532,
+                "execution_option_opportunities": 3,
+                "execution_option_runtime_slots": 9
+              },
+              "execution": {
+                "status": "RECORDED",
+                "entry_fills": 3,
+                "exit_fills": 2,
+                "completed_round_trips": 2,
+                "carry_in_exits": 0
+              },
+              "cash": "953.75",
+              "settled_cash": "689.05",
+              "positions": 1,
+              "submit_count": 5,
+              "entry_halted": 1,
+              "unresolved_orders": 0,
+              "order_payload_bytes": 235772,
+              "model_calls_sha256": "518aed41bd40a56101ffead10436e54d7c65647e1e2d0a0d264dfb06199a8ace",
+              "model_costs": [
+                "0.00002",
+                "0.00002",
+                "0.00002"
+              ],
+              "database_bytes": 261136384
+            },
+            {
+              "counts": {
+                "execution_portfolio_orders": 6,
+                "execution_model_calls": 3,
+                "execution_events": 10559,
+                "execution_option_opportunities": 3,
+                "execution_option_runtime_slots": 9
+              },
+              "execution": {
+                "status": "RECORDED",
+                "entry_fills": 3,
+                "exit_fills": 3,
+                "completed_round_trips": 3,
+                "carry_in_exits": 0
+              },
+              "cash": "1086.10",
+              "settled_cash": "689.05",
+              "positions": 0,
+              "submit_count": 6,
+              "entry_halted": 1,
+              "unresolved_orders": 0,
+              "order_payload_bytes": 281418,
+              "model_calls_sha256": "518aed41bd40a56101ffead10436e54d7c65647e1e2d0a0d264dfb06199a8ace",
+              "model_costs": [
+                "0.00002",
+                "0.00002",
+                "0.00002"
+              ],
+              "database_bytes": 261136384
+            }
+          ],
+          "capture_attempts": 2,
+          "report_reads": 1,
+          "publications": 4,
+          "entry_cycles": [],
+          "native_children": [
+            {
+              "pid": 468,
+              "exit_code": 0
+            },
+            {
+              "pid": 470,
+              "exit_code": 0
+            },
+            {
+              "pid": 471,
+              "exit_code": 0
+            },
+            {
+              "pid": 473,
+              "exit_code": 0
+            },
+            {
+              "pid": 474,
+              "exit_code": 0
+            },
+            {
+              "pid": 475,
+              "exit_code": 0
+            },
+            {
+              "pid": 476,
+              "exit_code": 0
+            },
+            {
+              "pid": 478,
+              "exit_code": 0
+            },
+            {
+              "pid": 479,
+              "exit_code": 0
+            }
+          ],
+          "shutdown": {
+            "status": "STOPPED",
+            "session_activity": {
+              "delivered_packets": 2,
+              "completed_cycles": 0,
+              "simulated_orders": 1,
+              "model_calls": 0,
+              "reviewed_entry_resumes": 0
+            },
+            "population_id": "offline-duration-capacity-v1",
+            "live_enabled": false,
+            "entry_blockers": [
+              "STOCK_EXECUTABLE_SIZES_UNAVAILABLE",
+              "STOCK_CATALOG_UNREVIEWED",
+              "SCOPE_CONNECTED_INDEX_REFERENCE_UNAVAILABLE",
+              "SWING_PREOPEN_HISTORY_AND_SOURCE_BINDING_REQUIRED"
+            ],
+            "automatic_resume": false,
+            "max_feed_recoveries": 0,
+            "feed_recoveries": 0,
+            "dashboard_published": true
+          },
+          "diagnostic_writers": [
+            {
+              "id": "108848ec-6b3a-4b85-a0c1-e839981f5fa8",
+              "status": "RUNNING",
+              "dropped": 0,
+              "failures": 0,
+              "last_error": null,
+              "pending": 0
+            },
+            {
+              "id": "1556a6e5-0251-40a4-812c-c2d5e54b0a1b",
+              "status": "RUNNING",
+              "dropped": 0,
+              "failures": 0,
+              "last_error": null,
+              "pending": 0
+            },
+            {
+              "id": "0b5dd09c-c7a9-44b8-955f-13e02f966f1c",
+              "status": "CLOSED",
+              "dropped": 0,
+              "failures": 0,
+              "last_error": null,
+              "pending": 0
+            }
+          ],
+          "final_accounting": "VERIFIED_FLAT",
+          "final_cash": "1086.10",
+          "finished_at": "2026-10-28T14:10:40.230110+00:00"
+        }
+      },
+      "cold_restore_after_shutdown": {
+        "status": "VERIFIED",
+        "authority_id": "0f31d5ca-648b-46bb-b757-396e7e7f5785",
+        "generation": 627
+      },
+      "storage_migration": {
+        "profile": "row-checkpoint-v1",
+        "packets": {
+          "status": "MIGRATED",
+          "version": "execution-packet-history-v1",
+          "rows": {
+            "execution_mixed_runtime_inputs": 2500,
+            "execution_option_scope_runtime_inputs": 2500
+          },
+          "original_packet_bytes": 88237786,
+          "unique_payloads": 2500,
+          "encoded_bytes": 5223104,
+          "live_enabled": false
+        },
+        "checkpoint": {
+          "status": "MIGRATED",
+          "version": "execution-row-checkpoint-v1",
+          "rows": 27527,
+          "live_enabled": false
+        }
+      },
+      "last_report": {
+        "run_execution": {
+          "status": "RECORDED",
+          "entry_fills": 3,
+          "exit_fills": 2,
+          "completed_round_trips": 2,
+          "carry_in_exits": 0
+        },
+        "entry_freshness": {
+          "status": "OBSERVED",
+          "reservations": 3,
+          "measured": 3,
+          "missing_or_invalid": 0,
+          "omitted": 0,
+          "clocks": {
+            "quote_age": {
+              "samples": 3,
+              "p50_seconds": 2.17458,
+              "p95_seconds": 2.500952,
+              "p99_seconds": 2.500952,
+              "max_seconds": 2.500952
+            },
+            "receive_lag": {
+              "samples": 3,
+              "p50_seconds": 1.0,
+              "p95_seconds": 1.0,
+              "p99_seconds": 1.0,
+              "max_seconds": 1.0
+            },
+            "local_age": {
+              "samples": 3,
+              "p50_seconds": 1.17458,
+              "p95_seconds": 1.500952,
+              "p99_seconds": 1.500952,
+              "max_seconds": 1.500952
+            }
+          }
+        },
+        "model_spending": {
+          "status": "COMPLETE",
+          "day": "2026-10-28",
+          "timezone": "America/New_York",
+          "budgets": {
+            "daily_budget": "1",
+            "total_budget": "5"
+          },
+          "costs": {
+            "run": {
+              "settled_cost": "0.00006",
+              "unknown_calls": 0
+            },
+            "day": {
+              "settled_cost": "0.00006",
+              "unknown_calls": 0
+            },
+            "account_total": {
+              "settled_cost": "0.00006",
+              "unknown_calls": 0
+            }
+          }
+        },
+        "runtime_failures": [],
+        "publication_failures": [],
+        "attempt_recovery": {
+          "matched_in_run": 1,
+          "unresolved_at_last_snapshot": 0
+        },
+        "runtime_timing": {
+          "status": "OBSERVED",
+          "records": 425,
+          "measured": 424,
+          "missing_or_invalid": 1,
+          "omitted": 0,
+          "spans_omitted": 0,
+          "native_omitted": 0,
+          "by_status": {
+            "TICK:COMPLETE": 421,
+            "TICK_PACKET_VALIDATION:COMPLETE": 419,
+            "TICK_REPEAT_RECEIPT:COMPLETE": 357,
+            "TICK_QUOTE_FILLS:COMPLETE": 419,
+            "NATIVE_SNAPSHOT_SPAWN:COMPLETE": 420,
+            "NATIVE_SNAPSHOT:COMPLETE": 420,
+            "PROTECTION_POSITIONS:COMPLETE": 420,
+            "PROTECTION_ASSESS:COMPLETE": 30,
+            "RECONCILE_COMMIT:COMPLETE": 420,
+            "DELIVERY_COMMIT:COMPLETE": 421,
+            "PROTECTION_HEARTBEAT:COMPLETE": 44,
+            "PROTECTION:COMPLETE": 421,
+            "TICK_NEW_RECEIPT:COMPLETE": 62,
+            "CYCLE:COMPLETE": 3,
+            "CYCLE_OPPORTUNITY_CLAIM:COMPLETE": 3,
+            "SCAN:COMPLETE": 3,
+            "STOCK_SCAN:COMPLETE": 3,
+            "SCOPE_SCAN:COMPLETE": 3,
+            "ENTRY_MODEL_ADMISSION:COMPLETE": 3,
+            "ENTRY_MODEL_REQUEST:COMPLETE": 3,
+            "ENTRY_MODEL:COMPLETE": 3,
+            "ENTRY_MIXED_SELECTION:COMPLETE": 3,
+            "ENTRY_SCOPE_RECEIPT_CHECK:COMPLETE": 3,
+            "ENTRY_SCOPE_SELECTION:COMPLETE": 3,
+            "ENTRY_OPTION_MARKET_READ:COMPLETE": 3,
+            "ENTRY_REVIEW:COMPLETE": 3,
+            "ADMISSION:COMPLETE": 5,
+            "ENTRY_SETTLEMENT_AND_RESERVATION:COMPLETE": 3,
+            "NATIVE_ACCEPT_SPAWN:COMPLETE": 5,
+            "NATIVE_ACCEPT_TRANSPORT:FAILED": 1,
+            "NATIVE_ACCEPT:FAILED": 1,
+            "DISPATCH:COMPLETE": 5,
+            "PROTECTION_RESERVATION:COMPLETE": 11,
+            "NATIVE_ACCEPT_TRANSPORT:COMPLETE": 4,
+            "NATIVE_ACCEPT:COMPLETE": 4,
+            "TICK_PACKET_VALIDATION:FAILED": 2
+          },
+          "phases": {
+            "TICK": {
+              "samples": 421,
+              "p50_seconds": 0.555746,
+              "p95_seconds": 0.813633,
+              "p99_seconds": 1.539735,
+              "max_seconds": 1.76951
+            },
+            "TICK_PACKET_VALIDATION": {
+              "samples": 421,
+              "p50_seconds": 0.046161,
+              "p95_seconds": 0.07531,
+              "p99_seconds": 0.113818,
+              "max_seconds": 0.219253
+            },
+            "TICK_REPEAT_RECEIPT": {
+              "samples": 357,
+              "p50_seconds": 0.341914,
+              "p95_seconds": 0.529665,
+              "p99_seconds": 1.233628,
+              "max_seconds": 1.48523
+            },
+            "TICK_QUOTE_FILLS": {
+              "samples": 419,
+              "p50_seconds": 0.011363,
+              "p95_seconds": 0.024972,
+              "p99_seconds": 0.047862,
+              "max_seconds": 0.069378
+            },
+            "NATIVE_SNAPSHOT_SPAWN": {
+              "samples": 420,
+              "p50_seconds": 0.001269,
+              "p95_seconds": 0.009098,
+              "p99_seconds": 0.018294,
+              "max_seconds": 0.0432
+            },
+            "NATIVE_SNAPSHOT": {
+              "samples": 420,
+              "p50_seconds": 0.060133,
+              "p95_seconds": 0.085512,
+              "p99_seconds": 0.134533,
+              "max_seconds": 0.176008
+            },
+            "PROTECTION_POSITIONS": {
+              "samples": 420,
+              "p50_seconds": 2e-06,
+              "p95_seconds": 3e-06,
+              "p99_seconds": 2.9e-05,
+              "max_seconds": 0.000294
+            },
+            "PROTECTION_ASSESS": {
+              "samples": 30,
+              "p50_seconds": 0.054903,
+              "p95_seconds": 0.102769,
+              "p99_seconds": 0.122984,
+              "max_seconds": 0.122984
+            },
+            "RECONCILE_COMMIT": {
+              "samples": 420,
+              "p50_seconds": 0.083017,
+              "p95_seconds": 0.141406,
+              "p99_seconds": 0.209005,
+              "max_seconds": 0.889902
+            },
+            "DELIVERY_COMMIT": {
+              "samples": 421,
+              "p50_seconds": 0.009583,
+              "p95_seconds": 0.014639,
+              "p99_seconds": 0.021439,
+              "max_seconds": 0.079076
+            },
+            "PROTECTION_HEARTBEAT": {
+              "samples": 44,
+              "p50_seconds": 0.011217,
+              "p95_seconds": 0.016282,
+              "p99_seconds": 0.019831,
+              "max_seconds": 0.019831
+            },
+            "PROTECTION": {
+              "samples": 421,
+              "p50_seconds": 0.147351,
+              "p95_seconds": 0.225705,
+              "p99_seconds": 0.317704,
+              "max_seconds": 0.958886
+            },
+            "TICK_NEW_RECEIPT": {
+              "samples": 62,
+              "p50_seconds": 0.010018,
+              "p95_seconds": 0.029984,
+              "p99_seconds": 0.338621,
+              "max_seconds": 0.338621
+            },
+            "CYCLE": {
+              "samples": 3,
+              "p50_seconds": 2.019323,
+              "p95_seconds": 2.373706,
+              "p99_seconds": 2.373706,
+              "max_seconds": 2.373706
+            },
+            "CYCLE_OPPORTUNITY_CLAIM": {
+              "samples": 3,
+              "p50_seconds": 0.004924,
+              "p95_seconds": 0.006357,
+              "p99_seconds": 0.006357,
+              "max_seconds": 0.006357
+            },
+            "SCAN": {
+              "samples": 3,
+              "p50_seconds": 0.061504,
+              "p95_seconds": 0.105697,
+              "p99_seconds": 0.105697,
+              "max_seconds": 0.105697
+            },
+            "STOCK_SCAN": {
+              "samples": 3,
+              "p50_seconds": 0.235611,
+              "p95_seconds": 0.868548,
+              "p99_seconds": 0.868548,
+              "max_seconds": 0.868548
+            },
+            "SCOPE_SCAN": {
+              "samples": 3,
+              "p50_seconds": 0.0016,
+              "p95_seconds": 0.001604,
+              "p99_seconds": 0.001604,
+              "max_seconds": 0.001604
+            },
+            "ENTRY_MODEL_ADMISSION": {
+              "samples": 3,
+              "p50_seconds": 0.054811,
+              "p95_seconds": 0.099382,
+              "p99_seconds": 0.099382,
+              "max_seconds": 0.099382
+            },
+            "ENTRY_MODEL_REQUEST": {
+              "samples": 3,
+              "p50_seconds": 0.062081,
+              "p95_seconds": 0.106973,
+              "p99_seconds": 0.106973,
+              "max_seconds": 0.106973
+            },
+            "ENTRY_MODEL": {
+              "samples": 3,
+              "p50_seconds": 0.002918,
+              "p95_seconds": 0.003607,
+              "p99_seconds": 0.003607,
+              "max_seconds": 0.003607
+            },
+            "ENTRY_MIXED_SELECTION": {
+              "samples": 3,
+              "p50_seconds": 0.000531,
+              "p95_seconds": 0.000567,
+              "p99_seconds": 0.000567,
+              "max_seconds": 0.000567
+            },
+            "ENTRY_SCOPE_RECEIPT_CHECK": {
+              "samples": 3,
+              "p50_seconds": 0.02364,
+              "p95_seconds": 0.027676,
+              "p99_seconds": 0.027676,
+              "max_seconds": 0.027676
+            },
+            "ENTRY_SCOPE_SELECTION": {
+              "samples": 3,
+              "p50_seconds": 0.000696,
+              "p95_seconds": 0.000756,
+              "p99_seconds": 0.000756,
+              "max_seconds": 0.000756
+            },
+            "ENTRY_OPTION_MARKET_READ": {
+              "samples": 3,
+              "p50_seconds": 0.004291,
+              "p95_seconds": 0.004579,
+              "p99_seconds": 0.004579,
+              "max_seconds": 0.004579
+            },
+            "ENTRY_REVIEW": {
+              "samples": 3,
+              "p50_seconds": 0.079198,
+              "p95_seconds": 0.093768,
+              "p99_seconds": 0.093768,
+              "max_seconds": 0.093768
+            },
+            "ADMISSION": {
+              "samples": 5,
+              "p50_seconds": 0.133721,
+              "p95_seconds": 0.359123,
+              "p99_seconds": 0.359123,
+              "max_seconds": 0.359123
+            },
+            "ENTRY_SETTLEMENT_AND_RESERVATION": {
+              "samples": 3,
+              "p50_seconds": 0.590932,
+              "p95_seconds": 0.810598,
+              "p99_seconds": 0.810598,
+              "max_seconds": 0.810598
+            },
+            "NATIVE_ACCEPT_SPAWN": {
+              "samples": 5,
+              "p50_seconds": 0.005494,
+              "p95_seconds": 0.006144,
+              "p99_seconds": 0.006144,
+              "max_seconds": 0.006144
+            },
+            "NATIVE_ACCEPT_TRANSPORT": {
+              "samples": 5,
+              "p50_seconds": 0.50796,
+              "p95_seconds": 0.632294,
+              "p99_seconds": 0.632294,
+              "max_seconds": 0.632294
+            },
+            "NATIVE_ACCEPT": {
+              "samples": 5,
+              "p50_seconds": 0.513105,
+              "p95_seconds": 0.635027,
+              "p99_seconds": 0.635027,
+              "max_seconds": 0.635027
+            },
+            "DISPATCH": {
+              "samples": 5,
+              "p50_seconds": 0.515532,
+              "p95_seconds": 0.637501,
+              "p99_seconds": 0.637501,
+              "max_seconds": 0.637501
+            },
+            "PROTECTION_RESERVATION": {
+              "samples": 11,
+              "p50_seconds": 0.001559,
+              "p95_seconds": 0.187198,
+              "p99_seconds": 0.187198,
+              "max_seconds": 0.187198
+            }
+          },
+          "recent": [
+            {
+              "id": 30432,
+              "started_at": "2026-10-28T14:10:23.255713+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 4,
+              "slot": null,
+              "packet_sequence": 2562,
+              "packet_sha256": "0504219180423cea999db7fb69fd4439563305c4a92a5116ba7ed8f1f8905b08",
+              "elapsed_seconds": 1.616453,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.071,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000107,
+                      "cpu_seconds": 0.000105
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000113,
+                      "cpu_seconds": 0.000109
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.001432,
+                      "cpu_seconds": 0.00143
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001606,
+                      "cpu_seconds": 0.001603
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2562,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30431,
+              "started_at": "2026-10-28T14:10:20.366560+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 4,
+              "slot": null,
+              "packet_sequence": 2562,
+              "packet_sha256": "0504219180423cea999db7fb69fd4439563305c4a92a5116ba7ed8f1f8905b08",
+              "elapsed_seconds": 1.76951,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.086,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000108,
+                      "cpu_seconds": 0.000105
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000114,
+                      "cpu_seconds": 0.00011
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.001197,
+                      "cpu_seconds": 0.001194
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001347,
+                      "cpu_seconds": 0.001343
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2562,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30430,
+              "started_at": "2026-10-28T14:10:14.498905+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 3,
+              "slot": null,
+              "packet_sequence": 2562,
+              "packet_sha256": "0504219180423cea999db7fb69fd4439563305c4a92a5116ba7ed8f1f8905b08",
+              "elapsed_seconds": 0.440256,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.059,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4.7e-05,
+                      "cpu_seconds": 6e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000125,
+                      "cpu_seconds": 8.4e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.00013,
+                      "cpu_seconds": 8.8e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000734,
+                      "cpu_seconds": 0.000693
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000894,
+                      "cpu_seconds": 0.000853
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2562,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30429,
+              "started_at": "2026-10-28T14:10:13.629146+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 3,
+              "slot": null,
+              "packet_sequence": 2561,
+              "packet_sha256": "137d620e1666de1f70be825004decf710d9a3f531fcc1c0cd27b9069ea49240b",
+              "elapsed_seconds": 0.860306,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.054,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000224,
+                      "cpu_seconds": 0.000224
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000244,
+                      "cpu_seconds": 0.000242
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.0009,
+                      "cpu_seconds": 0.000899
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001116,
+                      "cpu_seconds": 0.001114
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2561,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30428,
+              "started_at": "2026-10-28T14:10:11.916080+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 3,
+              "slot": null,
+              "packet_sequence": 2561,
+              "packet_sha256": "137d620e1666de1f70be825004decf710d9a3f531fcc1c0cd27b9069ea49240b",
+              "elapsed_seconds": 0.703395,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.064,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.5e-05,
+                      "cpu_seconds": 8.3e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9e-05,
+                      "cpu_seconds": 8.8e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000691,
+                      "cpu_seconds": 0.00069
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001148,
+                      "cpu_seconds": 0.001147
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2561,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30426,
+              "started_at": "2026-10-28T14:10:02.531152+00:00",
+              "kind": "CYCLE",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": 5977322,
+              "packet_sequence": 2561,
+              "packet_sha256": "137d620e1666de1f70be825004decf710d9a3f531fcc1c0cd27b9069ea49240b",
+              "elapsed_seconds": 2.019323,
+              "native": [
+                {
+                  "parent_phase": "CHILD_EXIT",
+                  "elapsed_seconds": 0.508,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "IMPORTS",
+                      "elapsed_seconds": 7e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 0.435576,
+                      "cpu_seconds": 0.428058
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.438784,
+                      "cpu_seconds": 0.431073
+                    },
+                    {
+                      "stage": "ACCEPT",
+                      "elapsed_seconds": 0.4483,
+                      "cpu_seconds": 0.440031
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2561,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30425,
+              "started_at": "2026-10-28T14:10:02.234315+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2561,
+              "packet_sha256": "137d620e1666de1f70be825004decf710d9a3f531fcc1c0cd27b9069ea49240b",
+              "elapsed_seconds": 0.296143,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.092,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.00022,
+                      "cpu_seconds": 9.2e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000268,
+                      "cpu_seconds": 9.9e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.001305,
+                      "cpu_seconds": 0.001111
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.00173,
+                      "cpu_seconds": 0.001377
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2561,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30424,
+              "started_at": "2026-10-28T14:10:01.463737+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2560,
+              "packet_sha256": "7ea84d25ed9788a867da257f44fd793d6c8d182be77c5f6e80f5aa4426650ac8",
+              "elapsed_seconds": 0.574901,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.05,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.3e-05,
+                      "cpu_seconds": 8.1e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 8.8e-05,
+                      "cpu_seconds": 8.5e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000692,
+                      "cpu_seconds": 0.00069
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000865,
+                      "cpu_seconds": 0.000863
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2560,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30423,
+              "started_at": "2026-10-28T14:09:59.853985+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2560,
+              "packet_sha256": "7ea84d25ed9788a867da257f44fd793d6c8d182be77c5f6e80f5aa4426650ac8",
+              "elapsed_seconds": 0.608315,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.052,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000145,
+                      "cpu_seconds": 0.000144
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000177,
+                      "cpu_seconds": 0.000174
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000677,
+                      "cpu_seconds": 0.000675
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000916,
+                      "cpu_seconds": 0.000914
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2560,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30422,
+              "started_at": "2026-10-28T14:09:58.283428+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2560,
+              "packet_sha256": "7ea84d25ed9788a867da257f44fd793d6c8d182be77c5f6e80f5aa4426650ac8",
+              "elapsed_seconds": 0.569759,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.05,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 7e-06,
+                      "cpu_seconds": 5e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.4e-05,
+                      "cpu_seconds": 8.2e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9e-05,
+                      "cpu_seconds": 8.6e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000565,
+                      "cpu_seconds": 0.000563
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000708,
+                      "cpu_seconds": 0.000705
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2560,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30421,
+              "started_at": "2026-10-28T14:09:56.605088+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2560,
+              "packet_sha256": "7ea84d25ed9788a867da257f44fd793d6c8d182be77c5f6e80f5aa4426650ac8",
+              "elapsed_seconds": 0.676548,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.059,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 9.5e-05,
+                      "cpu_seconds": 9.3e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.0001,
+                      "cpu_seconds": 9.8e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000647,
+                      "cpu_seconds": 0.000645
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.00081,
+                      "cpu_seconds": 0.000807
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2560,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30420,
+              "started_at": "2026-10-28T14:09:55.046378+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2560,
+              "packet_sha256": "7ea84d25ed9788a867da257f44fd793d6c8d182be77c5f6e80f5aa4426650ac8",
+              "elapsed_seconds": 0.555746,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.064,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000107,
+                      "cpu_seconds": 0.000107
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000113,
+                      "cpu_seconds": 0.000111
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000548,
+                      "cpu_seconds": 0.000547
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.00076,
+                      "cpu_seconds": 0.000759
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2560,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30419,
+              "started_at": "2026-10-28T14:09:53.507869+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2560,
+              "packet_sha256": "7ea84d25ed9788a867da257f44fd793d6c8d182be77c5f6e80f5aa4426650ac8",
+              "elapsed_seconds": 0.536123,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.051,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.6e-05,
+                      "cpu_seconds": 8.4e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9.1e-05,
+                      "cpu_seconds": 8.9e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000577,
+                      "cpu_seconds": 0.000575
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000805,
+                      "cpu_seconds": 0.000802
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2560,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30418,
+              "started_at": "2026-10-28T14:09:52.238905+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2560,
+              "packet_sha256": "7ea84d25ed9788a867da257f44fd793d6c8d182be77c5f6e80f5aa4426650ac8",
+              "elapsed_seconds": 0.268224,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.052,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.8e-05,
+                      "cpu_seconds": 7.6e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 8.3e-05,
+                      "cpu_seconds": 8e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000528,
+                      "cpu_seconds": 0.000526
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000658,
+                      "cpu_seconds": 0.000656
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2560,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30417,
+              "started_at": "2026-10-28T14:09:51.500032+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2559,
+              "packet_sha256": "a6f328cf321f0d900262361782319c8292ec9f9afee20b1b62ff1bfdb4e7a9b9",
+              "elapsed_seconds": 0.57824,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.049,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.5e-05,
+                      "cpu_seconds": 7.3e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 8e-05,
+                      "cpu_seconds": 7.7e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000637,
+                      "cpu_seconds": 0.000635
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000793,
+                      "cpu_seconds": 0.000791
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2559,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30416,
+              "started_at": "2026-10-28T14:09:49.783995+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2559,
+              "packet_sha256": "a6f328cf321f0d900262361782319c8292ec9f9afee20b1b62ff1bfdb4e7a9b9",
+              "elapsed_seconds": 0.714987,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.065,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000152,
+                      "cpu_seconds": 0.00015
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000159,
+                      "cpu_seconds": 0.000156
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000741,
+                      "cpu_seconds": 0.000739
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001094,
+                      "cpu_seconds": 0.001092
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2559,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30415,
+              "started_at": "2026-10-28T14:09:47.241874+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2559,
+              "packet_sha256": "a6f328cf321f0d900262361782319c8292ec9f9afee20b1b62ff1bfdb4e7a9b9",
+              "elapsed_seconds": 1.539735,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.066,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000472,
+                      "cpu_seconds": 0.000315
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000485,
+                      "cpu_seconds": 0.000322
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000994,
+                      "cpu_seconds": 0.000794
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001347,
+                      "cpu_seconds": 0.001147
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2559,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30414,
+              "started_at": "2026-10-28T14:09:45.296998+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2559,
+              "packet_sha256": "a6f328cf321f0d900262361782319c8292ec9f9afee20b1b62ff1bfdb4e7a9b9",
+              "elapsed_seconds": 0.938269,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.079,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 7e-06,
+                      "cpu_seconds": 5e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.9e-05,
+                      "cpu_seconds": 8.7e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9.4e-05,
+                      "cpu_seconds": 9.1e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000712,
+                      "cpu_seconds": 0.000709
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000858,
+                      "cpu_seconds": 0.000855
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2559,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30413,
+              "started_at": "2026-10-28T14:09:43.659819+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2559,
+              "packet_sha256": "a6f328cf321f0d900262361782319c8292ec9f9afee20b1b62ff1bfdb4e7a9b9",
+              "elapsed_seconds": 0.634609,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.063,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8e-05,
+                      "cpu_seconds": 7.8e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 8.5e-05,
+                      "cpu_seconds": 8.2e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.001138,
+                      "cpu_seconds": 0.001137
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001278,
+                      "cpu_seconds": 0.001275
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2559,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30412,
+              "started_at": "2026-10-28T14:09:42.385700+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2559,
+              "packet_sha256": "a6f328cf321f0d900262361782319c8292ec9f9afee20b1b62ff1bfdb4e7a9b9",
+              "elapsed_seconds": 0.272587,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.067,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000103,
+                      "cpu_seconds": 0.0001
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000108,
+                      "cpu_seconds": 0.000105
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.001289,
+                      "cpu_seconds": 0.001286
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.0016,
+                      "cpu_seconds": 0.001597
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2559,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30411,
+              "started_at": "2026-10-28T14:09:41.804709+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2558,
+              "packet_sha256": "79aaa2a8b40aa7087aad8cb1703da5c5201308e08633875c6618b0273ce165b2",
+              "elapsed_seconds": 0.580738,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.067,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.2e-05,
+                      "cpu_seconds": 7e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.7e-05,
+                      "cpu_seconds": 7.3e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000535,
+                      "cpu_seconds": 0.000532
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000972,
+                      "cpu_seconds": 0.000971
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2558,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30410,
+              "started_at": "2026-10-28T14:09:40.074502+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2558,
+              "packet_sha256": "79aaa2a8b40aa7087aad8cb1703da5c5201308e08633875c6618b0273ce165b2",
+              "elapsed_seconds": 0.728931,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.175,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 1.4e-05,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000152,
+                      "cpu_seconds": 0.000143
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000158,
+                      "cpu_seconds": 0.000147
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.001096,
+                      "cpu_seconds": 0.001086
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001356,
+                      "cpu_seconds": 0.001346
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2558,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30409,
+              "started_at": "2026-10-28T14:09:38.330461+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2558,
+              "packet_sha256": "79aaa2a8b40aa7087aad8cb1703da5c5201308e08633875c6618b0273ce165b2",
+              "elapsed_seconds": 0.741106,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.089,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.8e-05,
+                      "cpu_seconds": 8.5e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9.3e-05,
+                      "cpu_seconds": 9e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000909,
+                      "cpu_seconds": 0.000906
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001157,
+                      "cpu_seconds": 0.001154
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2558,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30408,
+              "started_at": "2026-10-28T14:09:36.694383+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2558,
+              "packet_sha256": "79aaa2a8b40aa7087aad8cb1703da5c5201308e08633875c6618b0273ce165b2",
+              "elapsed_seconds": 0.596963,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.061,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000242,
+                      "cpu_seconds": 0.000241
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000249,
+                      "cpu_seconds": 0.000247
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000856,
+                      "cpu_seconds": 0.000854
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001149,
+                      "cpu_seconds": 0.001147
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2558,
+              "collector_binding": "MATCHED"
+            },
+            {
+              "id": 30407,
+              "started_at": "2026-10-28T14:09:35.121586+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 2558,
+              "packet_sha256": "79aaa2a8b40aa7087aad8cb1703da5c5201308e08633875c6618b0273ce165b2",
+              "elapsed_seconds": 0.570903,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.06,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.3e-05,
+                      "cpu_seconds": 7.2e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.9e-05,
+                      "cpu_seconds": 7.6e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000581,
+                      "cpu_seconds": 0.000579
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000813,
+                      "cpu_seconds": 0.000811
+                    }
+                  ]
+                }
+              ],
+              "collector_attempt": 2558,
+              "collector_binding": "MATCHED"
+            }
+          ],
+          "execution_quote_clocks": {
+            "quote_age_seconds": {
+              "samples": 10,
+              "p50_seconds": 1.716546,
+              "p95_seconds": 2.741972,
+              "p99_seconds": 2.741972,
+              "max_seconds": 2.741972
+            },
+            "receive_lag_seconds": {
+              "samples": 10,
+              "p50_seconds": 1.0,
+              "p95_seconds": 1.0,
+              "p99_seconds": 1.0,
+              "max_seconds": 1.0
+            },
+            "local_age_seconds": {
+              "samples": 10,
+              "p50_seconds": 0.716546,
+              "p95_seconds": 1.741972,
+              "p99_seconds": 1.741972,
+              "max_seconds": 1.741972
+            }
+          },
+          "quote_age_by_phase": {
+            "CYCLE:ADMISSION": {
+              "samples": 3,
+              "p50_seconds": 2.17458,
+              "p95_seconds": 2.500952,
+              "p99_seconds": 2.500952,
+              "max_seconds": 2.500952
+            },
+            "CYCLE:DISPATCH": {
+              "samples": 3,
+              "p50_seconds": 2.53375,
+              "p95_seconds": 2.741972,
+              "p99_seconds": 2.741972,
+              "max_seconds": 2.741972
+            },
+            "TICK:ADMISSION": {
+              "samples": 2,
+              "p50_seconds": 1.222682,
+              "p95_seconds": 1.716546,
+              "p99_seconds": 1.716546,
+              "max_seconds": 1.716546
+            },
+            "TICK:DISPATCH": {
+              "samples": 2,
+              "p50_seconds": 1.267137,
+              "p95_seconds": 1.850397,
+              "p99_seconds": 1.850397,
+              "max_seconds": 1.850397
+            }
+          },
+          "native_spawn_budget": {
+            "NATIVE_SNAPSHOT_SPAWN": {
+              "samples": 420,
+              "p50_seconds": 4.999869,
+              "p95_seconds": 4.999893,
+              "p99_seconds": 4.999899,
+              "max_seconds": 4.999909,
+              "min_seconds": 4.997776
+            },
+            "NATIVE_ACCEPT_SPAWN": {
+              "samples": 5,
+              "p50_seconds": 4.643346,
+              "p95_seconds": 4.934903,
+              "p99_seconds": 4.934903,
+              "max_seconds": 4.934903,
+              "min_seconds": 3.329998
+            }
+          },
+          "native_observed_intervals": {
+            "REQUEST": {
+              "samples": 425,
+              "p50_seconds": 8.2e-05,
+              "p95_seconds": 0.00024,
+              "p99_seconds": 0.001011,
+              "max_seconds": 0.004786999999999986
+            },
+            "VENUE_OPEN": {
+              "samples": 425,
+              "p50_seconds": 5.000000000000013e-06,
+              "p95_seconds": 7.699999999999997e-05,
+              "p99_seconds": 0.0023769999999999625,
+              "max_seconds": 0.011187999999999976
+            },
+            "SNAPSHOT": {
+              "samples": 420,
+              "p50_seconds": 0.0005909999999999999,
+              "p95_seconds": 0.001116,
+              "p99_seconds": 0.0015409999999999998,
+              "max_seconds": 0.00458
+            },
+            "SERIALIZE": {
+              "samples": 424,
+              "p50_seconds": 0.00017199999999999995,
+              "p95_seconds": 0.00037699999999999995,
+              "p99_seconds": 0.0005949999999999999,
+              "max_seconds": 0.001875
+            },
+            "IMPORTS": {
+              "samples": 5,
+              "p50_seconds": 0.43556900000000004,
+              "p95_seconds": 0.520619,
+              "p99_seconds": 0.520619,
+              "max_seconds": 0.520619
+            },
+            "ACCEPT": {
+              "samples": 4,
+              "p50_seconds": 0.012354000000000032,
+              "p95_seconds": 0.022379000000000038,
+              "p99_seconds": 0.022379000000000038,
+              "max_seconds": 0.022379000000000038
+            }
+          },
+          "packet_age": {
+            "samples": 422,
+            "p50_seconds": 4.456762,
+            "p95_seconds": 9.469852,
+            "p99_seconds": 9.839957,
+            "max_seconds": 11.461295
+          },
+          "inspected_bytes": 812673,
+          "scheduler_delay": {
+            "samples": 421,
+            "p50_seconds": 0.00105742999994618,
+            "p95_seconds": 0.002864747999865358,
+            "p99_seconds": 0.01948500199978298,
+            "max_seconds": 0.7228241679999883
+          },
+          "trace_start_write": null,
+          "trace_start_prepare": {
+            "samples": 424,
+            "p50_seconds": 0.005337,
+            "p95_seconds": 0.012846,
+            "p99_seconds": 0.018271,
+            "max_seconds": 0.0297
+          },
+          "trace_storage": {
+            "DETACHED": 424
+          },
+          "coverage": {
+            "boundary": "NATIVE_COMMITMENTS_IN_REPORT_WINDOW",
+            "before_first_commit": "UNOBSERVABLE",
+            "cycles": {
+              "status": "OBSERVED",
+              "committed": 3,
+              "matched": 3,
+              "without_matched_trace": 0,
+              "trace_keys_without_commitment_in_window": 0,
+              "duplicate_trace_keys": 0,
+              "not_started": 6
+            },
+            "models": {
+              "status": "OBSERVED",
+              "committed": 3,
+              "matched": 3,
+              "without_matched_trace": 0,
+              "trace_keys_without_commitment_in_window": 0,
+              "duplicate_trace_keys": 0,
+              "unsettled": 0
+            }
+          },
+          "storage": {
+            "kind": "DETACHED",
+            "authority_id": "0f31d5ca-648b-46bb-b757-396e7e7f5785",
+            "telemetry_id": "0aa1437d-ae3e-4bfe-921e-d6a4b042ba94",
+            "archive": "CONTENT_VERIFIED",
+            "writers": 3,
+            "dropped": 0,
+            "write_failures": 0,
+            "writers_not_closed": 3,
+            "read_view": "PRIVATE_SQLITE_SNAPSHOT",
+            "boundary": "LIVE_OBSERVATION_NOT_TERMINAL_PROOF",
+            "qualification_ready": false
+          }
+        }
+      },
+      "raw_evidence_sha256": {
+        "result.json": "eceedad1eebdf72b22321805a87557a8fad1cec40fa9167021ce37bf2f3342c2",
+        "protect.json": "65d4cbed4b46a101a18a7065c89315773db3d8e7c428cefce36b67fedf1807bc",
+        "latest-report.json": "2f7c26e4c29db3811658e9592dd7c4d8ae632220e7b895587141a8e2992e8362",
+        "protect.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "recover.json": "03799ea518db54f93572175c9d5b6d3c35cd44cf59eb96d6eec9c084ce3a66fc",
+        "held-crash.json": "3fa61987ab2a56629a08fab4914d971c9a4b54cfd47636dc9c441171c6825884",
+        "recover.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trade.json": "f0c2df8815b1a2f2628047bdac98494ae625ecd0afa7c776b4ef17ab076b450c",
+        "crash.json": "c2f9c3289bacd9aa49d02cdeeacfb1ec558510a59fc9d2abf12085d9f32f3936",
+        "trade.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "prepare.json": "4af91204bc20d38217ab1bd956f2b33414eb9c7fed2e8882ed5266183a87e702",
+        "storage-profile.json": "d39271ce11dc03e2ff0123ba67c46c37560c0df11340a540f9343f298122d7e4",
+        "history-seed.json": "9a0f72be31ee97959d25da8f94ce43f1b14c2be71c86b17c33ced719bcc0a154",
+        "history-progress.json": "28e116fd7361159bdd26a25cae624a7253d9e0d30ae57281b2e39401c6da040b",
+        "schemas.json": "791af0cce0114893e9b14a0dc26ff00f541b2866c6d9d6e35cb84fa1d17cb3e5",
+        "policy.json": "db0d4d670ce198b25925466e986cb6b2f2b5f007b0f9578329160a4861ef1930",
+        "prepare.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "result": {
+        "version": "paper-loaded-lifecycle-v1",
+        "status": "FAILED",
+        "application_files": 346,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "8b45a4c392bc584b9d6bff2409ba5207392e24b69f3b96e429cad7d481084783",
+        "artifact_inputs_sha256": "d96a6da6b11d4e038cbf0b66ab7c2887984b715b26351cf9c6e20ec1f1410501",
+        "right": "PUT",
+        "fault": "LOST_ACK",
+        "cpu_affinity": [
+          2,
+          3
+        ],
+        "memory_limit_bytes": 2147483648,
+        "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+        "peak_tree_rss_bytes": 541499392,
+        "phases": [
+          {
+            "phase": "prepare",
+            "timeout_seconds": 900,
+            "expected_exit_code": 0,
+            "pid": 8,
+            "exit_code": 0,
+            "elapsed_seconds": 266.50901856500013
+          },
+          {
+            "phase": "trade",
+            "timeout_seconds": 720,
+            "expected_exit_code": 86,
+            "pid": 24,
+            "exit_code": 1,
+            "elapsed_seconds": 408.073316731
+          }
+        ],
+        "seed_mib": 112,
+        "controller": "CONTINUOUS",
+        "history_profile": "retained-flat-history-v1",
+        "storage_profile": "row-checkpoint-v1",
+        "connected_health": "UNVERIFIED",
+        "host_qualification": "UNVERIFIED",
+        "qualification_ready": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "history_seed": {
+          "profile": "retained-flat-history-v1",
+          "counts": {
+            "execution_snapshots": 10001,
+            "execution_events": 10013,
+            "execution_mixed_runtime_inputs": 2500,
+            "execution_option_scope_runtime_inputs": 2500,
+            "execution_portfolio_orders": 0,
+            "execution_model_calls": 0
+          },
+          "collector_attempts": 2500,
+          "preparation_seconds": 254.28162990700002,
+          "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+          "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+          "source_account_used": false,
+          "provider_calls": false
+        },
+        "phase_failure": {
+          "phase": "trade",
+          "evidence_available": true,
+          "frames": [],
+          "error_class": "AssertionError",
+          "shutdown_component_failures": [
+            {
+              "component": "PUBLISHER",
+              "evidence_available": true,
+              "frames": [
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 662
+                },
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 283
+                },
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 273
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 380
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 406
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 161
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 137
+                }
+              ],
+              "error_class": "TimeoutError",
+              "stage": "RUNNING"
+            }
+          ]
+        },
+        "error_class": "ValueError",
+        "error": "UNEXPECTED_LIFECYCLE_PROCESS_EXIT",
+        "history_progress": {
+          "status": "PREPARED",
+          "stage": "COMPLETE",
+          "planned_inputs": 2500,
+          "planned_snapshots": 10000,
+          "completed_inputs": 2500,
+          "completed_snapshots": 10000,
+          "history_committed": true,
+          "elapsed_seconds": 254.28115215100024
+        },
+        "elapsed_seconds": 674.6158926940002
+      },
+      "trade": {
+        "version": "paper-continuous-recovery-v1",
+        "phase": "trade",
+        "status": "FAILED",
+        "right": "PUT",
+        "fault": "LOST_ACK",
+        "clock": "CONTINUOUS_REAL_ELAPSED",
+        "controller": "app.mixed.connected_runtime.run",
+        "provider_calls": false,
+        "live_enabled": false,
+        "qualification_ready": false,
+        "history": [
+          {
+            "counts": {
+              "execution_portfolio_orders": 0,
+              "execution_model_calls": 0,
+              "execution_events": 10013,
+              "execution_option_opportunities": 0,
+              "execution_option_runtime_slots": 0
+            },
+            "execution": {
+              "status": "RECORDED",
+              "entry_fills": 0,
+              "exit_fills": 0,
+              "completed_round_trips": 0,
+              "carry_in_exits": 0
+            },
+            "cash": "1000",
+            "settled_cash": "1000",
+            "positions": 0,
+            "submit_count": 0,
+            "entry_halted": 1,
+            "unresolved_orders": 0,
+            "order_payload_bytes": 0,
+            "model_calls_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "model_costs": [],
+            "database_bytes": 261136384
+          },
+          {
+            "counts": {
+              "execution_portfolio_orders": 1,
+              "execution_model_calls": 1,
+              "execution_events": 10036,
+              "execution_option_opportunities": 1,
+              "execution_option_runtime_slots": 7
+            },
+            "execution": {
+              "status": "RECORDED",
+              "entry_fills": 0,
+              "exit_fills": 0,
+              "completed_round_trips": 0,
+              "carry_in_exits": 0
+            },
+            "cash": "1000",
+            "settled_cash": "1000",
+            "positions": 0,
+            "submit_count": 1,
+            "entry_halted": 0,
+            "unresolved_orders": 1,
+            "order_payload_bytes": 31295,
+            "model_calls_sha256": "b30aff1c658f6dcd2543459f23e253a95f8f233b8f13717d8c045d149c689ee0",
+            "model_costs": [
+              "0.00002"
+            ],
+            "database_bytes": 261136384
+          },
+          {
+            "counts": {
+              "execution_portfolio_orders": 3,
+              "execution_model_calls": 2,
+              "execution_events": 10284,
+              "execution_option_opportunities": 2,
+              "execution_option_runtime_slots": 8
+            },
+            "execution": {
+              "status": "RECORDED",
+              "entry_fills": 1,
+              "exit_fills": 1,
+              "completed_round_trips": 1,
+              "carry_in_exits": 0
+            },
+            "cash": "1028.70",
+            "settled_cash": "896.35",
+            "positions": 0,
+            "submit_count": 3,
+            "entry_halted": 0,
+            "unresolved_orders": 1,
+            "order_payload_bytes": 111938,
+            "model_calls_sha256": "d5ffc873e0b3660e851c9f8d4adfb9a530c451d01561d130538f3ace6b686d20",
+            "model_costs": [
+              "0.00002",
+              "0.00002"
+            ],
+            "database_bytes": 261136384
+          }
+        ],
+        "capture_attempts": 41,
+        "report_reads": 13,
+        "publications": 77,
+        "entry_cycles": [
+          "degen:5977320:portfolio:0",
+          "degen:5977321:portfolio:0"
+        ],
+        "native_children": [],
+        "shutdown_error": "ComponentFailure",
+        "shutdown_component_failures": [
+          {
+            "component": "PUBLISHER",
+            "stage": "RUNNING",
+            "error_class": "TimeoutError",
+            "frames": [
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 662
+              },
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 283
+              },
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 273
+              },
+              {
+                "file": "app/mixed/dashboard_snapshot.py",
+                "line": 380
+              },
+              {
+                "file": "app/mixed/dashboard_snapshot.py",
+                "line": 406
+              },
+              {
+                "file": "app/mixed/dashboard_snapshot.py",
+                "line": 161
+              },
+              {
+                "file": "app/mixed/dashboard_snapshot.py",
+                "line": 137
+              }
+            ]
+          }
+        ],
+        "error_class": "AssertionError",
+        "error": "('CONTROLLER_ENTRY_FAILED', 'CONNECTED_PUBLICATION_FAILED')"
+      }
     }
   ],
   "review": "Implementing agent; not independent human audit",
@@ -562,14 +4740,54 @@
         "skipped": 1,
         "elapsed_seconds": 45.51
       },
-      "installed_validation": "PENDING"
+      "installed_validation": {
+        "passed": 287,
+        "skipped": 1,
+        "failures": 0,
+        "elapsed_seconds": 182.81,
+        "junit_sha256": "4d9e6320e3792279a821318a26dc9ffdf75d429c8265b2757a2ee1fb7496e26d",
+        "selection": [
+          "dashboard_snapshot",
+          "snapshot_copy_lock",
+          "connected_runtime",
+          "paper_session_report",
+          "observed_profile_lifecycle",
+          "option_scope_runtime",
+          "incremental_restore",
+          "continuous_lifecycle",
+          "paper_lifecycle_deadlines",
+          "protection_contention"
+        ]
+      }
+    },
+    {
+      "variant": "Bounded fresh capture retry after releasing source",
+      "reason": "PUT publication SQL progress interruption at 408 seconds after two completed round trips",
+      "attempt_cap": 3,
+      "read_attempt_seconds": 0.5,
+      "publication_seconds": 5,
+      "source_validation": "49 passed, 1 privilege skip; then 3 focused timeout-path checks passed including actual SQLite interruption",
+      "installed_validation": {
+        "passed": 179,
+        "skipped": 1,
+        "failures": 0,
+        "elapsed_seconds": 59.99,
+        "selection": [
+          "dashboard_snapshot",
+          "snapshot_copy_lock",
+          "connected_runtime",
+          "paper_session_report",
+          "protection_contention"
+        ],
+        "junit_sha256": "e6b657e6afec70eecd5eaef9b69cc42b93853259544d963dfe9439676f0316a6"
+      }
     }
   ],
   "candidate_identity": {
     "application_files": 346,
     "runtime_pins": 60,
-    "application_manifest_sha256": "8b45a4c392bc584b9d6bff2409ba5207392e24b69f3b96e429cad7d481084783",
-    "artifact_inputs_sha256": "d96a6da6b11d4e038cbf0b66ab7c2887984b715b26351cf9c6e20ec1f1410501"
+    "application_manifest_sha256": "9163439f7ce20cc962f17c7bbbd092a106c9da221d09716492f39dc978edeea3",
+    "artifact_inputs_sha256": "2c14996e6039200937ce2714632a80fe9ccd7d59453cc5cc119e8ebdcd1228f1"
   },
   "repaired_loaded_publication": {
     "status": "PUBLISHED",
@@ -594,5 +4812,12 @@
     "live_enabled": false,
     "elapsed_seconds_including_binding": 0.10133360399959201,
     "source_pair_and_venue_unchanged": true
+  },
+  "implementation_commit": "2057f6e3fe9d903ef41087a567b411e6cd905b60",
+  "prior_candidate_identity": {
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "8b45a4c392bc584b9d6bff2409ba5207392e24b69f3b96e429cad7d481084783",
+    "artifact_inputs_sha256": "d96a6da6b11d4e038cbf0b66ab7c2887984b715b26351cf9c6e20ec1f1410501"
   }
 }

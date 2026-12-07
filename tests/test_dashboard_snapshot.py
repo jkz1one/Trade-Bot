@@ -764,10 +764,10 @@ def test_projection_read_lock_deadline_releases_owner_and_preserves_display(tmp_
 
         def expired(db):
             original(db)
-            elapsed[0] = 1.0
+            elapsed[0] += 1.0
 
         with monkeypatch.context() as patch:
-            patch.setattr(snapshot, 'time', SimpleNamespace(monotonic=lambda: real() + elapsed[0]))
+            patch.setattr(snapshot, 'time', SimpleNamespace(monotonic=lambda: real() + elapsed[0], sleep=lambda _seconds: None))
             patch.setattr(snapshot, '_copy_selected_tables', expired)
             with pytest.raises(TimeoutError, match='read-lock bound'):
                 p.publish()
@@ -807,3 +807,49 @@ def test_projection_retries_only_before_acquiring_snapshot(tmp_path, release):
     finally:
         writer.rollback()
         writer.close()
+
+
+@pytest.mark.parametrize('failure', ['post_copy', 'sql_interrupt'])
+def test_timed_out_capture_retries_fresh_without_holding_native_reader(tmp_path, monkeypatch, failure):
+    from types import SimpleNamespace
+    import time
+    source, settings = owner(tmp_path, positions=True)
+    before = digest(source)
+    original = snapshot._copy_selected_tables
+    elapsed, captures, pauses, interrupted = [0.0], [], [], []
+    real = time.monotonic
+
+    def delayed_once(db):
+        native = next(r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'owner') == str(source / 'options.db')
+        if native:
+            captures.append(True)
+            if len(captures) == 1 and failure == 'sql_interrupt':
+                elapsed[0] += 1.0
+        try:
+            if native and len(captures) == 1 and failure == 'sql_interrupt':
+                db.execute("WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<10000) SELECT sum(x) FROM n").fetchone()
+            original(db)
+        except sqlite3.OperationalError as exc:
+            assert exc.sqlite_errorcode == sqlite3.SQLITE_INTERRUPT
+            interrupted.append(True)
+            raise
+        if native and len(captures) == 1 and failure == 'post_copy':
+            elapsed[0] += 1.0
+
+    def pause(_seconds):
+        # The expired capture is completely rolled back before yielding.
+        with closing(sqlite3.connect(source / 'options.db', timeout=0)) as writer:
+            writer.execute('BEGIN EXCLUSIVE')
+            writer.rollback()
+        pauses.append(True)
+
+    monkeypatch.setattr(snapshot, '_copy_selected_tables', delayed_once)
+    monkeypatch.setattr(snapshot, 'time', SimpleNamespace(monotonic=lambda: real() + elapsed[0], sleep=pause))
+    destination = tmp_path / 'dashboard'
+    with closing(publisher(source, destination)) as p:
+        result = p.publish()
+    assert result['source_capture'] == {'attempts': 2, 'retries': 1}
+    assert captures == [True, True] and pauses == [True]
+    assert bool(interrupted) == (failure == 'sql_interrupt')
+    assert digest(source) == before
+    assert view(destination / 'options.db', settings) == view(source / 'options.db', settings)

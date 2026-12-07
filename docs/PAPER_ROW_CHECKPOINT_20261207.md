@@ -114,10 +114,9 @@ expensive accounting checks. A small private staging database preserves the
 existing separation between trading and potentially slow display work.
 It retains all existing display evidence and the original five-second publication
 budget, half-second source-read allowance, source/display capacity bounds,
-identity checks, final fsync, and retained failed-pending-file behavior. It retries
-lock acquisition only before a snapshot is acquired. A projection that exceeds its
-read allowance fails and releases the source; it does not retry while holding or
-renewing that snapshot. There is no source VACUUM, history deletion or change to
+identity checks, final fsync, and retained failed-pending-file behavior. Lock acquisition retries remain bounded by the publication deadline. A capture
+that exceeds its read allowance rolls back and releases the source before any
+new attempt; it never holds or renews an expired snapshot. There is no source VACUUM, history deletion or change to
 financial transactions. General session reports still retain their independent
 full-source copy path.
 
@@ -141,8 +140,46 @@ contention, read-bound expiry, retained previous display and unchanged source by
 The skip is not a host permission pass. The installed repaired publisher also published directly from the failed loaded
 fixture in 0.101 seconds including binding checks; the original journal, authority
 and venue remained byte-identical. This was a stopped fixture, not concurrent
-trading or server evidence. Installed and continuous results follow in the
-validation receipt.
+trading or server evidence. The final installed selection passes 287 checks with one cross-UID privilege
+skip in 182.81 seconds. This includes native entry/exit, Scope, reports, publisher,
+restore and independent protection. The changed candidate is application manifest
+`8b45a4c392bc584b9d6bff2409ba5207392e24b69f3b96e429cad7d481084783`,
+artifact inputs `d96a6da6b11d4e038cbf0b66ab7c2887984b715b26351cf9c6e20ec1f1410501`,
+published as implementation `2057f6e3fe9d903ef41087a567b411e6cd905b60`.
+Continuous results follow in the validation receipt.
+
+### Retained-load follow-up and bounded capture retry
+
+Implementation `2057f6e` completed the CALL case: three round trips, six submits,
+three model charges, two abrupt recoveries and a verified flat terminal account.
+The final cold restore audit also passed. Total elapsed was 912.34 seconds,
+including preparation; peak sampled tree RSS was 669,646,848 bytes. This pass
+belongs to its exact prior artifact and is retained in the validation receipt.
+
+Its PUT case completed two round trips, then failed after 408.07 trading seconds
+when a publication SQL progress callback interrupted a capture at the half-second
+read bound. This was not the 720-second lifecycle deadline. A single capture attempt
+was therefore insufficient under the observed variability even though the overall
+publication still had its original five-second allowance. That PUT run remains
+failed; no successful earlier sample or CALL result can erase it.
+
+The targeted correction permits at most three **fresh** capture attempts within
+the same five-second publication budget. Each keeps the original half-second read
+allowance. An expired attempt clears the progress handler, rolls back all staged
+rows, releases the native read transaction and yields briefly so waiting native
+commits can proceed. It then acquires a new source snapshot; it never extends an
+old snapshot or resumes partial rows. Integrity/schema/accounting failures still
+fail immediately. Return diagnostics expose capture attempt and retry counts.
+
+Deterministic tests exercise both a post-copy timeout and an actual SQLite
+`SQLITE_INTERRUPT`, prove the source is unlocked between attempts, and verify
+unchanged accounting and exact projected contents. Persistent expiry still fails
+and retains the last good display. The installed affected selection passes
+179 checks with one privilege-dependent skip in 59.99 seconds. New CALL and PUT
+runs use separate CPU pairs on the same shared local environment; each keeps two
+CPUs and the existing 2 GiB sampled-RSS ceiling. Their final candidate identity is
+application `9163439f7ce20cc962f17c7bbbd092a106c9da221d09716492f39dc978edeea3`,
+artifact inputs `2c14996e6039200937ce2714632a80fe9ccd7d59453cc5cc119e8ebdcd1228f1`.
 
 ## Dependency behaviors relied upon
 

@@ -32,6 +32,7 @@ from app.options.venue import private_path
 
 VERSION = "native-dashboard-snapshot-v1"
 BACKUP_SECONDS = 5
+MAX_CAPTURE_ATTEMPTS = 3
 # This bounds disposable diagnostic storage, never the native account journal.
 MAX_SOURCE_COPY_BYTES = 512 * 1024 * 1024
 PENDING = ".pending.db"
@@ -90,13 +91,28 @@ def copy_source(source, destination, deadline):
                        deadline_error="Snapshot source copy exceeded its bound")
 
 
-def project_source(source, target, binding, *, deadline):
+def project_source(source, target, binding, *, deadline, metrics=None):
     """Pin only display rows, releasing the native reader before accounting.
 
-    Retry only before acquiring a snapshot. Once acquired, use the existing
-    half-second read-lock allowance; never extend it to finish a projection.
+    Each read uses the existing half-second allowance. A timed-out capture
+    rolls back and releases its reader before bounded retry within the original
+    publication deadline. No partially captured rows are reused.
     """
     from app.mixed.sqlite_copy import PINNED_COPY_SECONDS
+
+    attempts = 0
+    if metrics is None:
+        metrics = {}
+    metrics.update(attempts=0, retries=0)
+
+    def retry_capture(exc):
+        target.set_progress_handler(None, 0)
+        target.rollback()
+        if attempts >= MAX_CAPTURE_ATTEMPTS or time.monotonic() >= deadline:
+            raise TimeoutError("Snapshot projection exceeded its read-lock bound") from exc
+        metrics['retries'] += 1
+        # Yield with no source transaction so waiting native commits can finish.
+        time.sleep(min(.01, max(0, deadline - time.monotonic())))
 
     while True:
         if time.monotonic() >= deadline:
@@ -119,6 +135,8 @@ def project_source(source, target, binding, *, deadline):
                 target.execute("BEGIN")
                 original = checkpoint(target, binding, schema="owner")
                 acquired = True
+                attempts += 1
+                metrics['attempts'] = attempts
                 pages = target.execute("PRAGMA owner.page_count").fetchone()[0]
                 page_size = target.execute("PRAGMA owner.page_size").fetchone()[0]
                 if pages * page_size > MAX_SOURCE_COPY_BYTES:
@@ -131,15 +149,25 @@ def project_source(source, target, binding, *, deadline):
                 target.commit()
                 return original
             except sqlite3.OperationalError as exc:
+                target.set_progress_handler(None, 0)
                 target.rollback()
                 code = getattr(exc, "sqlite_errorcode", None)
                 if code == sqlite3.SQLITE_INTERRUPT and time.monotonic() >= limit:
-                    raise TimeoutError("Snapshot projection exceeded its read-lock bound") from exc
+                    if not acquired:
+                        attempts += 1
+                        metrics['attempts'] = attempts
+                    retry_capture(exc)
+                    continue
                 if acquired or code not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
                     raise
                 if time.monotonic() >= deadline:
                     raise TimeoutError("Snapshot projection exceeded its bound") from exc
                 time.sleep(min(.01, max(0, deadline - time.monotonic())))
+            except TimeoutError as exc:
+                if not acquired:
+                    target.rollback()
+                    raise
+                retry_capture(exc)
             except BaseException:
                 target.rollback()
                 raise
@@ -148,7 +176,7 @@ def project_source(source, target, binding, *, deadline):
         target.execute("DETACH DATABASE owner")
 
 
-def capture_source(source, destination, binding, *, deadline):
+def capture_source(source, destination, binding, *, deadline, metrics=None):
     """Capture only native rows required by the display into a private staging DB."""
     fd = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     os.close(fd)
@@ -158,7 +186,7 @@ def capture_source(source, destination, binding, *, deadline):
         page_size = target.execute("PRAGMA page_size").fetchone()[0]
         target.execute(f"PRAGMA max_page_count={MAX_DATABASE_BYTES // page_size}")
         target.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_DATABASE_BYTES)
-        return project_source(source, target, binding, deadline=deadline)
+        return project_source(source, target, binding, deadline=deadline, metrics=metrics)
 
 
 def binding_for(owner, destination, reader_uid, reader_gid, *, clock_source):
@@ -403,7 +431,8 @@ class DashboardPublisher:
             sqlite3.connect(temporary.as_uri() + "?mode=rw", uri=True, timeout=1)
         ) as target_db:
             copied = Path(scratch) / 'source.db'
-            original = capture_source(source, copied, self.binding, deadline=deadline)
+            capture_metrics = {}
+            original = capture_source(source, copied, self.binding, deadline=deadline, metrics=capture_metrics)
             self.stage = "PROJECT_DISPLAY"
             target_db.execute("PRAGMA trusted_schema=OFF")
             target_db.execute("PRAGMA journal_mode=DELETE")
@@ -464,6 +493,7 @@ class DashboardPublisher:
         return {
             "status": "PUBLISHED",
             "source_database_bytes": source.stat().st_size,
+            "source_capture": capture_metrics,
             "display_database_bytes": (self.directory / "options.db").stat().st_size,
             "population_id": self.binding["population_id"],
             **receipt,
