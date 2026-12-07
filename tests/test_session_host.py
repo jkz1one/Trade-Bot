@@ -764,6 +764,8 @@ def test_capture_session_retains_private_evidence_without_owner_mount(tmp_path, 
         assert result['failure']['schema_sha256'] == 'f' * 64
         assert result['exit_code'] == 2
     assert 'PRIVATE' not in json.dumps(result)
+    assert calls[-1] == ('rm', '--force', destination.name)
+
     # Host fixture directories may themselves contain '/state'. Check the
     # actual container mount destinations and their exact allowed sources.
     command = calls[0]
@@ -774,6 +776,28 @@ def test_capture_session_retains_private_evidence_without_owner_mount(tmp_path, 
         (str(destination), '/out')]
     assert not any(x in {'-v', '--volume', '--volumes-from'} for x in command)
     assert 'app.mixed.session_capture' in calls[0]
+
+def test_capture_timeout_removes_its_named_container(tmp_path, monkeypatch):
+    m = load()
+    destination = tmp_path / 'capture'
+    destination.mkdir()
+    monkeypatch.setattr(m, 'image', lambda _: IMAGE)
+    monkeypatch.setattr(m, 'no_active_session', lambda: None)
+    monkeypatch.setattr(m, 'private', lambda *a: None)
+    monkeypatch.setattr(m.tempfile, 'mkdtemp', lambda **kwargs: str(destination))
+    calls = []
+    def docker(*args, **kwargs):
+        calls.append(args)
+        if args[0] == 'run':
+            assert args[args.index('--name') + 1] == destination.name
+            raise subprocess.TimeoutExpired('docker', 210, output='PRIVATE_PROVIDER_OUTPUT')
+        return subprocess.CompletedProcess(args, 0, '', '')
+    monkeypatch.setattr(m.h, 'docker', docker)
+    result = m.run(SimpleNamespace(operation='capture-session', target_session='2026-12-07'), RELEASE)
+    assert result['status'] == 'CAPTURE_FAILED' and result['reason'] == 'HOST_CATALOG_TIMEOUT'
+    assert calls[-1] == ('rm', '--force', destination.name)
+    assert 'PRIVATE_PROVIDER_OUTPUT' not in json.dumps(result)
+
 
 
 @pytest.mark.parametrize('maximum', [0, 1, 3])

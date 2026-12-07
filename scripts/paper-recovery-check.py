@@ -15,7 +15,9 @@ import json
 import os
 import re
 import signal
+import sqlite3
 import tempfile
+from contextlib import closing
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -25,6 +27,7 @@ OVERLAYS = {'runner.py': '/opt/trade-bot/scripts/paper-lifecycle-check.py',
 COMMAND = ['-I', '-W', 'error', '/workload/check.py', 'worker']
 STORED_FILES = {'check.py', 'runner.py', 'workload.py', 'paper-soak-host.py', 'paper-resources.py', 'paper-artifact.py'}
 HISTORY_PROFILE = 'retained-flat-history-v1'
+STORAGE_PROFILE = 'row-checkpoint-v1'
 WORKER_TIMEOUT_SECONDS = 3900  # Two (900 + 720 + 75 + 90) cases plus 330 s startup/cleanup.
 
 
@@ -36,7 +39,8 @@ def module(name):
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def save(path, value):
@@ -107,10 +111,42 @@ def pinned_runtime(host, runtime_checkout, image_id):
     return prior
 
 
-def start(evidence, checkout, *, history_profile=None, runtime_checkout=None, image_id=None):
-    host = module('paper-soak-host')
+def profiles(history_profile, storage_profile):
     if history_profile not in (None, HISTORY_PROFILE):
         raise ValueError('KNOWN_HISTORY_PROFILE_REQUIRED')
+    if storage_profile not in (None, STORAGE_PROFILE) or (storage_profile and not history_profile):
+        raise ValueError('HISTORY_STORAGE_PROFILE_REQUIRED')
+
+
+def checkpoint_proof(output):
+    """Independently reopen the stopped pair; never trust a migration flag alone."""
+    from app.execution import incremental_restore, restore
+
+    journal = output / 'owner/options.db'
+    paths = (journal, restore.authority_path(journal))
+    def hashes():
+        values = {}
+        for path in paths:
+            with path.open('rb') as stream:
+                values[path.name] = hashlib.file_digest(stream, 'sha256').hexdigest()
+        return values
+    before = hashes()
+    with closing(sqlite3.connect(journal.as_uri() + '?mode=ro', uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute('BEGIN')
+        binding = incremental_restore.binding(db)
+        verified = restore.status(db, paths[1])
+        if binding is None or verified['status'] != 'VERIFIED':
+            raise ValueError('ROW_CHECKPOINT_COLD_VERIFICATION_REQUIRED')
+    if hashes() != before:
+        raise ValueError('STOPPED_RECOVERY_PAIR_CHANGED')
+    return {'version': incremental_restore.VERSION, 'restore': verified,
+            'source_unchanged': True, 'files_sha256': before}
+
+
+def start(evidence, checkout, *, history_profile=None, storage_profile=None, runtime_checkout=None, image_id=None):
+    host = module('paper-soak-host')
+    profiles(history_profile, storage_profile)
     if evidence is None and history_profile is None:
         raise ValueError('VERIFIED_RUNTIME_SERIES_REQUIRED')
     if evidence is not None and (runtime_checkout is not None or image_id is not None):
@@ -148,6 +184,7 @@ def start(evidence, checkout, *, history_profile=None, runtime_checkout=None, im
                     'resources': prior['resources'], 'files': {name: sha(output / name) for name in files},
                     'source_qualification': str(evidence) if evidence else None, 'application_overlay': False,
                     'history_profile': history_profile,
+                    'storage_profile': storage_profile,
                     'artifact_inputs_sha256': prior['artifact_inputs_sha256'],
                     'artifact_selection': 'QUALIFIED_SERIES' if evidence else 'PINNED_IMAGE_DIAGNOSTIC',
                     'harness_overlay': OVERLAYS, 'qualification_ready': False, 'live_enabled': False,
@@ -182,8 +219,8 @@ def start(evidence, checkout, *, history_profile=None, runtime_checkout=None, im
 def passed(result, manifest):
     try:
         history_profile = manifest.get('history_profile')
-        if history_profile not in (None, HISTORY_PROFILE):
-            return False
+        storage_profile = manifest.get('storage_profile')
+        profiles(history_profile, storage_profile)
         phases = ['prepare', 'trade', 'recover', 'protect'] if history_profile else ['trade', 'recover', 'protect']
         exits = [0, 86, 87, 0] if history_profile else [86, 87, 0]
         cases = result['cases']
@@ -200,11 +237,20 @@ def passed(result, manifest):
                                              'completed_round_trips': 3, 'carry_in_exits': 0}
                     or len(final['model_costs']) != 3 or any(Decimal(cost) <= 0 for cost in final['model_costs'])
                     or case.get('history_profile') != history_profile
+                    or case.get('storage_profile') != storage_profile
                     or [p['exit_code'] for p in case['phases']] != exits
                     or [p['phase'] for p in case['phases']] != phases
                     or memory['status'] != 'OBSERVED' or memory['max_bytes'] != 2 * 1024**3
                     or memory['events']['oom'] != 0 or memory['events']['oom_kill'] != 0):
                 return False
+            if storage_profile:
+                proof = case['checkpoint_proof']
+                if (proof['version'] != 'execution-row-checkpoint-v1'
+                        or proof['restore']['status'] != 'VERIFIED' or proof['source_unchanged'] is not True
+                        or set(proof['files_sha256']) != {'options.db', 'options.db.authority.db'}
+                        or any(not re.fullmatch('[0-9a-f]{64}', v) for v in proof['files_sha256'].values())
+                        or final['counts']['execution_model_calls'] != 3):
+                    return False
             if history_profile:
                 seed = case['history_seed']
                 counts = seed['counts']
@@ -242,6 +288,13 @@ def status(output):
     if item['State']['Status'] == 'exited':
         complete = (item['State']['ExitCode'] == 0 and not item['State']['OOMKilled'] and item['RestartCount'] == 0
                     and passed(result, receipt))
+        if complete and receipt.get('storage_profile'):
+            try:
+                complete = all(sha(output / 'data' / case['right'].lower() / 'owner' / name) == digest
+                               for case in result['cases']
+                               for name, digest in case['checkpoint_proof']['files_sha256'].items())
+            except OSError:
+                complete = False
         outcome = ('HISTORY_RECOVERY_PASSED' if receipt.get('history_profile') else 'CONTINUOUS_RECOVERY_PASSED') if complete else 'FAILED'
     return {'status': outcome, 'image_id': receipt['image_id'], 'worker': item['State'],
             'restart_count': item['RestartCount'], 'result': result, 'active_case_result': active_result,
@@ -252,6 +305,7 @@ def status(output):
 
 def worker():
     manifest = json.loads(Path('/workload/manifest.json').read_text())
+    profiles(manifest.get('history_profile'), manifest.get('storage_profile'))
     for name, path in {'check.py': '/workload/check.py', **OVERLAYS}.items():
         if sha(Path(path)) != manifest['files'][name]:
             raise ValueError('RECOVERY_HARNESS_CHANGED')
@@ -269,12 +323,15 @@ def worker():
             result['active_case'] = right
             save(output / 'result.json', result)
             case = runner.run(output / right.lower(), right=right, fault=fault, continuous=True,
-                              history_profile=manifest.get('history_profile'))
+                              history_profile=manifest.get('history_profile'),
+                              storage_profile=manifest.get('storage_profile'))
             if case['application_manifest_sha256'] != manifest['application_manifest_sha256']:
                 raise ValueError('QUALIFIED_APPLICATION_CHANGED')
             protected = json.loads((output / right.lower() / 'protect.json').read_text())
             case['final'] = protected['history'][-1]
             case['final_accounting'] = protected['final_accounting']
+            if manifest.get('storage_profile'):
+                case['checkpoint_proof'] = checkpoint_proof(output / right.lower())
             from soak_memory import cgroup_memory
             case['cgroup_memory'] = cgroup_memory()
             result['cases'].append(case)
@@ -297,6 +354,7 @@ if __name__ == '__main__':
     launch.add_argument('--evidence', type=Path)
     launch.add_argument('--checkout', type=Path, required=True)
     launch.add_argument('--history-profile', choices=(HISTORY_PROFILE,))
+    launch.add_argument('--storage-profile', choices=(STORAGE_PROFILE,))
     launch.add_argument('--runtime-checkout', type=Path)
     launch.add_argument('--image-id')
     sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
@@ -308,6 +366,7 @@ if __name__ == '__main__':
         result = worker()
     else:
         result = start(args.evidence, args.checkout, history_profile=args.history_profile,
+                       storage_profile=args.storage_profile,
                        runtime_checkout=args.runtime_checkout, image_id=args.image_id) if args.operation == 'start' else status(args.evidence)
     print(json.dumps(result, indent=2))
     raise SystemExit(0 if result['status'] in {'STARTED', 'RUNNING', 'CONTINUOUS_RECOVERY_PASSED', 'HISTORY_RECOVERY_PASSED'} else 1)

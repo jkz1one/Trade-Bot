@@ -803,14 +803,22 @@ def run(args, release):
         private(AUTH / "robinhood-oauth.json")
         private(AUTH / "discovery.json")
         destination = Path(tempfile.mkdtemp(prefix="trade-bot-options-proof-", dir="/root"))
-        result = h.docker(
-            "run", "--rm", "--network", "bridge", *isolation(),
-            *mount(AUTH, "/auth", False), *mount(AUTH / "discovery.json", "/auth/discovery.json"),
-            *mount(destination, "/out", False), image_id,
-            "python", "-I", "-W", "error", "-m", "app.mixed.session_capture",
-            "--target-session", target, "--directory", "/out", "--schemas", "/auth/discovery.json",
-            "--oauth-file", "/auth/robinhood-oauth.json", timeout=210, allow_failure=True,
-        )
+        try:
+            result = h.docker(
+                "run", "--rm", "--name", destination.name, "--network", "bridge", *isolation(),
+                *mount(AUTH, "/auth", False), *mount(AUTH / "discovery.json", "/auth/discovery.json"),
+                *mount(destination, "/out", False), image_id,
+                "python", "-I", "-W", "error", "-m", "app.mixed.session_capture",
+                "--target-session", target, "--directory", "/out", "--schemas", "/auth/discovery.json",
+                "--oauth-file", "/auth/robinhood-oauth.json", timeout=210, allow_failure=True,
+            )
+        except subprocess.TimeoutExpired:
+            return {'status': 'CAPTURE_FAILED', 'reason': 'HOST_CATALOG_TIMEOUT',
+                    'evidence_directory': str(destination), 'image_id': image_id, 'release': release,
+                    'owner_modified': False, 'live_enabled': False}
+        finally:
+            # The client timing out does not stop its container in the daemon.
+            h.docker('rm', '--force', destination.name, timeout=30, allow_failure=True)
         report_path = destination / "report.json"
         if result.returncode or not report_path.is_file() or report_path.stat().st_size > 65536:
             return {"status": "CAPTURE_FAILED", "evidence_directory": str(destination),
