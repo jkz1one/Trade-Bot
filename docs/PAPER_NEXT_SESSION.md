@@ -11,44 +11,28 @@ These are local installed-package results; the new host result remains pending.
 
 ## One current host action
 
-Run the block below once on the server. It retains a pinned worktree, builds one
-new immutable runtime image, then runs loaded history/recovery, entry and the
-entry series sequentially. The recovery stage explicitly selects
-`row-checkpoint-v1`. Each stage must pass before the next starts. A disconnected
-SSH session does not stop the retained systemd controller. Use the status command
-printed by the launcher; do not start a duplicate after disconnecting.
-
-The application changed, so the old `2f4f620` image cannot be reused for this
-repair. This offline check needs no new provider capture and can run outside
-market hours. It does not deploy, migrate the original account or resume daily
-PAPER. LIVE remains disabled.
+The user already launched `fd360222adbe05d5ac6fbfc3aebccf1a749efdae` with
+`row-checkpoint-v1`; the [supplied receipt](PAPER_ENTRY_HISTORY_HOST_20261207.json)
+reports `STARTED` at `trade-bot-candidate-sg1wjd6h`. The image ID and stage results
+have not yet been supplied. Check this retained run; do not launch a duplicate.
+A disconnected SSH session does not stop its systemd controller.
 
 ```bash
-(
-set -euo pipefail
-cd /opt/trade-bot-dashboard
-release=fd360222adbe05d5ac6fbfc3aebccf1a749efdae
-git fetch origin slice2/robinhood-read-shadow
-git merge-base --is-ancestor HEAD "$release"
-git merge-base --is-ancestor "$release" FETCH_HEAD
-test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
-candidate=$(mktemp -d)
-trap 'git worktree remove "$candidate"' EXIT
-git worktree add --detach "$candidate" "$release"
-python3 "$candidate/scripts/paper-candidate-check.py" start --checkout /opt/trade-bot-dashboard --storage-profile row-checkpoint-v1
-)
+python3 /var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h/source/scripts/paper-candidate-check.py status --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h
 ```
 
-Expected initial status is `STARTED`, which is not a pass. Successful completion
-is `BOUNDED_CHECKS_PASSED` with all three stages independently rechecked. Failure
-retains the stage, error and diagnostic directory; preserve that output. This
-bounded result cannot grant duration qualification or deployment.
+Successful completion is `BOUNDED_CHECKS_PASSED` with history/recovery, entry and
+entry series independently rechecked. Failure retains the stage, error and
+diagnostic directory; preserve that output. This result cannot grant duration
+qualification or deployment. No provider capture, original-account migration,
+daily PAPER resume or live activation is included.
 
-After this host prerequisite, the daily controller and older duration harness
-still need their active full-source reporting moved to the published view, with
-full audit after shutdown. Then proceed in [DELIVERY_PLAN.md](DELIVERY_PLAN.md)
-order toward connected PAPER and recorded trades. The later approximately $200
-live pilot is separate from this repair and has not been activated.
+Independent [daily/soak reporting work](PAPER_LIVE_CONSUMERS_20261207.md) moves
+live reads to the published view and keeps the full audit after shutdown. The
+running candidate's source and image are unchanged. Later qualification must
+explicitly bind the newer reporting harness to its image; do not relabel this
+candidate as exercising those later scripts. Continue in
+[DELIVERY_PLAN.md](DELIVERY_PLAN.md) order after the observed host result.
 
 ## Retained host evidence and boundaries
 

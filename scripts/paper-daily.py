@@ -209,13 +209,19 @@ class Backend:
         host.h.docker('stop', '--time', '45', identity, timeout=55)
         return {'status': 'SESSION_STOPPED', 'container_id': identity}
 
-    def report(self, run_id):
+    def report(self, run_id, *, expected_container, expected_image):
         output = subprocess.run(['python3', str(ROOT / 'scripts/paper-session-report.py'),
-                                 '--run-id', run_id], capture_output=True, text=True,
+                                 '--run-id', run_id, '--expected-container', expected_container,
+                                 '--expected-image', expected_image], capture_output=True, text=True,
                                 timeout=40, check=True, cwd=ROOT)
         if len(output.stdout) > 1024 * 1024:
             raise ValueError('DAILY_REPORT_TOO_LARGE')
         result = json.loads(output.stdout)
+        if (result.get('run_id') != run_id or result.get('container_id') != expected_container
+                or result.get('image_id') != expected_image
+                or result.get('status') not in ('CURRENT_SESSION_REPORT', 'SAVED_SESSION_REPORT')
+                or result.get('live_enabled') is not False):
+            raise ValueError('DAILY_REPORT_IDENTITY_OR_EVIDENCE_CHANGED')
         save(self.home / (run_id + '-report.json'), result)
         return result
 
@@ -275,7 +281,7 @@ def review_timeout(state, backend, info, run_id):
     if (not item or item['Id'] != day['container_id'] or item['State']['Status'] != 'exited'
             or item['State'].get('ExitCode') != 2 or item['State'].get('OOMKilled') is not False):
         raise ValueError('SAVED_DAILY_READ_TIMEOUT_REQUIRED')
-    report = backend.report(run_id)
+    report = backend.report(run_id, expected_container=item['Id'], expected_image=day['image_id'])
     exit_info = report.get('worker_exit', {})
     failures = exit_info.get('failures', [])
     if (report.get('run_id') != run_id or report.get('status') != 'SAVED_SESSION_REPORT'
@@ -321,7 +327,8 @@ def tick(state, backend, persist, now):
             # Retain the exact worker and re-inspect before declaring a final result.
             operation = 'STARTING' if worker_state in {'created', 'restarting'} else 'FAILED'
             return status(state, operation, [reason])
-        report = backend.report(day['run_id'])
+        report = backend.report(day['run_id'], expected_container=item['Id'],
+                                expected_image=day.get('image_id', backend.config['image_id']))
         day['operation'] = report['operation']
         day['fills'] = report.get('account_total_fills')
         if 'run_execution' in report:

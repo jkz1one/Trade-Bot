@@ -7,13 +7,17 @@ are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure. The [entry-history repair](PAPER_ENTRY_HISTORY_20261207.md)
 passes 668 installed checks, 58 helper checks and both loaded local recovery
 cases. CALL and PUT each complete three round trips, both forced crashes,
-mandatory stopped audits and unchanged-file cold restores. The next host action
-builds the matching new image and runs explicit row-checkpoint recovery and short
-entry checks. Original deadlines and earlier failures remain recorded; host and
-connected acceptance remain pending. Daily/duration reporting consumers still
-need the published-live/stopped-audit separation before those later stages.
+mandatory stopped audits and unchanged-file cold restores. The user has now
+[started the pinned host candidate](PAPER_ENTRY_HISTORY_HOST_20261207.json) with
+explicit row-checkpoint recovery and short entry checks. The current operator
+action reads that existing run; its image and stage results remain pending.
+Original deadlines and earlier failures remain recorded; host and connected
+acceptance remain unverified. Independent
+[daily/soak reporting work](PAPER_LIVE_CONSUMERS_20261207.md) applies the
+published-live/stopped-audit separation to those remaining consumers; its exact
+test attempts and limits are in the linked validation receipt.
 
-The latest [supplied host result](PAPER_PREFLIGHT_HOST_20261207.json) is the
+The last completed [supplied host result](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history
 committed in 632.79 seconds; CALL then failed with an inner `TimeoutError` after
 193.45 trading seconds. This is before the 720-second outer trading deadline.
@@ -47,8 +51,10 @@ application bytes and runtime pins. That failure takes precedence over the local
 passes when judging server readiness. The reporting and entry-history repairs now
 pass the new loaded local cases; validate their matching new image under host conditions before advancing to
 duration and release mechanisms. The daily controller and older duration harness
-must also move their active full-report reads to the published view before resume
-or duration qualification. A dependable loop remains the priority over tuning.
+now use published live reads with a full audit after shutdown. Their newer
+scripts/fixtures require an explicitly bound, validated harness in later host
+qualification; the current retained candidate does not exercise these edits.
+A dependable loop remains the priority over tuning.
 
 The [row-checkpoint write protocol](PAPER_ROW_CHECKPOINT_20261207.md) now removes
 repeated full-journal scans from a continuously verified writer after explicit

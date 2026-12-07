@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Read running or stopped PAPER status without a build, run or provider call."""
+"""Read published live status or stopped native audits without provider calls."""
 
 import argparse
+import fcntl
 import importlib.util
 import json
 import math
@@ -12,6 +13,7 @@ import stat
 import subprocess
 import time
 import tempfile
+import uuid
 from contextlib import closing
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, localcontext
@@ -38,6 +40,8 @@ _packets_spec.loader.exec_module(_packets)
 
 CODE = re.compile(r"[A-Z][A-Z0-9_]{1,95}\Z")
 STATE = Path("/var/lib/trade-bot-connected")
+EXPORTS = Path('/var/lib/trade-bot-dashboard-publish')
+LIVE_REPORT_PROFILE = 'published-session-report-v1'
 MAX_DECISION_BYTES = 16 * 1024 * 1024
 MAX_SUMMARY_FIELD = 65536
 MAX_REPORT_SOURCE_BYTES = 512 * 1024 * 1024
@@ -411,6 +415,19 @@ def short_report(result):
     if 'SESSION_WINDOW_UNAVAILABLE' in result.get('run_issues', []):
         lines.extend(['Session timestamps unavailable. Fill, scan and spending totals are unknown.',
                       'LIVE disabled.'])
+        return '\n'.join(lines)
+    if result.get('observation_profile') == LIVE_REPORT_PROFILE:
+        run = result.get('run_execution', {})
+        lines.extend([
+            f"Data: heartbeat {reasons(clocks.get('heartbeat')) or 'UNKNOWN'}; feed {reasons(clocks.get('feed')) or 'UNKNOWN'}",
+            f"Verified account fills: {result.get('account_total_fills', 'unknown')}",
+            (f"Session fills: {run['entry_fills']} entries, {run['exit_fills']} exits; "
+             f"{run['completed_round_trips']} completed round trips") if run.get('status') == 'RECORDED'
+            else 'Session execution: unavailable',
+            'Last decision: ' + (reasons([decision.get('status'), decision.get('reason')]) or 'none recorded'),
+            'Live published view. Complete capture and timing audit follows shutdown.',
+            'LIVE disabled.',
+        ])
         return '\n'.join(lines)
     lines.append(f"Data: heartbeat {reasons(clocks.get('heartbeat')) or 'UNKNOWN'}; feed {reasons(clocks.get('feed')) or 'UNKNOWN'}; accepted {accepted}, collected {collected}")
     timing = result.get('session_timing', {})
@@ -1437,81 +1454,93 @@ def stored_runtime_timing_evidence(db, journal_path, start, end, *, scratch_dire
             'storage': {'kind': 'DETACHED', 'qualification_ready': False}}
 
 
-def report(directory, started, finished, *, scratch_directory=None):
+def report_window(started, finished):
     start = datetime.fromisoformat(started).astimezone(timezone.utc).isoformat()
     end = datetime.fromisoformat(finished).astimezone(timezone.utc).isoformat()
     if end < start:
         raise ValueError("INVALID_SESSION_WINDOW")
+    return start, end
+
+
+def owner_report(db, start, end, *, timing=None):
+    """Project the same native rows from a stopped copy or verified publication."""
     result = {"window_start": start, "window_end": end, "live_enabled": False,
               "provider_calls": False, "state_modified": False}
+    result["cycles"] = [dict(r) for r in db.execute(
+        "SELECT slot,status,reason,started_at,completed_at FROM execution_option_runtime_slots "
+        "WHERE started_at>=? AND started_at<=? ORDER BY slot DESC LIMIT 25", (start, end))]
+    result["decisions"] = []
+    for row in db.execute(
+        "SELECT cycle_key,started_at,status FROM execution_option_opportunities "
+        "WHERE started_at>=? AND started_at<=? ORDER BY started_at DESC LIMIT 5", (start, end)
+    ):
+        result["decisions"].append({"cycle_key": row["cycle_key"],
+            "started_at": row["started_at"], "stored_status": row["status"],
+            **decision_evidence(db, row["cycle_key"])})
+    result['cycle_count'] = db.execute(
+        'SELECT COUNT(*) FROM execution_option_runtime_slots WHERE started_at>=? AND started_at<=?',
+        (start, end)).fetchone()[0]
+    result['cycle_outcomes'] = [{'status': codes(r['status']), 'reason': codes(r['reason']),
+                                 'count': r['count']} for r in db.execute(
+        'SELECT status,reason,COUNT(*) AS count FROM execution_option_runtime_slots '
+        'WHERE started_at>=? AND started_at<=? GROUP BY status,reason ORDER BY status,reason LIMIT 25',
+        (start, end))]
+    result['decision_count'] = db.execute(
+        'SELECT COUNT(*) FROM execution_option_opportunities WHERE started_at>=? AND started_at<=?',
+        (start, end)).fetchone()[0]
+    result['cycles_omitted'] = max(0, result['cycle_count'] - len(result['cycles']))
+    result['decisions_omitted'] = max(0, result['decision_count'] - len(result['decisions']))
+    result["cycles"].reverse()
+    result["decisions"].reverse()
+    result["runtime_evidence"] = runtime_evidence(db, datetime.fromisoformat(end))
+    result["reviewed_entry_resumes"] = db.execute(
+        "SELECT COUNT(*) FROM execution_events WHERE kind='OPTION_REVIEWED_RESUME' "
+        "AND occurred_at>=? AND occurred_at<=?", (start, end)).fetchone()[0]
+    result['entry_control_history'] = entry_control_history(db, start, end)
+    result["current_runtime"] = [dict(r) for r in db.execute(
+        "SELECT status,reason,feed_sequence FROM execution_option_runtime WHERE id=1")]
+    result['accepted_packet'] = None
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='execution_mixed_runtime_inputs'").fetchone():
+        accepted = db.execute(
+            "SELECT sequence,accepted_at,packet_json "
+            "FROM execution_mixed_runtime_inputs WHERE status='DELIVERED' AND sequence="
+            "(SELECT feed_sequence FROM execution_option_runtime WHERE id=1) "
+            "AND accepted_at>=? AND accepted_at<=?", (start, end)).fetchone()
+        if accepted:
+            packet = json.loads(_packets.resolve(db, accepted['packet_json']))
+            issues = packet.get('coverage_issues', [])
+            if len(json.dumps(issues)) > 65536:
+                issues = []
+            result['accepted_packet'] = {'sequence': accepted['sequence'], 'accepted_at': accepted['accepted_at'],
+                'kind': codes(packet.get('kind')), 'coverage_issues': codes(issues)}
+    result["current_control"] = [dict(r) for r in db.execute(
+        "SELECT halted,halt_reason FROM execution_control WHERE id=1")]
+    (result["account_total_fills"], result["fill_count_source"],
+     result["run_execution"]) = fill_evidence(db, start, end)
+    result['entry_freshness'] = entry_freshness(db, start, end)
+    result['model_spending'] = spending(db, start, end)
+    result["runtime_failures"] = runtime_failures(db, start, end)
+    event_columns = {r[1] for r in db.execute('PRAGMA table_info(execution_events)')}
+    publication_available = {'occurred_at', 'kind', 'payload'} <= event_columns
+    result['publication_failure_evidence'] = 'AVAILABLE' if publication_available else 'UNAVAILABLE'
+    result["publication_failures"] = ([
+        {"at": r["occurred_at"], "component": "PUBLISHER", **failure_evidence(r["payload"])}
+        for r in db.execute("SELECT occurred_at,CASE WHEN length(payload)<=16384 THEN payload END AS payload "
+            "FROM execution_events WHERE kind='CONNECTED_PUBLICATION_FAILED' "
+            "AND occurred_at>=? AND occurred_at<=? ORDER BY rowid DESC LIMIT 10", (start, end))]
+        if publication_available else [])
+    result["runtime_timing"] = (timing() if timing is not None else
+        {"status": "DEFERRED", "reason": "STOPPED_SOURCE_AUDIT_REQUIRED", "by_status": {}})
+    result.update(owner_diagnostics(db, start, end))
+    return result
+
+
+def report(directory, started, finished, *, scratch_directory=None):
+    start, end = report_window(started, finished)
     db = connection(directory / "owner/options.db", scratch_directory=scratch_directory)
     try:
-        result["cycles"] = [dict(r) for r in db.execute(
-            "SELECT slot,status,reason,started_at,completed_at FROM execution_option_runtime_slots "
-            "WHERE started_at>=? AND started_at<=? ORDER BY slot DESC LIMIT 25", (start, end))]
-        result["decisions"] = []
-        for row in db.execute(
-            "SELECT cycle_key,started_at,status FROM execution_option_opportunities "
-            "WHERE started_at>=? AND started_at<=? ORDER BY started_at DESC LIMIT 5", (start, end)
-        ):
-            result["decisions"].append({"cycle_key": row["cycle_key"],
-                "started_at": row["started_at"], "stored_status": row["status"],
-                **decision_evidence(db, row["cycle_key"])})
-        result['cycle_count'] = db.execute(
-            'SELECT COUNT(*) FROM execution_option_runtime_slots WHERE started_at>=? AND started_at<=?',
-            (start, end)).fetchone()[0]
-        result['cycle_outcomes'] = [{'status': codes(r['status']), 'reason': codes(r['reason']),
-                                     'count': r['count']} for r in db.execute(
-            'SELECT status,reason,COUNT(*) AS count FROM execution_option_runtime_slots '
-            'WHERE started_at>=? AND started_at<=? GROUP BY status,reason ORDER BY status,reason LIMIT 25',
-            (start, end))]
-        result['decision_count'] = db.execute(
-            'SELECT COUNT(*) FROM execution_option_opportunities WHERE started_at>=? AND started_at<=?',
-            (start, end)).fetchone()[0]
-        result['cycles_omitted'] = max(0, result['cycle_count'] - len(result['cycles']))
-        result['decisions_omitted'] = max(0, result['decision_count'] - len(result['decisions']))
-        result["cycles"].reverse()
-        result["decisions"].reverse()
-        result["runtime_evidence"] = runtime_evidence(db, datetime.fromisoformat(end))
-        result["reviewed_entry_resumes"] = db.execute(
-            "SELECT COUNT(*) FROM execution_events WHERE kind='OPTION_REVIEWED_RESUME' "
-            "AND occurred_at>=? AND occurred_at<=?", (start, end)).fetchone()[0]
-        result['entry_control_history'] = entry_control_history(db, start, end)
-        result["current_runtime"] = [dict(r) for r in db.execute(
-            "SELECT status,reason,feed_sequence FROM execution_option_runtime WHERE id=1")]
-        result['accepted_packet'] = None
-        if db.execute("SELECT 1 FROM sqlite_master WHERE name='execution_mixed_runtime_inputs'").fetchone():
-            accepted = db.execute(
-                "SELECT sequence,accepted_at,packet_json "
-                "FROM execution_mixed_runtime_inputs WHERE status='DELIVERED' AND sequence="
-                "(SELECT feed_sequence FROM execution_option_runtime WHERE id=1) "
-                "AND accepted_at>=? AND accepted_at<=?", (start, end)).fetchone()
-            if accepted:
-                packet = json.loads(_packets.resolve(db, accepted['packet_json']))
-                issues = packet.get('coverage_issues', [])
-                if len(json.dumps(issues)) > 65536:
-                    issues = []
-                result['accepted_packet'] = {'sequence': accepted['sequence'], 'accepted_at': accepted['accepted_at'],
-                    'kind': codes(packet.get('kind')), 'coverage_issues': codes(issues)}
-        result["current_control"] = [dict(r) for r in db.execute(
-            "SELECT halted,halt_reason FROM execution_control WHERE id=1")]
-        (result["account_total_fills"], result["fill_count_source"],
-         result["run_execution"]) = fill_evidence(db, start, end)
-        result['entry_freshness'] = entry_freshness(db, start, end)
-        result['model_spending'] = spending(db, start, end)
-        result["runtime_failures"] = runtime_failures(db, start, end)
-        event_columns = {r[1] for r in db.execute('PRAGMA table_info(execution_events)')}
-        publication_available = {'occurred_at', 'kind', 'payload'} <= event_columns
-        result['publication_failure_evidence'] = 'AVAILABLE' if publication_available else 'UNAVAILABLE'
-        result["publication_failures"] = ([
-            {"at": r["occurred_at"], "component": "PUBLISHER", **failure_evidence(r["payload"])}
-            for r in db.execute("SELECT occurred_at,CASE WHEN length(payload)<=16384 THEN payload END AS payload "
-                "FROM execution_events WHERE kind='CONNECTED_PUBLICATION_FAILED' "
-                "AND occurred_at>=? AND occurred_at<=? ORDER BY rowid DESC LIMIT 10", (start, end))]
-            if publication_available else [])
-        result["runtime_timing"] = stored_runtime_timing_evidence(
-            db, directory / 'owner/options.db', start, end, scratch_directory=scratch_directory)
-        result.update(owner_diagnostics(db, start, end))
+        result = owner_report(db, start, end, timing=lambda: stored_runtime_timing_evidence(
+            db, directory / "owner/options.db", start, end, scratch_directory=scratch_directory))
     finally:
         db.close()
     db = connection(directory / "collector/collector.db", scratch_directory=scratch_directory)
@@ -1592,6 +1621,121 @@ def report(directory, started, finished, *, scratch_directory=None):
     return result
 
 
+def stopped_report(directory, started, finished, *, scratch_directory=None):
+    """Exclude any owner, including a different session, throughout the full audit."""
+    fd = os.open(directory / 'owner/options.db.runtime.lock', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError('STOPPED_REPORT_OWNER_LEASE_REQUIRED')
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ValueError('STOPPED_REPORT_OWNER_ACTIVE') from exc
+        return report(directory, started, finished, scratch_directory=scratch_directory)
+    finally:
+        os.close(fd)
+
+
+def published_report(directory, binding, started, *, expected_source, expected_destination,
+                     clock_source=lambda: datetime.now(timezone.utc)):
+    """Use the installed reader's binding/replacement/freshness and financial checks."""
+    from app.mixed.dashboard_reader import parse_binding, read_publication
+    from app.mixed.dashboard_snapshot import connect_readonly
+    from app.mixed.observer import MixedObserver
+
+    binding = parse_binding(json.dumps(binding))
+    if (binding['source_journal'] != expected_source or binding['destination'] != expected_destination):
+        raise ValueError('LIVE_REPORT_BINDING_CHANGED')
+
+    def project():
+        now = clock_source()
+        start, end = report_window(started, now.isoformat())
+        observer = MixedObserver(directory / 'options.db', binding['population_id'], clock=lambda: now)
+        view = observer.report(limit=5)
+        if view.get('status') != 'OK' or view.get('accounting') != 'VERIFIED':
+            raise ValueError('LIVE_REPORT_ACCOUNTING_UNAVAILABLE')
+        with closing(connect_readonly(directory / 'options.db')) as db:
+            db.row_factory = sqlite3.Row
+            deadline = time.monotonic() + REPORT_COPY_SECONDS
+            db.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+            db.execute('BEGIN')
+            value = owner_report(db, start, end)
+        if value['account_total_fills'] != view['fill_count']:
+            raise ValueError('LIVE_REPORT_FILL_COUNT_CHANGED')
+        return value | {'accounting': 'VERIFIED'}
+
+    receipt, result = read_publication(directory, binding, clock_source, project)
+    if (receipt['publication_state'] != 'CURRENT'
+            or datetime.fromisoformat(receipt['published_at']) < datetime.fromisoformat(started)):
+        raise ValueError('LIVE_REPORT_CURRENT_SESSION_REQUIRED')
+    return result | {'observation_profile': LIVE_REPORT_PROFILE,
+                     'report_source': 'PUBLISHED_DASHBOARD', 'publication': receipt,
+                     'collector_evidence': 'DEFERRED_UNTIL_STOPPED_AUDIT',
+                     'qualification_ready': False}
+
+
+def host_live_report(container, started):
+    """A bounded reader in the worker's exact image; mount only its publication and this reporter."""
+    image = container.get('image')
+    cmd = container.get('cmd')
+    prefix = ['python', '-I', '-W', 'error', '-m', 'app.mixed.connected_runtime', 'run']
+    if (not isinstance(image, str) or not re.fullmatch(r'sha256:[a-f0-9]{64}', image)
+            or not isinstance(cmd, list) or cmd[:len(prefix)] != prefix
+            or cmd.count('--snapshot-directory') != 1):
+        raise ValueError('LIVE_REPORT_PINNED_WORKER_REQUIRED')
+    index = cmd.index('--snapshot-directory') + 1
+    destination = cmd[index] if index < len(cmd) else None
+    if destination not in {'/exports/connected-v1', '/exports/connected-price-options-v1'}:
+        raise ValueError('LIVE_REPORT_PUBLICATION_REQUIRED')
+    directory = EXPORTS / Path(destination).name
+    info = directory.lstat()
+    if directory.resolve() != directory or not stat.S_ISDIR(info.st_mode) or info.st_uid != 0:
+        raise ValueError('LIVE_REPORT_PUBLICATION_REQUIRED')
+    fd = os.open(directory / 'binding.json', os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0
+                or stat.S_IMODE(info.st_mode) != 0o600 or not 0 < info.st_size <= 4096):
+            raise ValueError('LIVE_REPORT_PRIVATE_BINDING_REQUIRED')
+        binding = json.loads(stream.read(4097))
+    if (binding.get('publisher_uid'), binding.get('reader_uid'), binding.get('reader_gid')) != (0, 10001, 10001):
+        raise ValueError('LIVE_REPORT_READER_IDENTITY_CHANGED')
+    name = 'trade-bot-paper-report-' + uuid.uuid4().hex
+    script = Path(__file__).resolve()
+    target = '/opt/trade-bot/scripts/paper-session-report.py'
+    bootstrap = (
+        'import importlib.util,json,signal,sys;from pathlib import Path;signal.alarm(15);'
+        f's=importlib.util.spec_from_file_location("report",{target!r});'
+        'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
+        'print(json.dumps(m.published_report(Path("/data"),json.loads(sys.argv[1]),sys.argv[2],'
+        'expected_source="/source/options.db",expected_destination=sys.argv[3])))')
+    args = ['docker', 'run', '--rm', '--name', name, '--network', 'none', '--read-only',
+            '--user', '10001:10001', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
+            '--memory', '256m', '--memory-swap', '256m', '--cpus', '0.5', '--pids-limit', '32',
+            '--tmpfs', '/tmp:size=32m,mode=1777', '-e', 'TRADER_LIVE_ENABLED=false',
+            '--mount', f'type=bind,src={directory},dst=/data,readonly',
+            '--mount', f'type=bind,src={script},dst={target},readonly', image,
+            'python', '-I', '-W', 'error', '-c', bootstrap, json.dumps(binding), started, destination]
+    try:
+        output = subprocess.run(args, capture_output=True, text=True, timeout=20, check=True)
+    except (OSError, subprocess.SubprocessError) as exc:
+        # A lost CLI reply may leave our reader alive. Never stop the trading worker.
+        try:
+            subprocess.run(['docker', 'rm', '--force', name], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError) as cleanup:
+            exc.add_note('Reader cleanup unavailable: ' + type(cleanup).__name__)
+        raise
+    if len(output.stdout) > 1024 * 1024:
+        raise ValueError('LIVE_REPORT_TOO_LARGE')
+    value = json.loads(output.stdout)
+    if (value.get('observation_profile') != LIVE_REPORT_PROFILE
+            or value.get('report_source') != 'PUBLISHED_DASHBOARD' or value.get('accounting') != 'VERIFIED'
+            or value.get('live_enabled') is not False or value.get('provider_calls') is not False):
+        raise ValueError('LIVE_REPORT_VERIFICATION_REQUIRED')
+    return value
+
+
 def terminal_failures(container_id):
     """Read only the stopped container's final structured failure, never emit raw logs."""
     if not isinstance(container_id, str) or not re.fullmatch(r'[0-9a-f]{64}', container_id):
@@ -1650,17 +1794,11 @@ def session_timing(cmd, start, end):
     return {'planned_seconds': planned, 'elapsed_seconds': elapsed}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-id", required=True)
-    parser.add_argument('--format', choices=('json', 'text'), default='json')
-    args = parser.parse_args()
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", args.run_id):
-        raise ValueError("INVALID_RUN_ID")
-    fmt = '{"id":{{json .Id}},"state":{{json .State}},"cmd":{{json .Config.Cmd}},"label":{{json (index .Config.Labels "trade-bot.connected-session-v1")}}}'
+def inspect_session(run_id):
+    fmt = '{"id":{{json .Id}},"image":{{json .Image}},"state":{{json .State}},"cmd":{{json .Config.Cmd}},"label":{{json (index .Config.Labels "trade-bot.connected-session-v1")}}}'
     inspected = subprocess.run(
-        ["docker", "inspect", "--format", fmt, "trade-bot-connected-" + args.run_id],
-        capture_output=True, text=True, timeout=10,
+        ["docker", "inspect", "--format", fmt, "trade-bot-connected-" + run_id],
+        capture_output=True, text=True, timeout=5,
     )
     if inspected.returncode or len(inspected.stdout) > 16384:
         raise ValueError("SESSION_INSPECTION_FAILED")
@@ -1670,6 +1808,26 @@ def main():
     state = container["state"]
     if state['Status'] not in {'running', 'exited', 'dead'}:
         raise ValueError('SESSION_NOT_RUNNING_OR_FINISHED')
+    if (not re.fullmatch('[a-f0-9]{64}', str(container.get('id')))
+            or not re.fullmatch('sha256:[a-f0-9]{64}', str(container.get('image')))):
+        raise ValueError('SESSION_IDENTITY_REQUIRED')
+    return container
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument('--format', choices=('json', 'text'), default='json')
+    parser.add_argument('--expected-container')
+    parser.add_argument('--expected-image')
+    args = parser.parse_args()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", args.run_id):
+        raise ValueError("INVALID_RUN_ID")
+    container = inspect_session(args.run_id)
+    if ((args.expected_container is not None and container['id'] != args.expected_container)
+            or (args.expected_image is not None and container['image'] != args.expected_image)):
+        raise ValueError('SESSION_IDENTITY_CHANGED')
+    state = container['state']
     active = state['Status'] == 'running'
     end = datetime.now(timezone.utc).isoformat() if active else state.get('FinishedAt')
     start = state.get('StartedAt')
@@ -1680,14 +1838,23 @@ def main():
         result = {'provider_calls': False, 'state_modified': False, 'live_enabled': False,
                   'run_issues': ['SESSION_WINDOW_UNAVAILABLE'],
                   'run_execution': {'status': 'UNAVAILABLE', 'reason': 'SESSION_WINDOW_UNAVAILABLE'}}
+    elif active:
+        result = host_live_report(container, start)
+        timing = session_timing(container.get('cmd'), start, result['window_end'])
     else:
-        result = report(STATE, start, end)
+        result = stopped_report(STATE, start, end)
     if not active and (state['Status'] == 'dead' or state.get('ExitCode') != 0):
         result['worker_exit'] = {'exit_code': state.get('ExitCode'),
                                  'oom_killed': state.get('OOMKilled'),
                                  'failures': terminal_failures(container.get('id'))}
+    latest = inspect_session(args.run_id)
+    if (any(latest[k] != container[k] for k in ('id', 'image', 'cmd', 'label'))
+            or any(latest['state'].get(k) != state.get(k) for k in
+                   ('Status', 'StartedAt', 'FinishedAt', 'ExitCode', 'OOMKilled'))):
+        raise ValueError('SESSION_CHANGED_DURING_REPORT')
     result['session_timing'] = timing
     result.update(run_id=args.run_id, container_exit_code=None if active else state.get('ExitCode'),
+                  container_id=container['id'], image_id=container['image'],
                   status='CURRENT_SESSION_REPORT' if active else 'SAVED_SESSION_REPORT',
                   operation=operation(result, state))
     print(short_report(result) if args.format == 'text' else json.dumps(result, indent=2))
@@ -1697,7 +1864,7 @@ if __name__ == "__main__":
     try:
         main()
     except (ValueError, KeyError, TypeError, AttributeError, OSError,
-            sqlite3.Error, subprocess.TimeoutExpired) as exc:
+            sqlite3.Error, subprocess.SubprocessError) as exc:
         reason = str(exc) if type(exc) is ValueError and CODE.fullmatch(str(exc)) else type(exc).__name__
         print(json.dumps({"status": "UNAVAILABLE", "reason": reason,
                           "state_modified": False, "provider_calls": False}))

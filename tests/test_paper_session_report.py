@@ -493,13 +493,16 @@ def test_running_container_uses_current_window_without_wait_or_mutation(monkeypa
     from types import SimpleNamespace
     monkeypatch.setattr('sys.argv', ['report', '--run-id', 'running-test'])
     monkeypatch.setattr(module.subprocess, 'run', lambda *a, **k: SimpleNamespace(
-        returncode=0, stdout=json.dumps({'label': 'bound', 'state': {'Status': 'running',
+        returncode=0, stdout=json.dumps({'label': 'bound', 'id': 'a' * 64, 'image': 'sha256:' + 'b' * 64, 'cmd': [],
+            'state': {'Status': 'running',
             'StartedAt': '2026-11-03T15:00:00Z', 'FinishedAt': '0001-01-01T00:00:00Z'}})))
     seen = []
-    def report(directory, start, end):
+    def report(container, start):
+        end = '2026-11-03T15:01:00+00:00'
         seen.append((start, end))
-        return live_result()
-    monkeypatch.setattr(module, 'report', report)
+        return live_result() | {'window_end': end}
+    monkeypatch.setattr(module, 'host_live_report', report)
+    monkeypatch.setattr(module, 'report', lambda *a, **k: pytest.fail('active native read'))
     module.main()
     result = json.loads(capsys.readouterr().out)
     assert result['status'] == 'CURRENT_SESSION_REPORT'
@@ -769,13 +772,15 @@ def test_terminal_report_uses_original_container_window_and_duration(
              'FinishedAt': finish}
     def inspect(*args, **kwargs):
         assert args[0][:2] == ['docker', 'inspect']
-        return SimpleNamespace(returncode=0, stdout=json.dumps({'label': 'bound', 'cmd': cmd, 'state': state}))
+        return SimpleNamespace(returncode=0, stdout=json.dumps({'label': 'bound', 'cmd': cmd, 'state': state,
+                                                               'id': 'a' * 64, 'image': 'sha256:' + 'b' * 64}))
     def report(directory, start, end):
         assert finish != '0001-01-01T00:00:00Z', 'invalid window must not read account journals'
         assert (start, end) == (state['StartedAt'], finish)
         return live_result()
     monkeypatch.setattr(module.subprocess, 'run', inspect)
-    monkeypatch.setattr(module, 'report', report)
+    monkeypatch.setattr(module, 'stopped_report', report)
+    monkeypatch.setattr(module, 'terminal_failures', lambda _: [])
     monkeypatch.setattr('sys.argv', ['report', '--run-id', 'daily-20261109'])
     module.main()
     result = json.loads(capsys.readouterr().out)

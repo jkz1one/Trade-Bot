@@ -1,0 +1,27 @@
+{
+  "version": "paper-entry-history-host-observation-v1",
+  "observed_date_new_york": "2026-12-07",
+  "source": "User-supplied server launch output; no direct host access",
+  "launch": {
+    "status": "STARTED",
+    "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+    "harness_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+    "artifact_selection": "BUILD",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h",
+    "storage_profile": "row-checkpoint-v1",
+    "check_command": "python3 /var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h/source/scripts/paper-candidate-check.py status --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h",
+    "scope": "Entry, entry-series and history/recovery only; no deployment or daily resume",
+    "live_enabled": false
+  },
+  "outcome": "PENDING_STATUS_OUTPUT",
+  "image_id": null,
+  "stage_results": null,
+  "qualification_ready": false,
+  "daily_paper_resumed": false,
+  "live_enabled": false,
+  "limits": [
+    "STARTED is a launch receipt, not proof the build or any stage passed.",
+    "Login banner is not a worker creation timestamp.",
+    "Later reporting-helper changes are absent from the retained fd36022 harness."
+  ]
+}

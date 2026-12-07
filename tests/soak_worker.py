@@ -24,8 +24,8 @@ from app.execution.economics import UsageEvidence
 from app.execution.failure import failure_details
 from app.mixed import connected_runtime as connected
 from app.mixed.continuous_feed import ContinuousFeed
-from app.mixed.dashboard_reader import create_app
-from app.mixed.dashboard_snapshot import DashboardPublisher
+from app.mixed.dashboard_reader import MAX_PUBLICATION_AGE, create_app
+from app.mixed.dashboard_snapshot import DashboardPublisher, file_identity
 from app.options import entry_judgment, position_judgment
 from app.options.engine import fingerprint
 from app.options.entry_reasoning import plan_class
@@ -33,6 +33,16 @@ from app.options.runtime_cli import initialize
 
 NOMINAL_SECONDS = 21480  # 10:00 to 16:00, less the daily launcher's 120s cushion.
 BASE = datetime(2026, 10, 28, 14, tzinfo=UTC)
+
+
+def awaiting_initial_publication(directory, binding, initial_identity, elapsed):
+    """The prepared stopped snapshot is not a live read or a startup failure."""
+    identity = file_identity(directory / 'options.db', binding['reader_uid'], binding['reader_gid'])
+    if identity != initial_identity:
+        return False
+    if not 0 <= elapsed < MAX_PUBLICATION_AGE:
+        raise ValueError('SOAK_FIRST_PUBLICATION_DEADLINE')
+    return True
 
 
 def retain_failure(metrics, error, phase):
@@ -291,6 +301,7 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
         binding = publisher.binding
     finally:
         publisher.close()
+    initial_publication = file_identity(dashboard / 'options.db', os.getuid(), os.getgid())
 
     cpu_count = len(os.sched_getaffinity(0))
     metrics = {
@@ -323,6 +334,7 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
         "management_model_calls": 0,
         "dashboard_reads": 0,
         "report_reads": 0,
+        "startup_publication_waits": 0,
         "peak_tree_rss_bytes": 0,
         "peak_processes": 0,
         "children_reaped_count": 0,
@@ -463,6 +475,9 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
         )
 
         def inspect():
+            if (not metrics['report_reads'] and awaiting_initial_publication(
+                    dashboard, binding, initial_publication, time.monotonic() - started[0])):
+                return None
             with TestClient(app) as client:
                 client.auth = ("trader", PASSWORD)
                 response = client.get("/api/mixed")
@@ -478,8 +493,9 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                     raise ValueError("SOAK_DASHBOARD_UNAVAILABLE")
                 if response.json().get("accounting") != "VERIFIED":
                     raise ValueError("SOAK_ACCOUNTING_UNVERIFIED")
-            return reports.report(output, BASE.isoformat(), live_clock().isoformat(),
-                                  scratch_directory=report_scratch)
+            return reports.published_report(
+                dashboard, binding, BASE.isoformat(), expected_source=str(owner / 'options.db'),
+                expected_destination=str(dashboard), clock_source=live_clock)
 
         next_report = 5
         diagnostic_complete = False
@@ -520,17 +536,22 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                 metrics["source_database_bytes"] = (owner / "options.db").stat().st_size
                 if elapsed >= next_report:
                     report = await asyncio.to_thread(inspect)
-                    metrics["dashboard_reads"] += 1
-                    metrics["report_reads"] += 1
-                    save(output / "latest-report.json", report)
-                    diagnostic()  # Save the failed original clocks before the guard raises.
-                    reject_recorded_failure(report, fixture_entry_cycle=metrics["fixture_entry_cycle"])
-                    next_report = elapsed + 30
+                    if report is None:
+                        metrics['startup_publication_waits'] += 1
+                        next_report = elapsed + 1
+                    else:
+                        metrics.setdefault('first_current_report_seconds', time.monotonic() - started[0])
+                        metrics["dashboard_reads"] += 1
+                        metrics["report_reads"] += 1
+                        save(output / "latest-report.json", report)
+                        diagnostic()  # Save the failed original clocks before the guard raises.
+                        reject_recorded_failure(report, fixture_entry_cycle=metrics["fixture_entry_cycle"])
+                        next_report = elapsed + 30
                 save(output / "progress.json", metrics)
                 await asyncio.sleep(min(1, max(0, seconds - (time.monotonic() - started[0]))))
         metrics["elapsed_seconds"] = time.monotonic() - started[0]
         final = await asyncio.to_thread(
-            reports.report, output, BASE.isoformat(), live_clock().isoformat(),
+            reports.stopped_report, output, BASE.isoformat(), live_clock().isoformat(),
             scratch_directory=report_scratch,
         )
         save(output / "report.json", final)

@@ -123,7 +123,8 @@ class Fake:
         self.calls.append(('stop', run_id, identity))
         self.item['State']['Status'] = 'exited'
 
-    def report(self, run_id):
+    def report(self, run_id, *, expected_container, expected_image):
+        assert expected_container == self.item['Id']
         self.calls.append('report')
         return self.reported
 
@@ -467,8 +468,10 @@ def test_previous_run_image_binding_survives_schedule_upgrade(monkeypatch, tmp_p
     item = {'Id': 'b' * 64, 'Image': 'previous-image', 'Config': {'Labels': {daily.host.LABEL: 'true'}},
             'State': {'Status': 'exited', 'ExitCode': 0}}
     monkeypatch.setattr(daily.host.h, 'container', lambda *a, **k: item)
-    monkeypatch.setattr(backend, 'report', lambda run_id: {
-        'operation': {'state': 'STOPPED', 'reasons': ['BOUNDED_SESSION_ENDED']}, 'account_total_fills': 2})
+    def report(run_id, *, expected_container, expected_image):
+        assert expected_container == item['Id'] and expected_image == 'previous-image'
+        return {'operation': {'state': 'STOPPED', 'reasons': ['BOUNDED_SESSION_ENDED']}, 'account_total_fills': 2}
+    monkeypatch.setattr(backend, 'report', report)
     state = {'days': {'2026-11-09': {'run_id': 'daily-20261109', 'launch_attempted': True,
                                     'image_id': 'previous-image', 'container_id': 'b' * 64}}}
     advance(state, backend, '2026-11-09T21:00:00')
@@ -588,14 +591,15 @@ def test_controller_saves_real_report_for_dead_worker_without_session_clocks(tmp
     import json
     import os
 
-    backend = daily.Backend({'image_id': 'pinned'}, tmp_path)
+    backend = daily.Backend({'image_id': 'sha256:' + 'c' * 64}, tmp_path)
     item = {'Id': 'b' * 64, 'State': {'Status': 'dead', 'ExitCode': 0,
             'StartedAt': '0001-01-01T00:00:00Z', 'FinishedAt': '0001-01-01T00:00:00Z'}}
     run_id = 'daily-20261109'
     docker = tmp_path / 'docker'
     docker.write_text('#!/bin/sh\n[ "$1" = inspect ] || exit 1\ncat "$(dirname "$0")/inspection.json"\n')
     docker.chmod(0o700)
-    (tmp_path / 'inspection.json').write_text(json.dumps({'state': item['State'], 'label': 'bound'}))
+    (tmp_path / 'inspection.json').write_text(json.dumps({'state': item['State'], 'label': 'bound',
+        'id': item['Id'], 'image': backend.config['image_id'], 'cmd': []}))
     monkeypatch.setenv('PATH', str(tmp_path) + os.pathsep + os.environ['PATH'])
     monkeypatch.setattr(backend, 'container', lambda *a, **kw: item)
     state = {'days': {'2026-11-09': {'run_id': run_id, 'launch_attempted': True, 'container_id': item['Id']}}}
@@ -635,7 +639,7 @@ def test_failed_snapshot_review_is_bound_to_one_saved_container_and_owner():
               "window_start": "2026-11-10T15:00:00+00:00", "window_end": "2026-11-10T15:13:22+00:00",
               "worker_exit": {"exit_code": 2, "failures": [{"component": "RUNTIME", "error_class": "FixtureProcessTimeout"}]}}
     backend = SimpleNamespace(container=lambda run, image_id: {"Id": "saved", "State": {
-        "Status": "exited", "ExitCode": 2, "OOMKilled": False}}, report=lambda run: report)
+        "Status": "exited", "ExitCode": 2, "OOMKilled": False}}, report=lambda run, **kwargs: report)
     assert daily.review_timeout(state, backend, info, day["run_id"]) == owner
     report["worker_exit"]["failures"].append({"component": "COLLECTOR"})
     with pytest.raises(ValueError, match="SAVED_DAILY_READ_TIMEOUT_REQUIRED"):
