@@ -9,11 +9,12 @@ passes 668 installed checks, 58 helper checks and both loaded local recovery
 cases. CALL and PUT each complete three round trips, both forced crashes,
 mandatory stopped audits and unchanged-file cold restores. The user has now
 [supplied the running host candidate](PAPER_ENTRY_HISTORY_HOST_20261207.json)
-with explicit row-checkpoint recovery: CALL now passes three round trips, both
-crashes, the stopped audit and unchanged-file cold restore on the actual server.
-PUT has committed its full history and is trading. The current operator action
-reads that existing run; aggregate recovery, entry and entry-repeat results remain
-pending. Original deadlines and earlier failures remain recorded; full host and
+with explicit row-checkpoint recovery: `HISTORY_RECOVERY_PASSED` now confirms
+both CALL and PUT through the pinned checker. The earlier full CALL detail
+records three round trips, both crashes, stopped audit and unchanged-file cold
+restore; the latest status does not reprint the PUT case details. Entry is now
+running in the same image. The current operator action reads that existing run;
+entry and entry-repeat remain pending. Original deadlines and earlier failures remain recorded; full host and
 connected acceptance remain unverified. Independent
 [daily/soak reporting work](PAPER_LIVE_CONSUMERS_20261207.md) applies the
 published-live/stopped-audit separation to those remaining consumers; its exact
@@ -51,8 +52,8 @@ the first unavailable prerequisite. Its 245 installed-code checks pass; this is
 not connected acceptance. The subsequent host run failed despite matching
 application bytes and runtime pins. That failure takes precedence over the local
 passes when judging server readiness. The reporting and entry-history repairs now
-pass both loaded local cases and the new host CALL case; finish the same-image host
-candidate before advancing to duration and release mechanisms. The daily controller and older duration harness
+pass both loaded local cases and the host history/recovery stage; finish the
+same-image entry and entry-repeat stages before duration and release mechanisms. The daily controller and older duration harness
 now use published live reads with a full audit after shutdown. Their newer
 scripts/fixtures require an explicitly bound, validated harness in later host
 qualification; the current retained candidate does not exercise these edits.

@@ -13,26 +13,31 @@
     "scope": "Entry, entry-series and history/recovery only; no deployment or daily resume",
     "live_enabled": false
   },
-  "outcome": "RUNNING_CALL_PASSED_PUT_TRADING",
+  "outcome": "HISTORY_RECOVERY_PASSED_ENTRY_RUNNING",
   "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
   "stage_results": [
     {
       "stage": "history-recovery",
-      "status": "RUNNING",
+      "status": "HISTORY_RECOVERY_PASSED",
       "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag"
+    },
+    {
+      "stage": "entry",
+      "status": "RUNNING",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j"
     }
   ],
   "qualification_ready": false,
   "daily_paper_resumed": false,
   "live_enabled": false,
   "limits": [
-    "CALL is a completed host-observed case; the overall candidate and recovery stage are still RUNNING.",
-    "The latest observation is 2026-12-07T19:55:51.386139+00:00; do not infer later progress.",
-    "Exit codes 86/87 and two unclosed timing writers are expected effects of the two deliberate owner crashes, as required by the harness.",
-    "The fixture is synthetic and credential-free; its cash result is not evidence of strategy returns.",
+    "History/recovery has passed; the overall candidate remains RUNNING, with entry and entry-repeat incomplete.",
+    "The latest observation is 2026-12-07T20:04:09.807698+00:00; do not infer later progress.",
+    "Preserve early-report FUTURE heartbeat and no-decision fields as supplied; they are not relabelled fresh or successful.",
+    "The fixture is synthetic and credential-free; cash results are not evidence of strategy returns.",
     "Later reporting-helper changes are absent from the retained fd36022 harness."
   ],
-  "observed_at": "2026-12-07T19:55:51.386139+00:00",
+  "observed_at": "2026-12-07T20:04:09.807698+00:00",
   "status_observations": [
     {
       "version": "paper-candidate-check-v1",
@@ -350,27 +355,198 @@
         "connected_health": "UNVERIFIED",
         "qualification_ready": false
       }
+    },
+    {
+      "observation_kind": "SELECTED_FIELDS_FROM_SUPPLIED_STATUS",
+      "selection_note": "Retains stage, artifact, worker, timing and failure boundaries; verbose CPU/I/O counters are not transcribed. Full PUT per-case details were not included in this supplied status.",
+      "version": "paper-candidate-check-v1",
+      "status": "RUNNING",
+      "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "harness_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "storage_profile": "row-checkpoint-v1",
+      "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+      "created_at": "2026-12-07T19:18:54.856475+00:00",
+      "updated_at": "2026-12-07T20:03:19.148203+00:00",
+      "observed_at": "2026-12-07T20:04:09.807698+00:00",
+      "controller_timeout_seconds": 7800,
+      "active_stage": "entry",
+      "stages": [
+        {
+          "stage": "history-recovery",
+          "status": "HISTORY_RECOVERY_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag"
+        },
+        {
+          "stage": "entry",
+          "status": "RUNNING",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j"
+        }
+      ],
+      "live_enabled": false,
+      "daily_paper_resumed": false,
+      "full_release_qualified": false,
+      "last_stage_result": {
+        "status": "RUNNING",
+        "reason": null,
+        "observed_at": "2026-12-07T20:04:09.860341+00:00",
+        "qualification_profile": "entry",
+        "planned_seconds": 335,
+        "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+        "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+        "resource_contract": {
+          "profile": "paper-2cpu-2g-v1",
+          "cpus": 2,
+          "memory_bytes": 2147483648,
+          "memory_swap_bytes": 2147483648,
+          "pids_limit": 128
+        },
+        "worker": {
+          "Status": "running",
+          "Running": true,
+          "StartedAt": "2026-12-07T20:03:18.953919472Z",
+          "FinishedAt": "0001-01-01T00:00:00Z",
+          "ExitCode": 0,
+          "OOMKilled": false,
+          "Error": ""
+        },
+        "restart_count": 0,
+        "progress_age_seconds": 0.722548246383667,
+        "memory_pressure": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "scope": "container lifetime; not failure-phase attribution",
+          "limit_bytes": 2147483648,
+          "peak_bytes": 918331392,
+          "peak_headroom_bytes": 1229152256,
+          "events": {
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "failure_causality": "UNDETERMINED"
+        },
+        "failure_evidence": null,
+        "retained_incidents": {
+          "status": "UNAVAILABLE",
+          "accounting_reverified": false,
+          "reason": "WORKER_NOT_STOPPED"
+        },
+        "entry_diagnostic": {
+          "status": "PENDING",
+          "reason": "FIXTURE_ENTRY_NOT_REQUESTED",
+          "recorded_resource_elapsed_seconds": 7.546736686956137
+        },
+        "session_report": {
+          "status": "RECORDED",
+          "source": "latest-report.json",
+          "observed_at": "2026-12-07T20:04:09.860973+00:00",
+          "saved_at": "2026-12-07T20:03:42.570913+00:00",
+          "receipt_age_seconds": 27.29006028175354,
+          "receipt_freshness": "CURRENT",
+          "evidence_clock": "SYNTHETIC_REPORT_WINDOW",
+          "window_start": "2026-10-28T14:00:00+00:00",
+          "window_end": "2026-10-28T14:00:05.203085+00:00",
+          "runtime_evidence_at_cutoff": {
+            "heartbeat": "FUTURE",
+            "heartbeat_at": "2026-10-28T14:00:05.549735+00:00",
+            "heartbeat_age_seconds": -0.34665,
+            "heartbeat_max_age_seconds": 20,
+            "feed": "FRESH",
+            "feed_at": "2026-10-28T14:00:01.636425+00:00",
+            "feed_age_seconds": 3.56666,
+            "feed_max_age_seconds": 30
+          },
+          "current_runtime": [
+            {
+              "status": "RUNNING",
+              "reason": null,
+              "feed_sequence": 1
+            }
+          ],
+          "cycle_count": 1,
+          "cycle_outcomes": [
+            {
+              "status": [
+                "WAITING_FOR_FEED"
+              ],
+              "reason": [
+                "OPTION_RUNTIME_FEED_UNAVAILABLE"
+              ],
+              "count": 1
+            }
+          ],
+          "decision_count": 0,
+          "run_execution": {
+            "status": "RECORDED",
+            "entry_fills": 0,
+            "exit_fills": 0,
+            "completed_round_trips": 0,
+            "carry_in_exits": 0
+          },
+          "collection": [
+            {
+              "status": "DELIVERED",
+              "attempts": 1,
+              "first_sequence": 1,
+              "last_sequence": 1
+            }
+          ],
+          "run_issues": [
+            "NO_DECISION_RECORDED"
+          ],
+          "runtime_failures": [],
+          "publication_failures": [],
+          "timing_storage": {
+            "kind": "DETACHED",
+            "authority_id": "3aa64056-2b48-40a7-962e-867ba6ddd8bf",
+            "telemetry_id": "86ca407c-100c-45de-8097-b0b5c292185e",
+            "archive": "CONTENT_VERIFIED",
+            "writers": 1,
+            "dropped": 0,
+            "write_failures": 0,
+            "writers_not_closed": 1,
+            "read_view": "PRIVATE_SQLITE_SNAPSHOT",
+            "boundary": "LIVE_OBSERVATION_NOT_TERMINAL_PROOF",
+            "qualification_ready": false
+          }
+        },
+        "progress": {
+          "status": "RUNNING",
+          "elapsed_seconds": 34.11015044292435,
+          "native_snapshot_calls": 29,
+          "native_snapshot_failures": 0,
+          "native_snapshot_max_seconds": 0.1709996999707073,
+          "capture_attempts": 4,
+          "peak_tree_rss_bytes": 425947136,
+          "source_database_bytes": 124760064,
+          "report_copy_storage": "EVIDENCE_DIRECTORY",
+          "decision_coverage": null,
+          "execution": null,
+          "final_accounting": null,
+          "failure_class": null,
+          "failure": null
+        },
+        "connected_health": "UNVERIFIED",
+        "live_enabled": false,
+        "state_modified": false
+      }
     }
   ],
   "interpretation": {
-    "completed_case": "CALL",
-    "completed_case_scope": "Host-observed offline loaded continuous lifecycle; aggregate qualification remains pending",
-    "round_trips": 3,
-    "entry_fills": 3,
-    "exit_fills": 3,
-    "expected_crash_exit_codes": [
-      86,
-      87
+    "completed_stage": "history-recovery",
+    "completed_cases_reported_by_gate": [
+      "CALL",
+      "PUT"
     ],
-    "terminal_audit": "PASSED",
-    "cold_restore": "VERIFIED_SOURCE_UNCHANGED",
-    "active_case": "PUT",
-    "active_phase": "trade",
+    "basis": "The pinned candidate reports HISTORY_RECOVERY_PASSED and has advanced to entry in the same image. Its recovery checker requires both cases, full stopped audits and row-checkpoint restore proofs.",
+    "put_detail_limit": "No full PUT per-case timings/accounting/memory detail was reprinted in the latest supplied status.",
+    "active_stage": "entry",
+    "active_progress_seconds": 34.11015044292435,
+    "planned_entry_seconds": 335,
     "remaining_stages": [
-      "history-recovery completion",
-      "entry",
+      "entry completion",
       "entry-repeat"
     ],
+    "entry_report_limit": "Zero fills and NO_DECISION_RECORDED describe the saved first 5.203085 synthetic seconds, not the latest 34.11015044292435-second worker progress. Do not infer an entry pass or failure from that early report.",
     "connected_health": "UNVERIFIED"
   }
 }
