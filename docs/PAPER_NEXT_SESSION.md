@@ -2,54 +2,30 @@
 
 Updated December 7 New York, 2026, under the user's approved delivery plan.
 
-The [December 7 preflight failed](PAPER_PREFLIGHT_HOST_20261207.json). Preserve
-its image, source and evidence. No new launch, rebuild, account migration or
-resume is requested. The ordered [delivery plan](DELIVERY_PLAN.md) is unchanged.
+The [supplied trade traceback](PAPER_PREFLIGHT_HOST_20261207.json) identifies
+`REPORT_SOURCE_COPY_DEADLINE` in the full session-report observer. The new
+[correction](PAPER_LIVE_REPORTING_20261207.md) uses the existing published dashboard
+for live observations, then requires a complete native report after shutdown.
+The latest saved entry-cycle state is not a terminal reconstruction; it does not
+establish the failed run's final fill count.
 
-The supplied status reports `WINDOW_OPEN`, `CATALOG_CAPTURED` and
-`INPUTS_OBSERVED` on the pinned production image. Full retained-history preparation
-committed and finished in 632.79 seconds. The CALL trading subprocess then exited
-1 after 193.45 seconds, before its 720-second outer deadline. Its inner failure is
-`TimeoutError`, but the status contains no message or source frames. The PUT case
-never started. Do not infer either zero fills or successful trades from this status;
-the saved trade result is needed. The passing local workload did not establish
-server reliability.
+No new server action is requested while the bounded local lifecycle check runs.
+The 381 installed-code regression checks pass, with one cross-UID privilege skip.
+The loaded CALL is still running; the first simulated entry/exit is observed but
+this is not a completed lifecycle or a host pass.
+[Validation receipt](PAPER_LIVE_REPORTING_VALIDATION_20261207.json).
 
-## One read-only server action
+Preserve the failed run and its existing immutable image:
+`sha256:53e942db25cd05bdc901e72b410cdf6040e0938579f88fa455da8d676ce40adc`,
+runtime release `2f4f620c79fe63b21783a152d132aadd3ce8e120`.
+A subsequent host check can reuse that image with the explicitly hashed diagnostic
+harness. No image rebuild or provider recapture is required for this correction.
+No migration, deployment, daily resume or real-money activation is included.
 
-Read the existing failed CALL's saved traceback and result. This does not build,
-start, resume, migrate or change the account. Return the output for diagnosis.
-
-```bash
-python3 - <<'CHECK'
-import json
-from pathlib import Path
-p = Path('/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-yn4mp5qk/data/call')
-f = p / 'trade.log'
-print('TRADE LOG')
-print(f.read_text()[-18000:] if f.exists() else 'Missing trade.log')
-f = p / 'trade.json'
-print('TRADE RESULT')
-if f.exists():
-    r = json.loads(f.read_text())
-    keys = ('status', 'error_class', 'error', 'component_failures', 'shutdown_error', 'shutdown_component_failures', 'entry_cycles', 'capture_attempts', 'report_reads', 'publications', 'native_children')
-    print(json.dumps({k: r.get(k) for k in keys}, indent=2))
-    print('LAST ACCOUNT STATE')
-    print(json.dumps(r.get('history', [])[-1:], indent=2))
-else:
-    print('Missing trade.json')
-CHECK
-```
-
-Diagnose the failing operation before another run. Reuse the immutable image and
-retained prepared fixture where safe for a bounded discriminating check; do not
-replace or continue writing into the failed evidence. Any changed application still
-needs matching-artifact validation. Another unchanged candidate/endurance run is
-not the next action. Duration/full-release work remains behind loaded host proof.
-
-The current input samples are evidence for their recorded times only. Sustained
-freshness and connected trading acceptance remain open. `trading_ready=false`,
-`connected_health=UNVERIFIED` and `live_enabled=false` remain explicit.
+The daily controller and older duration harness also request full source reports
+while their owner is active. Their live status paths must adopt the same separation
+before duration qualification or daily PAPER resume. The [delivery plan](DELIVERY_PLAN.md)
+continues to prioritize a dependable loop before tuning or the later live pilot.
 
 ## Retained host evidence and boundaries
 

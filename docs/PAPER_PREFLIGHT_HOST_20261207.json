@@ -88,7 +88,10 @@
     "artifact_inputs_sha256": "6242408b42cd0185de64d3dc1c31d4e4acc6b38e1fa839188e2622fe94ce773c",
     "right": "CALL",
     "fault": "CRASH_AFTER_ACCEPT",
-    "cpu_affinity": [0, 1],
+    "cpu_affinity": [
+      0,
+      1
+    ],
     "memory_limit_bytes": 2147483648,
     "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
     "peak_tree_rss_bytes": 551690240,
@@ -160,14 +163,57 @@
     "current_input_stage": "Operator reports INPUTS_OBSERVED; individual sample reports have not been supplied",
     "history_preparation": "Completed and committed under the 900-second setup budget",
     "trade_phase": "Process exited 1 after 193.45 seconds, before the 720-second outer deadline",
-    "inner_failure": "TimeoutError; message and operation absent from supplied status",
-    "trade_or_fill_count": "UNVERIFIED; not present in supplied status",
+    "inner_failure": "REPORT_SOURCE_COPY_DEADLINE in the full session-report observer; specific database not identified",
+    "trade_or_fill_count": "Latest saved entry-cycle snapshot has one submit, zero fills and one unresolved order; terminal financial state was not supplied",
     "put_case": "NOT_STARTED",
-    "next_evidence": "Existing CALL trade.log and trade.json; no rebuild or rerun"
+    "next_evidence": "Correct live observation to use the production published view; retain mandatory full audit after shutdown and validate on the existing immutable image"
   },
   "daily_paper_resumed": false,
   "full_release_qualified": false,
   "trading_ready": false,
   "connected_health": "UNVERIFIED",
-  "live_enabled": false
+  "live_enabled": false,
+  "trade_exception": {
+    "source": "Operator-pasted trade.log and trade.json",
+    "operation": "observe_controller -> asyncio.to_thread(reports.report)",
+    "error_class": "TimeoutError",
+    "error": "REPORT_SOURCE_COPY_DEADLINE",
+    "component_failures": null,
+    "shutdown_error": null,
+    "shutdown_component_failures": null,
+    "entry_cycles": [
+      "degen:5977320:portfolio:0"
+    ],
+    "capture_attempts": 19,
+    "report_reads": 5,
+    "publications": 36
+  },
+  "last_recorded_account_state": {
+    "counts": {
+      "execution_portfolio_orders": 1,
+      "execution_model_calls": 1,
+      "execution_events": 10034,
+      "execution_option_opportunities": 1,
+      "execution_option_runtime_slots": 7
+    },
+    "execution": {
+      "status": "RECORDED",
+      "entry_fills": 0,
+      "exit_fills": 0,
+      "completed_round_trips": 0,
+      "carry_in_exits": 0
+    },
+    "cash": "1000",
+    "settled_cash": "1000",
+    "positions": 0,
+    "submit_count": 1,
+    "entry_halted": 0,
+    "unresolved_orders": 1,
+    "order_payload_bytes": 31311,
+    "model_calls_sha256": "794a5ee7477feb07b8e57cbbe2b05c28cbd2b9311613b70d7dd713fadf492641",
+    "model_costs": [
+      "0.00002"
+    ],
+    "database_bytes": 261136384
+  }
 }

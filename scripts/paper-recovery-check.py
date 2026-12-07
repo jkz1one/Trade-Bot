@@ -28,6 +28,7 @@ COMMAND = ['-I', '-W', 'error', '/workload/check.py', 'worker']
 STORED_FILES = {'check.py', 'runner.py', 'workload.py', 'paper-soak-host.py', 'paper-resources.py', 'paper-artifact.py'}
 HISTORY_PROFILE = 'retained-flat-history-v1'
 STORAGE_PROFILE = 'row-checkpoint-v1'
+OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
 WORKER_TIMEOUT_SECONDS = 3900  # Two (900 + 720 + 75 + 90) cases plus 330 s startup/cleanup.
 
 
@@ -185,6 +186,7 @@ def start(evidence, checkout, *, history_profile=None, storage_profile=None, run
                     'source_qualification': str(evidence) if evidence else None, 'application_overlay': False,
                     'history_profile': history_profile,
                     'storage_profile': storage_profile,
+                    'observation_profile': OBSERVATION_PROFILE,
                     'artifact_inputs_sha256': prior['artifact_inputs_sha256'],
                     'artifact_selection': 'QUALIFIED_SERIES' if evidence else 'PINNED_IMAGE_DIAGNOSTIC',
                     'harness_overlay': OVERLAYS, 'qualification_ready': False, 'live_enabled': False,
@@ -220,6 +222,9 @@ def passed(result, manifest):
     try:
         history_profile = manifest.get('history_profile')
         storage_profile = manifest.get('storage_profile')
+        observation_profile = manifest.get('observation_profile')
+        if observation_profile not in (None, OBSERVATION_PROFILE):
+            return False
         profiles(history_profile, storage_profile)
         phases = ['prepare', 'trade', 'recover', 'protect'] if history_profile else ['trade', 'recover', 'protect']
         exits = [0, 86, 87, 0] if history_profile else [86, 87, 0]
@@ -238,11 +243,25 @@ def passed(result, manifest):
                     or len(final['model_costs']) != 3 or any(Decimal(cost) <= 0 for cost in final['model_costs'])
                     or case.get('history_profile') != history_profile
                     or case.get('storage_profile') != storage_profile
+                    or case.get('observation_profile') != observation_profile
                     or [p['exit_code'] for p in case['phases']] != exits
                     or [p['phase'] for p in case['phases']] != phases
                     or memory['status'] != 'OBSERVED' or memory['max_bytes'] != 2 * 1024**3
                     or memory['events']['oom'] != 0 or memory['events']['oom_kill'] != 0):
                 return False
+            if observation_profile:
+                audit, reads = case['terminal_audit'], case['live_reports']
+                if (set(reads) != {'trade', 'recover', 'protect'}
+                        or any(type(v) is not int or v < 0 for v in reads.values()) or reads['trade'] < 2
+                        or audit['status'] != 'TERMINAL_AUDIT_PASSED'
+                        or audit['source'] != 'STOPPED_NATIVE_FILES'
+                        or not re.fullmatch('[0-9a-f]{64}', audit['report_sha256'])
+                        or audit['execution'] != final['execution'] or audit['account_total_fills'] != 6
+                        or audit['storage']['archive'] != 'CONTENT_VERIFIED'
+                        or audit['storage']['kind'] != 'DETACHED'
+                        or audit['storage']['dropped'] != 0 or audit['storage']['write_failures'] != 0
+                        or audit['storage']['writers_not_closed'] != 2):
+                    return False
             if storage_profile:
                 proof = case['checkpoint_proof']
                 if (proof['version'] != 'execution-row-checkpoint-v1'
@@ -293,6 +312,12 @@ def status(output):
                 complete = all(sha(output / 'data' / case['right'].lower() / 'owner' / name) == digest
                                for case in result['cases']
                                for name, digest in case['checkpoint_proof']['files_sha256'].items())
+            except OSError:
+                complete = False
+        if complete and receipt.get('observation_profile'):
+            try:
+                complete = all(sha(output / 'data' / case['right'].lower() / 'terminal-report.json')
+                               == case['terminal_audit']['report_sha256'] for case in result['cases'])
             except OSError:
                 complete = False
         outcome = ('HISTORY_RECOVERY_PASSED' if receipt.get('history_profile') else 'CONTINUOUS_RECOVERY_PASSED') if complete else 'FAILED'

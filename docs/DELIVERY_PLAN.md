@@ -4,15 +4,18 @@ Approved delivery plan: December 5 New York, 2026. The user explicitly committed
 to this path and requested that it change only when a more efficient, logical path
 is supported by new evidence. This is the authoritative work order; dated reviews
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
-current host procedure. It now requests only the saved exception from the failed
-December 7 preflight; no new launch or rebuild is requested.
+current host procedure. The saved exception now identifies the full-report
+observer. Its correction is undergoing the bounded local lifecycle check; no
+new server launch is requested until that check finishes.
 
 The latest [supplied host result](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history
 committed in 632.79 seconds; CALL then failed with an inner `TimeoutError` after
 193.45 trading seconds. This is before the 720-second outer trading deadline.
-The status omits the failing operation; retrieve the existing trade log/result
-before changing code or repeating the workload. Preserve its image and evidence,
+The supplied traceback identifies `REPORT_SOURCE_COPY_DEADLINE` in the test
+observer. The [correction](PAPER_LIVE_REPORTING_20261207.md) uses the production
+published view for live reporting and retains a mandatory full audit after
+shutdown. Installed regression checks pass; the loaded local run is pending. Preserve its image and evidence,
 the original account, timer and review hold. LIVE remains disabled.
 
 Implementation progress: [runtime packet storage](PAPER_PACKET_HISTORY_20261205.md)
@@ -34,7 +37,9 @@ not connected acceptance. The subsequent host run failed despite matching
 application bytes and runtime pins. That failure takes precedence over the local
 passes when judging server readiness. Diagnose the retained failure, then validate
 a targeted correction under the relevant host conditions before advancing to
-duration and release mechanisms.
+duration and release mechanisms. The daily controller and older duration harness
+must also move their active full-report reads to the published view before resume
+or duration qualification. A dependable loop remains the priority over tuning.
 
 The [row-checkpoint write protocol](PAPER_ROW_CHECKPOINT_20261207.md) now removes
 repeated full-journal scans from a continuously verified writer after explicit

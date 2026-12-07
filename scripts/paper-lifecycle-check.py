@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # reached 562.8 s and 2,477/2,500 inputs at 590.3 s; leave room for commit,
 # verification, telemetry migration and display setup without renewing any lease.
 HISTORY_PREPARE_SECONDS = 900
+OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
 
 
 def module(name):
@@ -45,6 +46,13 @@ def phase_failure(output, phase):
         return None
     project = module('paper-soak-host').failure_detail
     result = {'phase': phase, **project(value)}
+    if value.get('active_operation') in {'CONTROLLER', 'LIVE_REPORT', 'FINAL_ACCOUNTING', 'TERMINAL_AUDIT'}:
+        result['operation'] = value['active_operation']
+    if value.get('error') in {'REPORT_SOURCE_COPY_DEADLINE', 'REPORT_SOURCE_COPY_CAPACITY',
+                             'TERMINAL_REPORT_REQUIRES_STOPPED_OWNER',
+                             'LIFECYCLE_DASHBOARD_BINDING_CHANGED', 'LIFECYCLE_LIVE_ACCOUNTING_UNAVAILABLE',
+                             'LIFECYCLE_CURRENT_PUBLICATION_REQUIRED'}:
+        result['reason'] = value['error']
     for key in ('component_failures', 'shutdown_component_failures'):
         rows = value.get(key)
         if not isinstance(rows, list):
@@ -83,6 +91,8 @@ def run(output, *, right, fault, continuous=False, history_profile=None, storage
               'controller': 'CONTINUOUS' if continuous else 'MANUAL_TICKS',
               'history_profile': history_profile,
               'storage_profile': storage_profile,
+              'observation_profile': OBSERVATION_PROFILE if continuous else None,
+              'live_reports': {},
               'connected_health': 'UNVERIFIED', 'host_qualification': 'UNVERIFIED',
               'qualification_ready': False, 'provider_calls': False, 'live_enabled': False}
     save(output / 'result.json', result)
@@ -138,6 +148,20 @@ def run(output, *, right, fault, continuous=False, history_profile=None, storage
                       'protect': 'RECOVERY_WORKLOAD_PASSED'}[phase]
             if observed['status'] != wanted:
                 raise ValueError('LIFECYCLE_PHASE_EVIDENCE_MISSING')
+            if continuous and phase != 'prepare':
+                if (observed.get('observation_profile') != OBSERVATION_PROFILE
+                        or observed.get('report_source') != 'PUBLISHED_DASHBOARD'
+                        or type(observed.get('report_reads')) is not int or observed['report_reads'] < 0):
+                    raise ValueError('LIVE_OBSERVATION_EVIDENCE_REQUIRED')
+                result['live_reports'][phase] = observed['report_reads']
+                if phase == 'protect':
+                    audit = observed.get('terminal_audit') or {}
+                    if audit.get('status') != 'TERMINAL_AUDIT_PASSED' or result['live_reports']['trade'] < 2:
+                        raise ValueError('LIVE_AND_TERMINAL_REPORTS_REQUIRED')
+                    import hashlib
+                    if hashlib.sha256((output / 'terminal-report.json').read_bytes()).hexdigest() != audit['report_sha256']:
+                        raise ValueError('TERMINAL_REPORT_CHANGED')
+                    result['terminal_audit'] = audit
             if phase == 'prepare':
                 result['history_seed'] = json.loads((output / 'history-seed.json').read_text())
         if module('paper-soak-host').artifact_inputs(ROOT) != result['artifact_inputs_sha256']:

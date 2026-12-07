@@ -6,6 +6,8 @@ are no manual ticks, clock jumps or cleared recovery halts.
 """
 
 import asyncio
+import fcntl
+import hashlib
 import json
 import os
 import sqlite3
@@ -30,7 +32,9 @@ from test_robinhood_read_mapping import schemas
 
 from app.execution import telemetry_store
 from app.execution.economics import UsageEvidence
+from app.execution.failure import failure_details
 from app.mixed import connected_runtime as connected
+from app.mixed import dashboard_reader
 from app.mixed.continuous_feed import ContinuousFeed
 from app.mixed.dashboard_snapshot import DashboardPublisher
 from app.mixed.observer import MixedObserver
@@ -43,6 +47,55 @@ from app.options.runtime_cli import existing_runtime, initialize
 HISTORY_PROFILE = 'retained-flat-history-v1'
 HISTORY_INPUTS = 2500
 HISTORY_SNAPSHOTS = 10000
+OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
+
+
+def live_report(output, clock):
+    """Use the production dashboard reader, with no read of the live owner."""
+    directory = output / 'dashboard'
+    binding = dashboard_reader.parse_binding((directory / 'binding.json').read_text())
+    if (binding['source_journal'] != str(output / 'owner/options.db')
+            or binding['destination'] != str(directory)):
+        raise ValueError('LIFECYCLE_DASHBOARD_BINDING_CHANGED')
+    observer = MixedObserver(directory / 'options.db', binding['population_id'], clock=clock)
+    receipt, report = dashboard_reader.read_publication(directory, binding, clock,
+                                                       lambda: observer.report(limit=100))
+    if receipt['publication_state'] != 'CURRENT':
+        raise ValueError('LIFECYCLE_CURRENT_PUBLICATION_REQUIRED')
+    if report.get('status') != 'OK' or report.get('accounting') != 'VERIFIED':
+        raise ValueError('LIFECYCLE_LIVE_ACCOUNTING_UNAVAILABLE')
+    return {'status': 'LIVE_REPORT_VERIFIED', 'source': 'PUBLISHED_DASHBOARD',
+            'receipt': receipt, 'report': report}
+
+
+def terminal_audit(output, end):
+    """Full source audit only after shutdown, holding the existing owner lease."""
+    lock = output / 'owner/options.db.runtime.lock'
+    fd = os.open(lock, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ValueError('TERMINAL_REPORT_REQUIRES_STOPPED_OWNER') from exc
+        report = reports.report(output, BASE.isoformat(), end,
+                                scratch_directory=output / 'report-copies')
+        save(output / 'terminal-report.json', report)
+        assert not report['runtime_failures'] and not report['publication_failures'], report
+        storage = report['runtime_timing'].get('storage') or {}
+        assert storage.get('archive') == 'CONTENT_VERIFIED', storage
+        assert storage.get('kind') == 'DETACHED', storage
+        assert storage.get('dropped') == storage.get('write_failures') == 0, storage
+        assert storage.get('writers_not_closed') == 2, storage
+        assert report['run_execution'] == {
+            'status': 'RECORDED', 'entry_fills': 3, 'exit_fills': 3,
+            'completed_round_trips': 3, 'carry_in_exits': 0}, report
+        assert report['account_total_fills'] == 6, report
+        return {'status': 'TERMINAL_AUDIT_PASSED', 'source': 'STOPPED_NATIVE_FILES',
+                'report_sha256': hashlib.sha256((output / 'terminal-report.json').read_bytes()).hexdigest(),
+                'execution': report['run_execution'], 'account_total_fills': report['account_total_fills'],
+                'storage': storage}
+    finally:
+        os.close(fd)
 
 
 def history_reader(at, policy, right):
@@ -233,11 +286,13 @@ async def exercise(output, phase, right, fault):
         assert (checkpoint['right'], checkpoint['fault']) == (right, fault)
     clock = (SegmentClock(datetime.fromisoformat(anchor['clock_origin']),
                           started=anchor['clock_monotonic_origin']) if anchor else SegmentClock(BASE))
-    result = {'version': 'paper-continuous-recovery-v1', 'phase': phase, 'status': 'RUNNING',
+    result = {'version': 'paper-continuous-recovery-v2', 'phase': phase, 'status': 'RUNNING',
               'right': right, 'fault': fault, 'clock': 'CONTINUOUS_REAL_ELAPSED',
               'controller': 'app.mixed.connected_runtime.run', 'provider_calls': False,
               'live_enabled': False, 'qualification_ready': False, 'history': [],
               'capture_attempts': 0, 'report_reads': 0, 'publications': 0,
+              'observation_profile': OBSERVATION_PROFILE, 'report_source': 'PUBLISHED_DASHBOARD',
+              'active_operation': 'CONTROLLER',
               'entry_cycles': [], 'native_children': []}
     save(output / (phase + '.json'), result)
     original_open, original_feed = connected.existing_runtime, ContinuousFeed.run
@@ -365,6 +420,7 @@ async def exercise(output, phase, right, fault):
                 resume_flat_reviewed_revision=state['owner_revision'] if phase == 'trade' else None)
             async with supervised_controller(operation, stop, result) as task:
                 await observe_controller(task, result, output, phase, clock, active, checkpoint)
+        result['active_operation'] = 'FINAL_ACCOUNTING'
         view = MixedObserver(owner / 'options.db', settings.limits.population_id,
                              clock=clock, native_journal=True).report(limit=100)
         assert view['status'] == 'OK' and view['accounting'] == 'VERIFIED'
@@ -376,11 +432,16 @@ async def exercise(output, phase, right, fault):
         with telemetry_store.connect_store(owner / 'options.db', binding) as db:
             result['diagnostic_writers'] = [dict(row) for row in db.execute('SELECT * FROM telemetry_writers')]
         assert sum(w['status'] != 'CLOSED' for w in result['diagnostic_writers']) == 2
+        result['active_operation'] = 'TERMINAL_AUDIT'
+        save(output / (phase + '.json'), result)
+        result['terminal_audit'] = terminal_audit(output, clock().isoformat())
         result.update(status='RECOVERY_WORKLOAD_PASSED', final_accounting='VERIFIED_FLAT',
                       final_cash=view['cash'], finished_at=clock().isoformat(),
+                      active_operation=None,
                       native_children=[{'pid': c.pid, 'exit_code': c.returncode} for c in children])
     except BaseException as exc:
         result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:500])
+        result['frames'] = failure_details(exc)['frames']
         if isinstance(exc, connected.ComponentFailure):
             result['component_failures'] = exc.details
         raise
@@ -398,16 +459,11 @@ async def observe_controller(task, result, output, phase, clock, active, checkpo
         if active[0] is not None and active[0].entry_fault is not None:
             raise AssertionError('CONTROLLER_ENTRY_FAILED', active[0].entry_fault)
         if clock() >= next_report:
-            report = await asyncio.to_thread(reports.report, output, BASE.isoformat(), clock().isoformat(),
-                                             scratch_directory=output / 'report-copies')
-            save(output / 'latest-report.json', report)
+            result['active_operation'] = 'LIVE_REPORT'
+            report = await asyncio.to_thread(live_report, output, clock)
+            save(output / 'latest-live-report.json', report)
             result['report_reads'] += 1
-            assert not report['runtime_failures'] and not report['publication_failures'], report
-            storage = report['runtime_timing'].get('storage') or {}
-            assert not storage.get('dropped') and not storage.get('write_failures'), storage
-            # Interrupted writers are expected only AFTER the two named
-            # abrupt deaths. Do not turn them into clean terminal proof.
-            assert storage.get('writers_not_closed', 0) <= {'trade': 1, 'recover': 2, 'protect': 3}[phase]
+            result['active_operation'] = 'CONTROLLER'
             next_report = clock() + timedelta(seconds=30)
             save(output / (phase + '.json'), result)
         if phase == 'protect' and active[0] is not None:

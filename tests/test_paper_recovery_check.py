@@ -1,6 +1,7 @@
 """Host handoff rejects changed isolation and incomplete/ambiguous recovery proof."""
 
 import copy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -79,6 +80,33 @@ def completed():
     cases = [{**copy.deepcopy(case), 'right': r, 'fault': f}
              for r, f in [('CALL', 'CRASH_AFTER_ACCEPT'), ('PUT', 'LOST_ACK')]]
     return {'status': 'CONTINUOUS_RECOVERY_PASSED', 'cases': cases}, {'application_manifest_sha256': 'a' * 64}
+
+
+def with_observation(result, manifest):
+    from test_lifecycle_observation import good_report
+    report = good_report()
+    manifest['observation_profile'] = probe.OBSERVATION_PROFILE
+    for case in result['cases']:
+        case.update(observation_profile=probe.OBSERVATION_PROFILE,
+                    live_reports={'trade': 20, 'recover': 1, 'protect': 1},
+                    terminal_audit={'status': 'TERMINAL_AUDIT_PASSED', 'source': 'STOPPED_NATIVE_FILES',
+                        'report_sha256': hashlib.sha256(b'{}').hexdigest(),
+                        'execution': copy.deepcopy(report['run_execution']), 'account_total_fills': 6,
+                        'storage': copy.deepcopy(report['runtime_timing']['storage'])})
+    return result, manifest
+
+
+@pytest.mark.parametrize('damage', ['none', 'profile', 'live_reads', 'report', 'fills', 'archive', 'dropped'])
+def test_live_observation_requires_full_terminal_audit(damage):
+    result, manifest = with_observation(*completed())
+    case = result['cases'][0]
+    if damage == 'profile': case['observation_profile'] = None
+    elif damage == 'live_reads': case['live_reports']['trade'] = 0
+    elif damage == 'report': case['terminal_audit']['status'] = 'FAILED'
+    elif damage == 'fills': case['terminal_audit']['account_total_fills'] = 0
+    elif damage == 'archive': case['terminal_audit']['storage']['archive'] = 'UNVERIFIED'
+    elif damage == 'dropped': case['terminal_audit']['storage']['dropped'] = 1
+    assert probe.passed(result, manifest) is (damage == 'none')
 
 
 @pytest.mark.parametrize('change', ['none', 'missing_case', 'same_case', 'application', 'positions', 'unknown',
@@ -349,6 +377,7 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
     assert manifest['source_qualification'] is None and manifest['qualification_ready'] is False
     assert manifest['artifact_selection'] == 'PINNED_IMAGE_DIAGNOSTIC'
     assert manifest['storage_profile'] == storage_profile
+    assert manifest['observation_profile'] == probe.OBSERVATION_PROFILE
     assert set(manifest['files']) == probe.STORED_FILES
     assert all(probe.sha(output / name) == digest for name, digest in manifest['files'].items())
     assert (installed / 'account').read_bytes() == b'original retained account'
@@ -361,13 +390,14 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
     assert observed_status['status'] == 'RUNNING'
     assert observed_status['active_case_result']['phases'] == ['prepare']
     if storage_profile:
-        completed_result, _ = history_completed()
+        completed_result, _ = with_observation(*history_completed())
         for case in completed_result['cases']:
             case['application_manifest_sha256'] = manifest['application_manifest_sha256']
             case['storage_profile'] = storage_profile
             case['final']['counts']['execution_model_calls'] = 3
             owner = output / 'data' / case['right'].lower() / 'owner'
             owner.mkdir(parents=True)
+            (owner.parent / 'terminal-report.json').write_text('{}')
             for name in ('options.db', 'options.db.authority.db'):
                 (owner / name).write_bytes(b'controlled verification source')
             case['checkpoint_proof'] = {'version': 'execution-row-checkpoint-v1',
@@ -382,6 +412,11 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
                 return json.dumps([item])
             return result
         monkeypatch.setattr(host, 'command', stopped)
+        assert probe.status(output)['status'] == 'HISTORY_RECOVERY_PASSED'
+        report = output / 'data/call/terminal-report.json'
+        report.write_text('{"changed":true}')
+        assert probe.status(output)['status'] == 'FAILED'
+        report.write_text('{}')
         assert probe.status(output)['status'] == 'HISTORY_RECOVERY_PASSED'
         (output / 'data/call/owner/options.db').write_bytes(b'changed after verification')
         assert probe.status(output)['status'] == 'FAILED'

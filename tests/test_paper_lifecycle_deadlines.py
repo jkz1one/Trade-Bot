@@ -1,6 +1,7 @@
 """Exercise subprocess deadlines with a virtual monotonic clock, not performance claims."""
 
 import importlib.util
+import hashlib
 import json
 import signal
 from pathlib import Path
@@ -40,7 +41,14 @@ def lifecycle(tmp_path, monkeypatch):
             self.returncode = None
             children.append(self)
             # Records alone cannot bypass the process exit/deadline check.
-            (output / (self.phase + '.json')).write_text(json.dumps({'status': evidence[self.phase]}))
+            value = {'status': evidence[self.phase], 'observation_profile': runner.OBSERVATION_PROFILE,
+                     'report_source': 'PUBLISHED_DASHBOARD', 'report_reads': 3}
+            if self.phase == 'protect':
+                report = output / 'terminal-report.json'
+                report.write_text('{}')
+                value['terminal_audit'] = {'status': 'TERMINAL_AUDIT_PASSED',
+                                          'report_sha256': hashlib.sha256(report.read_bytes()).hexdigest()}
+            (output / (self.phase + '.json')).write_text(json.dumps(value))
             if self.phase == 'prepare':
                 (output / 'history-seed.json').write_text('{"profile":"retained-flat-history-v1"}')
         def poll(self):
@@ -82,6 +90,39 @@ def test_checkpoint_profile_keeps_original_active_phase_budgets(lifecycle):
                         history_profile='retained-flat-history-v1', storage_profile='row-checkpoint-v1')
     assert result['storage_profile'] == 'row-checkpoint-v1'
     assert [p['timeout_seconds'] for p in result['phases']] == [900, 720, 75, 90]
+
+
+@pytest.mark.parametrize('damage', ['live', 'audit', 'changed_report'])
+def test_phase_exits_alone_cannot_bypass_live_and_terminal_evidence(lifecycle, monkeypatch, damage):
+    runner, output, *_ = lifecycle
+    launch = runner.subprocess.Popen
+    def corrupt(*args, **kwargs):
+        child = launch(*args, **kwargs)
+        if child.phase == 'protect':
+            path = output / 'protect.json'
+            value = json.loads(path.read_text())
+            if damage == 'live': value.pop('observation_profile')
+            elif damage == 'audit': value.pop('terminal_audit')
+            else: (output / 'terminal-report.json').write_text('{"changed":true}')
+            path.write_text(json.dumps(value))
+        return child
+    monkeypatch.setattr(runner.subprocess, 'Popen', corrupt)
+    with pytest.raises(ValueError, match='EVIDENCE_REQUIRED|REPORTS_REQUIRED|REPORT_CHANGED'):
+        run(runner, output)
+    assert json.loads((output / 'result.json').read_text())['status'] == 'FAILED'
+
+
+def test_audit_failure_status_keeps_fixed_operation_and_reason(lifecycle):
+    from test_paper_soak_host import host
+    runner, output, *_ = lifecycle
+    runner.module('paper-soak-host').failure_detail = host.failure_detail
+    output.mkdir()
+    (output / 'protect.json').write_text(json.dumps({
+        'status': 'FAILED', 'error_class': 'TimeoutError', 'error': 'REPORT_SOURCE_COPY_DEADLINE',
+        'active_operation': 'TERMINAL_AUDIT', 'secret': 'DO_NOT_PUBLISH'}))
+    detail = runner.phase_failure(output, 'protect')
+    assert detail['operation'] == 'TERMINAL_AUDIT' and detail['reason'] == 'REPORT_SOURCE_COPY_DEADLINE'
+    assert 'DO_NOT_PUBLISH' not in json.dumps(detail)
 
 
 @pytest.mark.parametrize('phase,ceiling', [('prepare', 900), ('trade', 720), ('recover', 75), ('protect', 90)])
