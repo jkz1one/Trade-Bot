@@ -8,16 +8,18 @@ current host procedure. The [entry-history repair](PAPER_ENTRY_HISTORY_20261207.
 passes 668 installed checks, 58 helper checks and both loaded local recovery
 cases. CALL and PUT each complete three round trips, both forced crashes,
 mandatory stopped audits and unchanged-file cold restores. The user has now
-[started the pinned host candidate](PAPER_ENTRY_HISTORY_HOST_20261207.json) with
-explicit row-checkpoint recovery and short entry checks. The current operator
-action reads that existing run; its image and stage results remain pending.
-Original deadlines and earlier failures remain recorded; host and connected
-acceptance remain unverified. Independent
+[supplied the running host candidate](PAPER_ENTRY_HISTORY_HOST_20261207.json)
+with explicit row-checkpoint recovery: CALL now passes three round trips, both
+crashes, the stopped audit and unchanged-file cold restore on the actual server.
+PUT has committed its full history and is trading. The current operator action
+reads that existing run; aggregate recovery, entry and entry-repeat results remain
+pending. Original deadlines and earlier failures remain recorded; full host and
+connected acceptance remain unverified. Independent
 [daily/soak reporting work](PAPER_LIVE_CONSUMERS_20261207.md) applies the
 published-live/stopped-audit separation to those remaining consumers; its exact
 test attempts and limits are in the linked validation receipt.
 
-The last completed [supplied host result](PAPER_PREFLIGHT_HOST_20261207.json) is the
+The earlier failed [supplied host preflight](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history
 committed in 632.79 seconds; CALL then failed with an inner `TimeoutError` after
 193.45 trading seconds. This is before the 720-second outer trading deadline.
@@ -49,8 +51,8 @@ the first unavailable prerequisite. Its 245 installed-code checks pass; this is
 not connected acceptance. The subsequent host run failed despite matching
 application bytes and runtime pins. That failure takes precedence over the local
 passes when judging server readiness. The reporting and entry-history repairs now
-pass the new loaded local cases; validate their matching new image under host conditions before advancing to
-duration and release mechanisms. The daily controller and older duration harness
+pass both loaded local cases and the new host CALL case; finish the same-image host
+candidate before advancing to duration and release mechanisms. The daily controller and older duration harness
 now use published live reads with a full audit after shutdown. Their newer
 scripts/fixtures require an explicitly bound, validated harness in later host
 qualification; the current retained candidate does not exercise these edits.

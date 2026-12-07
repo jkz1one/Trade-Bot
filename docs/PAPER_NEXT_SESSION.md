@@ -7,14 +7,21 @@ correction now pass both loaded local recovery cases. Each case completed three
 round trips, six fills, both forced recoveries, a mandatory full stopped report
 and independent cold integrity verification. All 668 installed checks and 58
 launcher checks pass. [Exact validation](PAPER_ENTRY_HISTORY_VALIDATION_20261207.json).
-These are local installed-package results; the new host result remains pending.
+The latest host observation now confirms the loaded CALL case passed. The
+overall host candidate remains running.
 
 ## One current host action
 
 The user already launched `fd360222adbe05d5ac6fbfc3aebccf1a749efdae` with
 `row-checkpoint-v1`; the [supplied receipt](PAPER_ENTRY_HISTORY_HOST_20261207.json)
-reports `STARTED` at `trade-bot-candidate-sg1wjd6h`. The image ID and stage results
-have not yet been supplied. Check this retained run; do not launch a duplicate.
+reports `RUNNING` at `trade-bot-candidate-sg1wjd6h` as of December 7, 2:55:51 p.m.
+New York. The pinned image is
+`sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096`.
+CALL passed three round trips, six fills, both deliberate crashes, its stopped
+audit and unchanged-file cold restore. Final positions and unresolved orders are
+zero. PUT committed all its history and entered the trading phase; its outcome
+has not been supplied. Entry and entry-repeat follow automatically only after
+recovery succeeds. Check this retained run; do not launch a duplicate.
 A disconnected SSH session does not stop its systemd controller.
 
 ```bash
