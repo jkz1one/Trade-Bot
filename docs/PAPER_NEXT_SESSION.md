@@ -16,8 +16,10 @@ local evidence only. Its explicit stopped migration is not wired into deploy,
 resume or the candidate runner; do not manually migrate the retained account from
 this implementation record. The older pinned image does not contain this change.
 The later [row-checkpoint protocol](PAPER_ROW_CHECKPOINT_20261207.md) also remains
-copy-only: its native regression and finite comparison pass, while loaded
-continuous and promotion evidence is still being completed. Do not invoke its
+copy-only: its native regression, finite comparison and loaded local CALL/PUT
+checks pass. Each local owner completes three round trips and two forced crash
+recoveries with final accounting and cold restore verification. Production-image,
+host-disk, duration and promotion evidence remain outstanding. Do not invoke its
 migration on the retained server account or use these local results to resume it.
 Provider readiness can be checked independently when the short regular-session
 operator action is prepared; a catalog-only capture is not trading acceptance.

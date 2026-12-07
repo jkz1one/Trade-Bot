@@ -25,9 +25,13 @@ ordered milestones and completion criteria below are unchanged.
 The [row-checkpoint write protocol](PAPER_ROW_CHECKPOINT_20261207.md) now removes
 repeated full-journal scans from a continuously verified writer after explicit
 stopped migration on copies. Full open/recovery verification and every native
-financial row remain. The installed 497-check regression and finite comparison
-pass; retained-load continuous CALL/PUT evidence is pending. This closes the
-write-fence implementation portion of 1A, not order-history capacity or host
+financial row remain. The initial installed 497-check regression and finite
+comparison pass; the final reporting revision passes 180 affected installed checks (one privilege-dependent
+skip). Loaded local CALL and PUT now each complete three round trips, both forced
+crash recoveries, exact final accounting and a full cold restore verification
+with 2,500 native inputs per table and 10,000 added flat snapshots. These are
+installed-package/two-CPU results on local tmpfs, not Docker/host-disk evidence.
+This closes the write-fence implementation portion of 1A, not order-history capacity or host
 qualification. Financial reducers still consume retained trade history. No
 release gate, deadline or operator boundary changes.
 

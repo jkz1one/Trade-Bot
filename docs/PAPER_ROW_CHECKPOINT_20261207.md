@@ -218,10 +218,42 @@ checks successful. Repaired trials needed only their first pinned attempt, so
 cache/order differences can explain that comparison. The deterministic test, not
 the six successes, demonstrates the added retry path. This diagnostic is not
 financial activity or a reliability percentile. The affected installed regression
-passes 180 checks with one privilege-dependent skip in 57.63 seconds. Fresh loaded
-CALL/PUT checks are running on application
+passes 180 checks with one privilege-dependent skip in 57.63 seconds. Both loaded
+CALL/PUT checks pass on application
 `81217e2f2cba64bff1ce9abb03c9a086052c24aa376c6e1baf304803e70a13da`,
 artifact inputs `7812c52a3f828d7b8d9dd6ab6561ab8eae86c9bdc16c4bcd194c82171d1baa7a`.
+
+## Final loaded local proof
+
+Implementation `58dc6e336a39f66b4a1e749116b278523a736838` passes both fresh cases
+on the final application/artifact hashes above. They ran concurrently on separate
+CPU pairs in the same environment, with network disabled and installed application
+bytes checked against the source. Original phase exit requirements are 0 / 86 /
+87 / 0; both cases meet them within the unchanged phase budgets.
+
+| Case | Prepare / trade / recover / protect seconds | Total seconds | Peak sampled tree RSS bytes |
+| --- | --- | --- | --- |
+| CALL | 315.20 / 610.51 / 9.03 / 22.88 | 957.75 | 546516992 |
+| PUT | 301.20 / 612.37 / 9.81 / 23.12 | 946.73 | 546791424 |
+
+Each owner retains the full 2,500-input-per-table / 10,000-flat-snapshot preparation,
+then records three entry fills, three exit fills, exactly six submits and three
+synthetic model charges. Both finish flat with zero unresolved orders and entries
+halted. Recovery preserves the pre-crash cost and decision fingerprints. A separate
+read-only full restore verification after shutdown returns VERIFIED for each pair.
+Concurrent reports and publication complete without reported failures. A stopped
+report from each owner also reconstructs all three round trips; hashes confirm
+all five owner/collector database files stay unchanged. The two interrupted timing
+writers remain explicitly recorded as expected abrupt-death evidence. This does
+not substitute for the unfinished duration/full-release terminal gate. The raw
+phase evidence and hashes are retained in the validation receipt.
+
+There are two passes on this final artifact. Earlier failures remain failed under
+their original artifacts; the earlier successful CALL case remains separate evidence.
+This is a finite local correctness/capacity observation, not a reliability percentile,
+strategy economics, full trading session, arbitrary trade-history capacity or host
+qualification. The synthetic price path and model replies cannot establish
+profitability or authentic provider feasibility. No original account is used.
 
 ## Dependency behaviors relied upon
 
@@ -307,13 +339,14 @@ abrupt deaths per owner. Preparation remains bounded at 900 seconds; trade,
 recovery and protection remain 720/75/90 seconds. No live/provider credentials or
 network are available. Local memory is sampled process-tree RSS, not a Docker
 cgroup limit or cross-UID host permission proof. Filesystem cache is outside that
-RSS measurement. Terminal results are recorded in
-the accompanying validation receipt when complete.
+RSS measurement. Terminal results are retained in
+the accompanying validation receipt.
 
 Review is by the implementing agent, not an independent human audit. The separate
 diff review covers atomicity, rollback, connection ownership, schema coverage,
 accounting consumers, reporting contention and finite performance limits.
 
-The next dependent work remains loaded lifecycle acceptance, supported trade-history
-capacity and the unfinished duration/full-release/promotion mechanisms, alongside
-authentic input feasibility. No performance number grants deployment permission.
+The next dependent work is production-image/host validation of this declared
+workload, supported trade-history capacity and the unfinished duration/full-release/
+promotion mechanisms, alongside authentic input feasibility. No performance number
+grants deployment permission.
