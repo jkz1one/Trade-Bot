@@ -82,13 +82,41 @@ The original account and retained diagnostic evidence are not rewritten or reset
 
 ## Validation
 
-Validation and exact identities will be recorded in the companion result receipt
-after the current bounded checks finish. The discriminating regression holds an
+The [validation receipt](PAPER_LIVE_REPORTING_VALIDATION_20261207.json) records
+381 passing installed-code checks and one cross-UID privilege skip. All imported
+application modules came from the noneditable installed package. The discriminating regression holds an
 exclusive lock on the native journal: the old copier reaches its unchanged
 deadline, while the published reader still verifies the same stored accounting.
 Other regressions reject stale, missing, terminal, misbound or invalid displays;
 refuse audit while an owner holds the lease; require the full terminal accounting
 and telemetry evidence; and reject changed final report bytes.
+
+The single loaded local CALL attempt **failed**. Preparation completed in 414.41
+seconds. During 625.79 trading seconds it completed 21 verified published reads,
+116 publications and two round trips. The third entry exhausted native acceptance
+with only 1.064807 seconds remaining when the child spawned. Its trace reached
+`IMPORTS`; the saved attempt records `FixtureProcessTimeout`, and venue submit
+count remained four. The workload correctly rejected this before its expected
+crash point (`ENTRY_DID_NOT_ACCEPT_ONCE`). Recovery and protection never started.
+The new report-copy path did not fail, but that is not a full lifecycle pass.
+
+After shutdown, the unchanged full-source report completed in 4.32 seconds while
+the owner lease was held. The [retained report](PAPER_LIVE_REPORTING_STOPPED_REPORT_20261207.json)
+confirms two entries, two exits and four fills. The unresolved third attempt
+remains unknown. A separate full cold restore verifies the journal/authority pair
+and confirms its bytes were unchanged. This stopped audit of a failed case cannot
+substitute for the mandatory three-round-trip completion audit. Its general
+runtime/publication failure arrays are empty; the workload's component failure,
+uncertain attempt and native timing are retained separately and remain controlling.
+
+A finite read-only profile replayed each of the five retained approvals five
+times: original admission replay used 0.453 of 0.790 profiled seconds; SQLite
+execution used 0.146 seconds. This identifies duplicated historical approval work
+as the next owner-path target under step 1A, without establishing an adequate
+latency improvement. An index alone would address only part of that work;
+another child-startup workaround would leave the repeated financial work in place.
+No cache, index, deadline extension or new runtime is introduced on this profile
+alone. The host launch remains held while that entry path is repaired and checked.
 
 Review is by the implementing agent, not an independent audit. Local tests and
 local tmpfs lifecycle execution are not Docker, host-disk or sustained connected

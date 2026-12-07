@@ -1,6 +1,6 @@
 {
   "version": "paper-live-reporting-validation-v1",
-  "status": "INSTALLED_CHECKS_PASSED_LOADED_CALL_RUNNING",
+  "status": "INSTALLED_CHECKS_PASSED_LOADED_CALL_FAILED",
   "base_commit": "4b2d4c6c1caa23ccaea9bddc340809a409f2f357",
   "application_changed": false,
   "application_manifest_sha256": "81217e2f2cba64bff1ce9abb03c9a086052c24aa376c6e1baf304803e70a13da",
@@ -68,8 +68,904 @@
     }
   ],
   "local_loaded_call": {
-    "status": "RUNNING",
-    "scope": "Two-CPU affinity and sampled tree RSS on local tmpfs, not Docker/host qualification"
+    "status": "FAILED",
+    "scope": "Two-CPU affinity and sampled tree RSS on local tmpfs, not Docker/host qualification",
+    "attempts": 1,
+    "complete_lifecycle_passes": 0,
+    "result": {
+      "version": "paper-loaded-lifecycle-v1",
+      "status": "FAILED",
+      "application_files": 346,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "81217e2f2cba64bff1ce9abb03c9a086052c24aa376c6e1baf304803e70a13da",
+      "artifact_inputs_sha256": "40a655da6abf5b42aaaf4b05b109631ed61e8bfcc5f7c42c96f17af1ab57793a",
+      "right": "CALL",
+      "fault": "CRASH_AFTER_ACCEPT",
+      "cpu_affinity": [
+        0,
+        1
+      ],
+      "memory_limit_bytes": 2147483648,
+      "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+      "peak_tree_rss_bytes": 638697472,
+      "phases": [
+        {
+          "phase": "prepare",
+          "timeout_seconds": 900,
+          "expected_exit_code": 0,
+          "pid": 6,
+          "exit_code": 0,
+          "elapsed_seconds": 414.40784908000023
+        },
+        {
+          "phase": "trade",
+          "timeout_seconds": 720,
+          "expected_exit_code": 86,
+          "pid": 22,
+          "exit_code": 1,
+          "elapsed_seconds": 625.786173859
+        }
+      ],
+      "seed_mib": 112,
+      "controller": "CONTINUOUS",
+      "history_profile": "retained-flat-history-v1",
+      "storage_profile": "row-checkpoint-v1",
+      "observation_profile": "published-live-terminal-audit-v1",
+      "live_reports": {},
+      "connected_health": "UNVERIFIED",
+      "host_qualification": "UNVERIFIED",
+      "qualification_ready": false,
+      "provider_calls": false,
+      "live_enabled": false,
+      "history_seed": {
+        "profile": "retained-flat-history-v1",
+        "counts": {
+          "execution_snapshots": 10001,
+          "execution_events": 10013,
+          "execution_mixed_runtime_inputs": 2500,
+          "execution_option_scope_runtime_inputs": 2500,
+          "execution_portfolio_orders": 0,
+          "execution_model_calls": 0
+        },
+        "collector_attempts": 2500,
+        "preparation_seconds": 386.24994307400084,
+        "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+        "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+        "source_account_used": false,
+        "provider_calls": false
+      },
+      "phase_failure": {
+        "phase": "trade",
+        "evidence_available": true,
+        "frames": [
+          {
+            "file": "app/mixed/connected_runtime.py",
+            "line": 679
+          },
+          {
+            "file": "app/mixed/connected_runtime.py",
+            "line": 218
+          }
+        ],
+        "error_class": "ComponentFailure",
+        "operation": "CONTROLLER",
+        "component_failures": [
+          {
+            "component": "RUNTIME",
+            "evidence_available": true,
+            "frames": [
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 175
+              },
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 603
+              },
+              {
+                "file": "app/options/runtime.py",
+                "line": 541
+              },
+              {
+                "file": "app/options/runtime.py",
+                "line": 191
+              },
+              {
+                "file": "app/options/runtime.py",
+                "line": 205
+              },
+              {
+                "file": "app/options/runtime.py",
+                "line": 247
+              }
+            ],
+            "error_class": "AssertionError"
+          }
+        ],
+        "shutdown_component_failures": [
+          {
+            "component": "RUNTIME",
+            "evidence_available": true,
+            "frames": [
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 175
+              },
+              {
+                "file": "app/mixed/connected_runtime.py",
+                "line": 603
+              },
+              {
+                "file": "app/options/runtime.py",
+                "line": 541
+              },
+              {
+                "file": "app/options/runtime.py",
+                "line": 191
+              },
+              {
+                "file": "app/options/runtime.py",
+                "line": 205
+              },
+              {
+                "file": "app/options/runtime.py",
+                "line": 247
+              }
+            ],
+            "error_class": "AssertionError"
+          }
+        ]
+      },
+      "error_class": "ValueError",
+      "error": "UNEXPECTED_LIFECYCLE_PROCESS_EXIT",
+      "history_progress": {
+        "status": "PREPARED",
+        "stage": "COMPLETE",
+        "planned_inputs": 2500,
+        "planned_snapshots": 10000,
+        "completed_inputs": 2500,
+        "completed_snapshots": 10000,
+        "history_committed": true,
+        "elapsed_seconds": 386.2485109999998
+      },
+      "elapsed_seconds": 1040.2124015340014
+    },
+    "trade": {
+      "version": "paper-continuous-recovery-v2",
+      "phase": "trade",
+      "status": "FAILED",
+      "right": "CALL",
+      "fault": "CRASH_AFTER_ACCEPT",
+      "clock": "CONTINUOUS_REAL_ELAPSED",
+      "controller": "app.mixed.connected_runtime.run",
+      "capture_attempts": 62,
+      "report_reads": 21,
+      "publications": 116,
+      "entry_cycles": [
+        "degen:5977320:portfolio:0",
+        "degen:5977321:portfolio:0",
+        "degen:5977322:portfolio:0"
+      ],
+      "history": [
+        {
+          "counts": {
+            "execution_portfolio_orders": 0,
+            "execution_model_calls": 0,
+            "execution_events": 10013,
+            "execution_option_opportunities": 0,
+            "execution_option_runtime_slots": 0
+          },
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 0,
+            "exit_fills": 0,
+            "completed_round_trips": 0,
+            "carry_in_exits": 0
+          },
+          "cash": "1000",
+          "settled_cash": "1000",
+          "positions": 0,
+          "submit_count": 0,
+          "entry_halted": 1,
+          "unresolved_orders": 0,
+          "order_payload_bytes": 0,
+          "model_calls_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "model_costs": [],
+          "database_bytes": 261136384
+        },
+        {
+          "counts": {
+            "execution_portfolio_orders": 1,
+            "execution_model_calls": 1,
+            "execution_events": 10034,
+            "execution_option_opportunities": 1,
+            "execution_option_runtime_slots": 7
+          },
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 0,
+            "exit_fills": 0,
+            "completed_round_trips": 0,
+            "carry_in_exits": 0
+          },
+          "cash": "1000",
+          "settled_cash": "1000",
+          "positions": 0,
+          "submit_count": 1,
+          "entry_halted": 0,
+          "unresolved_orders": 1,
+          "order_payload_bytes": 31311,
+          "model_calls_sha256": "a6fa666b6d6b2061a5e57b56cfee025c64f4be773412e6f15b432c2c2f3ac4d4",
+          "model_costs": [
+            "0.00002"
+          ],
+          "database_bytes": 261136384
+        },
+        {
+          "counts": {
+            "execution_portfolio_orders": 3,
+            "execution_model_calls": 2,
+            "execution_events": 10230,
+            "execution_option_opportunities": 2,
+            "execution_option_runtime_slots": 8
+          },
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 1,
+            "exit_fills": 1,
+            "completed_round_trips": 1,
+            "carry_in_exits": 0
+          },
+          "cash": "1028.70",
+          "settled_cash": "896.35",
+          "positions": 0,
+          "submit_count": 3,
+          "entry_halted": 0,
+          "unresolved_orders": 1,
+          "order_payload_bytes": 111984,
+          "model_calls_sha256": "7308a6f33ab9000628a1a06acf44176884a1e1c2ffdc8a22f32be6381b3492b9",
+          "model_costs": [
+            "0.00002",
+            "0.00002"
+          ],
+          "database_bytes": 261136384
+        },
+        {
+          "counts": {
+            "execution_portfolio_orders": 5,
+            "execution_model_calls": 3,
+            "execution_events": 10392,
+            "execution_option_opportunities": 3,
+            "execution_option_runtime_slots": 9
+          },
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 2,
+            "exit_fills": 2,
+            "completed_round_trips": 2,
+            "carry_in_exits": 0
+          },
+          "cash": "1057.40",
+          "settled_cash": "792.70",
+          "positions": 0,
+          "submit_count": 4,
+          "entry_halted": 1,
+          "unresolved_orders": 1,
+          "order_payload_bytes": 232221,
+          "model_calls_sha256": "2c8502e01662a68fe54c9860302576ccf2689a24e034daa15de134fb533fb69e",
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "database_bytes": 261136384
+        }
+      ],
+      "error_class": "ComponentFailure",
+      "error": "CONNECTED_COMPONENT_STOPPED:RUNTIME",
+      "component_failures": [
+        {
+          "component": "RUNTIME",
+          "error_class": "AssertionError",
+          "frames": [
+            {
+              "file": "app/mixed/connected_runtime.py",
+              "line": 175
+            },
+            {
+              "file": "app/mixed/connected_runtime.py",
+              "line": 603
+            },
+            {
+              "file": "app/options/runtime.py",
+              "line": 541
+            },
+            {
+              "file": "app/options/runtime.py",
+              "line": 191
+            },
+            {
+              "file": "app/options/runtime.py",
+              "line": 205
+            },
+            {
+              "file": "app/options/runtime.py",
+              "line": 247
+            }
+          ]
+        }
+      ],
+      "shutdown_component_failures": [
+        {
+          "component": "RUNTIME",
+          "error_class": "AssertionError",
+          "frames": [
+            {
+              "file": "app/mixed/connected_runtime.py",
+              "line": 175
+            },
+            {
+              "file": "app/mixed/connected_runtime.py",
+              "line": 603
+            },
+            {
+              "file": "app/options/runtime.py",
+              "line": 541
+            },
+            {
+              "file": "app/options/runtime.py",
+              "line": 191
+            },
+            {
+              "file": "app/options/runtime.py",
+              "line": 205
+            },
+            {
+              "file": "app/options/runtime.py",
+              "line": 247
+            }
+          ]
+        }
+      ]
+    },
+    "native_uncertain_attempt": [
+      {
+        "sequence": 10391,
+        "occurred_at": "2026-10-28T14:10:09.412904+00:00",
+        "kind": "ATTEMPT_UNCERTAIN",
+        "client_id": "option-409c51ffe05c4b7bae9497966b320d0a",
+        "payload": {
+          "error_class": "FixtureProcessTimeout"
+        }
+      }
+    ],
+    "final_order_states": [
+      {
+        "client_id": "option-6e31a3f2361a429794a08d6344572bdb",
+        "status": "FILLED",
+        "attempted_at": "2026-10-28T14:00:13.355674+00:00",
+        "order_id": "option-fixture-79c75685a0524c90887d97f0d819ad6a"
+      },
+      {
+        "client_id": "option-ae9c063c93894af5a3387df5e0f2bd84",
+        "status": "FILLED",
+        "attempted_at": "2026-10-28T14:00:32.995252+00:00",
+        "order_id": "option-fixture-6e07a6b8a1b54a5abbfa0c49f8cd3c5a"
+      },
+      {
+        "client_id": "option-46e31f8b7e094907aa0332b6969705e3",
+        "status": "FILLED",
+        "attempted_at": "2026-10-28T14:05:05.856227+00:00",
+        "order_id": "option-fixture-57c5512bee244f2bbc10cb52061f590c"
+      },
+      {
+        "client_id": "option-46429197f6024c0a8d0eb0a458468ffc",
+        "status": "FILLED",
+        "attempted_at": "2026-10-28T14:05:24.892298+00:00",
+        "order_id": "option-fixture-0b2f43bcc3ad4f40be24d2e52141e448"
+      },
+      {
+        "client_id": "option-409c51ffe05c4b7bae9497966b320d0a",
+        "status": "UNKNOWN",
+        "attempted_at": "2026-10-28T14:10:09.412904+00:00",
+        "order_id": null
+      }
+    ],
+    "cycle_timing": [
+      {
+        "authority_id": "ab194931-36e5-4f02-8f6b-c49de60a9e7f",
+        "elapsed_seconds": 1.653592,
+        "generation": 2,
+        "kind": "CYCLE",
+        "native": [
+          {
+            "child_stages": [
+              {
+                "cpu_seconds": 6e-06,
+                "elapsed_seconds": 3.3e-05,
+                "stage": "IMPORTS"
+              },
+              {
+                "cpu_seconds": 0.610899,
+                "elapsed_seconds": 0.612982,
+                "stage": "REQUEST"
+              },
+              {
+                "cpu_seconds": 0.619065,
+                "elapsed_seconds": 0.621475,
+                "stage": "VENUE_OPEN"
+              },
+              {
+                "cpu_seconds": 0.628974,
+                "elapsed_seconds": 0.631659,
+                "stage": "ACCEPT"
+              },
+              {
+                "cpu_seconds": 0.64199,
+                "elapsed_seconds": 0.645003,
+                "stage": "SERIALIZE"
+              },
+              {
+                "cpu_seconds": 0.642131,
+                "elapsed_seconds": 0.645588,
+                "stage": "COMPLETE"
+              }
+            ],
+            "child_trace_status": "OBSERVED",
+            "elapsed_seconds": 0.758,
+            "parent_phase": "RESPONSE_VALIDATE"
+          }
+        ],
+        "native_omitted": 0,
+        "packet_age_seconds": 0.344351,
+        "packet_sequence": 2502,
+        "packet_sha256": "9e5aba7c579b9d3979af45d4a1b0513c52d857fe82562cc49f1e33b320be7df4",
+        "slot": 5977320,
+        "spans": [
+          {
+            "elapsed_seconds": 0.006329,
+            "phase": "CYCLE_OPPORTUNITY_CLAIM",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.016421,
+            "phase": "SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.024965,
+            "phase": "STOCK_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.003033,
+            "phase": "SCOPE_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.030705,
+            "phase": "ENTRY_MODEL_ADMISSION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.046116,
+            "phase": "ENTRY_MODEL_REQUEST",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.002477,
+            "model_source_key": "degen:5977320:portfolio:0",
+            "phase": "ENTRY_MODEL",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.002087,
+            "phase": "ENTRY_MIXED_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.028377,
+            "phase": "ENTRY_SCOPE_RECEIPT_CHECK",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.002085,
+            "phase": "ENTRY_SCOPE_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.006116,
+            "phase": "ENTRY_OPTION_MARKET_READ",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.052248,
+            "phase": "ENTRY_REVIEW",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.137815,
+            "local_age_seconds": 0.670541,
+            "phase": "ADMISSION",
+            "quote_age_seconds": 1.670541,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.424718,
+            "phase": "ENTRY_SETTLEMENT_AND_RESERVATION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.001591,
+            "phase": "NATIVE_ACCEPT_SPAWN",
+            "remaining_at_start_seconds": 4.418145,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.758841,
+            "phase": "NATIVE_ACCEPT_TRANSPORT",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.767206,
+            "phase": "NATIVE_ACCEPT",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.999952,
+            "local_age_seconds": 0.808414,
+            "phase": "DISPATCH",
+            "quote_age_seconds": 1.808414,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          }
+        ],
+        "spans_omitted": 0,
+        "status": "COMPLETE",
+        "telemetry_id": "25b3844b-63f8-4163-aadf-86481bdf8d81",
+        "telemetry_version": "execution-telemetry-v1",
+        "trace_start_prepare_seconds": 0.006572,
+        "trace_storage": "DETACHED",
+        "version": "runtime-timing-v1"
+      },
+      {
+        "authority_id": "ab194931-36e5-4f02-8f6b-c49de60a9e7f",
+        "elapsed_seconds": 4.33092,
+        "generation": 2,
+        "kind": "CYCLE",
+        "native": [
+          {
+            "child_stages": [
+              {
+                "cpu_seconds": 9e-06,
+                "elapsed_seconds": 4.4e-05,
+                "stage": "IMPORTS"
+              },
+              {
+                "cpu_seconds": 0.979416,
+                "elapsed_seconds": 1.107969,
+                "stage": "REQUEST"
+              },
+              {
+                "cpu_seconds": 0.988023,
+                "elapsed_seconds": 1.116878,
+                "stage": "VENUE_OPEN"
+              },
+              {
+                "cpu_seconds": 1.004996,
+                "elapsed_seconds": 1.134271,
+                "stage": "ACCEPT"
+              },
+              {
+                "cpu_seconds": 1.039173,
+                "elapsed_seconds": 1.18896,
+                "stage": "SERIALIZE"
+              },
+              {
+                "cpu_seconds": 1.039323,
+                "elapsed_seconds": 1.189156,
+                "stage": "COMPLETE"
+              }
+            ],
+            "child_trace_status": "OBSERVED",
+            "elapsed_seconds": 1.525,
+            "parent_phase": "RESPONSE_VALIDATE"
+          }
+        ],
+        "native_omitted": 0,
+        "packet_age_seconds": 1.248025,
+        "packet_sequence": 2531,
+        "packet_sha256": "46e14d2824517de79c0083d2ded04341bdfc4e467d15ad8ddc01455825992bc2",
+        "slot": 5977321,
+        "spans": [
+          {
+            "elapsed_seconds": 0.008972,
+            "phase": "CYCLE_OPPORTUNITY_CLAIM",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.095129,
+            "phase": "SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.260549,
+            "phase": "STOCK_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.001929,
+            "phase": "SCOPE_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.204849,
+            "phase": "ENTRY_MODEL_ADMISSION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.255086,
+            "phase": "ENTRY_MODEL_REQUEST",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.005519,
+            "model_source_key": "degen:5977321:portfolio:0",
+            "phase": "ENTRY_MODEL",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.002929,
+            "phase": "ENTRY_MIXED_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.053221,
+            "phase": "ENTRY_SCOPE_RECEIPT_CHECK",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.001105,
+            "phase": "ENTRY_SCOPE_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.008798,
+            "phase": "ENTRY_OPTION_MARKET_READ",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.240622,
+            "phase": "ENTRY_REVIEW",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.564492,
+            "local_age_seconds": 2.486333,
+            "phase": "ADMISSION",
+            "quote_age_seconds": 3.486333,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.646437,
+            "phase": "ENTRY_SETTLEMENT_AND_RESERVATION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.017905,
+            "phase": "NATIVE_ACCEPT_SPAWN",
+            "remaining_at_start_seconds": 2.541501,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.52539,
+            "phase": "NATIVE_ACCEPT_TRANSPORT",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.538674,
+            "phase": "NATIVE_ACCEPT",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.727296,
+            "local_age_seconds": 3.05106,
+            "phase": "DISPATCH",
+            "quote_age_seconds": 4.05106,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          }
+        ],
+        "spans_omitted": 0,
+        "status": "COMPLETE",
+        "telemetry_id": "25b3844b-63f8-4163-aadf-86481bdf8d81",
+        "telemetry_version": "execution-telemetry-v1",
+        "trace_start_prepare_seconds": 0.007155,
+        "trace_storage": "DETACHED",
+        "version": "runtime-timing-v1"
+      },
+      {
+        "authority_id": "ab194931-36e5-4f02-8f6b-c49de60a9e7f",
+        "elapsed_seconds": 5.953916,
+        "generation": 2,
+        "kind": "CYCLE",
+        "native": [
+          {
+            "child_stages": [
+              {
+                "cpu_seconds": 1e-05,
+                "elapsed_seconds": 5.1e-05,
+                "stage": "IMPORTS"
+              }
+            ],
+            "child_trace_status": "OBSERVED",
+            "elapsed_seconds": 1.067,
+            "parent_phase": "RESPONSE_READ"
+          }
+        ],
+        "native_omitted": 0,
+        "packet_age_seconds": 1.897891,
+        "packet_sequence": 2561,
+        "packet_sha256": "7a7b6c40b0f58e2eb8d60d08bc0ddaee06a0d64dae29141b4ca08625329b4a4c",
+        "slot": 5977322,
+        "spans": [
+          {
+            "elapsed_seconds": 0.016935,
+            "phase": "CYCLE_OPPORTUNITY_CLAIM",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.241971,
+            "phase": "SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.661699,
+            "phase": "STOCK_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.003215,
+            "phase": "SCOPE_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.21091,
+            "phase": "ENTRY_MODEL_ADMISSION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.222116,
+            "phase": "ENTRY_MODEL_REQUEST",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.01183,
+            "model_source_key": "degen:5977322:portfolio:0",
+            "phase": "ENTRY_MODEL",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.000768,
+            "phase": "ENTRY_MIXED_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.071089,
+            "phase": "ENTRY_SCOPE_RECEIPT_CHECK",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.001022,
+            "phase": "ENTRY_SCOPE_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.010356,
+            "phase": "ENTRY_OPTION_MARKET_READ",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.239619,
+            "phase": "ENTRY_REVIEW",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.123089,
+            "local_age_seconds": 4.00101,
+            "phase": "ADMISSION",
+            "quote_age_seconds": 5.00101,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 2.413116,
+            "phase": "ENTRY_SETTLEMENT_AND_RESERVATION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.00834,
+            "phase": "NATIVE_ACCEPT_SPAWN",
+            "remaining_at_start_seconds": 1.064807,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.075527,
+            "phase": "NATIVE_ACCEPT_TRANSPORT",
+            "status": "FAILED"
+          },
+          {
+            "elapsed_seconds": 1.08245,
+            "phase": "NATIVE_ACCEPT",
+            "status": "FAILED"
+          },
+          {
+            "elapsed_seconds": 1.748625,
+            "local_age_seconds": 5.125529,
+            "phase": "DISPATCH",
+            "quote_age_seconds": 6.125529,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          }
+        ],
+        "spans_omitted": 0,
+        "status": "COMPLETE",
+        "telemetry_id": "25b3844b-63f8-4163-aadf-86481bdf8d81",
+        "telemetry_version": "execution-telemetry-v1",
+        "trace_start_prepare_seconds": 0.009335,
+        "trace_storage": "DETACHED",
+        "version": "runtime-timing-v1"
+      }
+    ],
+    "stopped_failure_audit": {
+      "scope": "Stopped audit of failed case; not lifecycle acceptance",
+      "report_seconds": 4.319776764999915,
+      "report_sha256": "830ad27b40df1078f57c709102feef1159d5c90bea4366491290b1bfb5ba5902",
+      "run_execution": {
+        "status": "RECORDED",
+        "entry_fills": 2,
+        "exit_fills": 2,
+        "completed_round_trips": 2,
+        "carry_in_exits": 0
+      },
+      "account_total_fills": 4,
+      "runtime_failures": [],
+      "publication_failures": [],
+      "runtime_timing_storage": {
+        "kind": "DETACHED",
+        "authority_id": "ab194931-36e5-4f02-8f6b-c49de60a9e7f",
+        "telemetry_id": "25b3844b-63f8-4163-aadf-86481bdf8d81",
+        "archive": "CONTENT_VERIFIED",
+        "writers": 1,
+        "dropped": 0,
+        "write_failures": 0,
+        "writers_not_closed": 0,
+        "read_view": "PRIVATE_SQLITE_SNAPSHOT",
+        "boundary": "LIVE_OBSERVATION_NOT_TERMINAL_PROOF",
+        "qualification_ready": false
+      },
+      "checkpoint_proof": {
+        "version": "execution-row-checkpoint-v1",
+        "restore": {
+          "status": "VERIFIED",
+          "authority_id": "ab194931-36e5-4f02-8f6b-c49de60a9e7f",
+          "generation": 452
+        },
+        "source_unchanged": true,
+        "files_sha256": {
+          "options.db": "96510706118d6899e435457698fa7d1c8b986330a32f05bcd18855fae33fc67e",
+          "options.db.authority.db": "8e78cc52b2ce3f2d21fcb449f965bf6ba1291f0b5f52d810e2cd42111ad77112"
+        }
+      }
+    },
+    "stopped_report_file": "PAPER_LIVE_REPORTING_STOPPED_REPORT_20261207.json",
+    "trade_log": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/workspace/scratch/dd628cda3621/trade-bot/tests/continuous_lifecycle.py\", line 497, in run\n    return asyncio.run(exercise(output, phase, right, fault))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py\", line 195, in run\n    return runner.run(main)\n           ^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py\", line 691, in run_until_complete\n    return future.result()\n           ^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/dd628cda3621/trade-bot/tests/continuous_lifecycle.py\", line 422, in exercise\n    await observe_controller(task, result, output, phase, clock, active, checkpoint)\n  File \"/workspace/scratch/dd628cda3621/trade-bot/tests/continuous_lifecycle.py\", line 457, in observe_controller\n    await task\n  File \"/workspace/scratch/b29c7148e65c/entry-atomic-env/lib/python3.12/site-packages/app/mixed/connected_runtime.py\", line 679, in run\n    await supervise(trade, collect, stop, publisher_run=publish if publisher else None)\n  File \"/workspace/scratch/b29c7148e65c/entry-atomic-env/lib/python3.12/site-packages/app/mixed/connected_runtime.py\", line 218, in supervise\n    raise ComponentFailure(\napp.mixed.connected_runtime.ComponentFailure: CONNECTED_COMPONENT_STOPPED:RUNTIME\n",
+    "trade_log_sha256": "73cde409694b71ee121b73db3ea19cba6abf457b5bdba7331c82bc96b10b3e17",
+    "recovery_and_protection_started": false,
+    "mandatory_three_round_trip_audit_passed": false,
+    "interpretation": "The reporting deadline did not recur across 21 published reads. Native acceptance for entry three had 1.064807 seconds remaining at spawn, timed out with only IMPORTS observed, and never increased venue submit_count beyond four. The strict crash checkpoint rejected this as ENTRY_DID_NOT_ACCEPT_ONCE. The stopped full report records two round trips/four fills; the unresolved attempt and failed lifecycle remain failed."
   },
   "host_image": "sha256:53e942db25cd05bdc901e72b410cdf6040e0938579f88fa455da8d676ce40adc",
   "host_runtime_release": "2f4f620c79fe63b21783a152d132aadd3ce8e120",
@@ -79,5 +975,22 @@
   "daily_paper_resumed": false,
   "full_release_qualified": false,
   "live_enabled": false,
-  "review": "Implementing agent; no independent audit"
+  "review": "Implementing agent; no independent audit",
+  "implementation_commit": "20e2a474d88ed45552dc46d8ef53633d28a33b78",
+  "followup_experiment": {
+    "scope": "Read-only cProfile of the five retained original approvals, five repetitions each, installed app/two-CPU affinity/network disabled; no controller rerun",
+    "calls": 25,
+    "elapsed_profile_seconds": 0.79,
+    "admission_replay_cumulative_seconds": 0.453,
+    "sqlite_execute_seconds": 0.146,
+    "query_plan": "SCAN execution_events; no event indexes",
+    "decision": "Repeated full historical approval reconstruction is the next owner-path target under step 1A. An event index alone addresses only part of measured work. This microprofile does not establish that any proposed change can meet the entry deadline. No cache, child-prewarm, index or deadline patch is introduced on this evidence alone.",
+    "profile_text": "         552909 function calls (515364 primitive calls) in 0.791 seconds\n\n   Ordered by: cumulative time\n   List reduced from 567 to 32 due to restriction <32>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n       25    0.010    0.000    0.790    0.032 portfolio_store.py:196(verify_order)\n       25    0.002    0.000    0.453    0.018 portfolio_admission.py:33(admit_portfolio_option)\n      920    0.137    0.000    0.324    0.000 {method 'validate_python' of 'pydantic_core._pydantic_core.SchemaValidator' objects}\n      665    0.001    0.000    0.304    0.000 main.py:693(model_validate)\n       25    0.001    0.000    0.197    0.008 accounting.py:248(reconstruct)\n       50    0.000    0.000    0.147    0.003 portfolio_accounting.py:96(parse_history)\n       50    0.146    0.003    0.146    0.003 {method 'execute' of 'sqlite3.Connection' objects}\n      150    0.001    0.000    0.130    0.001 evidence.py:14(fingerprint)\n       25    0.001    0.000    0.120    0.005 portfolio_admission.py:73(_admit_projected_option)\n       25    0.005    0.000    0.120    0.005 accounting.py:257(_reconstruct)\n31860/150    0.051    0.000    0.104    0.001 evidence.py:15(normalize)\n    11885    0.035    0.000    0.088    0.000 models.py:17(_decimal)\n       50    0.001    0.000    0.067    0.001 portfolio_accounting.py:192(apply_trade)\n       25    0.001    0.000    0.062    0.002 governor.py:31(_account)\n       25    0.003    0.000    0.049    0.002 governor.py:64(admit_option)\n     1070    0.001    0.000    0.047    0.000 main.py:427(model_dump)\n     1070    0.044    0.000    0.046    0.000 {method 'to_python' of 'pydantic_core._pydantic_core.SchemaSerializer' objects}\n    25300    0.026    0.000    0.044    0.000 {method 'as_tuple' of 'decimal.Decimal' objects}\n    57685    0.023    0.000    0.042    0.000 contracts.py:11(aware_times)\n      100    0.000    0.000    0.041    0.000 __init__.py:299(loads)\n      100    0.001    0.000    0.040    0.000 decoder.py:333(decode)\n      100    0.039    0.000    0.039    0.000 decoder.py:344(raw_decode)\n   156183    0.036    0.000    0.037    0.000 {built-in method builtins.isinstance}\n    57685    0.022    0.000    0.037    0.000 models.py:45(utc_times)\n       25    0.000    0.000    0.036    0.001 portfolio_store.py:68(intent)\n       50    0.001    0.000    0.025    0.001 fill_evidence.py:33(validate_fill)\n      305    0.002    0.000    0.025    0.000 __init__.py:183(dumps)\n      305    0.001    0.000    0.022    0.000 encoder.py:183(encode)\n      255    0.000    0.000    0.022    0.000 main.py:253(__init__)\n      305    0.020    0.000    0.020    0.000 encoder.py:205(iterencode)\n    25300    0.011    0.000    0.018    0.000 <string>:1(<lambda>)\n       50    0.000    0.000    0.017    0.000 accounting.py:44(_merge)\n\n\n"
+  },
+  "post_failure_audit_launcher": {
+    "initial_attempt": "FileNotFoundError for a new report scratch directory; no report/source changes",
+    "correction": "Create private scratch directory before invoking unchanged report helper",
+    "completed": true
+  },
+  "next_step": "Reduce duplicated financial approval/history work inside the entry deadline, verify accounting and tamper equivalence on retained copies, then rerun a bounded same-owner lifecycle. Do not start another host preflight yet."
 }

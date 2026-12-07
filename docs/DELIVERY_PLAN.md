@@ -5,8 +5,10 @@ to this path and requested that it change only when a more efficient, logical pa
 is supported by new evidence. This is the authoritative work order; dated reviews
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure. The saved exception now identifies the full-report
-observer. Its correction is undergoing the bounded local lifecycle check; no
-new server launch is requested until that check finishes.
+observer. Its correction passed the installed regression selection, but the
+bounded local lifecycle failed at the third native entry. No new server launch
+is requested. The next owner-path work is the duplicated financial history and
+approval reconstruction identified in that retained run.
 
 The latest [supplied host result](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history
@@ -15,8 +17,12 @@ committed in 632.79 seconds; CALL then failed with an inner `TimeoutError` after
 The supplied traceback identifies `REPORT_SOURCE_COPY_DEADLINE` in the test
 observer. The [correction](PAPER_LIVE_REPORTING_20261207.md) uses the production
 published view for live reporting and retains a mandatory full audit after
-shutdown. Installed regression checks pass; the loaded local run is pending. Preserve its image and evidence,
-the original account, timer and review hold. LIVE remains disabled.
+shutdown. Installed regression checks pass. The single loaded local CALL completed
+two round trips and 21 live reads, then timed out during the third native acceptance
+with 1.06 seconds remaining at spawn. Its full stopped report and cold integrity
+check are retained, but neither makes the failed lifecycle pass. Original entry
+deadlines remain. Preserve its image and evidence, the original account, timer and
+review hold. LIVE remains disabled.
 
 Implementation progress: [runtime packet storage](PAPER_PACKET_HISTORY_20261205.md)
 completes the first lossless receipt/payload separation in step 1A. Native readers,

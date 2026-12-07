@@ -9,17 +9,25 @@ for live observations, then requires a complete native report after shutdown.
 The latest saved entry-cycle state is not a terminal reconstruction; it does not
 establish the failed run's final fill count.
 
-No new server action is requested while the bounded local lifecycle check runs.
-The 381 installed-code regression checks pass, with one cross-UID privilege skip.
-The loaded CALL is still running; the first simulated entry/exit is observed but
-this is not a completed lifecycle or a host pass.
+No new server action is requested. The 381 installed-code regression checks pass,
+with one cross-UID privilege skip, but the loaded local CALL **failed** at entry
+three. Two round trips and 21 live published reads completed. The third native
+acceptance timed out after starting with only 1.06 seconds of its original lease
+remaining; the workload stopped before either forced-recovery phase. A subsequent
+stopped full report confirms four fills, and a read-only cold restore verifies
+unchanged journal/authority files. This is not a completed lifecycle or host pass.
 [Validation receipt](PAPER_LIVE_REPORTING_VALIDATION_20261207.json).
 
 Preserve the failed run and its existing immutable image:
 `sha256:53e942db25cd05bdc901e72b410cdf6040e0938579f88fa455da8d676ce40adc`,
 runtime release `2f4f620c79fe63b21783a152d132aadd3ce8e120`.
-A subsequent host check can reuse that image with the explicitly hashed diagnostic
-harness. No image rebuild or provider recapture is required for this correction.
+The reporting correction alone can reuse that image with the explicitly hashed
+diagnostic harness, but its local lifecycle has not passed. The next work is to
+reduce duplicated financial history/approval work inside the entry deadline and
+prove the affected accounting/recovery behavior before another loaded host run.
+A runtime change requires a matching new image; do not apply a new application's
+pass to this retained image. No new provider capture is needed for the current
+offline investigation.
 No migration, deployment, daily resume or real-money activation is included.
 
 The daily controller and older duration harness also request full source reports
