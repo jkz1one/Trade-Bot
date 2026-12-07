@@ -4,7 +4,8 @@ Approved delivery plan: December 5 New York, 2026. The user explicitly committed
 to this path and requested that it change only when a more efficient, logical path
 is supported by new evidence. This is the authoritative work order; dated reviews
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
-current host procedure and requests no new server launch.
+current host procedure. It now supplies one pinned input/recovery preflight;
+the host result remains pending.
 
 The latest supplied host result is the `616d998` CALL preparation timeout before
 trading. The existing image and failed evidence remain available. No result has
@@ -21,6 +22,15 @@ DEGEN read path now has a [bounded native input check](PAPER_INPUT_READINESS_202
 with retained attempts, original clocks and explicit failure stages; actual
 provider freshness remains unverified until it runs on authentic current data. The
 ordered milestones and completion criteria below are unchanged.
+
+The [December 7 preflight](PAPER_PREFLIGHT_20261207.md) completes the next operator
+handoff: one production image, a current calendar/catalog/input check first, then
+the explicit checkpoint profile through both loaded recovery cases. It stops at
+the first unavailable prerequisite. Its 245 installed-code checks pass; this is
+not host execution or connected acceptance. Reuse the existing local lifecycle
+proof because the application bytes and runtime dependencies are unchanged. Host
+output will decide whether to repair input/host issues or advance to the remaining
+duration and release mechanisms; do not launch those mechanisms prematurely.
 
 The [row-checkpoint write protocol](PAPER_ROW_CHECKPOINT_20261207.md) now removes
 repeated full-journal scans from a continuously verified writer after explicit
