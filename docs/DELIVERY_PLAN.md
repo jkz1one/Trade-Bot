@@ -25,8 +25,12 @@ one round trip, verified flat accounting and no native-read/report/runtime failu
 Do not repeat either completed prerequisite. The [duration gate](PAPER_DURATION_GATE_20261207.md)
 now binds both prerequisites to the same image and requires six scheduled round
 trips on one continuously running owner, accumulated history and independent
-stopped verification. Its local two-cycle probe passes; its sustained host result
-is still pending. Full-release installation remains refused.
+stopped verification. Its local two-cycle probe passes; its sustained host job is now [running](PAPER_DURATION_HOST_START_20261207.json),
+with no terminal result yet. The [remaining release mechanism](PAPER_RELEASE_GATES_20261207.md)
+now binds production image/helper compatibility, sealed copy migration and authentic
+provider diagnostics. Its local checks do not satisfy the pending host gates.
+The new installation path requires their verified aggregate and stays paused;
+no installation or resume has occurred.
 
 The earlier failed [supplied host preflight](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history
@@ -115,8 +119,9 @@ trading lifecycle correctness and strategy economics are distinct outcomes.
 | 7 — separate decision | Broader production | Credible held-out economics after all costs, acceptable drawdown and sustained operational evidence, followed by a reviewed production/scale decision. Neither a PAPER pass nor a small live pilot proves profitability or authorizes automatic scaling. |
 
 Steps 1A and 1B proceed alongside each other; later dependent steps do not skip
-their prerequisites. The duration and full-release gate refusals remain in force
-until their mechanisms and acceptance requirements are completed. Each additional
+their prerequisites. The duration and paused-installation gates now have explicit mechanisms;
+their required host evidence remains pending. Full connected-release acceptance
+still requires the conditions below. Each additional
 strategy requires its own input, lifecycle and economic evidence.
 
 ## Required trade and decision record

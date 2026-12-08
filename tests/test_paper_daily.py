@@ -355,6 +355,8 @@ def test_atomic_state_retains_pause_across_install(monkeypatch, tmp_path):
     commands = []
     monkeypatch.setattr(daily.subprocess, 'run', lambda args, **k: commands.append(args))
     daily.save(tmp_path / 'paused.json', {'requested_at': 'before upgrade'})
+    daily.save(tmp_path / 'config.json', {'version': 'paper-daily-v1', 'release': 'a' * 40,
+                                        'image_id': 'sha256:' + 'b' * 64, 'max_feed_recoveries': 2})
     first = daily.install()
     second = daily.install()
     assert first['paused'] and second['paused'] and second['updated']
@@ -365,6 +367,86 @@ def test_atomic_state_retains_pause_across_install(monkeypatch, tmp_path):
     (unit_home / (daily.UNIT + '.timer')).write_text('foreign unit')
     with pytest.raises(ValueError, match='UNMANAGED'):
         daily.install()
+
+
+@pytest.mark.parametrize('changed', ['missing', 'release', 'image'])
+def test_legacy_install_cannot_bypass_release_gates(monkeypatch, tmp_path, changed):
+    monkeypatch.setattr(daily, 'HOME', tmp_path)
+    monkeypatch.setattr(daily, 'UNIT_HOME', tmp_path / 'units')
+    monkeypatch.setattr(daily.host, 'no_active_session', lambda: None)
+    monkeypatch.setattr(daily, 'private', lambda *a: None)
+    monkeypatch.setattr(daily.host.h, 'command', lambda args: SimpleNamespace(
+        stdout='a' * 40 if args[1] == 'rev-parse' else ''))
+    config = {'release': 'a' * 40, 'image_id': 'sha256:' + 'b' * 64}
+    if changed == 'release':
+        config['release'] = 'c' * 40
+    if changed != 'missing':
+        daily.save(tmp_path / 'config.json', config)
+    monkeypatch.setattr(daily.host, 'image', lambda _: 'sha256:' + 'c' * 64)
+    monkeypatch.setattr(daily, 'save', lambda *a: pytest.fail('configuration changed'))
+    monkeypatch.setattr(daily.subprocess, 'run', lambda *a, **k: pytest.fail('build or systemd action'))
+    with pytest.raises(ValueError, match='PAPER_RELEASE_GATES_REQUIRED'):
+        daily.install()
+
+
+def test_separate_helper_install_preserves_runtime_image_and_pause(monkeypatch, tmp_path):
+    import json
+
+    monkeypatch.setattr(daily, 'HOME', tmp_path)
+    units = tmp_path / 'units'
+    units.mkdir()
+    monkeypatch.setattr(daily, 'UNIT_HOME', units)
+    monkeypatch.setattr(daily.host, 'no_active_session', lambda: None)
+    monkeypatch.setattr(daily.host.h, 'command', lambda args: SimpleNamespace(
+        stdout='c' * 40 if args[1] == 'rev-parse' else ''))
+    monkeypatch.setattr(daily.host, 'image', lambda _: pytest.fail('tag resolution or rebuild'))
+    monkeypatch.setattr(daily.Backend, 'info', lambda _: {**Fake().plan, 'start_blockers': []})
+    monkeypatch.setattr(daily.Backend, 'enabled', lambda _: False)
+    receipt = {'release': 'a' * 40, 'helper_release': 'c' * 40,
+               'image_id': 'sha256:' + 'b' * 64, 'helper_binding': {'files': 'bound'}}
+    monkeypatch.setattr(daily, 'module', lambda *a: SimpleNamespace(verify=lambda *a, **k: receipt))
+    calls = []
+    monkeypatch.setattr(daily.subprocess, 'run', lambda args, **k: calls.append(args))
+    evidence = tmp_path / 'image-evidence'
+    evidence.mkdir()
+    receipt['image_evidence'] = str(evidence)
+    (tmp_path / 'paused.json').write_text('{"requested_at":"before install"}')
+    # Existing private host checks remain in the other real root-user tests.
+    monkeypatch.setattr(daily, 'private', lambda *a: None)
+    result = daily.install(start_timer=False, runtime_release=receipt['release'],
+                           image_id=receipt['image_id'], image_evidence=evidence, release_evidence=evidence)
+    config = json.loads((tmp_path / 'config.json').read_text())
+    assert config['release'] == 'a' * 40 and config['helper_release'] == 'c' * 40
+    assert config['helper_binding'] == receipt['helper_binding']
+    assert result['image_id'] == receipt['image_id'] and result['paused']
+    assert calls == [['systemctl', 'daemon-reload'], ['systemctl', 'enable', daily.UNIT + '.timer']]
+    assert 'before install' in (tmp_path / 'paused.json').read_text()
+    for kwargs in ({'start_timer': True}, {'image_evidence': None}, {'release_evidence': None}):
+        args = dict(start_timer=False, runtime_release=receipt['release'],
+                    image_id=receipt['image_id'], image_evidence=evidence, release_evidence=evidence) | kwargs
+        with pytest.raises(ValueError, match='PAUSED_IMAGE_BOUND_INSTALL_REQUIRED'):
+            daily.install(**args)
+
+
+def test_split_helper_backend_pins_original_runtime_and_rejects_changed_helpers(monkeypatch):
+    config = {'release': 'a' * 40, 'helper_release': 'c' * 40,
+              'image_id': 'sha256:' + 'b' * 64, 'helper_binding': {'files': 'bound'}}
+    backend = daily.Backend(config)
+    monkeypatch.setenv(daily.host.h.artifact.PIN_ENV, 'sha256:' + '0' * 64)
+    monkeypatch.setenv(daily.host.h.artifact.RUNTIME_ENV, '0' * 40)
+    monkeypatch.setattr(daily.host.h, 'command', lambda args: SimpleNamespace(
+        stdout='c' * 40 if args[1] == 'rev-parse' else ''))
+    monkeypatch.setattr(daily, 'module', lambda *a: SimpleNamespace(helper_binding=lambda *a: config['helper_binding']))
+    seen = []
+    monkeypatch.setattr(daily.subprocess, 'run', lambda command, **kwargs:
+                        seen.append(kwargs['env']) or SimpleNamespace(returncode=0, stdout='{"status":"DAILY_INFO"}', stderr=''))
+    assert backend.invoke(['daily-info'])['status'] == 'DAILY_INFO'
+    assert seen[0][daily.host.h.artifact.RUNTIME_ENV] == config['release']
+    assert seen[0][daily.host.h.artifact.PIN_ENV] == config['image_id']
+    monkeypatch.setattr(daily, 'module', lambda *a: SimpleNamespace(helper_binding=lambda *a: {'changed': True}))
+    with pytest.raises(ValueError, match='SCHEDULE_HELPER_BINDING_CHANGED'):
+        backend.invoke(['daily-info'])
+    assert len(seen) == 1
 
 
 def test_daily_info_host_uses_installed_image_readonly_without_auth(monkeypatch):
@@ -400,6 +482,40 @@ def test_explicit_resume_preserves_same_day_launch_guard(monkeypatch, tmp_path):
     assert not (tmp_path / 'paused.json').exists()
 
 
+@pytest.mark.parametrize('paused', [True, False])
+def test_activation_hold_refuses_resume_without_clearing_original_review(monkeypatch, tmp_path, paused):
+    tmp_path.chmod(0o700)
+    monkeypatch.setattr(daily, 'HOME', tmp_path)
+    daily.save(tmp_path / 'config.json', {'release': 'a' * 40})
+    daily.save(tmp_path / 'activation.json', {'stage': 'MIGRATION_STARTED'})
+    if paused:
+        daily.save(tmp_path / 'paused.json', {'requested_at': 'before activation'})
+    state = {'attention': 'SESSION_STOPPED_REVIEW_REQUIRED', 'timeout_review': {'run_id': 'retained'},
+             'days': {'2026-11-09': {'launch_attempted': True, 'done': True}}}
+    daily.save(tmp_path / 'state.json', state)
+    monkeypatch.setattr(daily.Backend, 'verify', lambda _: None)
+    monkeypatch.setattr(daily.Backend, 'active', lambda _: [])
+    monkeypatch.setattr(daily.Backend, 'info', lambda _: {'start_blockers': []})
+    with pytest.raises(ValueError, match='RELEASE_ACTIVATION_REVIEW_REQUIRED'):
+        daily.main(['resume'])
+    assert daily.read(tmp_path / 'state.json') == state
+    assert (tmp_path / 'paused.json').exists() is paused
+    assert daily.read(tmp_path / 'activation.json')['stage'] == 'MIGRATION_STARTED'
+    inspected = daily.main(['status'])
+    assert inspected['paused'] and inspected['activation_pending']
+
+
+def test_activation_hold_blocks_new_tick_even_if_pause_file_is_missing(tmp_path, monkeypatch):
+    (tmp_path / 'activation.json').write_text('{"stage":"MIGRATION_STARTED"}')
+    backend = daily.Backend({'release': 'a' * 40, 'image_id': 'pinned'}, home=tmp_path)
+    monkeypatch.setattr(backend, 'verify', lambda: pytest.fail('preparation during activation'))
+    monkeypatch.setattr(backend, 'info', lambda: pytest.fail('owner read during activation'))
+    state = {}
+    daily.tick(state, backend, lambda _: None, dt('2026-11-09T15:00:00'))
+    assert state['status'] == 'PAUSED' and not backend.enabled()
+    assert not (tmp_path / 'paused.json').exists()
+
+
 def test_pause_during_launch_stops_exact_worker_before_lock_release(monkeypatch, tmp_path):
     tmp_path.chmod(0o700)
     monkeypatch.setattr(daily, 'HOME', tmp_path)
@@ -418,6 +534,7 @@ def test_pause_during_launch_stops_exact_worker_before_lock_release(monkeypatch,
 
 def test_stop_remains_available_with_changed_checkout_and_rejects_replaced_worker(monkeypatch, tmp_path):
     backend = daily.Backend({'image_id': 'pinned'}, tmp_path)
+    (tmp_path / 'activation.json').write_text('{"stage":"MIGRATION_STARTED"}')
     item = {'Id': 'b' * 64, 'Image': 'pinned', 'Config': {'Labels': {daily.host.LABEL: 'true'}}}
     monkeypatch.setattr(daily.host.h, 'container', lambda *a, **k: item)
     calls = []

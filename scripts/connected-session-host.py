@@ -1094,6 +1094,7 @@ def main(argv=None):
         if h.command(["git", "status", "--porcelain"]).stdout:
             raise ValueError("Clean release checkout required")
         release = h.command(["git", "rev-parse", "HEAD"]).stdout.strip()
+        release = h.artifact.runtime_release(release)
         if not re.fullmatch("[a-f0-9]{40}", release):
             raise ValueError("Pinned release required")
         result = run(a, release)

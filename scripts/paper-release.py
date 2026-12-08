@@ -43,11 +43,16 @@ def git(root, *args):
     return command(['git', *args], cwd=root).stdout.strip()
 
 
-def structured(root, script, args, expected, *, timeout=300, image_id=None):
+def structured(root, script, args, expected, *, timeout=300, image_id=None, runtime_release=None):
     env = dict(os.environ)
     env.pop(soak.artifact.PIN_ENV, None)
+    env.pop('TRADE_BOT_RUNTIME_RELEASE', None)
     if image_id is not None:
         env[soak.artifact.PIN_ENV] = image_id
+    if runtime_release is not None:
+        if image_id is None:
+            raise ValueError('PINNED_RUNTIME_IMAGE_REQUIRED')
+        env['TRADE_BOT_RUNTIME_RELEASE'] = runtime_release
     output = command(['python3', str(root/'scripts'/script), *args], cwd=root, timeout=timeout, check=False, env=env)
     if len(output.stdout) + len(output.stderr) > 1024*1024:
         raise ValueError('RELEASE_REPORT_BOUND')
@@ -90,7 +95,7 @@ def quiesce(checkout, record, persist):
         persist()
 
 
-def qualified_image(evidence, release, *, deploy, runtime_root=None):
+def qualified_image(evidence, release, *, deploy, runtime_root=None, release_evidence=None):
     """No Docker rebuild, tag write, provider read or scheduler mutation here."""
     if evidence is None:
         raise ValueError('QUALIFIED_RUNTIME_EVIDENCE_REQUIRED')
@@ -107,13 +112,38 @@ def qualified_image(evidence, release, *, deploy, runtime_root=None):
         raise ValueError('VERIFIED_MATCHING_RUNTIME_SERIES_REQUIRED')
     soak.bound_manifest(evidence, receipt)
     soak.inspect_image(receipt)
+    result = {'status': 'QUALIFIED_IMAGE_REUSED', 'image_id': receipt['image_id'],
+              'evidence_directory': str(evidence), 'qualification_sha256': receipt['qualification_sha256']}
     if deploy:
-        # A series of fresh accounts is not the supported-history, recovery,
-        # endurance and strategy/input contract. No installer can bypass that
-        # unfinished boundary using this earlier, weaker deployment workflow.
-        raise ValueError('FULL_RELEASE_QUALIFICATION_NOT_IMPLEMENTED')
-    return {'status': 'QUALIFIED_IMAGE_REUSED', 'image_id': receipt['image_id'],
-            'evidence_directory': str(evidence), 'qualification_sha256': receipt['qualification_sha256']}
+        result.update(verified_release_gate(release_evidence, runtime_root, release, receipt['image_id'], evidence))
+    return result
+
+
+def release_gate():
+    spec = importlib.util.spec_from_file_location('release_gate', ROOT / 'scripts/paper-release-gate.py')
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    return gate
+
+
+def verified_release_gate(evidence, runtime_root, release, image_id, series):
+    """A full stopped evidence chain permits installation while remaining paused."""
+    if evidence is None:
+        raise ValueError('PAPER_RELEASE_GATES_REQUIRED')
+    checked = release_gate().verify(Path(evidence), helper_root=ROOT, runtime_root=runtime_root,
+                                   require_current_provider=True)
+    if (checked.get('release') != release or checked.get('image_id') != image_id
+            or Path(checked['series_evidence']).resolve(strict=True) != series
+            or checked.get('helper_release') != git(ROOT, 'rev-parse', 'HEAD')
+            or checked.get('paused_installation_only') is not True):
+        raise ValueError('MATCHING_PAPER_RELEASE_GATES_REQUIRED')
+    return {'release_gate_evidence': str(Path(evidence).resolve(strict=True)),
+            'helper_release': checked['helper_release'],
+            'image_evidence': checked['image_evidence'],
+            'migration_evidence': checked['migration_evidence'],
+            'provider_evidence': checked['provider_evidence'],
+            'target_session': checked['target_session'],
+            'storage_profile': 'row-checkpoint-v1'}
 
 
 def migration_expectation(evidence, artifact):
@@ -121,6 +151,15 @@ def migration_expectation(evidence, artifact):
     if evidence is None:
         raise ValueError('MIGRATION_REHEARSAL_REQUIRED')
     evidence = Path(evidence).resolve(strict=True)
+    if artifact.get('storage_profile') == 'row-checkpoint-v1':
+        spec = importlib.util.spec_from_file_location('release_migration', ROOT / 'scripts/paper-migration-check.py')
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+        record = migration.verify(evidence, image_id=artifact['image_id'],
+                                  series_evidence=Path(artifact['evidence_directory']),
+                                  storage_profile=artifact['storage_profile'])
+        return {name: record['result'][name] for name in
+                ('source_identity', 'history', 'migration', 'storage_profile', 'migrations', 'storage')}
     record = json.loads((evidence / 'check.json').read_text())
     result = record.get('result') or {}
     if (record.get('version') != 'paper-migration-check-host-v1'
@@ -185,8 +224,26 @@ def migrate_account(folder, artifact, expected):
             command(['docker', 'stop', '--time', '5', container], check=False)
 
 
+def clear_activation_hold():
+    """Only a completed paused handoff or pre-migration rollback releases it."""
+    path = daily.HOME / 'activation.json'
+    retained = daily.read(path)
+    try:
+        path.unlink()
+        fd = os.open(daily.HOME, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError:
+        # A failed durability acknowledgement is a review outcome. Keep the
+        # activation interlock even when unlink succeeded before fsync failed.
+        daily.save(path, retained)
+        raise
+
+
 def execute(checkout, *, deploy=False, output=None, qualification=None, migration_evidence=None,
-            runtime_root=None, after_read_timeout=None):
+            runtime_root=None, after_read_timeout=None, release_evidence=None):
     checkout = Path(checkout).resolve()
     if checkout == ROOT.resolve() or not checkout.is_dir():
         raise ValueError('SEPARATE_INSTALLED_CHECKOUT_REQUIRED')
@@ -199,28 +256,41 @@ def execute(checkout, *, deploy=False, output=None, qualification=None, migratio
     release, prior = git(runtime_root, 'rev-parse', 'HEAD'), git(checkout, 'rev-parse', 'HEAD')
     if not re.fullmatch('[a-f0-9]{40}', release) or not re.fullmatch('[a-f0-9]{40}', prior):
         raise ValueError('PINNED_RELEASE_REQUIRED')
-    git(checkout, 'merge-base', '--is-ancestor', prior, release)
+    helper_release = git(ROOT, 'rev-parse', 'HEAD')
+    git(checkout, 'merge-base', '--is-ancestor', prior, helper_release if deploy else release)
+    if deploy:
+        git(ROOT, 'merge-base', '--is-ancestor', release, helper_release)
     git(ROOT, 'merge-base', '--is-ancestor', release, 'origin/slice2/robinhood-read-shadow')
-    artifact = qualified_image(qualification, release, deploy=deploy, runtime_root=runtime_root)
+    artifact = qualified_image(qualification, release, deploy=deploy, runtime_root=runtime_root,
+                               release_evidence=release_evidence)
+    if deploy:
+        bound_migration = artifact.get('migration_evidence')
+        if bound_migration is None:
+            raise ValueError('PAPER_RELEASE_GATES_REQUIRED')
+        if migration_evidence is not None and Path(migration_evidence).resolve() != Path(bound_migration).resolve():
+            raise ValueError('MATCHING_MIGRATION_REHEARSAL_REQUIRED')
+        migration_evidence = Path(bound_migration)
     expected_migration = migration_expectation(migration_evidence, artifact) if deploy else None
     if command(['docker', 'ps', '--filter', 'label=' + soak.LABEL, '--format', '{{.ID}}']).stdout.strip():
         raise ValueError('OFFLINE_QUALIFICATION_STILL_RUNNING')
     folder = Path(tempfile.mkdtemp(prefix='trade-bot-release-', dir='/root')) if output is None else Path(output)
     if output is not None:
         folder.mkdir(mode=0o700)
-    record = {'version': 'paper-release-v2', 'release': release, 'prior_release': prior,
+    record = {'version': 'paper-release-v3', 'release': release, 'prior_release': prior,
+              'helper_release': artifact.get('helper_release'),
               'qualified_artifact': artifact,
               'operation': 'deploy' if deploy else 'preflight', 'status': 'CHECKING',
               'started_at': datetime.now(UTC).isoformat(), 'stages': [],
               'live_enabled': False, 'scheduler_resumed': False, 'account_reset': False}
     def persist():
         daily.save(folder/'release.json', record)
-    def step(name, root, script, args, expected, timeout=300, *, image_id=None):
+    def step(name, root, script, args, expected, timeout=300, *, image_id=None, runtime_release=None):
         record['stage'] = name
         persist()
         try:
             result = structured(root, script, args, set(expected), timeout=timeout,
-                                image_id=image_id or artifact['image_id'])
+                                image_id=image_id or artifact['image_id'],
+                                runtime_release=runtime_release or (release if image_id is None else None))
         except ReleaseStageFailed as exc:
             record['last_failure'] = exc.detail
             persist()
@@ -246,11 +316,17 @@ def execute(checkout, *, deploy=False, output=None, qualification=None, migratio
                     info, after_read_timeout)
                 persist()
             target = info['target_session']
+            if deploy and target != artifact['target_session']:
+                raise ValueError('MATCHING_PROVIDER_SESSION_REQUIRED')
             record['target_session'] = target
             dates = [target]
             if info.get('swing_history_enrolled'):
                 dates.append(info['swing_expiration'])
             for day in dict.fromkeys(dates):
+                if deploy and day == target:
+                    # The aggregate has already reverified this target's raw
+                    # catalog and input captures. Do not make them twice.
+                    continue
                 step('capture-' + day, runtime_root, 'connected-session-host.py', ['capture-session', '--target-session', day], ['CATALOG_CAPTURED'])
             snapshot = step('snapshot', runtime_root, 'connected-session-host.py', ['recover-snapshot'], ['PUBLISHED'])
             if snapshot.get('source_modified') is not False or snapshot.get('held_plays') != 0:
@@ -266,10 +342,14 @@ def execute(checkout, *, deploy=False, output=None, qualification=None, migratio
             if deploy:
                 if git(checkout, 'rev-parse', 'HEAD') != prior or git(checkout, 'status', '--porcelain'):
                     raise ValueError('INSTALLED_CHECKOUT_CHANGED')
+                repeated = verified_release_gate(release_evidence, runtime_root, release,
+                                                  artifact['image_id'], Path(artifact['evidence_directory']))
+                if any(artifact.get(key) != value for key, value in repeated.items()):
+                    raise ValueError('RELEASE_GATES_CHANGED_BEFORE_INSTALL')
                 record['stage'] = 'activate'
                 persist()
                 original_config = daily.read(daily.HOME/'config.json')
-                if not original_config or original_config.get('release') != prior:
+                if not original_config or original_config.get('helper_release', original_config.get('release')) != prior:
                     raise ValueError('PRIOR_INSTALLED_RELEASE_MISMATCH')
                 unit_files = {daily.UNIT_HOME/name: (daily.UNIT_HOME/name).read_bytes()
                               for name in daily.units(checkout)}
@@ -285,19 +365,29 @@ def execute(checkout, *, deploy=False, output=None, qualification=None, migratio
                 # application-level pause durable before changing code or format.
                 record['activation_paused'] = True
                 persist()
+                daily.save(daily.HOME / 'activation.json', {'evidence_directory': str(folder),
+                           'release': release, 'helper_release': artifact['helper_release'],
+                           'reason': 'RELEASE_ACCOUNT_MIGRATION'})
                 if not (daily.HOME / 'paused.json').exists():
                     daily.save(daily.HOME / 'paused.json', {'requested_at': datetime.now(UTC).isoformat(),
                                'reason': 'RELEASE_ACCOUNT_MIGRATION', 'evidence_directory': str(folder)})
                 try:
                     command(['docker', 'tag', artifact['image_id'], 'trade-bot-dashboard:' + release])
-                    git(checkout, 'switch', '--detach', release)
-                    result = step('install', checkout, 'paper-daily.py', ['install', '--keep-timer-stopped'], ['DAILY_SCHEDULE_INSTALLED'])
-                    if result.get('release') != release or result.get('image_id') != artifact['image_id']:
+                    git(checkout, 'switch', '--detach', artifact['helper_release'])
+                    result = step('install', checkout, 'paper-daily.py',
+                                  ['install', '--keep-timer-stopped', '--runtime-release', release,
+                                   '--image-id', artifact['image_id'], '--image-evidence', artifact['image_evidence'],
+                                   '--release-evidence', artifact['release_gate_evidence']],
+                                  ['DAILY_SCHEDULE_INSTALLED'])
+                    if (result.get('release') != release or result.get('image_id') != artifact['image_id']
+                            or result.get('helper_release') != artifact['helper_release']):
                         raise ValueError('INSTALLED_RELEASE_IDENTITY_CHANGED')
                     lock_fd = os.open(daily.HOME / 'controller.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
                     with os.fdopen(lock_fd, 'a') as lock:
                         daily.private(daily.HOME / 'controller.lock')
                         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        if not (daily.HOME / 'paused.json').exists():
+                            raise ValueError('DURABLE_MIGRATION_PAUSE_REQUIRED')
                         daily.host.no_active_session()
                         # Persist before invoking a child: a lost response may
                         # conceal a committed migration. Never restore old code.
@@ -305,10 +395,11 @@ def execute(checkout, *, deploy=False, output=None, qualification=None, migratio
                                       account_source_modified=None)
                         persist()
                         migration = migrate_account(folder, artifact, expected_migration)
-                        record['account_source_modified'] = migration['migration']['status'] == 'MIGRATED'
+                        record['account_source_modified'] = any(stage.get('status') == 'MIGRATED' for stage in
+                            migration.get('migrations', {'telemetry': migration['migration']}).values())
                         record['stages'].append({'step': 'migrate-account', 'result': migration})
                         persist()
-                        migrated_info = step('migrated-owner', runtime_root, 'connected-session-host.py',
+                        migrated_info = step('migrated-owner', ROOT, 'connected-session-host.py',
                                              ['daily-info'], ['DAILY_INFO'])
                         if migrated_info.get('owner_state') != info['owner_state']:
                             raise ValueError('MIGRATION_OWNER_REVIEW_CHANGED')
@@ -322,7 +413,7 @@ def execute(checkout, *, deploy=False, output=None, qualification=None, migratio
                                 migrated_info, after_read_timeout)
                             if checked != record['retained_timeout_review']:
                                 raise ValueError('MIGRATION_TIMEOUT_REVIEW_CHANGED')
-                        display = step('migrated-snapshot', runtime_root, 'connected-session-host.py',
+                        display = step('migrated-snapshot', ROOT, 'connected-session-host.py',
                                        ['recover-snapshot'], ['PUBLISHED'])
                         if display.get('source_modified') is not False or display.get('held_plays') != 0:
                             raise ValueError('MIGRATED_ACCOUNT_CHECK_FAILED')
@@ -331,7 +422,15 @@ def execute(checkout, *, deploy=False, output=None, qualification=None, migratio
                          ['DASHBOARD_READER_UPDATED', 'DASHBOARD_READER_CURRENT'])
                     record['status'] = 'RELEASE_INSTALLED_PAUSED'
                     persist()
+                    clear_activation_hold()
                 except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
+                    if not (daily.HOME / 'activation.json').exists():
+                        daily.save(daily.HOME / 'activation.json', {'evidence_directory': str(folder),
+                                   'release': release, 'helper_release': artifact['helper_release'],
+                                   'reason': 'RELEASE_ACTIVATION_REVIEW_REQUIRED'})
+                    if not (daily.HOME / 'paused.json').exists():
+                        daily.save(daily.HOME / 'paused.json', {'requested_at': datetime.now(UTC).isoformat(),
+                                   'reason': 'RELEASE_ACTIVATION_REVIEW_REQUIRED', 'evidence_directory': str(folder)})
                     record['activation_error_class'] = type(exc).__name__
                     record['failed_stage'] = record.get('stage')
                     if record.get('migration_attempted'):
@@ -359,8 +458,9 @@ def execute(checkout, *, deploy=False, output=None, qualification=None, migratio
                         step('rollback-reader', checkout, 'connected-dashboard-host.py',
                              ['update-reader', '--snapshot-name', 'connected-price-options-v1'],
                              ['DASHBOARD_READER_UPDATED', 'DASHBOARD_READER_CURRENT'],
-                             image_id=original_config['image_id'])
+                             image_id=original_config['image_id'], runtime_release=original_config['release'])
                         record['status'] = 'ROLLED_BACK'
+                        clear_activation_hold()
                     except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError):
                         record['status'] = 'ROLLBACK_FAILED'
                     persist()
@@ -383,6 +483,8 @@ def main():
     parser.add_argument('--qualification', type=Path, required=True)
     parser.add_argument('--migration-evidence', type=Path)
     parser.add_argument('--runtime-checkout', type=Path)
+    parser.add_argument('--release-evidence', type=Path,
+                        help='Verified duration/image/migration/authentic-input bundle; paused installation only')
     parser.add_argument('--after-read-timeout', metavar='RUN_ID')
     args = parser.parse_args()
     if os.geteuid() != 0:
@@ -392,7 +494,7 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         result = execute(args.checkout, deploy=args.operation == 'deploy', qualification=args.qualification,
                          migration_evidence=args.migration_evidence, runtime_root=args.runtime_checkout,
-                         after_read_timeout=args.after_read_timeout)
+                         after_read_timeout=args.after_read_timeout, release_evidence=args.release_evidence)
     print(json.dumps(result, sort_keys=True))
     return 0 if result['status'] in {'CANDIDATE_READ_CHECKED', 'RELEASE_INSTALLED_PAUSED'} else 2
 

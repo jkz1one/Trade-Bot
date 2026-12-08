@@ -461,6 +461,7 @@ def main(argv=None):
         if command(["git", "status", "--porcelain"]).stdout:
             raise ValueError("Clean release checkout required")
         release = command(["git", "rev-parse", "HEAD"]).stdout.strip()
+        release = artifact.runtime_release(release)
         if not re.fullmatch("[a-f0-9]{40}", release):
             raise ValueError("Pinned release required")
         if args.operation == "update-reader":

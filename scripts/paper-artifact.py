@@ -12,6 +12,20 @@ import subprocess
 
 KIND = 'paper-runtime-v1'
 PIN_ENV = 'TRADE_BOT_EXPECTED_IMAGE_ID'
+RUNTIME_ENV = 'TRADE_BOT_RUNTIME_RELEASE'
+
+
+def runtime_release(checkout_release):
+    """An independently installed host helper may select only an immutable image."""
+    selected = os.environ.get(RUNTIME_ENV)
+    if selected is None:
+        return checkout_release
+    if (not re.fullmatch(r'[0-9a-f]{40}', selected)
+            or not re.fullmatch(r'sha256:[0-9a-f]{64}', os.environ.get(PIN_ENV, ''))):
+        raise ValueError('PAIRED_RUNTIME_AND_IMMUTABLE_IMAGE_REQUIRED')
+    return selected
+
+
 BUILD_INPUTS = ('Dockerfile.shadow', '.dockerignore', 'requirements-runtime.lock',
                 'requirements-build.lock', 'requirements-qualification.lock',
                 'requirements-dev.lock', 'pyproject.toml', 'README.md',

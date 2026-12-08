@@ -159,24 +159,54 @@ def step_failure(exc):
     return detail
 
 
+def activation_pending(home):
+    marker = home / 'activation.json'
+    return marker.exists() or marker.is_symlink()
+
+
 class Backend:
     def __init__(self, config, home=HOME):
         self.config, self.home = config, home
 
     def enabled(self):
-        return not (self.home / 'paused.json').exists()
+        return not (self.home / 'paused.json').exists() and not activation_pending(self.home)
 
-    def verify(self):
-        if (host.h.command(['git', 'rev-parse', 'HEAD']).stdout.strip() != self.config['release']
+    def verify_helper(self):
+        if (host.h.command(['git', 'rev-parse', 'HEAD']).stdout.strip()
+                != self.config.get('helper_release', self.config['release'])
                 or host.h.command(['git', 'status', '--porcelain']).stdout):
             raise ValueError('SCHEDULE_RELEASE_CHANGED_REINSTALL_REQUIRED')
-        if host.image(self.config['release']) != self.config['image_id']:
+        if 'helper_release' in self.config:
+            checker = module('paper_daily_image_check', 'paper-image-check.py')
+            if checker.helper_binding(ROOT, self.config['helper_release']) != self.config.get('helper_binding'):
+                raise ValueError('SCHEDULE_HELPER_BINDING_CHANGED_REINSTALL_REQUIRED')
+
+    def verify(self):
+        self.verify_helper()
+        if 'helper_release' in self.config:
+            item, = json.loads(host.h.docker('image', 'inspect', self.config['image_id']).stdout)
+            host.h.artifact.check(item, self.config['release'], expected=self.config['image_id'], qualification=True)
+        elif host.image(self.config['release']) != self.config['image_id']:
             raise ValueError('SCHEDULE_IMAGE_CHANGED_REINSTALL_REQUIRED')
+
+    def environment(self):
+        env = os.environ.copy()
+        # Parent shell pins must never override a retained scheduler binding.
+        for key in (host.h.artifact.PIN_ENV, host.h.artifact.RUNTIME_ENV):
+            env.pop(key, None)
+        if 'helper_release' in self.config:
+            env[host.h.artifact.PIN_ENV] = self.config['image_id']
+            env[host.h.artifact.RUNTIME_ENV] = self.config['release']
+        return env
 
     def invoke(self, args):
         if args[0] not in {'daily-info', 'status', 'stop'} and not self.enabled():
             raise ValueError('DAILY_PAUSED')
-        return starter.invoke_host(ROOT, args)
+        if 'helper_release' not in self.config:
+            return starter.invoke_host(ROOT, args)
+        self.verify_helper()
+        return starter.invoke_host(ROOT, args, runner=lambda command, **kwargs:
+                                   subprocess.run(command, **kwargs, env=self.environment()))
 
     def info(self):
         return self.invoke(['daily-info'])
@@ -210,6 +240,8 @@ class Backend:
         return {'status': 'SESSION_STOPPED', 'container_id': identity}
 
     def report(self, run_id, *, expected_container, expected_image):
+        if 'helper_release' in self.config:
+            self.verify_helper()
         output = subprocess.run(['python3', str(ROOT / 'scripts/paper-session-report.py'),
                                  '--run-id', run_id, '--expected-container', expected_container,
                                  '--expected-image', expected_image], capture_output=True, text=True,
@@ -432,7 +464,7 @@ def units(root):
     return {UNIT + '.service': service, UNIT + '.timer': timer}
 
 
-def install(*, start_timer=True):
+def install(*, start_timer=True, runtime_release=None, image_id=None, image_evidence=None, release_evidence=None):
     # Reject foreign units before building or writing configuration.
     for name in units(ROOT):
         path = UNIT_HOME / name
@@ -442,17 +474,41 @@ def install(*, start_timer=True):
     if host.h.command(['git', 'status', '--porcelain']).stdout:
         raise ValueError('CLEAN_RELEASE_CHECKOUT_REQUIRED')
     host.no_active_session()
-    release = host.h.command(['git', 'rev-parse', 'HEAD']).stdout.strip()
-    try:
-        image_id = host.image(release)
-    except (ValueError, RuntimeError):
-        if os.environ.get(host.h.artifact.PIN_ENV) is not None:
-            raise ValueError('QUALIFIED_IMAGE_UNAVAILABLE_NO_REBUILD') from None
-        subprocess.run(['python3', str(ROOT / 'scripts/connected-session-host.py'), 'build'],
-                       check=True, cwd=ROOT, timeout=960)
-        image_id = host.image(release)
-    config = {'version': 'paper-daily-v1', 'release': release, 'image_id': image_id,
-              'max_feed_recoveries': 2}
+    helper_release = host.h.command(['git', 'rev-parse', 'HEAD']).stdout.strip()
+    split = any(value is not None for value in (runtime_release, image_id, image_evidence, release_evidence))
+    if split:
+        if (runtime_release is None or image_id is None or image_evidence is None or release_evidence is None
+                or start_timer or not (HOME / 'paused.json').exists()):
+            raise ValueError('PAUSED_IMAGE_BOUND_INSTALL_REQUIRED')
+        checker = module('paper_daily_image_check', 'paper-image-check.py')
+        gate = module('paper_daily_release_gate', 'paper-release-gate.py')
+        release_proof = gate.verify(release_evidence, helper_root=ROOT, require_current_provider=True)
+        if (release_proof['release'] != runtime_release or release_proof['image_id'] != image_id
+                or release_proof['helper_release'] != helper_release
+                or Path(release_proof['image_evidence']).resolve(strict=True) != Path(image_evidence).resolve(strict=True)):
+            raise ValueError('INSTALL_RELEASE_EVIDENCE_CHANGED')
+        evidence = checker.verify(image_evidence, ROOT)
+        if (evidence['release'] != runtime_release or evidence['image_id'] != image_id
+                or evidence['helper_release'] != helper_release):
+            raise ValueError('INSTALL_IMAGE_HELPER_BINDING_CHANGED')
+        release = runtime_release
+    else:
+        # This command is also used to repair existing managed units. That may
+        # only reinstall the already bound image/helper; new releases use gates.
+        if (not old or old.get('helper_release', old.get('release')) != helper_release
+                or not old.get('release') or not old.get('image_id')):
+            raise ValueError('PAPER_RELEASE_GATES_REQUIRED')
+        try:
+            Backend(old).verify()
+        except (ValueError, RuntimeError):
+            raise ValueError('PAPER_RELEASE_GATES_REQUIRED') from None
+        release, image_id = old['release'], old['image_id']
+    config = ({'version': 'paper-daily-v1', 'release': release, 'image_id': image_id, 'max_feed_recoveries': 2}
+              if split else dict(old))
+    if split:
+        config.update(helper_release=helper_release, helper_binding=evidence['helper_binding'],
+                      image_evidence=str(Path(image_evidence).resolve(strict=True)),
+                      release_evidence=str(Path(release_evidence).resolve(strict=True)))
     info = Backend(config).info()
     if 'DAILY_PROFILE_MISMATCH' in info['start_blockers']:
         raise ValueError('DAILY_PROFILE_MISMATCH')
@@ -471,6 +527,7 @@ def install(*, start_timer=True):
     return {'status': 'DAILY_SCHEDULE_INSTALLED', 'paused': not Backend(config).enabled(),
             'schedule': {k: info[k] for k in ('target_session', 'prepare_at', 'start_at', 'close_at')},
             'release': release, 'image_id': image_id, 'updated': old is not None,
+            **({'helper_release': config['helper_release']} if 'helper_release' in config else {}),
             'live_enabled': False, 'trading_ready': False}
 
 
@@ -479,11 +536,17 @@ def main(argv=None):
     p.add_argument('operation', choices=('install', 'tick', 'status', 'pause', 'resume'))
     p.add_argument('--after-read-timeout', metavar='RUN_ID')
     p.add_argument('--keep-timer-stopped', action='store_true')
+    p.add_argument('--runtime-release')
+    p.add_argument('--image-id')
+    p.add_argument('--image-evidence', type=Path)
+    p.add_argument('--release-evidence', type=Path)
     args = p.parse_args(argv)
     if args.after_read_timeout and args.operation != 'resume':
         p.error('--after-read-timeout requires resume')
     if args.keep_timer_stopped and args.operation != 'install':
         p.error('--keep-timer-stopped requires install')
+    if any(v is not None for v in (args.runtime_release, args.image_id, args.image_evidence, args.release_evidence)) and args.operation != 'install':
+        p.error('image binding is only for install')
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
     os.chdir(ROOT)
@@ -492,7 +555,8 @@ def main(argv=None):
     private(HOME, True)
     if args.operation == 'status':
         config = read(HOME / 'config.json')
-        return {'config': config, 'paused': (HOME / 'paused.json').exists(),
+        return {'config': config, 'paused': (HOME / 'paused.json').exists() or activation_pending(HOME),
+                'activation_pending': activation_pending(HOME),
                 'operation': read(HOME / 'state.json', {'status': 'WAITING_FIRST_TICK' if config else 'NOT_INSTALLED'}),
                 'observed_at': stamp().isoformat()}
     if args.operation == 'pause':
@@ -505,13 +569,20 @@ def main(argv=None):
         except BlockingIOError:
             return {'status': 'PAUSE_REQUESTED' if args.operation == 'pause' else 'CONTROLLER_BUSY'}
         if args.operation == 'install':
-            result = install(start_timer=False) if args.keep_timer_stopped else install()
+            result = install(start_timer=not args.keep_timer_stopped, runtime_release=args.runtime_release,
+                             image_id=args.image_id, image_evidence=args.image_evidence,
+                             release_evidence=args.release_evidence)
             publish_status(read(HOME / 'state.json') or {'status': 'WAITING_FIRST_TICK'})
             return result
         config = read(HOME / 'config.json')
         if not config:
             raise ValueError('SCHEDULE_NOT_INSTALLED')
         if args.operation == 'resume':
+            # The release wrapper retains this marker across the install/migrate
+            # lock handoff and every uncertain migration outcome. A flat owner
+            # is not sufficient permission to clear that activation hold.
+            if activation_pending(HOME):
+                raise ValueError('RELEASE_ACTIVATION_REVIEW_REQUIRED')
             backend = Backend(config)
             backend.verify()
             info = backend.info()

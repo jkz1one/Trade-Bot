@@ -135,7 +135,7 @@ def test_missing_pinned_image_cannot_trigger_installer_rebuild(tmp_path, monkeyp
         stdout='a' * 40 if 'rev-parse' in a else ''))
     monkeypatch.setattr(daily.host, 'image', lambda release: (_ for _ in ()).throw(ValueError('missing')))
     monkeypatch.setattr(daily.subprocess, 'run', lambda *a, **k: pytest.fail('rebuild attempted'))
-    with pytest.raises(ValueError, match='QUALIFIED_IMAGE_UNAVAILABLE_NO_REBUILD'):
+    with pytest.raises(ValueError, match='PAPER_RELEASE_GATES_REQUIRED'):
         daily.install()
 
 
@@ -156,11 +156,11 @@ def release_evidence(tmp_path, monkeypatch):
     return release, receipt, calls, tmp_path
 
 
-def test_release_reuses_image_and_keeps_full_deployment_blocked(release_evidence):
+def test_release_reuses_image_and_requires_remaining_gates_for_install(release_evidence):
     release, receipt, calls, output = release_evidence
     assert release.qualified_image(output, 'a' * 40, deploy=False)['image_id'] == receipt['image_id']
     assert calls == ['verify-terminal-and-container', 'verify-manifest', 'inspect-image']
-    with pytest.raises(ValueError, match='FULL_RELEASE_QUALIFICATION_NOT_IMPLEMENTED'):
+    with pytest.raises(ValueError, match='PAPER_RELEASE_GATES_REQUIRED'):
         release.qualified_image(output, 'a' * 40, deploy=True)
 
 

@@ -15,7 +15,6 @@ import re
 import signal
 import tempfile
 from contextlib import contextmanager
-from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -61,9 +60,12 @@ def lease(source):
 
 def upgrade(source, output, expected):
     """Called inside the pinned image, with only owner and backup mounts writable."""
-    from app.execution import telemetry_store
-
     probe = rehearsal()
+    storage_profile = expected.get('storage_profile', probe.LEGACY_STORAGE)
+    if storage_profile not in probe.STORAGE_PROFILES:
+        raise ValueError('UNKNOWN_STORAGE_PROFILE')
+    if storage_profile == probe.ROW_STORAGE and not all(k in expected for k in ('migrations', 'storage')):
+        raise ValueError('REHEARSED_STORAGE_PROFILE_REQUIRED')
     if (not output.is_absolute() or output.resolve() != output or output.exists()
             or source.is_relative_to(output) or output.is_relative_to(source)):
         raise ValueError('NEW_SEPARATE_ABSOLUTE_OUTPUT_REQUIRED')
@@ -72,7 +74,8 @@ def upgrade(source, output, expected):
     record = {'version': 'paper-account-upgrade-v1', 'status': 'CHECKING',
               'stage': 'CHECK_SOURCE', 'live_enabled': False, 'scheduler_resumed': False,
               'execution_authority': False, 'credentials_opened': False, 'provider_calls': False,
-              'automatic_restore': False, 'migration_started': False}
+              'automatic_restore': False, 'migration_started': False,
+              'storage_profile': storage_profile, 'migrations': {}}
     persist = lambda: save(output / 'result.json', record)
     persist()
     try:
@@ -109,21 +112,27 @@ def upgrade(source, output, expected):
             raise ValueError('SOURCE_CHANGED_AFTER_BACKUP')
         record.update(stage='MIGRATION_STARTED', migration_started=True)
         persist()
-        migrated = telemetry_store.migrate_stopped(source / 'options.db', now=datetime.now(UTC))
+        def progress(stage, migrated):
+            record['migration_stage'] = stage
+            if migrated is not None:
+                record['migrations'][stage] = migrated
+            persist()
+        migrations = probe.migrate_profile(source / 'options.db', storage_profile, progress=progress)
+        migrated = migrations['telemetry']
         with lease(source):
             after = probe.contents(source / 'options.db')
-            binding = dict(original['restore_binding'])
-            binding['generation'] += int(migrated['status'] == 'MIGRATED')
-            if after['tables'] != original['tables'] or after['restore_binding'] != binding:
-                raise ValueError('MIGRATION_CHANGED_FINANCIAL_HISTORY')
-            for field in ('archive_count', 'archive_max_id', 'archive_sha256', 'authority_id', 'version'):
-                if migrated[field] != expected['migration'][field]:
-                    raise ValueError('MIGRATION_ARCHIVE_DIFFERS_FROM_REHEARSAL')
+            probe.verify_migration(original, after, migrations, storage_profile)
+            rehearsed = expected.get('migrations', {'telemetry': expected['migration']})
+            if not probe.migration_matches(migrations, rehearsed):
+                raise ValueError('MIGRATION_DIFFERS_FROM_REHEARSAL')
+            if storage_profile == probe.ROW_STORAGE and after['storage'] != expected['storage']:
+                raise ValueError('MIGRATION_STORAGE_DIFFERS_FROM_REHEARSAL')
             identities = probe.identity(source)
             for name in ('runtime.json', 'venue.db', 'options.db.runtime.lock'):
                 if identities[name] != before[name]:
                     raise ValueError('MIGRATION_CHANGED_RUNTIME_OR_VENUE')
             record.update(status='ACCOUNT_MIGRATED', stage='VERIFIED', migration=migrated,
+                          migrations=migrations, storage=after['storage'],
                           source_identity_after=identities, financial_history='UNCHANGED',
                           runtime_configuration='UNCHANGED')
     except BaseException as exc:
