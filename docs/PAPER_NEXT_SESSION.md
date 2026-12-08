@@ -2,51 +2,53 @@
 
 Updated December 7 New York, 2026, under the approved delivery plan.
 
-Both prerequisites are complete on runtime
-`fd360222adbe05d5ac6fbfc3aebccf1a749efdae`, image
-`sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096`:
+The existing [duration run started](PAPER_DURATION_HOST_START_20261207.json) at
+7:55 p.m. New York. Its terminal result has not been supplied. Leave it running;
+do not launch another duration, candidate or preflight job.
 
-- Candidate `trade-bot-candidate-sg1wjd6h`: `BOUNDED_CHECKS_PASSED`, including
-  loaded CALL/PUT recovery, entry and the three-trial entry series.
-- Reporting run `trade-bot-offline-soak-fd360222adbe-o96crp_g`:
-  `ENTRY_GATE_PASSED`, one round trip, verified flat accounting and no
-  native-read/runtime/publication failure.
+- Runtime: `fd360222adbe05d5ac6fbfc3aebccf1a749efdae`.
+- Image: `sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096`.
+- Duration evidence: `/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-1ge305zk`.
+- [Candidate](PAPER_ENTRY_HISTORY_HOST_20261207.json) and
+  [reporting](PAPER_REPORTING_HOST_20261207.json) prerequisites already passed.
 
-[Candidate evidence](PAPER_ENTRY_HISTORY_HOST_20261207.json) and
-[reporting evidence](PAPER_REPORTING_HOST_20261207.json) retain their identities.
-The later `STALE` report receipt describes a stopped result read about 31 minutes
-after it was saved; feed and heartbeat were fresh at cutoff. Do not repeat these
-completed runs. Daily PAPER has not resumed.
+## Check the existing run after reconnecting
 
-## Next host boundary
+```bash
+python3 /var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-1ge305zk/check.py status --evidence /var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-1ge305zk
+```
 
-The [duration gate](PAPER_DURATION_GATE_20261207.md) reuses the existing image
-and checks both completed prerequisites before starting. The new explicit
-activity workload requests six simulated entry/exit lifecycles, initially and
-then hourly, on one disposable owner with growing native history. The measured
-duration is 21,480 seconds (5 hours 58 minutes), plus preparation and audit.
-The worker is offline; market hours are irrelevant. Docker continues after an
-SSH disconnect. No rebuild or repeat of the recovery candidate is needed.
+The measured workload lasts 21,480 seconds (5 hours 58 minutes), plus preparation
+and final verification. Docker continues after SSH disconnects. If running, let
+it finish. If failed, retain the output and evidence; do not rerun unchanged code.
+A successful stopped worker may say `INCOMPLETE` until its independent terminal
+proof is sealed. The next controller can seal that existing stopped run; it
+never repeats the duration workload.
 
-The local 335-second activity probe passed two complete round trips, both
-scheduled decision slots and independent unchanged-source verification. The
-final host-gate changes passed 345 affected installed checks after a broader
-719-check pass. This does not establish the sustained host result.
+## Next action after duration has stopped successfully
 
-The published helper is `c13c210a55033eafe05ed8507547e18530fe7868`.
-Run this once on the server. It checks matching, still-valid prerequisites before
-creating a worker and leaves the installed checkout at its current revision.
+Run the block below during the target market session after its first completed
+five-minute bar (normally after 9:35 a.m. New York). It uses the server's current
+New York date and checks the calendar in the pinned runtime. A closed market
+performs no provider calls. A still-running or failed duration cannot pass.
+
+This is one detached release-check job, bounded to 30 minutes, using helper
+`772c9a9937912a79efc6034a451e1acaa818ed09`. It reuses completed lifecycle/reporting
+proof, validates the production image and newer helpers, migrates only a copy of
+the original account, then checks three authentic DEGEN input samples and the
+existing enrolled model's metadata authentication. It does not generate tokens,
+place orders, install code, change the original account or resume the scheduler.
 
 ```bash
 (
 set -euo pipefail
 cd /opt/trade-bot-dashboard
-helper=c13c210a55033eafe05ed8507547e18530fe7868
+helper=772c9a9937912a79efc6034a451e1acaa818ed09
 release=fd360222adbe05d5ac6fbfc3aebccf1a749efdae
 image_id=sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096
-evidence_root=/var/lib/trade-bot-paper-soak
+duration=/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-1ge305zk
 git fetch origin slice2/robinhood-read-shadow
-git merge-base --is-ancestor HEAD "$release"
+git merge-base --is-ancestor HEAD "$helper"
 git merge-base --is-ancestor "$release" "$helper"
 git merge-base --is-ancestor "$helper" FETCH_HEAD
 test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
@@ -54,28 +56,36 @@ candidate=$(mktemp -d)
 trap 'git worktree remove "$candidate/runtime" 2>/dev/null || true; git worktree remove "$candidate/helper" 2>/dev/null || true; rmdir "$candidate" 2>/dev/null || true' EXIT
 git worktree add --detach "$candidate/helper" "$helper"
 git worktree add --detach "$candidate/runtime" "$release"
-python3 "$candidate/helper/scripts/paper-soak-host.py" start --checkout /opt/trade-bot-dashboard --profile duration --resource-profile paper-2cpu-2g-v1 --runtime-checkout "$candidate/runtime" --image-id "$image_id" --use-harness --activity-profile same-owner-targets-v1 --candidate-evidence "$evidence_root/trade-bot-candidate-sg1wjd6h" --reporting-evidence "$evidence_root/trade-bot-offline-soak-fd360222adbe-o96crp_g"
+python3 "$candidate/helper/scripts/paper-release-gate.py" start --checkout /opt/trade-bot-dashboard --runtime-checkout "$candidate/runtime" --image-id "$image_id" --duration-evidence "$duration" --target-session "$(TZ=America/New_York date +%F)"
 )
 ```
 
-## Completion and account boundary
+Retain its printed `evidence_directory` and `check_command`. That exact status
+command works after disconnecting; its retained source does not depend on the
+shell's temporary checkout. The expected final status is
+`PAPER_RELEASE_GATES_PASSED`. Report any `BLOCKED`, `FAILED` or `INCOMPLETE` result
+without deleting the run. Completed image/migration checks can be reused by
+adding `--reuse-offline-evidence /exact/prior/release-gate-directory` to the final
+start command when a later current-session provider check is needed. Reuse
+reverifies those files and never converts a failed check into a pass.
 
-Retain the launch's printed `evidence_directory` and `check_command`. Use its
-exact `status` command after reconnecting. Once the worker has exited, replace
-`status` with `qualify` in that command to run the independent stopped verifier.
-The requested result is `PASSED`, profile `duration`, with activity evidence
-showing six completed round trips and verified flat accounting on the same image.
+## What a pass permits
 
-After a successful worker, ordinary status can say
-`INCOMPLETE / DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED` until `qualify` succeeds.
-If it is still running, let it finish. Retain any failure and its directory;
-do not start a duplicate or delete prerequisite evidence.
+The result binds the exact image, helper source, stopped workload, account copy,
+configuration and provider observations. It supports a separately reviewed
+**paused installation**. The stored historical result can remain valid while
+`paused_installation_current` becomes false when the provider diagnostic ages;
+this is not a failure of the completed duration or migration.
 
-This qualifies the declared synthetic duration workload only. Full-release
-installation remains refused. Original-account migration/install, authentic
-sustained inputs and connected PAPER resume remain separate steps.
+Original-account migration/install and PAPER resume are separate explicit steps.
+The activation interlock preserves the pause through installation/migration and
+any uncertain outcome. DEGEN SPY/QQQ evidence does not change or qualify existing
+Scope/Swing enrollment. Model metadata authentication does not establish actual
+structured responses. Full connected acceptance, strategy economics and the
+later separate $200 cohort remain open.
 
-All earlier failed runs remain failed under their original artifacts. No newer
-deployment is established than `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`.
-Preserve the original account, enrollment, bankroll, model budgets, risk limits,
-timer, retained evidence and review hold. LIVE remains disabled.
+[Release gate contract and validation](PAPER_RELEASE_GATES_20261207.md).
+All earlier failures remain failed. Preserve the original account, enrollment,
+bankroll, model budgets, risk limits, timer, evidence and review hold. LIVE remains
+disabled. No newer deployment is established than
+`2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`.
