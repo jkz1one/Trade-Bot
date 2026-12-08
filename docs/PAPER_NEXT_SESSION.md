@@ -33,9 +33,30 @@ scheduled decision slots and independent unchanged-source verification. The
 final host-gate changes passed 345 affected installed checks after a broader
 719-check pass. This does not establish the sustained host result.
 
-The executable launch command is pinned in the follow-up operator-only revision
-after this implementation commit is published and verified. Do not restart the
-completed short run while that pin is being finalized.
+The published helper is `c13c210a55033eafe05ed8507547e18530fe7868`.
+Run this once on the server. It checks matching, still-valid prerequisites before
+creating a worker and leaves the installed checkout at its current revision.
+
+```bash
+(
+set -euo pipefail
+cd /opt/trade-bot-dashboard
+helper=c13c210a55033eafe05ed8507547e18530fe7868
+release=fd360222adbe05d5ac6fbfc3aebccf1a749efdae
+image_id=sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096
+evidence_root=/var/lib/trade-bot-paper-soak
+git fetch origin slice2/robinhood-read-shadow
+git merge-base --is-ancestor HEAD "$release"
+git merge-base --is-ancestor "$release" "$helper"
+git merge-base --is-ancestor "$helper" FETCH_HEAD
+test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
+candidate=$(mktemp -d)
+trap 'git worktree remove "$candidate/runtime" 2>/dev/null || true; git worktree remove "$candidate/helper" 2>/dev/null || true; rmdir "$candidate" 2>/dev/null || true' EXIT
+git worktree add --detach "$candidate/helper" "$helper"
+git worktree add --detach "$candidate/runtime" "$release"
+python3 "$candidate/helper/scripts/paper-soak-host.py" start --checkout /opt/trade-bot-dashboard --profile duration --resource-profile paper-2cpu-2g-v1 --runtime-checkout "$candidate/runtime" --image-id "$image_id" --use-harness --activity-profile same-owner-targets-v1 --candidate-evidence "$evidence_root/trade-bot-candidate-sg1wjd6h" --reporting-evidence "$evidence_root/trade-bot-offline-soak-fd360222adbe-o96crp_g"
+)
+```
 
 ## Completion and account boundary
 
