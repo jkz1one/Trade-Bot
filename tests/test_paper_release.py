@@ -188,9 +188,12 @@ def test_retained_timeout_preflight_uses_exact_existing_review_without_clearing_
     report = {'status': 'SAVED_SESSION_REPORT', 'run_id': run, 'live_enabled': False,
         'worker_exit': {'exit_code': 2, 'failures': failures},
         'window_start': '2026-11-23T15:00:00+00:00', 'window_end': '2026-11-23T18:00:00+00:00'}
+    def read_report(run_id, *, expected_container, expected_image):
+        assert (run_id, expected_container, expected_image) == (run, 'old-worker', 'old-image')
+        return report
     monkeypatch.setattr(m.daily, 'Backend', lambda *a, **k: SimpleNamespace(
         container=lambda run_id, image_id: {'Id': 'old-worker', 'State': {
-            'Status': 'exited', 'ExitCode': 2, 'OOMKilled': False}}, report=lambda _: report))
+            'Status': 'exited', 'ExitCode': 2, 'OOMKilled': False}}, report=read_report))
     real = m.structured
     def structured(root, script, args, expected, **kwargs):
         result = real(root, script, args, expected, **kwargs)

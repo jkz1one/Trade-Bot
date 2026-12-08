@@ -20,10 +20,13 @@ rerun the entire candidate without a new reason. Daily PAPER remains paused.
 Proceed to step 3. The [reporting consumer repair](PAPER_LIVE_CONSUMERS_20261207.md)
 is outside the passed image's original harness. [Explicit harness reuse](PAPER_HARNESS_REUSE_20261207.md)
 now binds six read-only diagnostic files to that image with separate original and
-effective input hashes. A short host check of this changed consumer is distinct
-from the completed candidate. It does not authorize duration or inherit its pass.
-The sustained workload must still include accumulating history and repeated
-activity, and the duration/full-release gates remain refused until complete.
+effective input hashes. This consumer now [passes on the host](PAPER_REPORTING_HOST_20261207.json):
+one round trip, verified flat accounting and no native-read/report/runtime failure.
+Do not repeat either completed prerequisite. The [duration gate](PAPER_DURATION_GATE_20261207.md)
+now binds both prerequisites to the same image and requires six scheduled round
+trips on one continuously running owner, accumulated history and independent
+stopped verification. Its local two-cycle probe passes; its sustained host result
+is still pending. Full-release installation remains refused.
 
 The earlier failed [supplied host preflight](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history

@@ -116,10 +116,77 @@ def seal(output, manifest, window, *, trial=None):
 
 def verify(output, manifest, *, expected_pin, expected_window, trial=None):
     terminal = module('paper-terminal-evidence')
-    return terminal.verify(output / 'owner/options.db', output / 'terminal.json',
-                           expected_sha256=expected_pin,
-                           expected_contract=contract(output, manifest, trial=trial),
-                           expected_window=expected_window)
+    expected = contract(output, manifest, trial=trial)
+    # Read original rows before verifying their sealed bytes. The final verifier
+    # then rejects any source change, rather than trusting a worker success flag.
+    activity = activity_evidence(output, manifest, expected_window) if manifest.get('activity_profile') else None
+    result = terminal.verify(output / 'owner/options.db', output / 'terminal.json',
+                             expected_sha256=expected_pin, expected_contract=expected,
+                             expected_window=expected_window)
+    return result | ({'activity_evidence': activity} if activity is not None else {})
+
+
+def activity_evidence(output, manifest, window):
+    """Reconstruct scheduled same-owner fills from native rows, not progress JSON."""
+    from datetime import datetime
+    from app.execution import incremental_restore, restore
+    from app.mixed.observer import PortfolioAccountingObserver
+    from app.mixed.portfolio_store import intent
+    from soak_worker import BASE, decision_coverage
+
+    host = module('paper-soak-host')
+    host.checked_manifest(manifest)
+    if manifest.get('activity_profile') != host.ACTIVITY_PROFILE:
+        raise ValueError('ACTIVITY_CONTRACT_REQUIRED')
+    slots = host.activity_slots(manifest['profile'])
+    start, end = (datetime.fromisoformat(window[k]) for k in ('start', 'end'))
+    seconds = host.PROFILES[manifest['profile']]
+    if start != BASE or (end - start).total_seconds() < seconds:
+        raise ValueError('ACTIVITY_COMPLETE_WINDOW_REQUIRED')
+    path = output / 'owner/options.db'
+    settings, _ = fixture_settings(output)
+    observer = PortfolioAccountingObserver(path, settings.limits.population_id, clock=lambda: end, native_journal=True)
+    view = observer.report(limit=5)
+    if view.get('accounting') != 'VERIFIED' or view.get('positions') or view.get('fill_count') != 2 * len(slots):
+        raise ValueError('ACTIVITY_FLAT_ACCOUNTING_REQUIRED')
+    with observer.read() as db:
+        orders = db.execute('SELECT * FROM execution_portfolio_orders ORDER BY rowid').fetchall()
+        if len(orders) != 2 * len(slots):
+            raise ValueError('ACTIVITY_EXACT_ORDER_COUNT_REQUIRED')
+        entries, exits = {}, {}
+        for row in orders:
+            original = intent(row)
+            observation = json.loads(row['observation_json'] or '{}')
+            fills = observation.get('fills', [])
+            if (row['status'] != 'FILLED' or row['active_play'] is not None or len(fills) != 1
+                    or not start <= datetime.fromisoformat(fills[0]['occurred_at']) <= end):
+                raise ValueError('ACTIVITY_COMPLETE_NATIVE_FILLS_REQUIRED')
+            collection = entries if original.side == 'BUY' else exits
+            if row['play_id'] in collection:
+                raise ValueError('ACTIVITY_DUPLICATE_PLAY_EFFECT')
+            collection[row['play_id']] = original
+        if set(entries) != set(exits) or len(entries) != len(slots):
+            raise ValueError('ACTIVITY_SAME_OWNER_ROUND_TRIPS_REQUIRED')
+        observed = sorted(int(i.prepared_at.timestamp()) // 300 - int(BASE.timestamp()) // 300 for i in entries.values())
+        if observed != list(slots) or any(exits[k].prepared_at <= entry.prepared_at for k, entry in entries.items()):
+            raise ValueError('ACTIVITY_ENTRY_SCHEDULE_CHANGED')
+        coverage = decision_coverage(db, BASE, seconds)
+        if not coverage['target_met']:
+            raise ValueError('ACTIVITY_DECISION_COVERAGE_REQUIRED')
+        counts = {name: db.execute('SELECT COUNT(*) FROM ' + name).fetchone()[0] for name in
+                  ('execution_portfolio_orders', 'execution_model_calls', 'execution_snapshots',
+                   'execution_events', 'execution_mixed_runtime_inputs', 'execution_option_runtime_slots')}
+    with closing(sqlite3.connect(restore.authority_path(path).as_uri() + '?mode=ro', uri=True)) as authority:
+        if authority.execute('SELECT schema FROM restore_authority').fetchone()[0] != incremental_restore.AUTHORITY_SCHEMA:
+            raise ValueError('ACTIVITY_ROW_CHECKPOINT_REQUIRED')
+    for offset in slots:
+        from soak_diagnostics import entry_diagnostic
+        diagnostic = entry_diagnostic(path, f'degen:{int(BASE.timestamp()) // 300 + offset}:portfolio:0')
+        if host.entry_margin(diagnostic)['status'] != 'MET':
+            raise ValueError('ACTIVITY_ORIGINAL_ENTRY_MARGIN_REQUIRED')
+    return {'status': 'VERIFIED', 'profile': host.ACTIVITY_PROFILE, 'entry_slots': observed,
+            'completed_round_trips': len(entries), 'storage_profile': 'row-checkpoint-v1',
+            'counts': counts, 'decision_coverage': coverage}
 
 
 if __name__ == '__main__':

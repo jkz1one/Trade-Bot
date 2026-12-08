@@ -2,6 +2,7 @@
 
 import copy
 import hashlib
+import importlib.util
 import json
 import shutil
 from pathlib import Path
@@ -166,7 +167,8 @@ def test_overlay_cannot_trigger_a_build(tmp_path, monkeypatch, runtime, image):
 
 
 @pytest.mark.parametrize('bad_mount', [False, True])
-def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monkeypatch, bad_mount):
+@pytest.mark.parametrize('duration', [False, True])
+def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monkeypatch, bad_mount, duration):
     from test_paper_runtime_artifact import runtime_image
 
     monkeypatch.setattr(host, 'ROOT', trees.helper)
@@ -177,6 +179,11 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
     monkeypatch.setattr(host.resources, 'require_capacity', lambda _: {})
     monkeypatch.setattr(host, 'status', lambda _: {'status': 'RUNNING'})
     monkeypatch.setattr(host.artifact, 'build', lambda *a, **k: pytest.fail('No rebuild allowed'))
+    prerequisite_reads = []
+    def prerequisites(candidate, reporting, identity):
+        prerequisite_reads.append((candidate, reporting, identity))
+        return {'identity': identity, 'verified': True}
+    monkeypatch.setattr(host, 'duration_prerequisites', prerequisites)
     calls, items = [], {}
 
     def command(args):
@@ -214,6 +221,9 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
     monkeypatch.setattr(host, 'command', command)
     args = dict(profile='entry', resource_profile=host.resources.PAPER,
                 runtime_checkout=trees.runtime, image_id='sha256:' + 'b' * 64, use_harness=True)
+    if duration:
+        args.update(profile='duration', activity_profile=host.ACTIVITY_PROFILE,
+                    candidate_evidence=trees.runtime, reporting_evidence=trees.helper)
     if bad_mount:
         with pytest.raises(ValueError, match='HARNESS_CONTAINER_ISOLATION_MISMATCH'):
             host.start(trees.runtime, **args)
@@ -226,6 +236,18 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
     assert receipt['artifact_inputs_sha256'] == host.artifact.inputs(trees.runtime)
     assert receipt['harness']['effective_inputs_sha256'] != receipt['artifact_inputs_sha256']
     assert (output / 'paper-soak-harness.py').is_file()
+    if duration:
+        assert len(prerequisite_reads) == 1
+        assert receipt['prerequisites_sha256'] == host.digest(receipt['duration_prerequisites'])
+        assert receipt['activity_profile'] == host.ACTIVITY_PROFILE
+        for name in ('paper-soak-host.py', 'paper-candidate-check.py', 'paper-recovery-check.py'):
+            assert (output / name).is_file()
     shutil.rmtree(trees.helper)
     host.bound_manifest(output, receipt)
+    if duration:
+        spec = importlib.util.spec_from_file_location('retained_candidate', output / 'paper-candidate-check.py')
+        candidate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(candidate)
+        assert Path(candidate.host.__file__).parent == output
+        assert Path(candidate.recovery.__file__).parent == output
     assert not any('switch' in c or 'resume' in c or 'build' in c for c in calls)

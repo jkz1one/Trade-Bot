@@ -2,72 +2,59 @@
 
 Updated December 7 New York, 2026, under the approved delivery plan.
 
-The retained candidate `trade-bot-candidate-sg1wjd6h` is complete:
-`BOUNDED_CHECKS_PASSED`, observed at 3:36:53 p.m. New York. Its checker reverified
-history/recovery, entry and entry-repeat and returned all three receipt hashes.
-[Exact host evidence](PAPER_ENTRY_HISTORY_HOST_20261207.json).
+Both prerequisites are complete on runtime
+`fd360222adbe05d5ac6fbfc3aebccf1a749efdae`, image
+`sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096`:
 
-Keep runtime `fd360222adbe05d5ac6fbfc3aebccf1a749efdae` and image
-`sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096`.
-The bounded candidate needs no further run. Daily PAPER has not resumed.
+- Candidate `trade-bot-candidate-sg1wjd6h`: `BOUNDED_CHECKS_PASSED`, including
+  loaded CALL/PUT recovery, entry and the three-trial entry series.
+- Reporting run `trade-bot-offline-soak-fd360222adbe-o96crp_g`:
+  `ENTRY_GATE_PASSED`, one round trip, verified flat accounting and no
+  native-read/runtime/publication failure.
+
+[Candidate evidence](PAPER_ENTRY_HISTORY_HOST_20261207.json) and
+[reporting evidence](PAPER_REPORTING_HOST_20261207.json) retain their identities.
+The later `STALE` report receipt describes a stopped result read about 31 minutes
+after it was saved; feed and heartbeat were fresh at cutoff. Do not repeat these
+completed runs. Daily PAPER has not resumed.
 
 ## Next host boundary
 
-The later [reporting harness](PAPER_HARNESS_REUSE_20261207.md) is separately
-identified. It reuses this image with six hashed diagnostic files mounted
-read-only. The original application, dependencies and completed candidate
-receipts remain unchanged. Its local 335-second loop passed one round trip,
-11 live reports, flat accounting, both scheduled slots and the full stopped
-audit; a separate process verified the unchanged terminal files. The helper is
-`73a8f25e95107269c6e376d68fd96e065f1382c9`. This does not yet establish its Docker/host
-result.
+The [duration gate](PAPER_DURATION_GATE_20261207.md) reuses the existing image
+and checks both completed prerequisites before starting. The new explicit
+activity workload requests six simulated entry/exit lifecycles, initially and
+then hourly, on one disposable owner with growing native history. The measured
+duration is 21,480 seconds (5 hours 58 minutes), plus preparation and audit.
+The worker is offline; market hours are irrelevant. Docker continues after an
+SSH disconnect. No rebuild or repeat of the recovery candidate is needed.
 
-Run this one short entry/report/audit check. It reuses the existing image and
-creates a fresh disposable owner; it does not rebuild the image or repeat the
-completed history/recovery candidate. The Docker worker continues if SSH
-disconnects. Its measured workload is 335 seconds, plus preparation and audit.
+The local 335-second activity probe passed two complete round trips, both
+scheduled decision slots and independent unchanged-source verification. The
+final host-gate changes passed 345 affected installed checks after a broader
+719-check pass. This does not establish the sustained host result.
 
-```bash
-(
-set -euo pipefail
-cd /opt/trade-bot-dashboard
-helper=73a8f25e95107269c6e376d68fd96e065f1382c9
-release=fd360222adbe05d5ac6fbfc3aebccf1a749efdae
-image_id=sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096
-git fetch origin slice2/robinhood-read-shadow
-git merge-base --is-ancestor HEAD "$release"
-git merge-base --is-ancestor "$release" "$helper"
-git merge-base --is-ancestor "$helper" FETCH_HEAD
-test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
-candidate=$(mktemp -d)
-trap 'git worktree remove "$candidate/runtime" 2>/dev/null || true; git worktree remove "$candidate/helper" 2>/dev/null || true; rmdir "$candidate" 2>/dev/null || true' EXIT
-git worktree add --detach "$candidate/helper" "$helper"
-git worktree add --detach "$candidate/runtime" "$release"
-python3 "$candidate/helper/scripts/paper-soak-host.py" start --checkout /opt/trade-bot-dashboard --profile entry --resource-profile paper-2cpu-2g-v1 --runtime-checkout "$candidate/runtime" --image-id "$image_id" --use-harness
-)
-```
+The executable launch command is pinned in the follow-up operator-only revision
+after this implementation commit is published and verified. Do not restart the
+completed short run while that pin is being finalized.
 
-Retain the printed `evidence_directory` and `check_command`. After approximately
-seven minutes, use that exact command with `status` replaced by `qualify` to run
-the independent stopped verifier. The requested result is `ENTRY_GATE_PASSED`
-for the same image with the recorded harness descriptor. Ordinary `status` may
-show `INCOMPLETE / DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED` after a successful
-worker, until `qualify` completes. If the worker is still running, inspect it with
-`status` and let it finish; do not start another run. Retain any failure and its
-directory for diagnosis.
+## Completion and account boundary
 
-Duration and full-release qualification remain incomplete. Their existing
-refusals are unchanged. The next duration workload must exercise accumulating
-history and repeated activity on one account. A short reporting check cannot
-stand in for that work or authorize deployment.
+Retain the launch's printed `evidence_directory` and `check_command`. Use its
+exact `status` command after reconnecting. Once the worker has exited, replace
+`status` with `qualify` in that command to run the independent stopped verifier.
+The requested result is `PASSED`, profile `duration`, with activity evidence
+showing six completed round trips and verified flat accounting on the same image.
 
-## Retained evidence and account boundary
+After a successful worker, ordinary status can say
+`INCOMPLETE / DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED` until `qualify` succeeds.
+If it is still running, let it finish. Retain any failure and its directory;
+do not start a duplicate or delete prerequisite evidence.
 
-The earlier `2f4f620` preflight, `616d998` preparation timeout and all failed
-local workloads remain failed. Their records and images are preserved; successful
-checks on another artifact do not relabel them. The [delivery plan](DELIVERY_PLAN.md)
-and [source of truth](SOURCE_OF_TRUTH.md) link the full history.
+This qualifies the declared synthetic duration workload only. Full-release
+installation remains refused. Original-account migration/install, authentic
+sustained inputs and connected PAPER resume remain separate steps.
 
-No newer deployment is established than `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`.
+All earlier failed runs remain failed under their original artifacts. No newer
+deployment is established than `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`.
 Preserve the original account, enrollment, bankroll, model budgets, risk limits,
 timer, retained evidence and review hold. LIVE remains disabled.

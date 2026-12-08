@@ -27,7 +27,7 @@ RUNNING = {'RUNNING', 'RUNNING_AWAITING_PROGRESS', 'RUNNING_STALE_PROGRESS'}
 
 
 def module(name):
-    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), ROOT / 'scripts' / (name + '.py'))
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), Path(__file__).with_name(name + '.py'))
     value = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(value)
     return value

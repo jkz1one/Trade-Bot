@@ -27,6 +27,16 @@ LOCK = Path('/run/lock/trade-bot-paper-soak.lock')
 LABEL = 'trade-bot.offline-soak-v1'
 SECONDS = 21480
 PROFILES = {'entry': 335, 'entry-repeat': 1005, 'duration': SECONDS}
+ACTIVITY_PROFILE = 'same-owner-targets-v1'
+
+
+def activity_slots(profile):
+    """A short two-cycle probe or six entries spread across the full session."""
+    if profile not in ('entry', 'duration'):
+        raise ValueError('ACTIVITY_PROFILE_REQUIRES_ENTRY_OR_DURATION')
+    return (0, 1) if profile == 'entry' else (0, 12, 24, 36, 48, 60)
+
+
 MEMORY = 1024**3
 _resource_spec = importlib.util.spec_from_file_location(
     'paper_resources', Path(__file__).with_name('paper-resources.py'))
@@ -67,6 +77,11 @@ def workload(manifest):
     return digest({k: manifest[k] for k in ('artifact_inputs_sha256', 'profile', 'resources')}
                   | ({'artifact_kind': manifest['artifact_kind']} if 'artifact_kind' in manifest else {})
                   | ({'harness': manifest['harness']} if 'harness' in manifest else {})
+                  | ({'activity_profile': manifest['activity_profile'],
+                      'entry_slots': activity_slots(manifest['profile']), 'storage_profile': 'row-checkpoint-v1'}
+                     if 'activity_profile' in manifest else {})
+                  | ({'prerequisites_sha256': manifest['prerequisites_sha256']}
+                     if 'prerequisites_sha256' in manifest else {})
                   | {'seconds': PROFILES[manifest['profile']], 'seed_mib': 112,
                      'storage': 'DETACHED', 'feed_recoveries': 0, 'opening_profile': True})
 
@@ -83,6 +98,15 @@ def checked_manifest(value):
         if value.get('artifact_kind') != artifact.KIND:
             raise ValueError('PRODUCTION_RUNTIME_IMAGE_REQUIRED')
         keys.add('harness')
+    if isinstance(value, dict) and 'activity_profile' in value:
+        if value['activity_profile'] != ACTIVITY_PROFILE or 'harness' not in value:
+            raise ValueError('BOUND_ACTIVITY_HARNESS_REQUIRED')
+        activity_slots(value.get('profile'))
+        keys.add('activity_profile')
+    if isinstance(value, dict) and 'prerequisites_sha256' in value:
+        if value.get('profile') != 'duration' or 'activity_profile' not in value:
+            raise ValueError('DURATION_PREREQUISITES_CONTRACT_REQUIRED')
+        keys.add('prerequisites_sha256')
     if not isinstance(value, dict) or set(value) != keys or value.get('profile') not in PROFILES:
         raise ValueError('QUALIFICATION_MANIFEST_REQUIRED')
     patterns = {'run_id': r'[a-zA-Z0-9_-]{1,80}', 'release': r'[0-9a-f]{40}',
@@ -109,6 +133,41 @@ def verify_runtime_inputs(root, manifest):
         harness_module().verify_runtime(root, manifest, artifact)
     elif artifact_inputs(root, kind=manifest.get('artifact_kind')) != manifest['artifact_inputs_sha256']:
         raise ValueError('QUALIFICATION_HARNESS_CHANGED')
+
+
+def duration_prerequisites(candidate_path, reporting_path, identity):
+    """Reverify existing stopped evidence; never launch or relabel a prerequisite."""
+    candidate_path, reporting_path = (Path(p).resolve(strict=True) for p in (candidate_path, reporting_path))
+    spec = importlib.util.spec_from_file_location('duration_candidate', Path(__file__).with_name('paper-candidate-check.py'))
+    candidate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(candidate)
+    record = json.loads((candidate_path / 'candidate.json').read_text())
+    if record.get('storage_profile') != 'row-checkpoint-v1':
+        raise ValueError('LOADED_ROW_CHECKPOINT_RECOVERY_REQUIRED')
+    stages = candidate.verified_stages(candidate_path, record)
+    source = json.loads((Path(stages[0]['evidence_directory']) / 'host.json').read_text())
+    reporter = json.loads((reporting_path / 'host.json').read_text())
+    if (any(source.get(k) != v or reporter.get(k) != v for k, v in identity.items())
+            or reporter.get('version') != 'paper-soak-host-v4'
+            or reporter.get('profile') != 'entry' or not reporter.get('harness')
+            or status(reporting_path)['status'] != 'ENTRY_GATE_PASSED'):
+        raise ValueError('MATCHING_PASSED_RUNTIME_AND_REPORTER_REQUIRED')
+    bound_manifest(reporting_path, reporter)
+    if json.loads((reporting_path / 'host.json').read_text()) != reporter:
+        raise ValueError('REPORTING_EVIDENCE_CHANGED_DURING_READ')
+    return {'version': 'paper-duration-prerequisites-v1', 'candidate': str(candidate_path),
+            'reporting': str(reporting_path), 'identity': identity, 'candidate_sha256': digest(record),
+            'stages': stages, 'reporting_sha256': digest(reporter),
+            'reporting_qualification_sha256': reporter['qualification_sha256']}
+
+
+def verify_duration_prerequisites(receipt):
+    expected = receipt.get('duration_prerequisites')
+    if (not isinstance(expected, dict) or digest(expected) != receipt.get('prerequisites_sha256')
+            or expected.get('identity') != {k: receipt[k] for k in
+                ('release', 'image_id', 'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
+            or duration_prerequisites(expected['candidate'], expected['reporting'], expected['identity']) != expected):
+        raise ValueError('DURATION_PREREQUISITES_CHANGED')
 
 
 def inspect_image(receipt):
@@ -217,17 +276,24 @@ def create_args(name, release, image, data, *, profile='duration', resource_prof
 
 
 def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_checkout=None, image_id=None,
-          use_harness=False):
+          use_harness=False, activity_profile=None, candidate_evidence=None, reporting_evidence=None):
     run_args(profile, resource_profile)  # Reject unknown profiles before any mutation.
     if use_harness and (runtime_checkout is None or (image_id is None and reuse_artifact is None)):
         raise ValueError('HARNESS_REQUIRES_EXISTING_RUNTIME_ARTIFACT')
-    if image_id is not None and (profile != 'entry' or reuse_artifact is not None
+    if image_id is not None and (profile not in ('entry', 'duration') or reuse_artifact is not None
                                 or not re.fullmatch(r'sha256:[0-9a-f]{64}', image_id)):
-        raise ValueError('PINNED_IMAGE_FOR_INITIAL_ENTRY_ONLY')
+            raise ValueError('PINNED_IMAGE_FOR_ENTRY_OR_DURATION_ONLY')
     if runtime_checkout is not None and image_id is None and reuse_artifact is None:
         raise ValueError('SEPARATE_RUNTIME_REQUIRES_EXISTING_ARTIFACT')
-    if profile == 'duration':
-        raise ValueError('DURATION_PROMOTION_GATE_NOT_IMPLEMENTED')
+    if activity_profile is not None:
+        if activity_profile != ACTIVITY_PROFILE or not use_harness:
+            raise ValueError('BOUND_ACTIVITY_HARNESS_REQUIRED')
+        activity_slots(profile)
+    if profile == 'duration' and (not candidate_evidence or not reporting_evidence or not image_id
+                                 or runtime_checkout is None or activity_profile != ACTIVITY_PROFILE):
+        raise ValueError('DURATION_PREREQUISITES_REQUIRED')
+    if profile != 'duration' and (candidate_evidence is not None or reporting_evidence is not None):
+        raise ValueError('DURATION_PREREQUISITES_ONLY')
     if profile == 'entry-repeat' and reuse_artifact is None:
         raise ValueError('VERIFIED_ENTRY_ARTIFACT_REQUIRED')
     if os.geteuid() != 0:
@@ -249,6 +315,15 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
         prior_artifact = reusable_artifact(reuse_artifact, release, inputs, resource_profile) if reuse_artifact else None
         if image_id is not None:
             inspect_image({'version': 'paper-soak-host-v4', 'release': release, 'image_id': image_id})
+        app_files = {str(p.relative_to(runtime_root / 'app')): hashlib.sha256(p.read_bytes()).hexdigest()
+                     for p in sorted((runtime_root / 'app').rglob('*'))
+                     if p.is_file() and '__pycache__' not in p.parts}
+        application_sha = hashlib.sha256(json.dumps(app_files, sort_keys=True).encode()).hexdigest()
+        prerequisites = None
+        if profile == 'duration':
+            prerequisites = duration_prerequisites(candidate_evidence, reporting_evidence,
+                {'release': release, 'image_id': image_id, 'application_manifest_sha256': application_sha,
+                 'artifact_inputs_sha256': inputs, 'resources': resources.limits(resource_profile)})
         idle(checkout)
         capacity = resources.require_capacity(resource_profile)
         EVIDENCE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -262,16 +337,12 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
         shutil.copyfile(__file__, output / 'check.py')
         shutil.copyfile(resources.__file__, output / 'paper-resources.py')
         shutil.copyfile(artifact.__file__, output / 'paper-artifact.py')
-        manifest = {str(p.relative_to(runtime_root / 'app')): hashlib.sha256(p.read_bytes()).hexdigest()
-                    for p in sorted((runtime_root / 'app').rglob('*'))
-                    if p.is_file() and '__pycache__' not in p.parts}
         receipt = {'version': 'paper-soak-host-v4', 'artifact_kind': artifact.KIND,
                    'release': release, 'name': name,
                    'status': 'BUILDING', 'created_at': datetime.now(UTC).isoformat(),
                    'profile': profile, 'seconds': PROFILES[profile], 'seed_mib': 112, 'data': str(data),
                    'resources': resources.limits(resource_profile), 'host_capacity_at_build': capacity,
-                   'application_manifest_sha256': hashlib.sha256(
-                       json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
+                   'application_manifest_sha256': application_sha,
                    'artifact_inputs_sha256': inputs,
                    'artifact_source': str(reuse_artifact) if reuse_artifact else None,
                    'artifact_selection': 'PINNED_EXISTING_IMAGE' if image_id else 'QUALIFIED_REUSE' if prior_artifact else 'BUILD',
@@ -279,6 +350,14 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
                    'checkout': str(checkout),
                    'connected_health': 'UNVERIFIED', 'synthetic': True,
                    'provider_calls': False, 'model_service_calls': False, 'live_enabled': False}
+        if activity_profile is not None:
+            receipt['activity_profile'] = activity_profile
+        if prerequisites is not None:
+            receipt.update(duration_prerequisites=prerequisites, prerequisites_sha256=digest(prerequisites))
+            # Keep the dependency readers beside the retained checker. They can
+            # reverify prerequisites after the temporary checkout is removed.
+            for reader_name in ('paper-soak-host.py', 'paper-candidate-check.py', 'paper-recovery-check.py'):
+                shutil.copyfile(Path(__file__).with_name(reader_name), output / reader_name)
         save(output / 'host.json', receipt)
         try:
             if use_harness:
@@ -301,6 +380,9 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
                         'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
             if 'harness' in receipt:
                 manifest['harness'] = receipt['harness']
+            for key in ('activity_profile', 'prerequisites_sha256'):
+                if key in receipt:
+                    manifest[key] = receipt[key]
             manifest['run_id'] = name
             manifest['workload_sha256'] = workload(manifest)
             checked_manifest(manifest)
@@ -377,6 +459,9 @@ def bound_manifest(output, receipt):
     if 'harness' in receipt:
         expected['harness'] = receipt['harness']
         harness_module().verify(output / 'harness', receipt['harness'])
+    for key in ('activity_profile', 'prerequisites_sha256'):
+        if key in receipt:
+            expected[key] = receipt[key]
     if receipt.get('version') == 'paper-soak-host-v4':
         expected['artifact_kind'] = artifact.KIND
         if receipt.get('artifact_kind') != artifact.KIND:
@@ -427,7 +512,7 @@ def qualify(output):
         # This private precheck does not publish a pass. The public status needs
         # successful independent verification plus unchanged source pins below.
         precheck = status(output, _terminal_verified=True)
-        if precheck['status'] not in ('ENTRY_GATE_PASSED', 'ENTRY_SERIES_PASSED'):
+        if precheck['status'] not in ('ENTRY_GATE_PASSED', 'ENTRY_SERIES_PASSED', 'PASSED'):
             raise ValueError('STOPPED_COMPLETE_LIFECYCLE_REQUIRED')
         original_item, = json.loads(command(['docker', 'container', 'inspect', receipt['container_id']]))
         if original_item['State']['Running'] or original_item['State']['Status'] != 'exited':
@@ -440,7 +525,8 @@ def qualify(output):
         for trial in (range(1, 4) if receipt['profile'] == 'entry-repeat' else [None]):
             relative = 'run' + (f'/trial-{trial}' if trial else '')
             directory = output / 'data' / relative
-            terminal = json.loads((directory / 'progress.json').read_text()).get('terminal') or {}
+            progress = json.loads((directory / 'progress.json').read_text())
+            terminal = progress.get('terminal') or {}
             pin, window = terminal.get('receipt_sha256'), terminal.get('window') or {}
             if not isinstance(pin, str) or not re.fullmatch(r'[0-9a-f]{64}', pin):
                 raise ValueError('WORKER_TERMINAL_PIN_REQUIRED')
@@ -490,8 +576,14 @@ def qualify(output):
                     or value.get('source_modified') is not False or value.get('window') != window
                     or any((value.get('contract') or {}).get(k) != v for k, v in expected_fields.items())):
                 raise ValueError('TERMINAL_VERIFIER_RECEIPT_INVALID')
+            if (manifest.get('activity_profile') and
+                    (value.get('activity_evidence') or {}).get('status') != 'VERIFIED'):
+                raise ValueError('INDEPENDENT_ACTIVITY_PROOF_REQUIRED')
+            if manifest.get('activity_profile') and value['activity_evidence'] != progress.get('activity_evidence'):
+                raise ValueError('INDEPENDENT_ACTIVITY_PROOF_MISMATCH')
             checked.append({'trial': trial, 'verifier_container_id': container,
-                            'receipt_sha256': pin, 'contract': value['contract'], 'window': value['window']})
+                            'receipt_sha256': pin, 'contract': value['contract'], 'window': value['window'],
+                            **({'activity_evidence': value['activity_evidence']} if manifest.get('activity_profile') else {})})
         if before != source_pins(output, receipt):
             raise ValueError('QUALIFICATION_SOURCE_CHANGED_DURING_VERIFICATION')
         final_item, = json.loads(command(['docker', 'container', 'inspect', receipt['container_id']]))
@@ -500,7 +592,8 @@ def qualify(output):
         proof = {'status': 'STOPPED_TIMING_VERIFIED', 'manifest': manifest,
                  'container_id': receipt['container_id'], 'trials': checked, 'sources': before,
                  'worker': worker_identity(final_item),
-                 'duration_promotion': 'BLOCKED_PENDING_LOADED_LIFECYCLES', 'connected_health': 'UNVERIFIED'}
+                 'duration_promotion': 'DURATION_VERIFIED' if receipt['profile'] == 'duration'
+                    else 'BOUNDED_PROFILE_ONLY', 'connected_health': 'UNVERIFIED'}
         save(output / 'qualification.json', proof)
         receipt['qualification_sha256'] = digest(proof)
         save(output / 'host.json', receipt)
@@ -763,6 +856,19 @@ def completion(receipt, summary, progress, *, terminal_verified=False):
              and progress.get('native_headroom_target_met') is True
              and (progress.get('decision_coverage') or {}).get('target_met') is True
              and (progress.get('execution') or {}).get('completed_round_trips', 0) >= 1)
+    if receipt.get('activity_profile') is not None:
+        activity = progress.get('activity_evidence') or {}
+        slots = activity_slots(profile)
+        valid = (valid and activity.get('profile') == ACTIVITY_PROFILE
+                 and activity.get('status') == 'VERIFIED' and activity.get('entry_slots') == list(slots)
+                 and activity.get('completed_round_trips') == len(slots)
+                 and activity.get('storage_profile') == 'row-checkpoint-v1')
+    if profile == 'duration' and receipt.get('version') in PINNED_VERSIONS:
+        valid = valid and receipt.get('activity_profile') == ACTIVITY_PROFILE and bool(receipt.get('prerequisites_sha256'))
+        memory = memory_pressure(summary.get('cgroup_memory') or progress.get('cgroup_memory'))
+        if valid and (memory['status'] != 'NO_LIMIT_EVENT_RECORDED'
+                      or memory.get('limit_bytes') != contract['memory_bytes']):
+            return 'INCOMPLETE', 'MEMORY_HEADROOM_NOT_QUALIFIED'
     return (('PASSED' if profile == 'duration' else 'ENTRY_GATE_PASSED'), None) if valid else (
         'INCOMPLETE', 'COMPLETE_DURATION_EVIDENCE_REQUIRED' if profile == 'duration'
         else 'COMPLETE_ENTRY_GATE_EVIDENCE_REQUIRED')
@@ -871,6 +977,8 @@ def status(output, *, _terminal_verified=False):
     progress = load_optional(progress_path)
     diagnostic = load_optional(progress_path.with_name('entry-diagnostic.json'))
     outcome, reason = classify(item, receipt, summary, progress, terminal_verified=verified)
+    if outcome == 'PASSED' and receipt.get('version') in PINNED_VERSIONS:
+        verify_duration_prerequisites(receipt)
     if outcome == 'ENTRY_GATE_PASSED' and not (
         diagnostic.get('status') == 'RECORDED' and diagnostic.get('decision_status') == 'OPEN'
         and diagnostic.get('stored_status') == 'COMPLETE'
@@ -908,7 +1016,7 @@ def status(output, *, _terminal_verified=False):
                          ('status', 'elapsed_seconds', 'native_snapshot_calls', 'native_snapshot_failures',
                           'native_snapshot_max_seconds', 'capture_attempts', 'peak_tree_rss_bytes',
                           'source_database_bytes', 'report_copy_storage', 'decision_coverage', 'execution', 'final_accounting',
-                          'failure_class', 'failure')},
+                          'activity_evidence', 'failure_class', 'failure')},
             'connected_health': 'UNVERIFIED', 'live_enabled': False, 'state_modified': False}
 
 
@@ -918,15 +1026,19 @@ if __name__ == '__main__':
     launch = sub.add_parser('start')
     launch.add_argument('--checkout', type=Path, required=True)
     launch.add_argument('--profile', choices=tuple(PROFILES), required=True,
-                        help='entry: 335 seconds; entry-repeat: three fresh trials; duration: blocked pending promotion gate')
+                        help='entry: 335 seconds; entry-repeat: three fresh trials; duration: 21480 seconds with verified prerequisites')
     launch.add_argument('--resource-profile', choices=resources.PROFILES, required=True)
     launch.add_argument('--reuse-artifact', type=Path,
                         help='Verified entry evidence; reuse its immutable image without rebuilding (required for entry-repeat)')
     launch.add_argument('--runtime-checkout', type=Path,
                         help='Clean ancestor checkout matching the existing runtime image')
-    launch.add_argument('--image-id', help='Existing production image for initial entry; verified against runtime checkout')
+    launch.add_argument('--image-id', help='Existing production image for entry or duration; verified against runtime checkout')
     launch.add_argument('--use-harness', action='store_true',
                         help='Bind six hashed diagnostic files read-only; preserve installed application and original image')
+    launch.add_argument('--activity-profile', choices=(ACTIVITY_PROFILE,),
+                        help='Same-owner target exits, row checkpoints and scheduled repeated entries')
+    launch.add_argument('--candidate-evidence', type=Path, help='Completed loaded recovery/entry/series candidate')
+    launch.add_argument('--reporting-evidence', type=Path, help='Separately qualified reporting harness on the same image')
     sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
     sub.add_parser('qualify').add_argument('--evidence', type=Path, required=True,
                                          help='Independently recheck a stopped v3/v4 run inside its exact image')
@@ -935,7 +1047,8 @@ if __name__ == '__main__':
         os.umask(0o077)
         result = (start(args.checkout, profile=args.profile, resource_profile=args.resource_profile,
                         reuse_artifact=args.reuse_artifact, runtime_checkout=args.runtime_checkout,
-                        image_id=args.image_id, use_harness=args.use_harness) if args.operation == 'start'
+                        image_id=args.image_id, use_harness=args.use_harness, activity_profile=args.activity_profile,
+                        candidate_evidence=args.candidate_evidence, reporting_evidence=args.reporting_evidence) if args.operation == 'start'
                   else qualify(args.evidence) if args.operation == 'qualify' else status(args.evidence))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         result = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__,

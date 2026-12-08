@@ -148,8 +148,11 @@ selected tests, file hashes and the local fixture outcome. Local zero-filled
 image/release identifiers are declared test sentinels, not a Docker qualification.
 The implementing agent reviewed the diff; this is not an independent audit.
 
-The host-only next check exercises this newer reporting harness against the
-already-built image. It is a short check of a changed consumer, not another full
-candidate/recovery run. The existing duration gate remains refused: its workload
-still needs repeated activity on the same retained owner. Full-release install,
-original-account migration, connected PAPER resume and LIVE remain unqualified.
+The user has now [supplied the host qualification](PAPER_REPORTING_HOST_20261207.json):
+`ENTRY_GATE_PASSED` against the already-built image, with one round trip, flat
+accounting and no native-read/runtime/publication failure. This completes the
+short changed-consumer check; do not repeat it or the passed candidate. The next
+[duration gate and workload](PAPER_DURATION_GATE_20261207.md) explicitly require
+both prerequisites and repeated activity on one owner. Sustained host duration,
+full-release install, original-account migration, connected PAPER resume and
+LIVE remain unqualified.

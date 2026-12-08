@@ -259,6 +259,8 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
     proof = importlib.util.module_from_spec(proof_spec)
     proof_spec.loader.exec_module(proof)
     settings, policy = proof.fixture_settings(output)
+    activity = (qualification_contract or {}).get('activity_profile')
+    activity_slots = proof.module('paper-soak-host').activity_slots(qualification_contract['profile']) if activity else ()
     schema = schemas.__wrapped__(SimpleNamespace())
     owner, collector, dashboard = (output / p for p in ("owner", "collector", "dashboard"))
     # Host /evidence is a disk bind; /tmp is a 256-MiB tmpfs charged to the
@@ -294,6 +296,10 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
         from app.execution.telemetry_store import migrate_stopped
 
         migrate_stopped(owner / 'options.db', now=clock())
+        if activity:
+            from app.execution import incremental_restore, packet_history
+            packet_history.migrate_stopped(owner / 'options.db', now=clock())
+            incremental_restore.migrate_stopped(owner / 'options.db', now=clock())
     initial_bytes = (owner / "options.db").stat().st_size
     now[0] = BASE
     publisher = DashboardPublisher(
@@ -347,6 +353,8 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
     original_open, original_loop = connected.existing_runtime, ContinuousFeed.run
     native_read, spawn = engine_module.run_option_process, asyncio.create_subprocess_exec
     started = [None]
+    active, target = [None], [None]
+    requested_entries = []
     profile = None
     if profile_opening_restore:
         from soak_restore_profile import OpeningRestoreProfile
@@ -385,13 +393,20 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
 
     async def model(request, _secret, *, broad):
         metrics["entry_model_calls"] += 1
-        if metrics["entry_model_calls"] > 1:
+        slot = int(request.packet.as_of.timestamp()) // 300 - int(BASE.timestamp()) // 300
+        entering = slot in activity_slots if activity else metrics['entry_model_calls'] == 1
+        if not entering:
             plan = entry_judgment.hold(request.packet)
         else:
-            metrics["fixture_entry_cycle"] = request.packet.cycle_key
+            if request.packet.cycle_key in requested_entries:
+                raise ValueError('ACTIVITY_DUPLICATE_ENTRY_REQUEST')
+            requested_entries.append(request.packet.cycle_key)
+            if metrics['fixture_entry_cycle'] is None:
+                metrics["fixture_entry_cycle"] = request.packet.cycle_key
             item = request.packet.opportunities[0]
             stop = item.candidate.proposal.underlying_invalidation
             anchor = item.underlying.ask
+            target[0] = {'symbol': item.underlying.symbol, 'price': str(anchor + 2 * (anchor - stop))}
             plan = plan_class(request.packet.policy)(
                 decision_id=request.packet.decision_id,
                 packet_hash=fingerprint(request.packet),
@@ -436,6 +451,7 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
     @contextmanager
     def opened(*args, **kwargs):
         with original_open(*args, **kwargs) as pair:
+            active[0] = pair[0]
             pair[0].c._model_run = model
             yield pair
 
@@ -443,9 +459,13 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
         async def capture(capture_policy, **request):
             at = live_clock()
             metrics["capture_attempts"] += 1
-            response = await market_reader(
-                at, policy, exit_symbol="SPY" if (at - BASE).total_seconds() >= 30 else None
-            )(capture_policy, **request)
+            if activity:
+                from loaded_lifecycle import targeted_reader
+                positions = active[0].c.engine.venue.snapshot(at).positions
+                reader = targeted_reader(at, policy, 'CALL', target[0] if positions else None)
+            else:
+                reader = market_reader(at, policy, exit_symbol='SPY' if (at - BASE).total_seconds() >= 30 else None)
+            response = await reader(capture_policy, **request)
             # Real elapsed time, never advance the runtime clock to fit a response.
             await asyncio.sleep(max(0, (response.collected_at - live_clock()).total_seconds()))
             return response
@@ -549,6 +569,12 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                         save(output / "latest-report.json", report)
                         diagnostic()  # Save the failed original clocks before the guard raises.
                         reject_recorded_failure(report, fixture_entry_cycle=metrics["fixture_entry_cycle"])
+                        if activity:
+                            for key in requested_entries:
+                                reject_recorded_failure(report, fixture_entry_cycle=key)
+                            elapsed_slots = sum(elapsed >= min((slot + 1) * 300, seconds) for slot in activity_slots)
+                            if report['run_execution']['completed_round_trips'] < elapsed_slots:
+                                raise ValueError('ACTIVITY_SCHEDULED_ROUND_TRIP_MISSING')
                         next_report = elapsed + 30
                 save(output / "progress.json", metrics)
                 await asyncio.sleep(min(1, max(0, seconds - (time.monotonic() - started[0]))))
@@ -577,6 +603,8 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
             require_supported_timing_proof(final, verifier=lambda: proof.verify(
                 output, qualification_contract, expected_pin=sealed['receipt_sha256'],
                 expected_window=window, trial=trial))
+            if activity:
+                metrics['activity_evidence'] = proof.activity_evidence(output, qualification_contract, window)
         else:
             require_supported_timing_proof(final)
         assert final["runtime_timing"]["missing_or_invalid"] == 0

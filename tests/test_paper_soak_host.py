@@ -66,7 +66,7 @@ def test_unsealed_detached_storage_cannot_inherit_a_legacy_pass(evidence, timing
 
 def test_duration_launch_is_blocked_before_any_build_or_host_mutation(tmp_path, monkeypatch):
     monkeypatch.setattr(host, 'command', lambda *a, **k: pytest.fail('No command allowed'))
-    with pytest.raises(ValueError, match='DURATION_PROMOTION_GATE_NOT_IMPLEMENTED'):
+    with pytest.raises(ValueError, match='DURATION_PREREQUISITES_REQUIRED'):
         host.start(tmp_path, profile='duration', resource_profile=host.resources.PAPER)
     assert list(tmp_path.iterdir()) == []
 
