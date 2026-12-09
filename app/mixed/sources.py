@@ -266,6 +266,9 @@ def candidates(item, history, structure, policy, execution, calendar, *, now, sw
     for setup in scan.observations:
         if quote_bad or setup.status != "CONFIRMED" or setup.right != "CALL":
             continue
+        if now >= valid_until:
+            rejected[setup.family] = ("STOCK_SOURCE_ENTRY_WINDOW_CLOSED",)
+            continue
         # The original completed signal close anchors the stock risk ladder. A later
         # quote cannot move its objectives; the source reference remains in the scan hash.
         c = candidate(
@@ -353,6 +356,8 @@ def candidates(item, history, structure, policy, execution, calendar, *, now, sw
         if terminal:
             terminals[family] = terminal
             rejected[family] = ("STOCK_SEED_" + terminal,)
+        elif now >= valid_until:
+            rejected[family] = ("STOCK_SOURCE_ENTRY_WINDOW_CLOSED",)
         elif catalyst_bad or quote_bad:
             rejected[family] = ("STOCK_ORIGINAL_CATALYST_OR_QUOTE_REQUIRED",)
         elif (

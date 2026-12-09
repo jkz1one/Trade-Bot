@@ -341,6 +341,16 @@ def status(output):
         observed = host.command(['systemctl', 'show', '--property=ActiveState', '--value', record['unit']])
         if observed not in ('active', 'activating'):
             result.update(status='INTERRUPTED', controller_state=observed)
+    elif record['status'] == 'FAILED' and record.get('active_stage') == 'duration':
+        # Surface the prerequisite's cause without qualifying, rerunning or
+        # changing either retained result. Missing evidence must stay explicit.
+        try:
+            duration = host.status(Path(record['duration_evidence']))
+            result['duration_result'] = {key: duration.get(key) for key in (
+                'status', 'reason', 'worker', 'restart_count', 'memory_pressure',
+                'failure_evidence', 'progress', 'activity_input_check')}
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            result['duration_result'] = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__}
     return result
 
 

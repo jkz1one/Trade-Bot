@@ -333,6 +333,28 @@ def test_status_survives_candidate_removal_and_marks_stale_progress(evidence, tm
     assert (tmp_path / 'host.json').read_bytes() == before
 
 
+def test_status_keeps_failed_fixture_schedule_visible(evidence, tmp_path, monkeypatch):
+    item, receipt, summary, progress = evidence
+    receipt['data'] = str(tmp_path / 'data')
+    item['Mounts'][0]['Source'] = receipt['data']
+    item['State'].update(Running=False, ExitCode=1)
+    run = Path(receipt['data']) / 'run'
+    run.mkdir(parents=True)
+    (tmp_path / 'host.json').write_text(json.dumps(receipt))
+    sample = {'slot': 12, 'symbol': 'SPY', 'plan_issues': ['NO_CONFIRMED_SETUP']}
+    check = {'status': 'FAILED', 'scope': 'SYNTHETIC_INPUT_SCHEDULE_ONLY', 'samples': [sample]}
+    path = run / 'activity-input-check.json'
+    path.write_text(json.dumps(check))
+    before = path.read_bytes()
+    monkeypatch.setattr(host, 'command', lambda _: json.dumps([item]))
+    observed = host.status(tmp_path)
+    assert observed['status'] == 'FAILED'
+    assert observed['activity_input_check'] == {
+        'status': 'FAILED', 'scope': 'SYNTHETIC_INPUT_SCHEDULE_ONLY',
+        'samples_checked': 1, 'failure_sample': sample}
+    assert path.read_bytes() == before
+
+
 def saved_report():
     return {'window_start': '2026-10-28T14:00:00+00:00',
             'window_end': '2026-10-28T14:01:00+00:00',

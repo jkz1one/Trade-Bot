@@ -9,6 +9,7 @@ import sqlite3
 import time
 from contextlib import asynccontextmanager, closing, contextmanager
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,94 @@ from app.options.runtime_cli import initialize
 
 NOMINAL_SECONDS = 21480  # 10:00 to 16:00, less the daily launcher's 120s cushion.
 BASE = datetime(2026, 10, 28, 14, tzinfo=UTC)
+
+
+def activity_reader(at, policy, target=None):
+    """A fixed synthetic tape with later setups; completed bars never change.
+
+    The original six-bar opening remains. Subsequent bars continue by one cent
+    and ten percent volume, instead of repeating a flat last bar forever. This
+    is deliberately eligible lifecycle input, not strategy-performance evidence.
+    """
+    from loaded_lifecycle import targeted_reader
+
+    reader = targeted_reader(at, policy, 'CALL', target)
+
+    async def capture(capture_policy, **kwargs):
+        result = await reader(capture_policy, **kwargs)
+        for observation in result.observations:
+            if observation['label'] != 'history':
+                continue
+            for row in observation['raw']['structuredContent']['data']['results']:
+                bars = row['bars']
+                for index in range(6, len(bars)):
+                    prior = bars[index - 1]
+                    close = Decimal(prior['close_price']) + Decimal('.01')
+                    bars[index] = bars[index] | {
+                        'open_price': prior['close_price'], 'close_price': str(close),
+                        'high_price': str(close + Decimal('.10')),
+                        'low_price': str(Decimal(prior['close_price']) - Decimal('.10')),
+                        'volume': prior['volume'] * 11 // 10,
+                    }
+        return result
+
+    return capture
+
+
+async def check_activity_market(output, settings, policy, schema, slots):
+    """Reject a broken deterministic schedule before the measured workload.
+
+    This separate collector checks fixture inputs through native normalization,
+    scanning and contract selection. It neither trades nor proves elapsed time.
+    """
+    from app.options.degen import scan_degen
+    from app.options.runtime import read_packet
+    from app.options.selection import plan_contract_reads
+    from app.robinhood.schedule import XNYSCalendar
+
+    rows = []
+    result = {'status': 'CHECKING', 'scope': 'SYNTHETIC_INPUT_SCHEDULE_ONLY',
+              'provider_calls': False, 'live_enabled': False, 'samples': rows}
+    feed = ContinuousFeed(output / 'activity-input-check', policy, schema, create=True)
+    try:
+        for slot in slots:
+            at = BASE + timedelta(seconds=slot * 300 + 1)
+            window = XNYSCalendar().current_window(at)
+            delivered = await feed.tick(now=at, source_settings=settings, window=window,
+                                        reader=activity_reader(at, policy))
+            if delivered['status'] != 'DELIVERED':
+                raise ValueError('ACTIVITY_FIXTURE_INPUT_UNAVAILABLE')
+            packet = read_packet(feed.directory / 'feed.json')
+            inventories = {i.symbol: i for i in packet.frame.inventories}
+            if {h.symbol for h in packet.frame.histories} != set(settings.setup.symbols):
+                raise ValueError('ACTIVITY_FIXTURE_HISTORY_COVERAGE')
+            for history in packet.frame.histories:
+                scan = scan_degen(history, settings.setup, window, now=packet.recorded_at)
+                plan = plan_contract_reads(scan, inventories[history.symbol], settings.selection,
+                                           settings.limits, now=packet.recorded_at)
+                sample = {'slot': slot, 'symbol': history.symbol,
+                          'confirmed': [o.family for o in scan.observations if o.status == 'CONFIRMED'],
+                          'issues': list(scan.issues), 'plan_issues': list(plan.issues),
+                          'contracts': len(plan.instruments),
+                          'setups': [o.model_dump(mode='json') for o in scan.observations]}
+                rows.append(sample)
+                if scan.issues or plan.issues or not plan.instruments:
+                    raise ValueError('ACTIVITY_FIXTURE_SCHEDULE_INELIGIBLE')
+        result['status'] = 'ELIGIBLE_SYNTHETIC_SCHEDULE'
+        return result
+    except BaseException:
+        result['status'] = 'FAILED'
+        raise
+    finally:
+        feed.close()
+        save(output / 'activity-input-check.json', result)
+
+
+def completed_duration(seconds, elapsed):
+    """Elapsed-time evidence is independent of the separately checked CPU quota."""
+    if elapsed < seconds:
+        raise ValueError('ACTIVITY_MEASURED_DURATION_INCOMPLETE')
+    return 'OBSERVED' if seconds >= NOMINAL_SECONDS else 'NOT_RUN'
 
 
 def awaiting_initial_publication(directory, binding, initial_identity, elapsed):
@@ -262,6 +351,8 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
     activity = (qualification_contract or {}).get('activity_profile')
     activity_slots = proof.module('paper-soak-host').activity_slots(qualification_contract['profile']) if activity else ()
     schema = schemas.__wrapped__(SimpleNamespace())
+    if activity:
+        asyncio.run(check_activity_market(output, settings, policy, schema, activity_slots))
     owner, collector, dashboard = (output / p for p in ("owner", "collector", "dashboard"))
     # Host /evidence is a disk bind; /tmp is a 256-MiB tmpfs charged to the
     # same 1-GiB worker. A full report copy must not duplicate the growing
@@ -460,9 +551,8 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
             at = live_clock()
             metrics["capture_attempts"] += 1
             if activity:
-                from loaded_lifecycle import targeted_reader
                 positions = active[0].c.engine.venue.snapshot(at).positions
-                reader = targeted_reader(at, policy, 'CALL', target[0] if positions else None)
+                reader = activity_reader(at, policy, target[0] if positions else None)
             else:
                 reader = market_reader(at, policy, exit_symbol='SPY' if (at - BASE).total_seconds() >= 30 else None)
             response = await reader(capture_policy, **request)
@@ -652,10 +742,7 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
             patch.setattr(position_judgment, "run_position_process", management)
             asyncio.run(exercise())
         metrics["status"] = "PASSED"
-        if seconds >= NOMINAL_SECONDS:
-            metrics["wall_clock_full_duration"] = "OBSERVED" if cpu_count == 1 else "COMPARISON_ONLY"
-        else:
-            metrics["wall_clock_full_duration"] = "NOT_RUN"
+        metrics["wall_clock_full_duration"] = completed_duration(seconds, metrics['elapsed_seconds'])
     except BaseException as exc:
         if not metrics.get('failure_evidence'):
             retain_failure(metrics, exc, 'RESULT')

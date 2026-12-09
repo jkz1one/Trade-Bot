@@ -334,6 +334,31 @@ def test_historical_gate_status_does_not_misreport_expired_provider_as_installab
     assert g.calls[-1] == ('provider', False)
 
 
+@pytest.mark.parametrize('missing', [False, True])
+def test_failed_duration_status_exposes_cause_without_replaying_or_relabeling(graph, monkeypatch, missing):
+    g = graph
+    record = g.record | {'status': 'FAILED', 'active_stage': 'duration',
+                         'reason': 'STOPPED_SUCCESSFUL_DURATION_REQUIRED'}
+    write(g.paths['gate'] / 'gate.json', record)
+    before = (g.paths['gate'] / 'gate.json').read_bytes()
+    def observed(path):
+        assert path == g.paths['duration']
+        if missing:
+            raise ValueError('PRIVATE_PROVIDER_MESSAGE_MUST_NOT_ESCAPE')
+        return {'status': 'FAILED', 'reason': 'SOAK_EXIT_OR_ASSERTION_FAILURE',
+                'worker': {'ExitCode': 1}, 'progress': {'failure': 'ACTIVITY_SCHEDULED_ROUND_TRIP_MISSING'}}
+    monkeypatch.setattr(m.host, 'status', observed)
+    monkeypatch.setattr(m.host, 'qualify', lambda *a: pytest.fail('Qualification on status'))
+    monkeypatch.setattr(m, 'worker', lambda *a: pytest.fail('Replayed workload'))
+    result = m.status(g.paths['gate'])
+    assert result['status'] == 'FAILED' and result['reason'] == record['reason']
+    assert (g.paths['gate'] / 'gate.json').read_bytes() == before
+    if missing:
+        assert result['duration_result'] == {'status': 'UNAVAILABLE', 'error_class': 'ValueError'}
+    else:
+        assert result['duration_result']['progress']['failure'] == 'ACTIVITY_SCHEDULED_ROUND_TRIP_MISSING'
+
+
 def test_completed_gate_uses_retained_runtime_if_installer_has_no_runtime_worktree(graph):
     g = graph
     value = m.verify(g.paths['gate'], helper_root=g.paths['helper'])

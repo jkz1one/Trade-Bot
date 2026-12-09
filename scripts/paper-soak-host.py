@@ -994,6 +994,13 @@ def status(output, *, _terminal_verified=False):
         outcome, reason = 'RUNNING_AWAITING_PROGRESS', 'NO_PROGRESS_RECEIPT_YET'
     memory = summary.get('cgroup_memory') or progress.get('cgroup_memory')
     incidents = retained_publication_failures(output, item, receipt)
+    activity_check = load_optional(progress_path.with_name('activity-input-check.json'))
+    activity_summary = ({'status': activity_check.get('status'),
+                         'scope': activity_check.get('scope'),
+                         'samples_checked': len(activity_check.get('samples', [])),
+                         'failure_sample': (activity_check.get('samples') or [None])[-1]
+                         if activity_check.get('status') == 'FAILED' else None}
+                        if activity_check else None)
     if incidents.get('publication_failures') and outcome in {'PASSED', 'ENTRY_GATE_PASSED'}:
         outcome, reason = 'FAILED', 'RETAINED_PUBLICATION_FAILURE'
     return {'status': outcome, 'reason': reason, 'observed_at': observed_at.isoformat(),
@@ -1007,6 +1014,7 @@ def status(output, *, _terminal_verified=False):
             'last_cgroup_memory': memory,
             'memory_pressure': memory_pressure(memory),
             'failure_evidence': progress.get('failure_evidence'),
+            'activity_input_check': activity_summary,
             'retained_incidents': incidents,
             'entry_diagnostic': diagnostic,
             'worker_resource_window': progress.get('worker_resource_window'),

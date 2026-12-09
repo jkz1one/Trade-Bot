@@ -310,6 +310,26 @@ def test_native_swing_stock_selection_and_original_lineage(tmp_path):
             )
 
 
+@pytest.mark.parametrize('terminal', [False, True])
+def test_stock_entry_cutoff_keeps_swing_source_retirement(terminal):
+    from app.mixed.sources import candidates
+    _s, p, item, _ = source_fixture()
+    setup, _selection = policies()
+    _limits, execution = settings()
+    calendar = XNYSCalendar()
+    minutes = int((calendar.current_window(AT).closes_at - AT).total_seconds() // 60)
+    execution = changed(execution, entry_cutoff_minutes=minutes)
+    if terminal:
+        reference, stop, _ = geometry(item.swing, p.families[0], p)
+        item = changed(item, quote=quote(bid=stop - D('.02'), ask=stop - D('.01')))
+    found, rejected, terminals = candidates(item, frame().histories[0], setup, stock_policy(swing=p),
+                                           execution, calendar, now=AT)
+    assert not found
+    assert rejected[p.families[0]] == (('STOCK_SEED_INVALIDATED',) if terminal
+                                      else ('STOCK_SOURCE_ENTRY_WINDOW_CLOSED',))
+    assert terminals == ({p.families[0]: 'INVALIDATED'} if terminal else {})
+
+
 @pytest.mark.parametrize("damage", ["daily-gap", "hourly-gap", "future", "foreign", "incomplete"])
 def test_original_sources_reject_rewritten_or_missing_history(damage):
     s, p, _, _ = source_fixture()

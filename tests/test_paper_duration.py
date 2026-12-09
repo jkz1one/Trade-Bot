@@ -35,6 +35,35 @@ def test_activity_schedule_and_storage_are_bound_to_the_workload():
         host.checked_manifest(full)
 
 
+@pytest.mark.parametrize('resource', [host.resources.BASELINE, host.resources.PAPER])
+def test_elapsed_duration_and_cpu_contract_are_checked_separately(resource):
+    from soak_worker import completed_duration
+    limits = host.resources.limits(resource)
+    receipt = {'version': 'paper-soak-host-v4', 'profile': 'duration', 'resources': limits,
+               'application_manifest_sha256': 'a' * 64, 'activity_profile': host.ACTIVITY_PROFILE,
+               'prerequisites_sha256': 'b' * 64}
+    clock = completed_duration(host.SECONDS, host.SECONDS + .2)
+    summary = {'status': 'PASSED', 'child_exit_code': 0, 'seconds': host.SECONDS, 'seed_mib': 112,
+               'application_manifest_sha256': 'a' * 64, 'wall_clock_soak': clock,
+               'logical_cpus': limits['cpus'], 'memory_limit_bytes': limits['memory_bytes'],
+               'cgroup_memory': {'status': 'OBSERVED', 'max_bytes': limits['memory_bytes'],
+                   'peak_bytes': limits['memory_bytes'] // 2, 'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}}
+    progress = {'status': 'PASSED', 'wall_clock_full_duration': clock, 'elapsed_seconds': host.SECONDS + .2,
+                'planned_seconds': host.SECONDS, 'logical_cpus': limits['cpus'],
+                'final_accounting': 'VERIFIED_FLAT', 'children_reaped': True,
+                'native_snapshot_failures': 0, 'native_headroom_target_met': True,
+                'decision_coverage': {'target_met': True}, 'execution': {'completed_round_trips': 6},
+                'memory_limit_bytes': limits['memory_bytes'],
+                'activity_evidence': {'profile': host.ACTIVITY_PROFILE, 'status': 'VERIFIED',
+                    'entry_slots': list(host.activity_slots('duration')), 'completed_round_trips': 6,
+                    'storage_profile': 'row-checkpoint-v1'}}
+    assert host.completion(receipt, summary, progress, terminal_verified=True) == ('PASSED', None)
+    progress['logical_cpus'] = 3
+    assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
+    progress.update(logical_cpus=limits['cpus'], elapsed_seconds=3901.36)
+    assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
+
+
 @pytest.mark.parametrize('missing', ['candidate_evidence', 'reporting_evidence', 'image_id', 'runtime_checkout', 'activity_profile'])
 def test_duration_requires_complete_explicit_prerequisites_before_host_work(tmp_path, monkeypatch, missing):
     monkeypatch.setattr(host, 'command', lambda *a, **k: pytest.fail('Host work before prerequisites'))
