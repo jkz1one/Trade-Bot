@@ -4,33 +4,31 @@ Approved delivery plan: December 5 New York, 2026. The user explicitly committed
 to this path and requested that it change only when a more efficient, logical path
 is supported by new evidence. This is the authoritative work order; dated reviews
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
-current host procedure. The [entry-history repair](PAPER_ENTRY_HISTORY_20261207.md)
-passes 668 installed checks, 58 helper checks and both loaded local recovery
-cases. CALL and PUT each complete three round trips, both forced crashes,
-mandatory stopped audits and unchanged-file cold restores. The user has now
-[supplied the completed host candidate](PAPER_ENTRY_HISTORY_HOST_20261207.json):
-`BOUNDED_CHECKS_PASSED` on the same immutable `fd36022` image. The terminal status
-reverified all three stage receipts: history/recovery, entry and entry-repeat.
-The earlier full CALL detail records three round trips, both crashes, stopped
-audit and unchanged-file cold restore. The final receipt confirms both cases and
-all three repeated-entry trials through their checker contracts without reprinting
-every per-case metric. This completes the current bounded host milestone; do not
-rerun the entire candidate without a new reason. Daily PAPER remains paused.
+current host procedure.
 
-Proceed to step 3. The [reporting consumer repair](PAPER_LIVE_CONSUMERS_20261207.md)
-is outside the passed image's original harness. [Explicit harness reuse](PAPER_HARNESS_REUSE_20261207.md)
-now binds six read-only diagnostic files to that image with separate original and
-effective input hashes. This consumer now [passes on the host](PAPER_REPORTING_HOST_20261207.json):
-one round trip, verified flat accounting and no native-read/report/runtime failure.
-Do not repeat either completed prerequisite. The [duration gate](PAPER_DURATION_GATE_20261207.md)
-now binds both prerequisites to the same image and requires six scheduled round
-trips on one continuously running owner, accumulated history and independent
-stopped verification. Its local two-cycle probe passes; its sustained host job is now [running](PAPER_DURATION_HOST_START_20261207.json),
-with no terminal result yet. The [remaining release mechanism](PAPER_RELEASE_GATES_20261207.md)
-now binds production image/helper compatibility, sealed copy migration and authentic
-provider diagnostics. Its local checks do not satisfy the pending host gates.
-The new installation path requires their verified aggregate and stays paused;
-no installation or resume has occurred.
+The older `fd36022` image passed [bounded recovery/entry checks](PAPER_ENTRY_HISTORY_HOST_20261207.json)
+and the [reporting check](PAPER_REPORTING_HOST_20261207.json). Its subsequent
+[duration failed](PAPER_DURATION_FAILURE_HOST_20261209.json) after 65 minutes:
+one completed round trip, then missing scheduled activity. The release controller
+stopped at that prerequisite; production-image, migration and authentic-provider
+checks did not run. Daily PAPER remains paused.
+
+The [December 9 repair](PAPER_DURATION_REPAIR_20261209.md) records the new reason
+for fresh qualification: flat synthetic history removed later setups, and a
+whole-session reproduction exposed a stock-source exception at the entry cutoff.
+The repaired path preserves native admission and risk rules. It also corrects
+CPU-dependent duration labeling and checks the fixture's later scheduled inputs
+before a measured run. [Installed validation](PAPER_DURATION_REPAIR_VALIDATION_20261209.json)
+distinguishes the accelerated functional session from actual continuous elapsed
+workload and host proof.
+
+The application change requires a new immutable image and fresh step 2 host
+qualification. Reuse that new image for the bound short activity/reporting check,
+then step 3 duration and the existing [release gates](PAPER_RELEASE_GATES_20261207.md).
+Retain older passes under their original identity; never transfer them to new
+application bytes. Do not retry the failed duration or release controller unchanged.
+This is a targeted correction within the approved sequence, not a new work order.
+No original account, enrollment, model budget, timer or review hold is changed.
 
 The earlier failed [supplied host preflight](PAPER_PREFLIGHT_HOST_20261207.json) is the
 `2f4f620` preflight: current window, catalog and input checks passed; full history
