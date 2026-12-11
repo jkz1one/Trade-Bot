@@ -1,0 +1,183 @@
+"""A passive candidate observer hands off each qualified artifact exactly once."""
+import importlib.util
+import json
+import signal
+from datetime import UTC, datetime
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+spec = importlib.util.spec_from_file_location('paper_follow_test',
+                                             Path(__file__).resolve().parents[1] / 'scripts/paper-follow.py')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+ORDER = ['candidate', 'start-entry', 'wait-entry', 'start-duration', 'wait-duration', 'release']
+
+
+@pytest.fixture
+def flow(tmp_path, monkeypatch):
+    output = tmp_path / 'follow'
+    source = output / 'source'
+    checkout = tmp_path / 'checkout'
+    candidate = tmp_path / 'candidate'
+    runtime = candidate / 'runtime'
+    for path in (source, checkout, runtime):
+        path.mkdir(parents=True)
+    record = {'version': m.VERSION, 'status': 'CREATED', 'checkout': str(checkout),
+              'candidate_evidence': str(candidate), 'runtime_checkout': str(runtime),
+              'release': 'a' * 40, 'image_id': 'sha256:' + 'b' * 64, 'helper_release': 'c' * 40,
+              'stages': [], 'active_stage': None, 'unit': 'trade-bot-release-gate-a1b2c3_4.service',
+              'live_enabled': False}
+    receipt = output / 'follow.json'
+    m.host.save(receipt, record)
+    state = SimpleNamespace(output=output, receipt=receipt, calls=[], fail_at=None, terminate_at=None,
+                            stops=[], ack='STARTED', identities={source: record['helper_release'], runtime: record['release']},
+                            proofs={'entry': 'ENTRY_GATE_PASSED', 'duration': 'PASSED'})
+    pinned = {'runtime_checkout': runtime, 'image_id': record['image_id']}
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz):
+            return datetime(2026, 12, 12, 1, tzinfo=UTC).astimezone(tz)
+
+    def step(name):
+        state.calls.append(name)
+        if name == state.fail_at:
+            raise ValueError(name.upper().replace('-', '_') + '_FAILED')
+        if name == state.terminate_at:
+            signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+
+    def observe(value):
+        for key in ('candidate_evidence', 'runtime_checkout', 'release', 'image_id', 'helper_release'):
+            assert value[key] == record[key]
+        step('candidate')
+
+    def start(path, *, profile, **kwargs):
+        step('start-' + profile)
+        assert path == checkout
+        expected = dict(pinned, resource_profile=m.host.resources.PAPER, use_harness=True,
+                        activity_profile=m.host.ACTIVITY_PROFILE)
+        if profile == 'duration':
+            expected.update(candidate_evidence=candidate, reporting_evidence=tmp_path / 'entry')
+        assert kwargs == expected
+        folder = tmp_path / profile
+        folder.mkdir()
+        return {'status': 'RUNNING', 'evidence_directory': str(folder)}
+
+    def wait(folder, *, profile):
+        assert folder == tmp_path / profile
+        saved = json.loads(receipt.read_text())
+        stage = 'reporting' if profile == 'entry' else profile
+        assert saved['active_stage'] == stage and saved[stage + '_evidence'] == str(folder)
+        step('wait-' + profile)
+        return {'status': state.proofs[profile]}
+
+    def release(path, target, **kwargs):
+        step('release')
+        assert path == checkout and target == '2026-12-11'  # Still Friday evening in New York.
+        assert kwargs == dict(pinned, duration=tmp_path / 'duration')
+        folder = tmp_path / 'release'
+        folder.mkdir()
+        return {'status': state.ack, 'evidence_directory': str(folder), 'check_command': 'inspect-release'}
+
+    monkeypatch.setattr(m, 'ROOT', source)
+    monkeypatch.setattr(m, 'datetime', Clock)
+    monkeypatch.setattr(m, 'await_candidate', observe)
+    monkeypatch.setattr(m.candidate, 'source_identity', state.identities.__getitem__)
+    monkeypatch.setattr(m.candidate, 'stop_owned', lambda folder, image: state.stops.append((folder, image)))
+    monkeypatch.setattr(m.host, 'command', lambda *a, **kw: pytest.fail('Unexpected host command'))
+    monkeypatch.setattr(m.host, 'start', start)
+    monkeypatch.setattr(m.candidate, 'wait_soak', wait)
+    monkeypatch.setattr(m.gate, 'start', release)
+    return state
+
+
+def assert_no_replay(flow):
+    before = flow.receipt.read_bytes()
+    calls = list(flow.calls)
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        m.worker(flow.output)
+    assert flow.receipt.read_bytes() == before and flow.calls == calls
+
+
+@pytest.mark.parametrize('ack,expected', [('STARTED', 'RELEASE_GATE_STARTED'),
+                                          ('LAUNCH_UNCONFIRMED', 'LAUNCH_UNCONFIRMED')])
+def test_handoff_keeps_one_image_and_never_relaunches_after_lost_ack(flow, ack, expected):
+    flow.ack = ack
+    result = m.worker(flow.output)
+    assert flow.calls == ORDER and not flow.stops
+    assert result == json.loads(flow.receipt.read_text())
+    assert result['status'] == expected and result['live_enabled'] is False
+    assert result['release_check_command'] == 'inspect-release'
+    assert [(stage['stage'], stage['status']) for stage in result['stages']] == [
+        ('candidate', 'BOUNDED_CHECKS_PASSED'), ('reporting', 'ENTRY_GATE_PASSED'), ('duration', 'PASSED')]
+    for key, folder in [('reporting', 'entry'), ('duration', 'duration'), ('release', 'release')]:
+        assert result[key + '_evidence'] == str(flow.output.parent / folder)
+    assert_no_replay(flow)
+
+
+@pytest.mark.parametrize('failure', ORDER)
+def test_failed_prerequisite_or_launch_stops_the_chain(flow, failure):
+    flow.fail_at = failure
+    result = m.worker(flow.output)
+    assert flow.calls == ORDER[:ORDER.index(failure) + 1]
+    assert flow.stops == ([(flow.output.parent / failure[5:], 'sha256:' + 'b' * 64)]
+                          if failure.startswith('wait-') else [])
+    assert result['status'] == 'FAILED'
+    assert result['reason'] == failure.upper().replace('-', '_') + '_FAILED'
+    assert result == json.loads(flow.receipt.read_text())
+    assert_no_replay(flow)
+
+
+@pytest.mark.parametrize('profile,wrong', [('entry', 'PASSED'), ('duration', 'ENTRY_GATE_PASSED')])
+def test_wrong_terminal_pass_never_qualifies_a_different_profile(flow, profile, wrong):
+    flow.proofs[profile] = wrong
+    result = m.worker(flow.output)
+    assert flow.calls == ORDER[:ORDER.index('wait-' + profile) + 1]
+    assert result['status'] == 'FAILED' and result['reason'] == 'SOAK_PROOF_REQUIRED'
+
+
+@pytest.mark.parametrize('phase', ['candidate', 'wait-entry', 'wait-duration'])
+def test_term_records_interruption_and_leaves_other_workers_alone(flow, phase):
+    flow.terminate_at = phase
+    previous = signal.getsignal(signal.SIGTERM)
+    result = m.worker(flow.output)
+    assert signal.getsignal(signal.SIGTERM) == previous
+    assert flow.calls == ORDER[:ORDER.index(phase) + 1]
+    assert flow.stops == ([(flow.output.parent / phase[5:], 'sha256:' + 'b' * 64)]
+                          if phase.startswith('wait-') else [])
+    assert result['status'] == 'INTERRUPTED' and result['reason'] == 'CONTROLLER_SIGNAL:SIGTERM'
+    assert result['interruption']['signal'] == 'SIGTERM'
+    assert result == json.loads(flow.receipt.read_text())
+    assert_no_replay(flow)
+
+
+@pytest.mark.parametrize('which', ['source', 'runtime'])
+def test_changed_source_cannot_launch_work(flow, which):
+    changed = next(path for path in flow.identities if path.name == which)
+    flow.identities[changed] = 'd' * 40
+    result = m.worker(flow.output)
+    assert result['status'] == 'FAILED' and result['reason'] == 'FOLLOW_SOURCE_CHANGED'
+    assert not flow.calls
+
+
+@pytest.mark.parametrize('change', [{'live_enabled': True}, {'stages': [{'stage': 'candidate'}]},
+                                    {'active_stage': 'duration'}, {'status': 'RUNNING'}])
+def test_worker_requires_a_fresh_offline_receipt_before_observing(flow, change):
+    m.host.save(flow.receipt, json.loads(flow.receipt.read_text()) | change)
+    assert_no_replay(flow)
+
+
+def test_failed_owned_cleanup_preserves_primary_cause(flow, monkeypatch):
+    flow.fail_at = 'wait-duration'
+
+    def cleanup(folder, image):
+        assert json.loads(flow.receipt.read_text())['reason'] == 'WAIT_DURATION_FAILED'
+        raise OSError('daemon unavailable')
+
+    monkeypatch.setattr(m.candidate, 'stop_owned', cleanup)
+    result = m.worker(flow.output)
+    assert result['reason'] == 'WAIT_DURATION_FAILED' and result['cleanup_error_class'] == 'OSError'
+    assert_no_replay(flow)

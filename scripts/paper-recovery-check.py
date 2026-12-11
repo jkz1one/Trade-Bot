@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""Run continuous CALL/PUT recovery checks against an explicitly pinned image.
+
+Two explicitly hashed, read-only test files extend the diagnostic harness only.
+Application code, dependencies, image, original accounts and entry proofs remain
+unchanged. This is a bounded recovery check, not endurance or release approval.
+History diagnostics may pin an unqualified image; they never inherit entry proof.
+"""
+
+import argparse
+import fcntl
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import signal
+import sqlite3
+import tempfile
+from contextlib import closing
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OVERLAYS = {'runner.py': '/opt/trade-bot/scripts/paper-lifecycle-check.py',
+            'workload.py': '/opt/trade-bot/tests/continuous_lifecycle.py'}
+COMMAND = ['-I', '-W', 'error', '/workload/check.py', 'worker']
+STORED_FILES = {'check.py', 'runner.py', 'workload.py', 'paper-soak-host.py', 'paper-resources.py', 'paper-artifact.py'}
+HISTORY_PROFILE = 'retained-flat-history-v1'
+STORAGE_PROFILE = 'row-checkpoint-v1'
+OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
+WORKER_TIMEOUT_SECONDS = 3900  # Two (900 + 720 + 75 + 90) cases plus 330 s startup/cleanup.
+
+
+def module(name):
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), Path(__file__).with_name(name + '.py'))
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+def sha(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def save(path, value):
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(value, indent=2) + '\n')
+    temporary.replace(path)
+
+
+def mounts(output):
+    return {str(output / 'data'): ('/evidence', True),
+            str(output / 'check.py'): ('/workload/check.py', False),
+            str(output / 'manifest.json'): ('/workload/manifest.json', False),
+            **{str(output / name): (target, False) for name, target in OVERLAYS.items()}}
+
+
+def create_args(host, output, receipt):
+    args = host.create_args(output.name, receipt['release'], receipt['image_id'], output / 'data',
+                            profile='entry', resource_profile=host.resources.PAPER, artifact_kind=host.artifact.KIND)
+    args = args[:args.index(receipt['image_id'])]
+    for source, (target, writable) in mounts(output).items():
+        if not writable:
+            args += ['--mount', f'type=bind,src={source},dst={target},readonly']
+    return [*args, receipt['image_id'], *COMMAND]
+
+
+def isolation(host, item, receipt, output):
+    contract = host.resources.limits(host.resources.PAPER)
+    config, resource = item['Config'], item['HostConfig']
+    actual = {m['Source']: (m['Destination'], m['RW']) for m in item['Mounts'] if m['Type'] == 'bind'}
+    return (item['Id'] == receipt['container_id'] and item['Image'] == receipt['image_id']
+        and item['Name'] == '/' + output.name and config['Image'] == receipt['image_id']
+        and config['Cmd'] == COMMAND and config['Entrypoint'] == ['python'] and config['User'] == '0:0'
+        and config['Labels'].get(host.LABEL) == 'true'
+        and config['Labels'].get('trade-bot.offline-soak.release') == receipt['release']
+        and 'TRADER_RELEASE_SHA=' + receipt['release'] in config['Env']
+        and 'TRADER_LIVE_ENABLED=false' in config['Env']
+        and resource['NetworkMode'] == 'none' and resource['ReadonlyRootfs'] and resource['Init'] is True
+        and resource['NanoCpus'] == contract['cpus'] * 1000000000
+        and resource['Memory'] == contract['memory_bytes'] and resource['MemorySwap'] == contract['memory_swap_bytes']
+        and resource['PidsLimit'] == contract['pids_limit'] and resource['RestartPolicy']['Name'] == 'no'
+        and not resource['Privileged'] and not resource.get('CapAdd') and resource['CapDrop'] == ['ALL']
+        and any(x in ('no-new-privileges', 'no-new-privileges:true') for x in resource['SecurityOpt'])
+        and resource['Tmpfs'] == {'/tmp': 'size=128m,mode=1777'} and actual == mounts(output)
+        and len(item['Mounts']) == len(actual) + sum(m['Type'] == 'tmpfs' for m in item['Mounts']))
+
+
+def pinned_runtime(host, runtime_checkout, image_id):
+    if runtime_checkout is None or not isinstance(image_id, str) or not re.fullmatch('sha256:[0-9a-f]{64}', image_id):
+        raise ValueError('EXACT_RUNTIME_CHECKOUT_AND_IMAGE_REQUIRED')
+    root = runtime_checkout.resolve(strict=True)
+    if host.command(['git', '-C', str(root), 'status', '--porcelain']):
+        raise ValueError('CLEAN_RUNTIME_CHECKOUT_REQUIRED')
+    release = host.command(['git', '-C', str(root), 'rev-parse', 'HEAD'])
+    helper = host.command(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'])
+    if not re.fullmatch('[0-9a-f]{40}', release):
+        raise ValueError('COMMIT_ID_REQUIRED')
+    host.command(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', release, helper])
+    files = {str(p.relative_to(root / 'app')): sha(p) for p in sorted((root / 'app').rglob('*'))
+             if p.is_file() and '__pycache__' not in p.parts}
+    if not files:
+        raise ValueError('RUNTIME_APPLICATION_REQUIRED')
+    prior = {'version': 'paper-soak-host-v4', 'artifact_kind': host.artifact.KIND,
+             'release': release, 'image_id': image_id,
+             'artifact_inputs_sha256': host.artifact_inputs(root, kind=host.artifact.KIND),
+             'application_manifest_sha256': hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest(),
+             'resources': host.resources.limits(host.resources.PAPER)}
+    host.inspect_image(prior)
+    return prior
+
+
+def profiles(history_profile, storage_profile):
+    if history_profile not in (None, HISTORY_PROFILE):
+        raise ValueError('KNOWN_HISTORY_PROFILE_REQUIRED')
+    if storage_profile not in (None, STORAGE_PROFILE) or (storage_profile and not history_profile):
+        raise ValueError('HISTORY_STORAGE_PROFILE_REQUIRED')
+
+
+def checkpoint_proof(output):
+    """Independently reopen the stopped pair; never trust a migration flag alone."""
+    from app.execution import incremental_restore, restore
+
+    journal = output / 'owner/options.db'
+    paths = (journal, restore.authority_path(journal))
+    def hashes():
+        values = {}
+        for path in paths:
+            with path.open('rb') as stream:
+                values[path.name] = hashlib.file_digest(stream, 'sha256').hexdigest()
+        return values
+    before = hashes()
+    with closing(sqlite3.connect(journal.as_uri() + '?mode=ro', uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute('BEGIN')
+        binding = incremental_restore.binding(db)
+        verified = restore.status(db, paths[1])
+        if binding is None or verified['status'] != 'VERIFIED':
+            raise ValueError('ROW_CHECKPOINT_COLD_VERIFICATION_REQUIRED')
+    if hashes() != before:
+        raise ValueError('STOPPED_RECOVERY_PAIR_CHANGED')
+    return {'version': incremental_restore.VERSION, 'restore': verified,
+            'source_unchanged': True, 'files_sha256': before}
+
+
+def start(evidence, checkout, *, history_profile=None, storage_profile=None, runtime_checkout=None, image_id=None):
+    host = module('paper-soak-host')
+    profiles(history_profile, storage_profile)
+    if evidence is None and history_profile is None:
+        raise ValueError('VERIFIED_RUNTIME_SERIES_REQUIRED')
+    if evidence is not None and (runtime_checkout is not None or image_id is not None):
+        raise ValueError('ONE_ARTIFACT_SOURCE_REQUIRED')
+    if os.geteuid() != 0:
+        raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
+    evidence = evidence.resolve(strict=True) if evidence is not None else None
+    checkout = checkout.resolve(strict=True)
+    with host.LOCK.open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if host.command(['git', '-C', str(ROOT), 'status', '--porcelain']):
+            raise ValueError('CLEAN_RECOVERY_HARNESS_REQUIRED')
+        if evidence is None:
+            prior = pinned_runtime(host, runtime_checkout, image_id)
+        else:
+            prior = json.loads((evidence / 'host.json').read_text())
+            if (prior.get('version') != 'paper-soak-host-v4' or prior.get('artifact_kind') != host.artifact.KIND
+                    or prior.get('resources') != host.resources.limits(host.resources.PAPER)
+                    or host.status(evidence)['status'] != 'ENTRY_SERIES_PASSED'):
+                raise ValueError('VERIFIED_RUNTIME_SERIES_REQUIRED')
+            host.bound_manifest(evidence, prior)
+            host.inspect_image(prior)
+        host.idle(checkout)
+        capacity = host.resources.require_capacity(host.resources.PAPER)
+        output = Path(tempfile.mkdtemp(prefix='trade-bot-recovery-check-', dir=host.EVIDENCE))
+        (output / 'data').mkdir(mode=0o700)
+        files = {'check.py': Path(__file__), 'runner.py': ROOT / 'scripts/paper-lifecycle-check.py',
+                 'workload.py': ROOT / 'tests/continuous_lifecycle.py'}
+        files.update({name + '.py': Path(__file__).with_name(name + '.py')
+                      for name in ('paper-soak-host', 'paper-resources', 'paper-artifact')})
+        for name, source in files.items():
+            (output / name).write_bytes(source.read_bytes())
+        manifest = {'version': 'paper-continuous-host-v1', 'image_id': prior['image_id'],
+                    'release': prior['release'], 'application_manifest_sha256': prior['application_manifest_sha256'],
+                    'resources': prior['resources'], 'files': {name: sha(output / name) for name in files},
+                    'source_qualification': str(evidence) if evidence else None, 'application_overlay': False,
+                    'history_profile': history_profile,
+                    'storage_profile': storage_profile,
+                    'observation_profile': OBSERVATION_PROFILE,
+                    'artifact_inputs_sha256': prior['artifact_inputs_sha256'],
+                    'artifact_selection': 'QUALIFIED_SERIES' if evidence else 'PINNED_IMAGE_DIAGNOSTIC',
+                    'harness_overlay': OVERLAYS, 'qualification_ready': False, 'live_enabled': False,
+                    'harness_release': host.command(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'])}
+        save(output / 'manifest.json', manifest)
+        receipt = {**manifest, 'status': 'CREATING', 'manifest_sha256': sha(output / 'manifest.json'),
+                   'host_capacity': capacity, 'evidence_directory': str(output)}
+        save(output / 'host.json', receipt)
+        container = None
+        try:
+            container = host.command(create_args(host, output, receipt))
+            if not re.fullmatch('[a-f0-9]{64}', container):
+                raise ValueError('NEW_CONTAINER_ID_REQUIRED')
+            receipt['container_id'] = container
+            item, = json.loads(host.command(['docker', 'container', 'inspect', container]))
+            if not isolation(host, item, receipt, output):
+                raise ValueError('RECOVERY_CONTAINER_ISOLATION_CHANGED')
+            host.command(['docker', 'start', container])
+            receipt['status'] = 'STARTED'
+        except BaseException as exc:
+            receipt.update(status='START_FAILED', error_class=type(exc).__name__)
+            if container and re.fullmatch('[a-f0-9]{64}', container):
+                host.command(['docker', 'stop', '--time', '5', container])
+            raise
+        finally:
+            save(output / 'host.json', receipt)
+    return {'status': receipt['status'], 'evidence_directory': str(output), 'image_id': receipt['image_id'],
+            'check_command': f'python3 {output}/check.py status --evidence {output}',
+            'scope': 'Continuous history/recovery diagnostic only; daily PAPER is not resumed', 'live_enabled': False}
+
+
+def passed(result, manifest):
+    try:
+        history_profile = manifest.get('history_profile')
+        storage_profile = manifest.get('storage_profile')
+        observation_profile = manifest.get('observation_profile')
+        if observation_profile not in (None, OBSERVATION_PROFILE):
+            return False
+        profiles(history_profile, storage_profile)
+        phases = ['prepare', 'trade', 'recover', 'protect'] if history_profile else ['trade', 'recover', 'protect']
+        exits = [0, 86, 87, 0] if history_profile else [86, 87, 0]
+        cases = result['cases']
+        if result['status'] != ('HISTORY_RECOVERY_PASSED' if history_profile else 'CONTINUOUS_RECOVERY_PASSED') or len(cases) != 2:
+            return False
+        for case, right, fault in zip(cases, ('CALL', 'PUT'), ('CRASH_AFTER_ACCEPT', 'LOST_ACK'), strict=True):
+            final, memory = case['final'], case['cgroup_memory']
+            if (case['right'] != right or case['fault'] != fault or case['controller'] != 'CONTINUOUS'
+                    or case['status'] != 'LOCAL_CONTINUOUS_RECOVERY_PASSED'
+                    or case['application_manifest_sha256'] != manifest['application_manifest_sha256']
+                    or case['final_accounting'] != 'VERIFIED_FLAT' or final['positions'] != 0
+                    or final['unresolved_orders'] != 0 or final['submit_count'] != 6 or not final['entry_halted']
+                    or final['execution'] != {'status': 'RECORDED', 'entry_fills': 3, 'exit_fills': 3,
+                                             'completed_round_trips': 3, 'carry_in_exits': 0}
+                    or len(final['model_costs']) != 3 or any(Decimal(cost) <= 0 for cost in final['model_costs'])
+                    or case.get('history_profile') != history_profile
+                    or case.get('storage_profile') != storage_profile
+                    or case.get('observation_profile') != observation_profile
+                    or [p['exit_code'] for p in case['phases']] != exits
+                    or [p['phase'] for p in case['phases']] != phases
+                    or memory['status'] != 'OBSERVED' or memory['max_bytes'] != 2 * 1024**3
+                    or memory['events']['oom'] != 0 or memory['events']['oom_kill'] != 0):
+                return False
+            if observation_profile:
+                audit, reads = case['terminal_audit'], case['live_reports']
+                if (set(reads) != {'trade', 'recover', 'protect'}
+                        or any(type(v) is not int or v < 0 for v in reads.values()) or reads['trade'] < 2
+                        or audit['status'] != 'TERMINAL_AUDIT_PASSED'
+                        or audit['source'] != 'STOPPED_NATIVE_FILES'
+                        or not re.fullmatch('[0-9a-f]{64}', audit['report_sha256'])
+                        or audit['execution'] != final['execution'] or audit['account_total_fills'] != 6
+                        or audit['storage']['archive'] != 'CONTENT_VERIFIED'
+                        or audit['storage']['kind'] != 'DETACHED'
+                        or audit['storage']['dropped'] != 0 or audit['storage']['write_failures'] != 0
+                        or audit['storage']['writers_not_closed'] != 2):
+                    return False
+            if storage_profile:
+                proof = case['checkpoint_proof']
+                if (proof['version'] != 'execution-row-checkpoint-v1'
+                        or proof['restore']['status'] != 'VERIFIED' or proof['source_unchanged'] is not True
+                        or set(proof['files_sha256']) != {'options.db', 'options.db.authority.db'}
+                        or any(not re.fullmatch('[0-9a-f]{64}', v) for v in proof['files_sha256'].values())
+                        or final['counts']['execution_model_calls'] != 3):
+                    return False
+            if history_profile:
+                seed = case['history_seed']
+                counts = seed['counts']
+                if (seed['profile'] != history_profile or seed['source_account_used'] is not False
+                        or seed['provider_calls'] is not False or seed['collector_attempts'] != 2500
+                        or counts['execution_snapshots'] < 10000 or counts['execution_events'] < 10000
+                        or counts['execution_mixed_runtime_inputs'] != 2500
+                        or counts['execution_option_scope_runtime_inputs'] != 2500
+                        or counts['execution_portfolio_orders'] != 0 or counts['execution_model_calls'] != 0
+                        or final['counts']['execution_events'] < counts['execution_events']):
+                    return False
+        return True
+    except (KeyError, TypeError, ValueError, InvalidOperation):
+        return False
+
+
+def status(output):
+    host = module('paper-soak-host')
+    output = output.resolve(strict=True)
+    receipt = json.loads((output / 'host.json').read_text())
+    manifest = json.loads((output / 'manifest.json').read_text())
+    if (receipt['version'] != 'paper-continuous-host-v1' or set(receipt['files']) != STORED_FILES
+            or receipt['harness_overlay'] != OVERLAYS or sha(output / 'manifest.json') != receipt['manifest_sha256']
+            or any(receipt.get(key) != value for key, value in manifest.items())
+            or any(sha(output / name) != value for name, value in receipt['files'].items())):
+        raise ValueError('RECOVERY_HARNESS_CHANGED')
+    item, = json.loads(host.command(['docker', 'container', 'inspect', receipt['container_id']]))
+    if not isolation(host, item, receipt, output):
+        raise ValueError('RECOVERY_CONTAINER_ISOLATION_CHANGED')
+    result = host.load_optional(output / 'data/result.json')
+    active = result.get('active_case')
+    active_result = host.load_optional(output / 'data' / active.lower() / 'result.json') if active in ('CALL', 'PUT') else None
+    history_progress = host.load_optional(output / 'data' / active.lower() / 'history-progress.json') if active in ('CALL', 'PUT') else None
+    outcome = 'RUNNING' if item['State']['Running'] else 'INCOMPLETE'
+    if item['State']['Status'] == 'exited':
+        complete = (item['State']['ExitCode'] == 0 and not item['State']['OOMKilled'] and item['RestartCount'] == 0
+                    and passed(result, receipt))
+        if complete and receipt.get('storage_profile'):
+            try:
+                complete = all(sha(output / 'data' / case['right'].lower() / 'owner' / name) == digest
+                               for case in result['cases']
+                               for name, digest in case['checkpoint_proof']['files_sha256'].items())
+            except OSError:
+                complete = False
+        if complete and receipt.get('observation_profile'):
+            try:
+                complete = all(sha(output / 'data' / case['right'].lower() / 'terminal-report.json')
+                               == case['terminal_audit']['report_sha256'] for case in result['cases'])
+            except OSError:
+                complete = False
+        outcome = ('HISTORY_RECOVERY_PASSED' if receipt.get('history_profile') else 'CONTINUOUS_RECOVERY_PASSED') if complete else 'FAILED'
+    return {'status': outcome, 'image_id': receipt['image_id'], 'worker': item['State'],
+            'restart_count': item['RestartCount'], 'result': result, 'active_case_result': active_result,
+            'history_progress': history_progress,
+            'live_enabled': False,
+            'connected_health': 'UNVERIFIED', 'qualification_ready': False}
+
+
+def worker():
+    manifest = json.loads(Path('/workload/manifest.json').read_text())
+    profiles(manifest.get('history_profile'), manifest.get('storage_profile'))
+    for name, path in {'check.py': '/workload/check.py', **OVERLAYS}.items():
+        if sha(Path(path)) != manifest['files'][name]:
+            raise ValueError('RECOVERY_HARNESS_CHANGED')
+    spec = importlib.util.spec_from_file_location('recovery_runner', OVERLAYS['runner.py'])
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    checked = runner.module('paper-soak').validate(Path('/evidence/validation'), 335, 112)
+    if checked['application_manifest_sha256'] != manifest['application_manifest_sha256']:
+        raise ValueError('QUALIFIED_APPLICATION_CHANGED')
+    result = {'status': 'RUNNING', 'cases': [], 'image_id': manifest['image_id'],
+              'qualification_ready': False, 'provider_calls': False, 'live_enabled': False}
+    output = Path('/evidence')
+    try:
+        for right, fault in [('CALL', 'CRASH_AFTER_ACCEPT'), ('PUT', 'LOST_ACK')]:
+            result['active_case'] = right
+            save(output / 'result.json', result)
+            case = runner.run(output / right.lower(), right=right, fault=fault, continuous=True,
+                              history_profile=manifest.get('history_profile'),
+                              storage_profile=manifest.get('storage_profile'))
+            if case['application_manifest_sha256'] != manifest['application_manifest_sha256']:
+                raise ValueError('QUALIFIED_APPLICATION_CHANGED')
+            protected = json.loads((output / right.lower() / 'protect.json').read_text())
+            case['final'] = protected['history'][-1]
+            case['final_accounting'] = protected['final_accounting']
+            if manifest.get('storage_profile'):
+                case['checkpoint_proof'] = checkpoint_proof(output / right.lower())
+            from soak_memory import cgroup_memory
+            case['cgroup_memory'] = cgroup_memory()
+            result['cases'].append(case)
+            save(output / 'result.json', result)
+        result.update(status='HISTORY_RECOVERY_PASSED' if manifest.get('history_profile') else 'CONTINUOUS_RECOVERY_PASSED', active_case=None)
+        if not passed(result, manifest):
+            raise ValueError('RECOVERY_COMPLETION_EVIDENCE_REQUIRED')
+    except BaseException as exc:
+        result.update(status='FAILED', error_class=type(exc).__name__)
+        raise
+    finally:
+        save(output / 'result.json', result)
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='operation', required=True)
+    launch = sub.add_parser('start')
+    launch.add_argument('--evidence', type=Path)
+    launch.add_argument('--checkout', type=Path, required=True)
+    launch.add_argument('--history-profile', choices=(HISTORY_PROFILE,))
+    launch.add_argument('--storage-profile', choices=(STORAGE_PROFILE,))
+    launch.add_argument('--runtime-checkout', type=Path)
+    launch.add_argument('--image-id')
+    sub.add_parser('status').add_argument('--evidence', type=Path, required=True)
+    sub.add_parser('worker')
+    args = parser.parse_args()
+    os.umask(0o077)
+    if args.operation == 'worker':
+        signal.alarm(WORKER_TIMEOUT_SECONDS)
+        result = worker()
+    else:
+        result = start(args.evidence, args.checkout, history_profile=args.history_profile,
+                       storage_profile=args.storage_profile,
+                       runtime_checkout=args.runtime_checkout, image_id=args.image_id) if args.operation == 'start' else status(args.evidence)
+    print(json.dumps(result, indent=2))
+    raise SystemExit(0 if result['status'] in {'STARTED', 'RUNNING', 'CONTINUOUS_RECOVERY_PASSED', 'HISTORY_RECOVERY_PASSED'} else 1)

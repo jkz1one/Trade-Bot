@@ -1,0 +1,30 @@
+{
+  "evidence_type": "operator_supplied_launch_output_selected_fields",
+  "observed_at": "2026-12-08T00:55:38.359625+00:00",
+  "status": "RUNNING_AWAITING_PROGRESS",
+  "launch_status": "STARTED",
+  "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+  "helper_release": "c13c210a55033eafe05ed8507547e18530fe7868",
+  "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-1ge305zk",
+  "qualification_profile": "duration",
+  "planned_seconds": 21480,
+  "resource_contract": {
+    "profile": "paper-2cpu-2g-v1",
+    "cpus": 2,
+    "memory_bytes": 2147483648,
+    "memory_swap_bytes": 2147483648,
+    "pids_limit": 128
+  },
+  "worker": {
+    "Status": "running",
+    "Running": true,
+    "StartedAt": "2026-12-08T00:55:38.170168484Z",
+    "OOMKilled": false
+  },
+  "restart_count": 0,
+  "connected_health": "UNVERIFIED",
+  "live_enabled": false,
+  "state_modified": false,
+  "terminal_result_supplied": false
+}

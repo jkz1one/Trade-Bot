@@ -1,0 +1,360 @@
+"""Exercise the follow controller's launch, polling and proof boundaries without Docker."""
+
+import importlib.util
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+spec = importlib.util.spec_from_file_location('follow_host', Path(__file__).resolve().parents[1]
+                                             / 'scripts/paper-follow.py')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+@pytest.fixture
+def queued(tmp_path, monkeypatch):
+    run = tmp_path / 'trade-bot-candidate-nkxb6ltu'
+    output = tmp_path / 'trade-bot-follow-nkxb6ltu'
+    checkout = tmp_path / 'checkout'
+    for path in (run / 'source', run / 'runtime', checkout):
+        path.mkdir(parents=True)
+    record = dict(version='paper-candidate-check-v1', unit=run.name + '.service', status='RUNNING',
+                  release='a' * 40, image_id='sha256:' + 'b' * 64, checkout=str(checkout), harness_release='c' * 40,
+                  runtime_checkout=str(run / 'runtime'), storage_profile='row-checkpoint-v1',
+                  artifact_selection='PINNED_IMAGE', live_enabled=False, daily_paper_resumed=False,
+                  full_release_qualified=False)
+    m.host.save(run / 'candidate.json', record)
+    state = SimpleNamespace(output=output, run=run, checkout=checkout, initial=record, launches=[],
+                            lost_ack=False, unit_state='active')
+
+    def command(args):
+        if args[0] == 'systemd-run':
+            state.launches.append(args)
+            if state.lost_ack:
+                m.host.save(output / 'follow.json', dict(m.gate.read(output / 'follow.json'), status='RUNNING'))
+                raise subprocess.TimeoutExpired(args, 10)
+        elif args[0] == 'systemctl':
+            assert args[1] == 'show'
+            return state.unit_state
+        elif args[0] == 'git' and args[3] == 'worktree':
+            assert args[4:] == ['add', '--detach', str(output / 'source'), 'd' * 40]
+            (output / 'source').mkdir()
+        else:
+            assert args[0] == 'git' and args[3] == 'merge-base'
+
+    monkeypatch.setattr(m.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(m.host, 'command', command)
+    monkeypatch.setattr(m.candidate, 'source_identity', lambda p: 'c' * 40 if p == run / 'source' else 'd' * 40)
+    monkeypatch.setattr(m.gate.recovery, 'pinned_runtime', lambda h, path, image: {'release': 'a' * 40})
+    state.start = lambda: m.start(checkout, run, record['image_id'])
+    state.record = lambda: m.gate.read(output / 'follow.json')
+    state.save = lambda **changes: m.host.save(run / 'candidate.json', dict(record, **changes))
+    return state
+
+
+@pytest.mark.parametrize('lost', [True, False])
+def test_one_protected_finite_service_even_on_lost_ack(queued, lost):
+    queued.lost_ack = lost
+    first = queued.start()
+    assert first['status'] == ('LAUNCH_UNCONFIRMED' if lost else 'STARTED')
+    assert queued.record()['status'] == ('RUNNING' if lost else 'CREATED')
+    assert queued.start()['status'] == 'ALREADY_QUEUED'
+    command, = queued.launches
+    assert '--unit=trade-bot-release-gate-nkxb6ltu.service' in command
+    assert '--property=Restart=no' in command
+    assert '--property=RuntimeMaxSec=' + str(m.TIMEOUT) in command
+    assert m.TIMEOUT > m.candidate.CONTROLLER_TIMEOUT_SECONDS + m.host.SECONDS + m.candidate.BOUNDS[1]
+    assert command[-5:] == ['-I', str(queued.output / 'source/scripts/paper-follow.py'),
+                            'worker', '--evidence', str(queued.output)]
+    assert str(queued.output) in first['check_command']
+
+
+@pytest.mark.parametrize('change', [dict(status='FAILED'), dict(status='INTERRUPTED'),
+                                    dict(storage_profile=None), dict(live_enabled=True), dict(release='e' * 40),
+                                    dict(artifact_selection='BUILD'), dict(harness_release='e' * 40),
+                                    dict(checkout='/another'), dict(runtime_checkout='/other')])
+def test_refuses_wrong_or_failed_candidate_before_queuing(queued, change):
+    queued.save(**change)
+    with pytest.raises(ValueError, match='CANDIDATE'):
+        queued.start()
+    assert not queued.output.exists() and not queued.launches
+
+
+def test_path_alias_and_existing_follow_substitution_refused(queued):
+    alias = queued.run.with_name('trade-bot-candidate-a1b2c3_4')
+    alias.symlink_to(queued.run)
+    with pytest.raises(ValueError, match='CANONICAL'):
+        m.start(queued.checkout, alias, queued.initial['image_id'])
+    queued.start()
+    m.host.save(queued.output / 'follow.json', dict(queued.record(), helper_release='f' * 40))
+    with pytest.raises(ValueError, match='BINDING'):
+        queued.start()
+    assert len(queued.launches) == 1
+
+
+@pytest.mark.parametrize('race', [False, True])
+def test_finish_rechecks_terminal_evidence_even_when_systemd_has_collected_unit(queued, monkeypatch, race):
+    queued.start()
+    checked = []
+
+    def finish(_):
+        queued.save(status=m.PASS)
+
+    if race:
+        monkeypatch.setattr(m, 'active', finish)
+    else:
+        monkeypatch.setattr(m.time, 'sleep', finish)
+    monkeypatch.setattr(m.candidate, 'verified_stages', lambda p, r: checked.append((p, r['status'])))
+    m.await_candidate(queued.record())
+    assert checked == [(queued.run, m.PASS)]
+
+
+def test_tamper_during_wait_cannot_advance(queued, monkeypatch):
+    queued.start()
+    monkeypatch.setattr(m.time, 'sleep', lambda _: queued.save(status=m.PASS, image_id='sha256:' + 'f' * 64))
+    with pytest.raises(ValueError, match='PINNED_CANDIDATE_CHANGED'):
+        m.await_candidate(queued.record())
+
+
+def test_verification_failure_propagates_when_controller_flag_says_pass(queued, monkeypatch):
+    queued.save(status=m.PASS)
+    queued.start()
+
+    def reject(*_):
+        raise ValueError('CANDIDATE_ARTIFACT_CHANGED')
+
+    monkeypatch.setattr(m.candidate, 'verified_stages', reject)
+    with pytest.raises(ValueError, match='ARTIFACT_CHANGED'):
+        m.await_candidate(queued.record())
+
+
+def test_dead_service_or_exhausted_budget_stops_without_mutating_candidate(queued, monkeypatch):
+    queued.start()
+    before = (queued.run / 'candidate.json').read_bytes()
+    queued.unit_state = 'inactive'
+    with pytest.raises(ValueError, match='CONTROLLER_INTERRUPTED'):
+        m.await_candidate(queued.record())
+    queued.unit_state = 'active'
+    monkeypatch.setattr(m.candidate, 'CONTROLLER_TIMEOUT_SECONDS', 0)
+    with pytest.raises(TimeoutError, match='OBSERVATION_DEADLINE'):
+        m.await_candidate(queued.record())
+    assert (queued.run / 'candidate.json').read_bytes() == before
+
+
+def test_status_reports_inactive_follow_without_overwriting_it(queued, monkeypatch):
+    queued.start()
+    monkeypatch.setattr(m, 'ROOT', queued.output / 'source')
+    queued.unit_state = 'inactive'
+    assert m.status(queued.output)['status'] == 'INTERRUPTED'
+    assert queued.record()['status'] == 'CREATED'
+
+
+def test_release_launch_and_closed_window_are_distinct(queued, monkeypatch):
+    queued.start()
+    monkeypatch.setattr(m, 'ROOT', queued.output / 'source')
+    m.host.save(queued.output / 'follow.json', dict(queued.record(), active_stage='release',
+                                                   status='RELEASE_GATE_STARTED', release_evidence='/gate'))
+    monkeypatch.setattr(m.gate, 'status', lambda p: {'status': 'BLOCKED', 'reason': 'NOT_TESTED', 'sensitive': 'omit'})
+    result = m.status(queued.output)
+    assert result['current'] == {'status': 'BLOCKED', 'reason': 'NOT_TESTED'}
+    assert result['live_enabled'] is result['trading_ready'] is False
+
+
+def stopped():
+    return {'status': 'INCOMPLETE', 'reason': 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED',
+            'restart_count': 0, 'worker': {'Status': 'exited', 'Running': False, 'ExitCode': 0, 'OOMKilled': False}}
+
+
+@pytest.mark.parametrize('profile,passed', [('entry', 'ENTRY_GATE_PASSED'), ('duration', 'PASSED')])
+def test_wait_qualifies_stopped_worker_once(queued, monkeypatch, profile, passed):
+    observed = iter([{'status': 'RUNNING_AWAITING_PROGRESS'}, {'status': 'RUNNING'}, stopped()])
+    called = []
+    monkeypatch.setattr(m.time, 'sleep', lambda _: None)
+    monkeypatch.setattr(m.host, 'status', lambda p: next(observed))
+    monkeypatch.setattr(m.host, 'qualify', lambda p: called.append(p) or {'status': passed})
+    assert m.candidate.wait_soak(queued.output, profile=profile)['status'] == passed
+    assert called == [queued.output]
+
+
+@pytest.mark.parametrize('key,wrong', [('restart_count', 1), ('worker', None), ('reason', 'OTHER'),
+                                       ('Status', 'paused'), ('Running', True), ('OOMKilled', True), ('ExitCode', 1)])
+def test_incomplete_unsafe_worker_never_enters_verifier(queued, monkeypatch, key, wrong):
+    reading = stopped()
+    (reading if key in reading else reading['worker'])[key] = wrong
+    monkeypatch.setattr(m.host, 'status', lambda p: reading)
+    monkeypatch.setattr(m.host, 'qualify', lambda p: pytest.fail('unexpected verification'))
+    with pytest.raises(ValueError, match='STOPPED_SUCCESSFUL_SOAK_REQUIRED'):
+        m.candidate.wait_soak(queued.output, profile='duration')
+
+
+@pytest.fixture
+def closed(queued, monkeypatch):
+    from datetime import datetime
+
+    class Clock(datetime):
+        now_local = '2026-12-12T01:30:00'
+
+        @classmethod
+        def now(cls, zone):
+            return cls.fromisoformat(cls.now_local).replace(tzinfo=m.NY).astimezone(zone)
+
+    monkeypatch.setattr(m, 'datetime', Clock)
+    target = '2026-12-14'
+    m.start(queued.checkout, queued.run, queued.initial['image_id'], target)
+    monkeypatch.setattr(m, 'ROOT', queued.output / 'source')
+    provider = queued.output.parent / 'trade-bot-provider-abc12_34'
+    release = queued.output.parent / 'trade-bot-release-gate-xyz12_34'
+    provider.mkdir(mode=0o700)
+    release.mkdir(mode=0o700)
+    record = dict(queued.record(), status='RUNNING', active_stage='release', duration_evidence='/duration',
+                  release_evidence=str(release))
+    window = dict(status='NOT_TESTED', target_session=target, reason='MARKET_CLOSED')
+    m.host.save(provider / 'window.json', window)
+    m.host.save(provider / 'provider.json', dict(version='paper-provider-check-v1', unit=provider.name + '.service',
+        release=record['release'], image_id=record['image_id'], target_session=target, checkout=str(queued.checkout),
+        harness_release=record['helper_release'], source_inputs_sha256='1' * 64, live_enabled=False,
+        status='NOT_TESTED', stages=[dict(stage='window', status='NOT_TESTED',
+                                         sha256=m.gate.recovery.sha(provider / 'window.json'))]))
+    # Exercise the actual provider status reader, simulating only root ownership on non-root test hosts.
+    reader = m.gate.module('paper-provider-check')
+    if provider.stat().st_uid != 0:
+        monkeypatch.setattr(reader.connected, 'private', lambda *a: None)
+    monkeypatch.setattr(m.gate, 'module', lambda n: reader)
+    stages = [dict(stage=s, status=v) for s, v in zip(
+        ('duration', 'production-image', 'migration', 'provider'),
+        ('PASSED', 'IMAGE_CHECK_PASSED', 'MIGRATION_REHEARSAL_PASSED', 'NOT_TESTED'), strict=True)]
+    stages[-1]['evidence_directory'] = str(provider)
+    prior = dict(record, status='BLOCKED', active_stage='provider', target_session=target, stages=stages,
+                 image_evidence='/image', migration_evidence='/migration', provider_evidence=str(provider),
+                 helper_inputs_sha256='1' * 64)
+    m.host.save(release / 'gate.json', prior)
+    queued.prior, queued.record_value, queued.clock = prior, record, Clock
+    queued.provider, queued.release = provider, release
+    queued.reserve = lambda: m.defer_provider(queued.output, record)
+    queued.persist = lambda: m.host.save(queued.output / 'follow.json', record)
+    return queued
+
+
+@pytest.mark.parametrize('lost', [False, True])
+def test_calendar_handoff_only_once_after_offline_passes(closed, monkeypatch, lost):
+    closed.lost_ack = lost
+    closed.persist()
+    closed.reserve()
+    closed.persist()
+    assert closed.record()['status'] == ('PROVIDER_SCHEDULE_UNCONFIRMED' if lost else 'PROVIDER_SCHEDULED')
+    assert len(closed.launches) == 2
+    timer = closed.launches[-1]
+    assert '--on-calendar=2026-12-14 10:05:00 America/New_York' in timer
+    assert '--unit=trade-bot-provider-nkxb6ltu' in timer
+    assert timer[-3:] == ['provider', '--evidence', str(closed.output)]
+    with pytest.raises(ValueError, match='WRONG_SESSION'):
+        m.provider(closed.output)
+    called = []
+
+    def launch(checkout, target, **kwargs):
+        assert closed.record()['status'] == 'LAUNCH_UNCONFIRMED'
+        assert checkout == closed.checkout and target == '2026-12-14'
+        assert kwargs == {'duration': Path('/duration'), 'runtime_checkout': closed.run / 'runtime',
+                          'image_id': closed.initial['image_id'], 'reuse': closed.release}
+        called.append(target)
+        return dict(status='LAUNCH_UNCONFIRMED', evidence_directory='/next', check_command='inspect')
+
+    monkeypatch.setattr(m.gate, 'start', launch)
+    closed.clock.now_local = '2026-12-14T10:05:01'
+    assert m.provider(closed.output)['status'] == 'LAUNCH_UNCONFIRMED'
+    assert closed.record()['offline_evidence'] == str(closed.release)
+    assert closed.record()['release_evidence'] == '/next'
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        m.provider(closed.output)
+    assert len(called) == 1
+
+
+@pytest.mark.parametrize('damage', ['early', 'image', 'missing', 'different', 'attempted', 'changed', 'foreign', 'unconfirmed'])
+def test_failed_ambiguous_or_attempted_provider_never_schedules(closed, damage):
+    prior = closed.prior
+    path = closed.provider / 'provider.json'
+    provider = m.gate.read(path)
+    if damage == 'early':
+        prior['active_stage'] = 'duration'
+    elif damage == 'image':
+        prior['stages'][1]['status'] = 'FAILED'
+    elif damage == 'missing':
+        del prior['migration_evidence']
+    elif damage == 'different':
+        prior['image_id'] = 'sha256:' + '0' * 64
+    elif damage == 'attempted':
+        provider['stages'].append(dict(stage='catalog', status='FAILED'))
+    elif damage == 'changed':
+        (closed.provider / 'window.json').write_text('{}')
+    elif damage == 'foreign':
+        provider['image_id'] = 'sha256:' + 'f' * 64
+    elif damage == 'unconfirmed':
+        provider['cleanup_unconfirmed'] = True
+    m.host.save(path, provider)
+    m.host.save(closed.release / 'gate.json', prior)
+    with pytest.raises(ValueError, match='REQUIRED'):
+        closed.reserve()
+    assert len(closed.launches) == 1
+
+
+def test_lost_timer_reports_interruption_and_changed_offline_binding_blocks_launch(closed, monkeypatch):
+    closed.reserve()
+    closed.persist()
+    closed.unit_state = 'inactive'
+    assert m.status(closed.output)['reason'] == 'PROVIDER_TIMER_INACTIVE'
+    closed.clock.now_local = '2026-12-14T10:05:02'
+    monkeypatch.setattr(m.gate, 'start', lambda *a, **kw: pytest.fail('unexpected release'))
+    m.host.save(closed.release / 'gate.json', dict(closed.prior, migration_evidence='/different'))
+    assert m.provider(closed.output)['reason'] == 'OFFLINE_EVIDENCE_CHANGED'
+
+
+@pytest.mark.parametrize('status', ['FAILED', 'INTERRUPTED', m.gate.PASSED])
+def test_no_future_launch_after_failure_or_already_passed(closed, status):
+    m.host.save(closed.release / 'gate.json', dict(closed.prior, status=status))
+    closed.reserve()
+    assert len(closed.launches) == 1
+
+
+def test_follow_from_candidate_to_deferred_release_reuses_exact_offline_work(closed, monkeypatch):
+    closed.save(status=m.PASS)
+    identities = {m.ROOT: 'd' * 40, closed.run / 'runtime': 'a' * 40}
+    monkeypatch.setattr(m.candidate, 'source_identity', identities.__getitem__)
+    monkeypatch.setattr(m.candidate, 'verified_stages', lambda p, r: [])
+    smoke = closed.output / 'short'
+    duration = closed.output / 'long'
+    smoke.mkdir()
+    duration.mkdir()
+    called = []
+
+    def launch(checkout, *, profile, **kw):
+        called.append(profile)
+        if profile == 'duration':
+            assert kw['reporting_evidence'] == smoke and kw['candidate_evidence'] == closed.run
+        return dict(status='RUNNING_AWAITING_PROGRESS', evidence_directory=str(smoke if profile == 'entry' else duration))
+
+    def handoff(checkout, target, **kw):
+        assert target == '2026-12-14' and kw['duration'] == duration
+        if 'reuse' in kw:
+            assert kw['reuse'] == closed.release
+            called.append('session')
+            return dict(status='STARTED', evidence_directory='/new', check_command='second')
+        called.append('offline')
+        m.host.save(closed.release / 'gate.json', dict(closed.prior, duration_evidence=str(duration)))
+        return dict(status='STARTED', evidence_directory=str(closed.release), check_command='first')
+
+    monkeypatch.setattr(m.host, 'start', launch)
+    monkeypatch.setattr(m.host, 'status', lambda p: stopped())
+    monkeypatch.setattr(m.host, 'qualify', lambda p: dict(status='PASSED' if p == duration else 'ENTRY_GATE_PASSED'))
+    monkeypatch.setattr(m.gate, 'start', handoff)
+    monkeypatch.setattr(m.gate, 'status', lambda p: closed.prior if p == closed.release else dict(status=m.gate.PASSED))
+    assert m.worker(closed.output)['status'] == 'PROVIDER_SCHEDULED'
+    waiting = m.status(closed.output)
+    assert waiting['offline_release']['status'] == 'BLOCKED' and 'current' not in waiting
+    closed.clock.now_local = '2026-12-14T10:05:01'
+    assert m.provider(closed.output)['status'] == 'RELEASE_GATE_STARTED'
+    assert m.status(closed.output)['status'] == m.gate.PASSED
+    assert called == ['entry', 'duration', 'offline', 'session']
+    assert len(closed.launches) == 2

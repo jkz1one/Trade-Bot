@@ -1,0 +1,186 @@
+{
+  "version": "paper-entry-series-host-evidence-v1",
+  "provenance": "Operator-supplied launch, status and qualify output; no direct host access or downloaded databases",
+  "release": "fa21f7a812e8937dba2d9072c653543269ce5e77",
+  "image_id": "sha256:70319495246ed723eacc0e1f3ba21f83ef5e583d3484fa89057fd660bdee530b",
+  "resource_contract": {
+    "profile": "paper-2cpu-2g-v1",
+    "cpus": 2,
+    "memory_bytes": 2147483648,
+    "memory_swap_bytes": 2147483648,
+    "pids_limit": 128
+  },
+  "single_entry": {
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fa21f7a812e8-ph239vmz",
+    "qualified_at": "2026-12-03T18:14:11.798583+00:00",
+    "status": "ENTRY_GATE_PASSED",
+    "started_at": "2026-12-03T16:29:06.4713326Z",
+    "finished_at": "2026-12-03T16:35:05.155977201Z",
+    "elapsed_observation_seconds": 335.5897342590033,
+    "exit_code": 0,
+    "restart_count": 0,
+    "oom_killed": false,
+    "entry_fills": 1,
+    "exit_fills": 1,
+    "completed_round_trips": 1,
+    "final_accounting": "VERIFIED_FLAT",
+    "decisions_expected": 2,
+    "decisions_evaluated": 2,
+    "capture_attempts": 34,
+    "native_snapshot_calls": 264,
+    "native_snapshot_failures": 0,
+    "native_snapshot_max_seconds": 0.2764836199930869,
+    "memory_peak_bytes": 1108168704,
+    "memory_max_events": 0,
+    "oom_events": 0,
+    "timing_storage": {
+      "kind": "DETACHED",
+      "archive": "CONTENT_VERIFIED",
+      "writers": 1,
+      "dropped": 0,
+      "write_failures": 0,
+      "writers_not_closed": 0,
+      "read_view": "PRIVATE_SQLITE_SNAPSHOT"
+    },
+    "qualification_boundary": "Independent stopped verifier accepted the exact source/image pins; saved live-observation fields remain historical"
+  },
+  "series": {
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fa21f7a812e8-6f3xo21b",
+    "status": "ENTRY_SERIES_PASSED",
+    "reason": null,
+    "error_class": null,
+    "observed_at": "2026-12-03T19:06:15.419447+00:00",
+    "profile": "entry-repeat",
+    "planned_seconds": 1005,
+    "worker": {
+      "Status": "exited",
+      "Running": false,
+      "StartedAt": "2026-12-03T18:32:17.605291557Z",
+      "FinishedAt": "2026-12-03T18:50:15.353092257Z",
+      "ExitCode": 0,
+      "OOMKilled": false
+    },
+    "restart_count": 0,
+    "trials": [
+      {
+        "trial": 1,
+        "status": "ENTRY_GATE_PASSED",
+        "reason": null,
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 1,
+          "exit_fills": 1,
+          "completed_round_trips": 1,
+          "carry_in_exits": 0
+        },
+        "final_accounting": "VERIFIED_FLAT",
+        "entry_margin": {
+          "status": "MET",
+          "remaining_at_spawn_seconds": 4.356921,
+          "transport_seconds": 0.589534,
+          "margin_seconds": 3.767387,
+          "minimum_budget_to_transport_ratio": 2
+        },
+        "memory_pressure": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "scope": "container lifetime; not failure-phase attribution",
+          "limit_bytes": 2147483648,
+          "peak_bytes": 1067814912,
+          "peak_headroom_bytes": 1079668736,
+          "events": {
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "failure_causality": "UNDETERMINED"
+        },
+        "failure_evidence": null,
+        "publication_failures": []
+      },
+      {
+        "trial": 2,
+        "status": "ENTRY_GATE_PASSED",
+        "reason": null,
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 1,
+          "exit_fills": 1,
+          "completed_round_trips": 1,
+          "carry_in_exits": 0
+        },
+        "final_accounting": "VERIFIED_FLAT",
+        "entry_margin": {
+          "status": "MET",
+          "remaining_at_spawn_seconds": 4.325371,
+          "transport_seconds": 0.616632,
+          "margin_seconds": 3.7087389999999996,
+          "minimum_budget_to_transport_ratio": 2
+        },
+        "memory_pressure": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "scope": "container lifetime; not failure-phase attribution",
+          "limit_bytes": 2147483648,
+          "peak_bytes": 1356906496,
+          "peak_headroom_bytes": 790577152,
+          "events": {
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "failure_causality": "UNDETERMINED"
+        },
+        "failure_evidence": null,
+        "publication_failures": []
+      },
+      {
+        "trial": 3,
+        "status": "ENTRY_GATE_PASSED",
+        "reason": null,
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 1,
+          "exit_fills": 1,
+          "completed_round_trips": 1,
+          "carry_in_exits": 0
+        },
+        "final_accounting": "VERIFIED_FLAT",
+        "entry_margin": {
+          "status": "MET",
+          "remaining_at_spawn_seconds": 4.420847,
+          "transport_seconds": 0.534361,
+          "margin_seconds": 3.886486,
+          "minimum_budget_to_transport_ratio": 2
+        },
+        "memory_pressure": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "scope": "container lifetime; not failure-phase attribution",
+          "limit_bytes": 2147483648,
+          "peak_bytes": 1601036288,
+          "peak_headroom_bytes": 546447360,
+          "events": {
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "failure_causality": "UNDETERMINED"
+        },
+        "failure_evidence": null,
+        "publication_failures": []
+      }
+    ]
+  },
+  "conclusions": {
+    "short_same_image_repeatability": "OPERATOR_REPORTED_VERIFIED",
+    "prior_report_writer_failure": "Not observed in the repaired single run or three independently verified trials; original failed evidence remains failed",
+    "financial_history": "Three fresh trial accounts; not repeated trading in one long-lived account or a supported history envelope",
+    "memory": "Container-lifetime peaks are cumulative across trials, not independent per-trial peaks; no steady-state or full-session sizing claim",
+    "reliability": "Three selected trials do not establish a latency percentile or long-run failure rate",
+    "connected_health": "UNVERIFIED",
+    "full_day": "UNVERIFIED",
+    "deployment": "NOT_PERFORMED",
+    "installed_release_last_confirmed": "2d538b7f32afa7b6df09e7af0d3534e9e27f71e5",
+    "next": "Complete continuous same-owner recovery and supported financial-history qualification before endurance or deployment"
+  },
+  "live_enabled": false,
+  "operator_state_modified_by_assistant": false
+}

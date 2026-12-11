@@ -1,0 +1,619 @@
+"""Sequential offline handoff: one build, exact artifact, no retry or deployment."""
+
+import importlib.util
+import json
+import os
+import signal
+import subprocess
+from pathlib import Path
+
+import pytest
+
+spec = importlib.util.spec_from_file_location('candidate_check', Path(__file__).resolve().parents[1] /
+                                            'scripts/paper-candidate-check.py')
+check = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check)
+IMAGE = 'sha256:' + 'b' * 64
+RELEASE = 'a' * 40
+
+
+@pytest.fixture
+def pipeline(tmp_path, monkeypatch):
+    output = tmp_path / 'candidate'
+    source = output / 'source'
+    source.mkdir(parents=True)
+    monkeypatch.setattr(check, 'ROOT', source)
+    monkeypatch.setattr(check, 'source_identity', lambda _: RELEASE)
+    monkeypatch.setattr(check.host, 'LOCK', tmp_path / 'host.lock')
+    monkeypatch.setattr(check.host, 'idle', lambda _: None)
+    monkeypatch.setattr(check.host.resources, 'require_capacity', lambda _: {})
+    calls = []
+    monkeypatch.setattr(check.host.artifact, 'build', lambda *a, **k: calls.append('build') or IMAGE)
+    record = {'version': 'paper-candidate-check-v1', 'status': 'CREATED', 'stages': [],
+              'release': RELEASE, 'checkout': '/installed', 'unit': 'candidate.service',
+              'live_enabled': False, 'daily_paper_resumed': False, 'full_release_qualified': False}
+    check.host.save(output / 'candidate.json', record)
+
+    def launched(name, **fields):
+        calls.append(name)
+        folder = tmp_path / name
+        folder.mkdir()
+        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE, **fields})
+        return {'status': 'STARTED', 'evidence_directory': str(folder)}
+
+    def recovery(evidence, checkout, **kwargs):
+        assert evidence is None and checkout == Path('/installed')
+        saved = json.loads((output / 'candidate.json').read_text())
+        assert kwargs == {'history_profile': check.recovery.HISTORY_PROFILE,
+                          'runtime_checkout': source, 'image_id': IMAGE,
+                          'storage_profile': saved.get('storage_profile')}
+        return launched('history-recovery', storage_profile=kwargs['storage_profile'])
+
+    def entry(checkout, *, profile, resource_profile, **kwargs):
+        assert checkout == Path('/installed') and resource_profile == check.host.resources.PAPER
+        assert kwargs == ({'runtime_checkout': source, 'image_id': IMAGE} if profile == 'entry'
+                          else {'reuse_artifact': tmp_path / 'entry', 'runtime_checkout': source})
+        return launched(profile)
+
+    monkeypatch.setattr(check.recovery, 'start', recovery)
+    monkeypatch.setattr(check.host, 'start', entry)
+    monkeypatch.setattr(check, 'wait_stage', lambda folder, *, index: {'status': check.PASSED[index]})
+    monkeypatch.setattr(check, 'stop_owned', lambda *a: calls.append('stop-owned'))
+    return output, calls
+
+
+def test_one_build_then_history_and_independently_verified_entries_without_resuming(pipeline):
+    output, calls = pipeline
+    result = check.worker(output)
+    assert calls == ['build', 'history-recovery', 'entry', 'entry-repeat']
+    assert result['status'] == 'BOUNDED_CHECKS_PASSED'
+    assert [s['status'] for s in result['stages']] == list(check.PASSED)
+    assert result['image_id'] == IMAGE
+    assert not result['daily_paper_resumed'] and not result['full_release_qualified'] and not result['live_enabled']
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        check.worker(output)
+    assert calls == ['build', 'history-recovery', 'entry', 'entry-repeat']
+
+
+@pytest.mark.parametrize('failure', range(3))
+def test_failed_or_timed_out_stage_stops_before_later_work_and_keeps_evidence(pipeline, monkeypatch, failure):
+    output, calls = pipeline
+
+    def wait(folder, *, index):
+        if index == failure:
+            raise TimeoutError('stage deadline')
+        return {'status': check.PASSED[index]}
+
+    monkeypatch.setattr(check, 'wait_stage', wait)
+    with pytest.raises(TimeoutError):
+        check.worker(output)
+    saved = json.loads((output / 'candidate.json').read_text())
+    assert saved['status'] == 'FAILED' and saved['stages'][-1]['status'] == 'FAILED'
+    assert saved['active_stage'] == check.STAGES[failure]
+    assert calls == ['build', *check.STAGES[:failure + 1], 'stop-owned']
+    assert Path(saved['stages'][-1]['evidence_directory']).is_dir()
+
+
+def test_changed_source_stops_before_build(pipeline, monkeypatch):
+    output, calls = pipeline
+    monkeypatch.setattr(check, 'source_identity', lambda _: 'c' * 40)
+    with pytest.raises(ValueError, match='SOURCE_CHANGED'):
+        check.worker(output)
+    assert calls == []
+    assert json.loads((output / 'candidate.json').read_text())['status'] == 'FAILED'
+
+
+@pytest.mark.parametrize('index', range(3))
+def test_failed_workload_is_never_qualified_or_retried(tmp_path, monkeypatch, index):
+    calls = []
+    monkeypatch.setattr(check.host, 'status', lambda _: {'status': 'FAILED'})
+    monkeypatch.setattr(check.recovery, 'status', lambda _: {'status': 'FAILED'})
+    monkeypatch.setattr(check.host, 'qualify', lambda _: calls.append('qualify'))
+    with pytest.raises(ValueError, match='CANDIDATE_STAGE_FAILED'):
+        check.wait_stage(tmp_path, index=index)
+    assert calls == []
+
+
+@pytest.mark.parametrize('index', [1, 2])
+def test_stopped_entry_requires_independent_terminal_verification(tmp_path, monkeypatch, index):
+    calls = []
+    monkeypatch.setattr(check.host, 'status', lambda _: {'status': 'INCOMPLETE'})
+    monkeypatch.setattr(check.host, 'qualify', lambda _: calls.append('verify') or {'status': check.PASSED[index]})
+    assert check.wait_stage(tmp_path, index=index)['status'] == check.PASSED[index]
+    assert calls == ['verify']
+
+
+def test_running_worker_has_a_finite_wait_without_automatic_retry(tmp_path, monkeypatch):
+    times = iter([0, check.BOUNDS[0] + 1])
+    monkeypatch.setattr(check.time, 'monotonic', lambda: next(times))
+    monkeypatch.setattr(check.recovery, 'status', lambda _: {'status': 'RUNNING'})
+    with pytest.raises(TimeoutError, match='CANDIDATE_STAGE_DEADLINE'):
+        check.wait_stage(tmp_path, index=0)
+
+
+@pytest.mark.parametrize('profile', [None, check.recovery.STORAGE_PROFILE])
+def test_launcher_retains_exact_source_in_a_bounded_detached_service(tmp_path, monkeypatch, profile):
+    calls = []
+    monkeypatch.setattr(check.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(check, 'source_identity', lambda _: RELEASE)
+    monkeypatch.setattr(check.host, 'EVIDENCE', tmp_path / 'evidence')
+    monkeypatch.setattr(check.host, 'idle', lambda _: None)
+    monkeypatch.setattr(check.host.resources, 'require_capacity', lambda _: {})
+    monkeypatch.setattr(check.host, 'command', lambda args: calls.append(args) or '')
+    result = check.start(tmp_path, storage_profile=profile)
+    source = Path(result['evidence_directory']) / 'source'
+    saved = json.loads((source.parent / 'candidate.json').read_text())
+    assert result['storage_profile'] == saved['storage_profile'] == profile
+    assert calls[-2][-4:] == ['add', '--detach', str(source), RELEASE]
+    launch = calls[-1]
+    assert launch[0] == 'systemd-run' and '--property=Type=exec' in launch
+    assert f'--property=RuntimeMaxSec={check.CONTROLLER_TIMEOUT_SECONDS}' in launch
+    assert '--property=KillMode=control-group' in launch
+    assert '--property=UMask=0077' in launch and '--expand-environment=no' in launch
+    assert str(source / 'scripts/paper-candidate-check.py') in launch
+    # Check command arguments, not incidental directory names such as
+    # /tmp/recovery-resume-evidence in an otherwise read-only test launch.
+    assert not any(arg in {'resume', 'deploy'} for call in calls for arg in call)
+
+
+def test_interrupted_controller_is_reported_without_restart(pipeline, monkeypatch):
+    output, calls = pipeline
+    monkeypatch.setattr(check.host, 'command', lambda _: 'inactive')
+    assert check.status(output)['status'] == 'INTERRUPTED'
+    assert calls == []
+
+
+@pytest.mark.parametrize('number', [signal.SIGTERM, signal.SIGINT])
+@pytest.mark.parametrize('cleanup_fails', [False, True])
+def test_os_signal_retains_cause_before_cleanup_and_cannot_replay(pipeline, monkeypatch, number, cleanup_fails):
+    output, calls = pipeline
+    previous = {n: signal.getsignal(n) for n in (signal.SIGTERM, signal.SIGINT)}
+
+    def interrupted(*args, **kwargs):
+        os.kill(os.getpid(), number)
+
+    def cleanup(*args):
+        calls.append('stop-owned')
+        record = json.loads((output / 'candidate.json').read_text())
+        assert record['status'] == 'INTERRUPTED'
+        assert record['reason'] == 'CONTROLLER_SIGNAL:' + number.name
+        assert record['interruption']['initiator'] == 'UNDETERMINED'
+        assert record['stages'][-1]['status'] == 'INTERRUPTED'
+        # A repeated stop cannot discard the first receipt or skip cleanup.
+        os.kill(os.getpid(), signal.SIGTERM)
+        if cleanup_fails:
+            raise subprocess.CalledProcessError(1, ['docker', 'stop'])
+
+    monkeypatch.setattr(check, 'wait_stage', interrupted)
+    monkeypatch.setattr(check, 'stop_owned', cleanup)
+    with pytest.raises(check.ControllerInterrupted):
+        check.worker(output)
+    assert {n: signal.getsignal(n) for n in previous} == previous
+    before = (output / 'candidate.json').read_bytes()
+    record = json.loads(before)
+    assert ('cleanup_error_class' in record) == cleanup_fails
+    assert calls == ['build', 'history-recovery', 'stop-owned']
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        check.worker(output)
+    assert (output / 'candidate.json').read_bytes() == before
+    assert calls == ['build', 'history-recovery', 'stop-owned']
+    monkeypatch.setattr(check.recovery, 'status', lambda _: (_ for _ in ()).throw(
+        subprocess.CalledProcessError(1, ['docker', 'inspect'])))
+    result = check.status(output)
+    assert result['status'] == 'INTERRUPTED' and result['reason'] == record['reason']
+    assert result['last_stage_result']['status'] == 'UNAVAILABLE'
+
+
+def test_lost_launch_response_preserves_worker_checkpoint_and_returns_inspection_path(tmp_path, monkeypatch):
+    monkeypatch.setattr(check.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(check, 'source_identity', lambda _: RELEASE)
+    monkeypatch.setattr(check.host, 'EVIDENCE', tmp_path / 'evidence')
+    monkeypatch.setattr(check.host, 'idle', lambda _: None)
+    monkeypatch.setattr(check.host.resources, 'require_capacity', lambda _: {})
+    launches = []
+
+    def command(args):
+        if args[0] == 'systemd-run':
+            launches.append(args)
+            assert '--property=Restart=no' in args
+            path = Path(args[-1]) / 'candidate.json'
+            check.host.save(path, json.loads(path.read_text()) | {'status': 'RUNNING', 'image_id': IMAGE})
+            raise subprocess.TimeoutExpired(args, 30)
+        return ''
+
+    monkeypatch.setattr(check.host, 'command', command)
+    result = check.start(tmp_path)
+    assert result['status'] == 'LAUNCH_UNCONFIRMED' and len(launches) == 1
+    output = Path(result['evidence_directory'])
+    record = json.loads((output / 'candidate.json').read_text())
+    assert record['status'] == 'RUNNING' and record['image_id'] == IMAGE
+    assert str(output) in result['check_command']
+
+
+@pytest.mark.parametrize('changed', [False, True])
+def test_timeout_cleanup_refuses_a_different_image(tmp_path, monkeypatch, changed):
+    from test_paper_recovery_check import observed
+    _host, receipt, item = observed(tmp_path)
+    item['State'] = {'Running': True}
+    receipt['version'] = 'paper-continuous-host-v1'
+    check.host.save(tmp_path / 'host.json', receipt)
+    calls = []
+
+    def command(args):
+        calls.append(args)
+        if args[:3] == ['docker', 'container', 'inspect']:
+            return json.dumps([item])
+        assert args == ['docker', 'stop', '--time', '10', receipt['container_id']]
+        return receipt['container_id']
+
+    monkeypatch.setattr(check.host, 'command', command)
+    expected = 'sha256:' + 'd' * 64 if changed else receipt['image_id']
+    if changed:
+        with pytest.raises(ValueError, match='OWNED_CANDIDATE_CONTAINER_REQUIRED'):
+            check.stop_owned(tmp_path, expected)
+        assert len(calls) == 1
+    else:
+        check.stop_owned(tmp_path, expected)
+        assert len(calls) == 2
+
+
+@pytest.fixture
+def completed_candidate(tmp_path, monkeypatch):
+    output = tmp_path / 'candidate'
+    output.mkdir()
+    record = {'version': 'paper-candidate-check-v1', 'status': 'BOUNDED_CHECKS_PASSED',
+              'release': RELEASE, 'image_id': IMAGE, 'unit': 'candidate.service',
+              'stages': [], 'live_enabled': False, 'daily_paper_resumed': False,
+              'full_release_qualified': False}
+    receipts, observed, calls = {}, {}, []
+    for index, name in enumerate(check.STAGES):
+        folder = tmp_path / name
+        folder.mkdir()
+        receipt = {'version': 'paper-continuous-host-v1' if index == 0 else 'paper-soak-host-v4',
+                   'release': RELEASE, 'image_id': IMAGE,
+                   'application_manifest_sha256': 'c' * 64, 'artifact_inputs_sha256': 'd' * 64,
+                   'resources': check.host.resources.limits(check.host.resources.PAPER)}
+        if index == 0:
+            receipt['history_profile'] = check.recovery.HISTORY_PROFILE
+        else:
+            receipt.update(profile=name, artifact_kind=check.host.artifact.KIND,
+                           artifact_source=str(tmp_path / 'entry') if index == 2 else None)
+        check.host.save(folder / 'host.json', receipt)
+        receipts[name] = folder / 'host.json'
+        observed[name] = {'status': check.PASSED[index], 'image_id': IMAGE, 'live_enabled': False}
+        record['stages'].append({'stage': name, 'status': check.PASSED[index],
+                                 'evidence_directory': str(folder)})
+    check.host.save(output / 'candidate.json', record)
+
+    def status(folder):
+        calls.append(folder.name)
+        return observed[folder.name]
+
+    monkeypatch.setattr(check.host, 'status', status)
+    monkeypatch.setattr(check.recovery, 'status', status)
+    # A read must not launch a verifier, build, restart or rewrite evidence.
+    monkeypatch.setattr(check.host, 'qualify', lambda *a: pytest.fail('unexpected qualification'))
+    monkeypatch.setattr(check.host, 'command', lambda *a: pytest.fail('unexpected command'))
+    return output, receipts, observed, calls
+
+
+@pytest.mark.parametrize('failed_stage', check.STAGES)
+def test_completed_candidate_rejects_a_stage_that_no_longer_passes(completed_candidate, failed_stage):
+    output, _receipts, observed, _calls = completed_candidate
+    observed[failed_stage]['status'] = 'FAILED'
+    result = check.status(output)
+    assert result['status'] == 'INCOMPLETE'
+    assert result['reason'] == 'CANDIDATE_PREREQUISITES_UNVERIFIED'
+
+
+def test_completed_status_rechecks_all_stages_without_rewriting_evidence(completed_candidate):
+    output, receipts, _observed, calls = completed_candidate
+    paths = [output / 'candidate.json', *receipts.values()]
+    before = {p: p.read_bytes() for p in paths}
+    result = check.status(output)
+    assert result['status'] == 'BOUNDED_CHECKS_PASSED'
+    assert calls == list(check.STAGES)
+    assert [s['status'] for s in result['verified_stages']] == list(check.PASSED)
+    assert result['observed_at']
+    assert not result['full_release_qualified'] and not result['daily_paper_resumed']
+    assert {p: p.read_bytes() for p in paths} == before
+
+
+@pytest.mark.parametrize(('stage', 'field', 'value'), [
+    ('history-recovery', 'release', 'e' * 40),
+    ('entry', 'image_id', 'sha256:' + 'e' * 64),
+    ('entry-repeat', 'application_manifest_sha256', 'e' * 64),
+    ('entry', 'artifact_inputs_sha256', 'e' * 64),
+    ('history-recovery', 'resources', check.host.resources.limits(check.host.resources.BASELINE)),
+    ('history-recovery', 'history_profile', None),
+    ('entry', 'profile', 'duration'),
+    ('entry', 'version', 'paper-soak-host-v3'),
+    ('entry-repeat', 'artifact_kind', 'different-image-kind'),
+    ('entry-repeat', 'artifact_source', '/unrelated-entry'),
+])
+def test_completed_candidate_rejects_mixed_artifacts_or_weaker_workloads(completed_candidate, stage, field, value):
+    output, receipts, _observed, _calls = completed_candidate
+    path = receipts[stage]
+    check.host.save(path, json.loads(path.read_text()) | {field: value})
+    assert check.status(output)['status'] == 'INCOMPLETE'
+
+
+@pytest.mark.parametrize('stage', check.STAGES)
+def test_missing_stage_receipt_never_reuses_a_controller_pass(completed_candidate, stage):
+    output, receipts, _observed, _calls = completed_candidate
+    receipts[stage].unlink()
+    result = check.status(output)
+    assert result['status'] == 'INCOMPLETE'
+    assert result['verification_error_class'] == 'FileNotFoundError'
+
+
+@pytest.mark.parametrize('field', ['image_id', 'live_enabled'])
+def test_completed_candidate_binds_fresh_reader_result(completed_candidate, field):
+    output, _receipts, observed, _calls = completed_candidate
+    observed['history-recovery'][field] = True if field == 'live_enabled' else 'sha256:' + 'e' * 64
+    assert check.status(output)['status'] == 'INCOMPLETE'
+
+
+@pytest.mark.parametrize('change', ['missing-stage', 'stage-failed', 'live', 'resumed', 'qualified'])
+def test_completed_candidate_requires_complete_offline_scope(completed_candidate, change):
+    output, _receipts, _observed, calls = completed_candidate
+    path = output / 'candidate.json'
+    record = json.loads(path.read_text())
+    if change == 'missing-stage':
+        record['stages'].pop(0)
+    elif change == 'stage-failed':
+        record['stages'][0]['status'] = 'FAILED'
+    else:
+        record[{'live': 'live_enabled', 'resumed': 'daily_paper_resumed',
+                'qualified': 'full_release_qualified'}[change]] = True
+    check.host.save(path, record)
+    assert check.status(output)['status'] == 'INCOMPLETE'
+    assert not calls
+
+
+@pytest.mark.parametrize('changed', ['candidate', 'history-recovery'])
+def test_evidence_changed_during_final_read_cannot_pass(completed_candidate, monkeypatch, changed):
+    output, receipts, observed, _calls = completed_candidate
+    path = output / 'candidate.json' if changed == 'candidate' else receipts[changed]
+
+    def status(folder):
+        if folder.name == 'entry-repeat':
+            check.host.save(path, json.loads(path.read_text()) | {'changed_during_read': True})
+        return observed[folder.name]
+
+    monkeypatch.setattr(check.host, 'status', status)
+    assert check.status(output)['status'] == 'INCOMPLETE'
+
+
+@pytest.mark.parametrize('damage', ['none', 'missing_image', 'changed_image', 'changed_runtime', 'foreign_runtime'])
+def test_pinned_pipeline_uses_retained_runtime_for_every_stage_and_never_rebuilds(pipeline, monkeypatch, damage):
+    output, calls = pipeline
+    runtime = output / 'runtime'
+    runtime.mkdir()
+    record = json.loads((output / 'candidate.json').read_text())
+    record.update(harness_release='c' * 40, artifact_selection='PINNED_IMAGE',
+                  runtime_checkout=str(runtime), image_id=IMAGE)
+    if damage == 'foreign_runtime':
+        record['runtime_checkout'] = str(output / 'source')
+    check.host.save(output / 'candidate.json', record)
+    monkeypatch.setattr(check, 'source_identity',
+        lambda root: 'c' * 40 if root == check.ROOT else 'd' * 40 if damage == 'changed_runtime' else RELEASE)
+    monkeypatch.setattr(check.host.artifact, 'build', lambda *a, **k: pytest.fail('must not rebuild'))
+
+    def pin(host, root, image):
+        assert root == runtime and image == IMAGE
+        calls.append('inspect-image')
+        if damage == 'missing_image':
+            raise ValueError('IMAGE_MISSING')
+        return {'release': RELEASE, 'image_id': 'sha256:' + 'd' * 64 if damage == 'changed_image' else IMAGE}
+
+    def launch(name, kwargs):
+        assert kwargs['runtime_checkout'] == runtime
+        if name == 'entry-repeat':
+            assert kwargs['reuse_artifact'] == output / 'entry'
+        else:
+            assert kwargs['image_id'] == IMAGE
+        calls.append(name)
+        folder = output / name
+        folder.mkdir()
+        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE})
+        return {'evidence_directory': str(folder)}
+
+    monkeypatch.setattr(check.recovery, 'pinned_runtime', pin)
+    monkeypatch.setattr(check.recovery, 'start', lambda evidence, checkout, **kw: launch('history-recovery', kw))
+    monkeypatch.setattr(check.host, 'start', lambda checkout, *, profile, **kw: launch(profile, kw))
+    if damage != 'none':
+        with pytest.raises(ValueError):
+            check.worker(output)
+        assert calls == (['inspect-image'] if damage in ('missing_image', 'changed_image') else [])
+        assert json.loads((output / 'candidate.json').read_text())['status'] == 'FAILED'
+    else:
+        result = check.worker(output)
+        assert result['status'] == 'BOUNDED_CHECKS_PASSED'
+        assert calls == ['inspect-image', *check.STAGES]
+        assert result['release'] == RELEASE and result['harness_release'] == 'c' * 40
+        assert not result['daily_paper_resumed'] and not result['live_enabled']
+        assert not (output / 'build').exists()
+
+
+def test_pinned_launcher_preserves_helper_and_runtime_before_detaching(tmp_path, monkeypatch):
+    runtime = tmp_path / 'original-runtime'
+    runtime.mkdir()
+    calls = []
+    monkeypatch.setattr(check.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(check, 'source_identity', lambda _: 'c' * 40)
+    monkeypatch.setattr(check.host, 'EVIDENCE', tmp_path / 'evidence')
+    monkeypatch.setattr(check.host, 'idle', lambda _: None)
+    monkeypatch.setattr(check.host.resources, 'require_capacity', lambda _: {})
+    monkeypatch.setattr(check.host, 'command', lambda args: calls.append(args) or '')
+    def pin(host, root, image):
+        assert root == runtime and image == IMAGE
+        return {'release': RELEASE, 'image_id': IMAGE}
+    monkeypatch.setattr(check.recovery, 'pinned_runtime', pin)
+    result = check.start(tmp_path, runtime_checkout=runtime, image_id=IMAGE)
+    output = Path(result['evidence_directory'])
+    assert calls[-3][-4:] == ['add', '--detach', str(output / 'source'), 'c' * 40]
+    assert calls[-2][-4:] == ['add', '--detach', str(output / 'runtime'), RELEASE]
+    assert calls[-1][0] == 'systemd-run'
+    saved = json.loads((output / 'candidate.json').read_text())
+    assert saved['release'] == RELEASE and saved['harness_release'] == 'c' * 40
+    assert saved['image_id'] == IMAGE and saved['artifact_selection'] == 'PINNED_IMAGE'
+    assert saved['runtime_checkout'] == str(output / 'runtime')
+
+
+@pytest.mark.parametrize('source,image', [(None, IMAGE), ('runtime', None), ('runtime', 'latest')])
+def test_partial_or_tagged_pin_fails_before_launch(tmp_path, monkeypatch, source, image):
+    calls = []
+    monkeypatch.setattr(check.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(check, 'source_identity', lambda _: RELEASE)
+    monkeypatch.setattr(check.host, 'command', lambda args: calls.append(args) or '')
+    with pytest.raises(ValueError, match='EXACT_RUNTIME_CHECKOUT_AND_IMAGE_REQUIRED'):
+        check.start(tmp_path, runtime_checkout=tmp_path if source else None, image_id=image)
+    assert calls == []
+
+
+def test_row_checkpoint_pipeline_passes_explicit_profile_to_recovery(pipeline):
+    output, calls = pipeline
+    path = output / 'candidate.json'
+    check.host.save(path, json.loads(path.read_text()) | {'storage_profile': check.recovery.STORAGE_PROFILE})
+    result = check.worker(output)
+    assert result['status'] == 'BOUNDED_CHECKS_PASSED'
+    assert result['storage_profile'] == check.recovery.STORAGE_PROFILE
+    assert calls == ['build', *check.STAGES]
+
+
+def test_unknown_storage_profile_stops_before_any_build(pipeline):
+    output, calls = pipeline
+    path = output / 'candidate.json'
+    check.host.save(path, json.loads(path.read_text()) | {'storage_profile': 'unknown'})
+    with pytest.raises(ValueError, match='HISTORY_STORAGE_PROFILE_REQUIRED'):
+        check.worker(output)
+    assert calls == []
+
+
+@pytest.mark.parametrize(('requested', 'actual', 'passes'), [
+    (check.recovery.STORAGE_PROFILE, check.recovery.STORAGE_PROFILE, True),
+    (check.recovery.STORAGE_PROFILE, None, False),
+    (None, check.recovery.STORAGE_PROFILE, False),
+    ('unknown', 'unknown', False),
+])
+def test_completed_recovery_cannot_substitute_a_different_storage_mode(
+    completed_candidate, requested, actual, passes,
+):
+    output, receipts, _observed, _calls = completed_candidate
+    path = output / 'candidate.json'
+    check.host.save(path, json.loads(path.read_text()) | {'storage_profile': requested})
+    path = receipts['history-recovery']
+    check.host.save(path, json.loads(path.read_text()) | {'storage_profile': actual})
+    assert check.status(output)['status'] == ('BOUNDED_CHECKS_PASSED' if passes else 'INCOMPLETE')
+
+
+def test_wrong_storage_mode_stops_pipeline_before_entry(pipeline, monkeypatch):
+    output, calls = pipeline
+    original = check.recovery.start
+
+    def wrong_mode(*args, **kwargs):
+        result = original(*args, **kwargs)
+        path = Path(result['evidence_directory']) / 'host.json'
+        check.host.save(path, json.loads(path.read_text()) | {'storage_profile': check.recovery.STORAGE_PROFILE})
+        return result
+
+    monkeypatch.setattr(check.recovery, 'start', wrong_mode)
+    with pytest.raises(ValueError, match='CANDIDATE_STAGE_CONTRACT_CHANGED'):
+        check.worker(output)
+    assert calls == ['build', 'history-recovery', 'stop-owned']
+
+
+@pytest.fixture
+def observation_clock(monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr(check.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(check.time, 'sleep', lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    return clock
+
+
+@pytest.mark.parametrize('index', range(3))
+@pytest.mark.parametrize('failure', [ValueError('COMMAND_FAILED:docker:container'),
+    subprocess.TimeoutExpired(['docker', 'container', 'inspect', 'worker'], 30)])
+def test_transient_docker_read_does_not_relaunch_or_extend_deadline(
+        tmp_path, monkeypatch, observation_clock, index, failure, capsys):
+    calls = []
+    replies = iter([failure, {'status': 'RUNNING'}, {'status': check.PASSED[index]}])
+
+    def status(output):
+        assert output == tmp_path
+        calls.append('read')
+        item = next(replies)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    monkeypatch.setattr(check.recovery if index == 0 else check.host, 'status', status)
+    monkeypatch.setattr(check.host, 'qualify', lambda _: pytest.fail('unexpected qualify'))
+    result = check.wait_stage(tmp_path, index=index)
+    assert calls == ['read'] * 3
+    assert result == {'status': check.PASSED[index], 'status_read_failures': 1}
+    assert observation_clock[0] == 20
+    event = json.loads(capsys.readouterr().out)
+    assert event['event'] == 'CANDIDATE_STATUS_READ_UNAVAILABLE' and event['attempt'] == 1
+
+
+def test_docker_observation_retries_are_finite_even_when_intermittent(tmp_path, monkeypatch, observation_clock):
+    calls = []
+
+    def status(_):
+        calls.append('read')
+        if len(calls) % 2:
+            raise ValueError('COMMAND_FAILED:docker:container')
+        return {'status': 'RUNNING'}
+
+    monkeypatch.setattr(check.recovery, 'status', status)
+    with pytest.raises(ValueError, match='CANDIDATE_STATUS_UNAVAILABLE:history-recovery'):
+        check.wait_stage(tmp_path, index=0)
+    assert len(calls) == 5  # Three failed reads total, not three per consecutive burst.
+    assert observation_clock[0] == 40
+
+
+def test_read_failure_cannot_reset_original_stage_deadline(tmp_path, monkeypatch, observation_clock):
+    calls = []
+
+    def status(_):
+        calls.append('read')
+        observation_clock[0] = check.BOUNDS[0] - 1
+        raise ValueError('COMMAND_FAILED:docker:container')
+
+    monkeypatch.setattr(check.recovery, 'status', status)
+    with pytest.raises(TimeoutError, match='CANDIDATE_STAGE_DEADLINE'):
+        check.wait_stage(tmp_path, index=0)
+    assert calls == ['read'] and observation_clock[0] == check.BOUNDS[0]
+
+
+@pytest.mark.parametrize('failure', [ValueError('ISOLATION_MISMATCH'),
+    ValueError('COMMAND_FAILED:docker:stop'), subprocess.TimeoutExpired(['systemctl', 'show'], 30)])
+def test_non_observation_errors_fail_immediately(tmp_path, monkeypatch, observation_clock, failure):
+    calls = []
+
+    def status(_):
+        calls.append('read')
+        raise failure
+
+    monkeypatch.setattr(check.recovery, 'status', status)
+    with pytest.raises(type(failure)) as raised:
+        check.wait_stage(tmp_path, index=0)
+    assert raised.value is failure and calls == ['read'] and observation_clock[0] == 0
+
+
+def test_qualification_is_never_retried_and_must_fit_original_stage_budget(
+        tmp_path, monkeypatch, observation_clock):
+    monkeypatch.setattr(check.host, 'status', lambda _: {'status': 'INCOMPLETE'})
+    calls = []
+
+    def qualify(_):
+        calls.append('qualify')
+        observation_clock[0] = check.BOUNDS[1] + 1
+        return {'status': check.PASSED[1]}
+
+    monkeypatch.setattr(check.host, 'qualify', qualify)
+    with pytest.raises(TimeoutError, match='CANDIDATE_STAGE_DEADLINE'):
+        check.wait_stage(tmp_path, index=1)
+    assert calls == ['qualify']

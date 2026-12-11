@@ -1,0 +1,77 @@
+{
+  "version": "paper-maintenance-validation-v1",
+  "date_new_york": "2026-12-11",
+  "base_release": "b6bbe4f585931e65652560df170022797c00c301",
+  "runtime_release": "e88cb0623529d3f106744de66681f5a852e833fa",
+  "image_id": "sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334",
+  "application_unchanged": true,
+  "installed_identity": {
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "d4bf5cf62fd8ffec55d55dfc7ead95ec341b8b472a310d4eef234f5fda9161c8",
+    "installed_package": "/workspace/scratch/78c1fa7aac6d/controller-repair/env/lib/python3.12/site-packages/app"
+  },
+  "source_files_sha256": {
+    "scripts/paper-candidate-check.py": "3e928802f92baddfe332a66a2e0e9681d2745a1ede31588714c423d713ccb794",
+    "scripts/paper-soak-host.py": "323d179aa913b27a051d04814252ce6d3768f5d06861d49d38fbe17bc238b775",
+    "scripts/paper-maintenance-check.py": "10550f0f9066fc24deb0c14f4dd69abc1eabcab83c1c694819e2012a8ee7350c",
+    "scripts/paper-system-check.py": "3e6ccb38198741047985a3c1f50be96c27e1019f3384267efe70f77db8d2c449",
+    "tests/test_paper_candidate_check.py": "9f2e36db9ab2d94504a29d8bf71b44814ea6c401c5080bdace86645fd8c54afe",
+    "tests/test_paper_soak_host.py": "8d24927d022e35190bde31900efa10c03072a4a482367a180e2128c864e57fec",
+    "tests/test_paper_maintenance_check.py": "0b578943c0b76cbe3bd80b931624ebf54f3136ed99ec60da87734070fab12546"
+  },
+  "attempts": [
+    {
+      "kind": "INITIAL_INSTALLED_COLLECTION",
+      "tests": 1,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0,
+      "elapsed_seconds": 3.577,
+      "junit_sha256": "ba17edd26aff99a11bfc830bad76c376bbf52d343173eefa1c7869151153934a",
+      "interpretation": "Collection stopped before execution because the external staging bootstrap omitted the tests package parent. Corrected only bootstrap import path; original result retained."
+    },
+    {
+      "kind": "FINAL_INSTALLED_REGRESSION",
+      "tests": 497,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 37.142,
+      "junit_sha256": "25101a618474e33554b5ffbbfc30e4a32568a5adaf2482d0ef412a079759e58e",
+      "interpretation": "All nine affected helper suites passed against the already installed noneditable application, with real Perl, files and signals in an isolated root user namespace. Docker/systemd calls are doubles."
+    }
+  ],
+  "suites": [
+    "paper_candidate_check",
+    "paper_maintenance_check",
+    "paper_soak_host",
+    "paper_preflight",
+    "paper_recovery_check",
+    "paper_provider_check",
+    "paper_release_gate",
+    "paper_image_check",
+    "paper_migration_check"
+  ],
+  "review": {
+    "method": "Implementing-agent diff review plus automated independent reviews of maintenance semantics and release launch path",
+    "independent_human_audit": false,
+    "findings_fixed": [
+      "Prepare interruption cannot allow chained launch",
+      "Probe receipt precedes signal handler restoration",
+      "Main config parent checked; effective Perl truth values preserved",
+      "Owned launch cleanup on lost create/start acknowledgement and TERM",
+      "First Docker read failure retains confirmed launch evidence path"
+    ],
+    "scope": "No application, dependency, financial/accounting, market-deadline or workload changes"
+  },
+  "static_checks": [
+    "ruff F passed on all changed Python files",
+    "git diff --check passed"
+  ],
+  "host_probe": "NOT_RUN",
+  "host_candidate": "NOT_RUN",
+  "connected_health": "UNVERIFIED",
+  "provider_calls": false,
+  "live_enabled": false
+}

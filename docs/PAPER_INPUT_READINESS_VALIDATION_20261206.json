@@ -1,0 +1,89 @@
+{
+  "version": "paper-input-readiness-validation-v1",
+  "date_new_york": "2026-12-06",
+  "base_commit": "5af6fb28f5ced202cd0c59779d2ecac6b5f0b8e8",
+  "status": "SELECTED_INSTALLED_CHECKS_PASSED",
+  "application_files": 345,
+  "runtime_pins": 60,
+  "application_manifest_sha256": "7fde22fdaa56243a20bbc45b85fabcfa4ca41300b4afd23dd77915a805cbe6d9",
+  "python": "3.12.16",
+  "sqlite": "3.53.1",
+  "wheel_sha256": "664f51185c1ff07dcf7f5683a0f690a6cc872ddd4c5c26a21ad0ffa50f73c249",
+  "runtime_pins_changed": false,
+  "selected_suites": [
+    "test_feed_readiness.py",
+    "test_portfolio_feed.py",
+    "test_option_read_capture.py",
+    "test_session_capture.py",
+    "test_contract_catalog.py",
+    "test_read_schema_contract.py"
+  ],
+  "host_selection": "test_session_host.py -k readiness",
+  "receipts": [
+    {
+      "file": "tests.xml",
+      "tests": 398,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 41.155,
+      "sha256": "f846748432bd392645e8ae4d1aa82cff2dcb6fd8eeba8b84fff6d26e9eccc88e"
+    },
+    {
+      "file": "host-final.xml",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.306,
+      "sha256": "a57f81cf6db88838a3b7b16dcaad9e656f6235242b1fb9709e92dc7ae9d6bc7d"
+    }
+  ],
+  "unique_passing_checks": 403,
+  "count_basis": "398 initial installed checks include five host cases; final ten host cases supersede those five and add five. Application manifest unchanged between installed runs.",
+  "failures": 0,
+  "skips": 0,
+  "host_final_deselected": 60,
+  "retained_earlier_attempts": [
+    {
+      "scope": "source-focused readiness checks before added CLI/denominator tests",
+      "passed": 21,
+      "failed": 0,
+      "seconds": 8.62
+    },
+    {
+      "scope": "initial broader source host selection",
+      "passed": 8,
+      "failed": 1,
+      "failure_test": "test_strategy_upgrade_mounts_only_apply_configuration_writable[review-strategy-upgrade]",
+      "failure": "Unchanged root-owned host filesystem requirement rejected local-user fixture; changed-command final tests use explicit local-user filesystem doubles. Production ownership checks unchanged.",
+      "seconds": 4.9
+    },
+    {
+      "scope": "initial isolated installed collection",
+      "tests_executed": 0,
+      "collection_errors": 4,
+      "reason": "AnyIO plugin missing with plugin autoload disabled",
+      "repair": "Explicit -p anyio.pytest_plugin; retained collection evidence before corrected run.",
+      "seconds": 4.316
+    }
+  ],
+  "static_checks": [
+    "git diff --check",
+    "ruff F,E9 on changed Python files",
+    "local Markdown target existence",
+    "JSON parse"
+  ],
+  "provider_calls": false,
+  "model_service_calls": false,
+  "orders_submitted": 0,
+  "server_modified": false,
+  "live_enabled": false,
+  "root_host_acceptance": "NOT_RUN",
+  "container_acceptance": "NOT_RUN",
+  "current_provider_readiness": "UNVERIFIED",
+  "history_working_state": "INCOMPLETE",
+  "loaded_lifecycle_qualification": "NOT_RUN",
+  "duration_full_release_gate": "BLOCKED",
+  "review": "Implementing assistant; not independent audit"
+}
