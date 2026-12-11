@@ -11,7 +11,6 @@ import importlib.util
 import json
 import os
 import re
-import signal
 import subprocess
 import sys
 import tempfile
@@ -91,6 +90,7 @@ def start(checkout, target, *, image_id=None):
     host.save(output / 'preflight.json', record)
     command = ['systemd-run', '--quiet', '--collect', '--unit=' + record['unit'],
                   '--property=Type=exec', f'--property=RuntimeMaxSec={CONTROLLER_SECONDS}',
+                  '--property=Restart=no',
                   '--property=KillMode=mixed', '--property=TimeoutStopSec=60', '--property=UMask=0077',
                   '--property=StandardOutput=append:' + str(output / 'controller.log'),
                   '--property=StandardError=inherit', '--expand-environment=no',
@@ -170,8 +170,6 @@ def worker(output):
     def persist():
         record['updated_at'] = datetime.now(UTC).isoformat()
         host.save(output / 'preflight.json', record)
-    def interrupted(_signal, _frame):
-        raise KeyboardInterrupt
     def stage(name, value):
         host.save(output / (name + '.json'), value)
         record['stages'].append({'stage': name, 'status': value['status'],
@@ -181,7 +179,7 @@ def worker(output):
             record.update(status='NOT_TESTED' if value['status'] == 'NOT_TESTED' else 'BLOCKED')
             return False
         return True
-    previous = signal.signal(signal.SIGTERM, interrupted)
+    previous = candidate.install_signal_handlers()
     try:
         with locked(LOCK):
             if (candidate.source_identity(ROOT) != record['release']
@@ -233,7 +231,8 @@ def worker(output):
             record.update(status='PREFLIGHT_PASSED', active_stage=None)
             verify(output, record)
     except BaseException as exc:
-        record.update(status='FAILED', error_class=type(exc).__name__)
+        record.update(candidate.controller_failure(exc))
+        persist()
         if current is not None:
             try:
                 candidate.stop_owned(current, record['image_id'])
@@ -241,7 +240,7 @@ def worker(output):
                 record['cleanup_error_class'] = type(cleanup).__name__
         raise
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        candidate.restore_signal_handlers(previous)
         persist()
     return record
 
@@ -292,7 +291,7 @@ def status(output):
     if record.get('recovery'):
         try:
             result['last_recovery_result'] = recovery.status(Path(record['recovery']))
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
             result['last_recovery_result'] = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__}
     return result
 

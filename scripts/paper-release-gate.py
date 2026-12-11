@@ -10,8 +10,6 @@ import fcntl
 import importlib.util
 import json
 import os
-import re
-import signal
 import subprocess
 import sys
 import tempfile
@@ -225,6 +223,7 @@ def start(checkout, target, *, duration, runtime_checkout, image_id, reuse=None)
         host.save(output / 'gate.json', record)
         launch = ['systemd-run', '--quiet', '--collect', '--unit=' + record['unit'],
                   '--property=Type=exec', f'--property=RuntimeMaxSec={CONTROLLER_SECONDS}',
+                  '--property=Restart=no',
                   '--property=KillMode=mixed', '--property=TimeoutStopSec=60', '--property=UMask=0077',
                   '--property=StandardOutput=append:' + str(output / 'controller.log'),
                   '--property=StandardError=inherit', '--expand-environment=no',
@@ -262,9 +261,7 @@ def worker(output):
         record['stages'].append({'stage': name, 'status': value['status'],
                                  'evidence_directory': str(path) if path else None})
         persist()
-    def interrupted(_signal, _frame):
-        raise KeyboardInterrupt
-    previous = signal.signal(signal.SIGTERM, interrupted)
+    previous = candidate.install_signal_handlers()
     try:
         with locked():
             stage('duration')
@@ -304,13 +301,9 @@ def worker(output):
             record.update(status=PASSED, active_stage=None)
             persist()
     except BaseException as exc:
-        record.update(status='FAILED', error_class=type(exc).__name__)
-        # Error messages are internal finite reason tokens; never echo provider
-        # output, auth material or subprocess command lines into the receipt.
-        if isinstance(exc, ValueError) and re.fullmatch('[A-Z0-9_:]+', str(exc)):
-            record['reason'] = str(exc)
+        record.update(candidate.controller_failure(exc, allow_reason=True))
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        candidate.restore_signal_handlers(previous)
         persist()
     return record
 

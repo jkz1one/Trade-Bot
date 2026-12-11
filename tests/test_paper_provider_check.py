@@ -3,6 +3,8 @@
 import copy
 import importlib.util
 import json
+import os
+import signal
 import subprocess
 from datetime import timedelta
 from pathlib import Path
@@ -395,6 +397,27 @@ def test_model_host_stage_only_mounts_frozen_config_and_existing_key(tmp_path, m
     assert all('/owner' not in v and '/auth' not in v and 'operator' not in v for v in mounts)
     assert record['model_credential_identity'] == identity
     assert calls[-1][0] == ('rm', '--force', output.name + '-model')
+
+
+def test_provider_signal_retains_receipt_and_performs_only_owned_cleanup(handoff, monkeypatch):
+    output, _, calls, cleanup, _ = handoff
+    def terminate(*args, **kwargs):
+        os.kill(os.getpid(), signal.SIGTERM)
+    monkeypatch.setattr(checker.preflight, 'market_window', terminate)
+    previous = signal.getsignal(signal.SIGTERM)
+    with pytest.raises(KeyboardInterrupt):
+        checker.worker(output)
+    record = json.loads((output / 'provider.json').read_text())
+    assert record['status'] == 'INTERRUPTED'
+    assert record['reason'] == 'CONTROLLER_SIGNAL:SIGTERM'
+    assert record['stages'] == [] and calls == []
+    assert [args[:3] for args in cleanup] == [
+        ('rm', '--force', output.name + suffix) for suffix in ('-window', '-proof', '-model')]
+    assert signal.getsignal(signal.SIGTERM) == previous
+    before = (output / 'provider.json').read_bytes()
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        checker.worker(output)
+    assert (output / 'provider.json').read_bytes() == before
 
 
 def test_credential_rotation_invalidates_completed_provider_receipt(handoff, monkeypatch):

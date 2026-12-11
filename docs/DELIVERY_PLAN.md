@@ -6,6 +6,44 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## Current work: complete one pinned session (December 11)
+
+The user's current priority is delivery of one dependable end-to-end run. Freeze
+feature additions and tuning until that result exists. The latest candidate
+`e88cb06` built image `sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334`
+but was interrupted during recovery qualification. [Evidence and repair](PAPER_CONTROLLER_INTERRUPTION_20261211.md)
+separate the observed service restart from its still-unknown initiator. This new
+image has no completed bounded qualification. Do not rebuild it or repeat the
+failed controller while the interruption remains unexplained.
+
+The agreed execution order within the milestones below is:
+
+1. Close the interruption: identify the restart requester, retain first-cause
+   evidence, verify shutdown/no-replay with a short controlled check, and resolve
+   the host trigger before another long qualification.
+2. Review the complete path for completion/accounting defects: startup, inputs,
+   decisions, execution, reporting, recovery and shutdown. Maintain focused
+   reproductions for known failures; a broad audit without a concrete finding is
+   not a reason to delay a representative run.
+3. Exercise the whole session's functional boundaries quickly, including repeated
+   trades, retained history, unknown acceptance, cutoff and cold reconciliation.
+   Accelerated checks prove logic, not sustained resource or operational behavior.
+4. Freeze one image/configuration and complete its declared duration through the
+   existing gates. Automatically retain phase/evidence paths and first failure.
+   Reuse matching successful evidence; never transfer a pass to changed bytes.
+5. Complete authentic-provider release checks, then the separately controlled
+   connected PAPER handoff. Record decisions, trades, costs, legitimate HOLDs and
+   failures before tuning. Live funding/orders remain a later user decision.
+
+Completion means the declared session finishes without manual repair, all decision
+slots are accounted for, trade records reconcile, and no unresolved order is
+hidden by shutdown. Controlled lifecycle fixtures require their planned trades;
+authentic sessions may legitimately HOLD. If a failure survives its targeted
+repair, stop qualification and reassess that design. Rebuilding unchanged code,
+extending timeouts without evidence, or counting partial passes as completion is
+not progress against this acceptance result. This consolidates the user's current
+direction into this work order; it does not create a separate SOP or waive gates.
+
 The older `fd36022` image passed [bounded recovery/entry checks](PAPER_ENTRY_HISTORY_HOST_20261207.json)
 and the [reporting check](PAPER_REPORTING_HOST_20261207.json). Its subsequent
 [duration failed](PAPER_DURATION_FAILURE_HOST_20261209.json) after 65 minutes:

@@ -2,6 +2,8 @@
 import copy
 import importlib.util
 import json
+import os
+import signal
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
@@ -270,6 +272,30 @@ def test_worker_fails_before_provider_when_migration_cannot_be_verified(graph, m
     monkeypatch.setattr(m, 'run_provider', lambda *a: pytest.fail('Provider called after migration failure'))
     result = m.worker(g.paths['gate'])
     assert result['status'] == 'FAILED' and result['reason'] == 'ORIGINAL_OWNER_CHANGED'
+
+
+def test_release_gate_retains_signal_without_advancing_or_replaying(graph, monkeypatch):
+    g = graph
+    source = g.paths['gate'] / 'source'
+    source.mkdir()
+    monkeypatch.setattr(m, 'ROOT', source)
+    write(g.paths['gate'] / 'gate.json', g.record | {'status': 'CREATED', 'stages': [],
+                                                  'checkout': str(g.paths['helper'])})
+    monkeypatch.setattr(m, 'locked', nullcontext)
+    monkeypatch.setattr(m.host, 'idle', lambda *a: None)
+    def terminate(*args, **kwargs):
+        os.kill(os.getpid(), signal.SIGTERM)
+    monkeypatch.setattr(m, 'duration_evidence', terminate)
+    previous = signal.getsignal(signal.SIGTERM)
+    result = m.worker(g.paths['gate'])
+    assert result['status'] == 'INTERRUPTED'
+    assert result['reason'] == 'CONTROLLER_SIGNAL:SIGTERM'
+    assert result['stages'] == [] and result['active_stage'] == 'duration'
+    assert signal.getsignal(signal.SIGTERM) == previous
+    before = (g.paths['gate'] / 'gate.json').read_bytes()
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        m.worker(g.paths['gate'])
+    assert (g.paths['gate'] / 'gate.json').read_bytes() == before
 
 
 def test_start_refuses_to_overlap_running_duration_before_creating_any_work(tmp_path, monkeypatch):

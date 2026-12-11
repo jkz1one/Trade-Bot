@@ -1,75 +1,59 @@
 # Current PAPER operator procedure
 
-Updated December 9 New York, 2026, under the approved delivery plan.
+Updated December 11 New York, 2026, under the approved delivery plan.
 
-The retained duration `trade-bot-offline-soak-fd360222adbe-1ge305zk` is **FAILED**,
-not running. Its release gate `trade-bot-release-gate-nvym1n63` stopped at that
-prerequisite. Preserve both directories and their original results.
+## Current result
 
-The [repair](PAPER_DURATION_REPAIR_20261209.md) corrects the duration tape and a
-reproduced stock-source crash at the entry cutoff. The application change requires
-a new image. Earlier `fd36022` recovery and entry passes remain evidence for that
-older image; they cannot qualify new application bytes.
+Candidate `trade-bot-candidate-yfqyo5q6` did not finish. Its preparation passed,
+then the controller received SIGTERM and terminated its owned recovery worker.
+The service was started again and refused replay. Containerd also started in that
+interval. The [retained evidence](PAPER_CONTROLLER_INTERRUPTION_HOST_20261210.json)
+does not identify who or what requested the restart. Do not attribute it to a
+keyboard action or an application timeout.
 
-## Next action: build and check the repaired candidate
+Preserve candidate, recovery `trade-bot-recovery-check-qv1avp0q`, and image
+`sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334`.
+The runtime is `e88cb0623529d3f106744de66681f5a852e833fa`. No bounded pass exists
+for it. The controller repair changes host helpers only; it does not require
+rebuilding these application bytes. Old `fd36022` passes do not qualify this image.
 
-Run this block once. It builds one pinned production image, then checks loaded
-CALL/PUT recovery, entry and repeated entry sequentially. No market-hours window
-or provider credentials are needed for these offline checks. The server's original
-account, deployed checkout, scheduler and review hold remain unchanged.
+## Next action: identify the service restart trigger
+
+One read-only action, already requested in chat. Do not repeat it if output has
+already been provided. It changes no services, settings, accounts or evidence.
 
 ```bash
-(
-set -euo pipefail
-cd /opt/trade-bot-dashboard
-release=e88cb0623529d3f106744de66681f5a852e833fa
-git fetch origin slice2/robinhood-read-shadow
-git merge-base --is-ancestor HEAD "$release"
-git merge-base --is-ancestor "$release" FETCH_HEAD
-test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
-candidate=$(mktemp -d)
-trap 'git worktree remove "$candidate"' EXIT
-git worktree add --detach "$candidate" "$release"
-python3 "$candidate/scripts/paper-candidate-check.py" start --checkout /opt/trade-bot-dashboard --storage-profile row-checkpoint-v1
-)
+journalctl --utc --since "2026-12-10 06:34:00 UTC" --until "2026-12-10 06:37:00 UTC" --no-pager -o short-iso | grep -Ei 'needrestart|unattended|apt-daily|Stopping|Stopped|Starting|Started|restart' | tail -n 100
 ```
 
-Keep the printed `evidence_directory` and `check_command`. The detached service
-continues after SSH disconnects, and its retained source survives removal of the
-temporary checkout. Use that exact status command after reconnecting. Successful
-completion reports `BOUNDED_CHECKS_PASSED` and the new immutable `image_id`.
-This is a bounded candidate check, not a duration, deployment or resume command.
-The prior candidate took about 69 minutes; that is an observation, not a promised
-completion time. Its controller has a 7,800-second bound. If a stage fails, retain
-its specific failure and evidence; do not restart unchanged code.
+Provide that output for diagnosis. If it does not identify the trigger, keep the
+cause unknown and narrow the read-only investigation; do not infer package updates
+solely from timing. Do not restart the candidate service or launch a replacement
+qualification before the cause and narrow mitigation have been established.
+`Restart=no` does not prevent an external maintenance restart.
 
-## Subsequent gates on that exact image
+## Remaining execution order
 
-After the new candidate passes, bind its image ID and stage receipts to one short
-activity/reporting check. That check must verify two entries/exits, flat accounting
-and independent stopped proof with the repaired harness. Then the duration gate
-reuses the same image and matching candidate/reporting evidence for its 21,480-second
-measured workload. Its new fixture-screening receipt must pass before the measured
-loop begins. Neither the input screen nor the local accelerated 72-slot test is
-a six-hour pass.
+After the trigger is resolved, verify the host service behavior with a short
+controlled disposable check. Reuse the retained immutable runtime with the repaired
+helper, then complete loaded CALL/PUT recovery, entry and repeated entry. Each
+attempt gets new evidence; an interrupted workload is never resumed into a pass.
+Follow with the matching short activity/reporting proof and the 21,480-second
+measured duration. The accelerated session proof is not a six-hour runtime pass.
 
-A successful stopped duration is independently qualified before the existing
-release controller can validate production-image/helper compatibility, sealed
-migration on an account copy, and three authentic DEGEN SPY/QQQ input samples
-plus enrolled-model metadata authentication. Provider checks must use the current
-market-session window and original source timestamps. A closed window performs
-no provider calls; it does not require rerunning completed offline proof.
+The existing release controller then verifies production-image/helper compatibility,
+sealed migration on an account copy, authentic DEGEN SPY/QQQ observations and
+model metadata authentication. A closed market performs no provider calls and does
+not invalidate completed offline proof. [Release contract](PAPER_RELEASE_GATES_20261207.md).
 
-Do not substitute the old failed duration or its image in these gates. Completed
-checks can be reused only when their artifact, configuration, workload and source
-receipts still match. [Release gate contract](PAPER_RELEASE_GATES_20261207.md).
+The current blocked step is host interruption attribution. No new launch command
+is published here until its correction has been reviewed against the evidence.
 
-## What remains paused
+## Paused boundary
 
-A passing release bundle supports a separately reviewed paused installation.
-Original-account migration/install and PAPER resume are separate actions.
-No authentic structured model response, connected trading session, profitability
-or approximately $200 live pilot is established by these offline checks.
-Preserve the original enrollment, bankroll, model budgets, risk limits, timer and
-review hold. LIVE stays disabled. No newer deployment is established than
+The original owner, enrollment, $1,000 PAPER bankroll, model/risk budgets, scheduler
+and review hold remain unchanged. Installation and connected PAPER resume remain
+separate controlled actions. No authentic structured model response, complete
+connected trading session, profitable strategy or $200 live pilot is established.
+LIVE remains disabled. The last confirmed deployment remains
 `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`.

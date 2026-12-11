@@ -10,7 +10,6 @@ import argparse
 import importlib.util
 import json
 import os
-import signal
 import subprocess
 import sys
 import tempfile
@@ -75,6 +74,7 @@ def start(checkout, target_session, *, runtime_checkout, image_id, detached=True
         return retained.status(output)
     command = ['systemd-run', '--quiet', '--collect', '--unit=' + record['unit'],
         '--property=Type=exec', f'--property=RuntimeMaxSec={CONTROLLER_SECONDS}',
+        '--property=Restart=no',
         '--property=KillMode=mixed', '--property=TimeoutStopSec=60', '--property=UMask=0077',
         '--property=StandardOutput=append:' + str(output / 'controller.log'),
         '--property=StandardError=inherit', '--expand-environment=no', sys.executable, '-I',
@@ -217,10 +217,7 @@ def worker(output):
         record['updated_at'] = datetime.now(UTC).isoformat()
         host.save(output / 'provider.json', record)
 
-    def interrupted(_signal, _frame):
-        raise KeyboardInterrupt
-
-    previous = signal.signal(signal.SIGTERM, interrupted)
+    previous = candidate.install_signal_handlers()
     try:
         with preflight.locked(LOCK), preflight.locked(host.LOCK):
             identities(output, record)
@@ -268,8 +265,8 @@ def worker(output):
             record.update(status=SUCCESS, active_stage=None)
             verify(output, record)
     except BaseException as exc:
-        record.update(status='INTERRUPTED' if isinstance(exc, (KeyboardInterrupt, SystemExit)) else 'FAILED',
-                      error_class=type(exc).__name__, reason='PROVIDER_CHECK_DID_NOT_COMPLETE')
+        record.update(candidate.controller_failure(exc))
+        persist()
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
             raise
     finally:
@@ -279,7 +276,7 @@ def worker(output):
                 connected.h.docker('rm', '--force', output.name + suffix, timeout=30, allow_failure=True)
             except (OSError, ValueError, subprocess.SubprocessError):
                 record['cleanup_unconfirmed'] = True
-        signal.signal(signal.SIGTERM, previous)
+        candidate.restore_signal_handlers(previous)
         if record.get('cleanup_unconfirmed') and record['status'] == SUCCESS:
             record.update(status='INCOMPLETE', reason='PROVIDER_CLEANUP_UNCONFIRMED')
         persist()

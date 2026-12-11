@@ -39,6 +39,51 @@ BOUNDS = (recovery.WORKER_TIMEOUT_SECONDS + 150, 600, 1500)
 CONTROLLER_TIMEOUT_SECONDS = 7800  # Stage bounds + 1,200 s build + launch/cleanup headroom.
 
 
+class ControllerInterrupted(KeyboardInterrupt):
+    """A stop request, not evidence that the trading workload failed."""
+
+    def __init__(self, number):
+        self.signal_number = int(number)
+        self.received_at = datetime.now(UTC).isoformat()
+        super().__init__('CONTROLLER_SIGNAL:' + signal.Signals(number).name)
+
+
+def install_signal_handlers():
+    def interrupted(number, _frame):
+        # Preserve the first cause and allow bounded cleanup to finish if the
+        # service manager sends another TERM/INT. SIGKILL remains effective.
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(signum, signal.SIG_IGN)
+        raise ControllerInterrupted(number)
+
+    return {number: signal.signal(number, interrupted)
+            for number in (signal.SIGTERM, signal.SIGINT)}
+
+
+def restore_signal_handlers(previous):
+    for number, handler in previous.items():
+        signal.signal(number, handler)
+
+
+def controller_failure(exc, *, allow_reason=False):
+    interrupted = isinstance(exc, (KeyboardInterrupt, SystemExit))
+    result = {'status': 'INTERRUPTED' if interrupted else 'FAILED',
+              'error_class': type(exc).__name__,
+              'reason': 'CONTROLLER_INTERRUPTED' if interrupted else 'CONTROLLER_FAILED'}
+    # Child helpers load this module separately. Use the standard exception
+    # hierarchy and validated fields rather than cross-module class identity.
+    number = getattr(exc, 'signal_number', None)
+    if interrupted and number in (signal.SIGTERM, signal.SIGINT):
+        result['reason'] = 'CONTROLLER_SIGNAL:' + signal.Signals(number).name
+        result['interruption'] = {'signal': signal.Signals(number).name,
+                                  'received_at': exc.received_at,
+                                  'initiator': 'UNDETERMINED'}
+    elif allow_reason and not interrupted and isinstance(exc, (ValueError, TimeoutError)):
+        if re.fullmatch('[A-Z0-9_:.-]{1,200}', str(exc)):
+            result['reason'] = str(exc)
+    return result
+
+
 def source_identity(root):
     release = host.command(['git', '-C', str(root), 'rev-parse', 'HEAD'])
     if (not re.fullmatch('[a-f0-9]{40}', release)
@@ -85,14 +130,19 @@ def start(checkout, *, runtime_checkout=None, image_id=None, storage_profile=Non
     host.save(output / 'candidate.json', record)
     # A lost launcher response can hide an executing service. Leave the receipt
     # for inspection; do not overwrite a worker checkpoint or automatically retry.
-    host.command(['systemd-run', '--quiet', '--collect', '--unit=' + unit,
-        '--property=Type=exec', f'--property=RuntimeMaxSec={CONTROLLER_TIMEOUT_SECONDS}',
-        '--property=KillMode=control-group', '--property=TimeoutStopSec=45',
-        '--property=UMask=0077', '--property=StandardOutput=append:' + str(output / 'controller.log'),
-        '--property=StandardError=inherit', '--expand-environment=no',
-        sys.executable, '-I', str(source / 'scripts/paper-candidate-check.py'),
-        'worker', '--evidence', str(output)])
-    return {'status': 'STARTED', 'release': release, 'harness_release': harness_release,
+    launch_status = 'STARTED'
+    try:
+        host.command(['systemd-run', '--quiet', '--collect', '--unit=' + unit,
+            '--property=Type=exec', f'--property=RuntimeMaxSec={CONTROLLER_TIMEOUT_SECONDS}',
+            '--property=Restart=no',
+            '--property=KillMode=control-group', '--property=TimeoutStopSec=45',
+            '--property=UMask=0077', '--property=StandardOutput=append:' + str(output / 'controller.log'),
+            '--property=StandardError=inherit', '--expand-environment=no',
+            sys.executable, '-I', str(source / 'scripts/paper-candidate-check.py'),
+            'worker', '--evidence', str(output)])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        launch_status = 'LAUNCH_UNCONFIRMED'
+    return {'status': launch_status, 'release': release, 'harness_release': harness_release,
             'artifact_selection': record['artifact_selection'], 'evidence_directory': str(output),
             'storage_profile': storage_profile,
             'check_command': f'python3 {source}/scripts/paper-candidate-check.py status --evidence {output}',
@@ -147,10 +197,7 @@ def worker(output):
             record['updated_at'] = datetime.now(UTC).isoformat()
             host.save(output / 'candidate.json', record)
 
-        def interrupted(_signal, _frame):
-            raise KeyboardInterrupt
-
-        previous = signal.signal(signal.SIGTERM, interrupted)
+        previous = install_signal_handlers()
         try:
             storage_profile = record.get('storage_profile')
             recovery.profiles(recovery.HISTORY_PROFILE, storage_profile)
@@ -220,9 +267,12 @@ def worker(output):
                 current = None
             record.update(status='BOUNDED_CHECKS_PASSED', active_stage=None)
         except BaseException as exc:
-            record.update(status='FAILED', error_class=type(exc).__name__, reason=str(exc)[:200])
+            record.update(controller_failure(exc, allow_reason=True))
             if record['stages'] and record['stages'][-1]['status'] == 'RUNNING':
-                record['stages'][-1]['status'] = 'FAILED'
+                record['stages'][-1]['status'] = record['status']
+            # Record the original cause before Docker cleanup, which can itself
+            # fail when the container daemon is being restarted.
+            persist()
             if current is not None and image_id is not None:
                 try:
                     stop_owned(current, image_id)
@@ -230,7 +280,7 @@ def worker(output):
                     record['cleanup_error_class'] = type(cleanup).__name__
             raise
         finally:
-            signal.signal(signal.SIGTERM, previous)
+            restore_signal_handlers(previous)
             persist()
     return record
 
@@ -314,7 +364,12 @@ def status(output):
     if record['stages']:
         stage = record['stages'][-1]
         source = Path(stage['evidence_directory'])
-        value = recovery.status(source) if stage['stage'] == 'history-recovery' else host.status(source)
+        try:
+            value = recovery.status(source) if stage['stage'] == 'history-recovery' else host.status(source)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            # A Docker outage must not hide the already recorded controller
+            # stop reason or turn an interrupted run into an apparent pass.
+            value = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__}
         result['last_stage_result'] = value
     return result
 

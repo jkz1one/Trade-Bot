@@ -1,0 +1,60 @@
+{
+  "version": "paper-controller-interruption-host-v1",
+  "observed_from": "operator-supplied status and journal excerpt",
+  "release": "e88cb0623529d3f106744de66681f5a852e833fa",
+  "image_id": "sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334",
+  "candidate": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6",
+  "recovery": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-qv1avp0q",
+  "stored_status": "FAILED",
+  "stored_error_class": "KeyboardInterrupt",
+  "prepare": {
+    "exit_code": 0,
+    "elapsed_seconds": 619.6566861330066,
+    "timeout_seconds": 900
+  },
+  "trade": {
+    "exit_code": -15,
+    "timeout_seconds": 720,
+    "expected_exit_code": 86
+  },
+  "case_elapsed_seconds": 902.9633819400333,
+  "worker_exit_code": 130,
+  "oom_killed": false,
+  "journal": [
+    {
+      "at": "2026-12-10T06:20:24Z",
+      "event": "CANDIDATE_STARTED"
+    },
+    {
+      "at": "2026-12-10T06:36:37Z",
+      "event": "CONTAINERD_STARTED"
+    },
+    {
+      "at": "2026-12-10T06:36:39Z",
+      "event": "CANDIDATE_STOPPED"
+    },
+    {
+      "at": "2026-12-10T06:36:39Z",
+      "event": "CANDIDATE_STARTED_AGAIN"
+    },
+    {
+      "at": "2026-12-10T06:36:39Z",
+      "event": "CANDIDATE_EXIT_1"
+    }
+  ],
+  "controller_tracebacks": [
+    "SIGTERM_HANDLER_RAISED_KEYBOARDINTERRUPT",
+    "NEW_CANDIDATE_ONLY_NO_REPLAY"
+  ],
+  "diagnosis": "CONTROLLER_INTERRUPTED_DURING_ACTIVE_RECOVERY_CHECK",
+  "restart_initiator": "UNDETERMINED",
+  "lifecycle_deadline_exceeded": false,
+  "journal_excerpt_sha256": "8e30182a37aeee1ede01792ef239fd7aeba986b6a516e05c7cc74f674b40127a",
+  "limits": [
+    "Excerpt does not identify restart requester or prove package maintenance.",
+    "No completed bounded check for this image; no duration, release or connected pass."
+  ],
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false
+}

@@ -2,6 +2,9 @@
 
 import importlib.util
 import json
+import os
+import signal
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -158,6 +161,73 @@ def test_interrupted_controller_is_reported_without_restart(pipeline, monkeypatc
     monkeypatch.setattr(check.host, 'command', lambda _: 'inactive')
     assert check.status(output)['status'] == 'INTERRUPTED'
     assert calls == []
+
+
+@pytest.mark.parametrize('number', [signal.SIGTERM, signal.SIGINT])
+@pytest.mark.parametrize('cleanup_fails', [False, True])
+def test_os_signal_retains_cause_before_cleanup_and_cannot_replay(pipeline, monkeypatch, number, cleanup_fails):
+    output, calls = pipeline
+    previous = {n: signal.getsignal(n) for n in (signal.SIGTERM, signal.SIGINT)}
+
+    def interrupted(*args, **kwargs):
+        os.kill(os.getpid(), number)
+
+    def cleanup(*args):
+        calls.append('stop-owned')
+        record = json.loads((output / 'candidate.json').read_text())
+        assert record['status'] == 'INTERRUPTED'
+        assert record['reason'] == 'CONTROLLER_SIGNAL:' + number.name
+        assert record['interruption']['initiator'] == 'UNDETERMINED'
+        assert record['stages'][-1]['status'] == 'INTERRUPTED'
+        # A repeated stop cannot discard the first receipt or skip cleanup.
+        os.kill(os.getpid(), signal.SIGTERM)
+        if cleanup_fails:
+            raise subprocess.CalledProcessError(1, ['docker', 'stop'])
+
+    monkeypatch.setattr(check, 'wait_stage', interrupted)
+    monkeypatch.setattr(check, 'stop_owned', cleanup)
+    with pytest.raises(check.ControllerInterrupted):
+        check.worker(output)
+    assert {n: signal.getsignal(n) for n in previous} == previous
+    before = (output / 'candidate.json').read_bytes()
+    record = json.loads(before)
+    assert ('cleanup_error_class' in record) == cleanup_fails
+    assert calls == ['build', 'history-recovery', 'stop-owned']
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        check.worker(output)
+    assert (output / 'candidate.json').read_bytes() == before
+    assert calls == ['build', 'history-recovery', 'stop-owned']
+    monkeypatch.setattr(check.recovery, 'status', lambda _: (_ for _ in ()).throw(
+        subprocess.CalledProcessError(1, ['docker', 'inspect'])))
+    result = check.status(output)
+    assert result['status'] == 'INTERRUPTED' and result['reason'] == record['reason']
+    assert result['last_stage_result']['status'] == 'UNAVAILABLE'
+
+
+def test_lost_launch_response_preserves_worker_checkpoint_and_returns_inspection_path(tmp_path, monkeypatch):
+    monkeypatch.setattr(check.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(check, 'source_identity', lambda _: RELEASE)
+    monkeypatch.setattr(check.host, 'EVIDENCE', tmp_path / 'evidence')
+    monkeypatch.setattr(check.host, 'idle', lambda _: None)
+    monkeypatch.setattr(check.host.resources, 'require_capacity', lambda _: {})
+    launches = []
+
+    def command(args):
+        if args[0] == 'systemd-run':
+            launches.append(args)
+            assert '--property=Restart=no' in args
+            path = Path(args[-1]) / 'candidate.json'
+            check.host.save(path, json.loads(path.read_text()) | {'status': 'RUNNING', 'image_id': IMAGE})
+            raise subprocess.TimeoutExpired(args, 30)
+        return ''
+
+    monkeypatch.setattr(check.host, 'command', command)
+    result = check.start(tmp_path)
+    assert result['status'] == 'LAUNCH_UNCONFIRMED' and len(launches) == 1
+    output = Path(result['evidence_directory'])
+    record = json.loads((output / 'candidate.json').read_text())
+    assert record['status'] == 'RUNNING' and record['image_id'] == IMAGE
+    assert str(output) in result['check_command']
 
 
 @pytest.mark.parametrize('changed', [False, True])

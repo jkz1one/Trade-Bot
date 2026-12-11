@@ -3,6 +3,7 @@ import copy
 import importlib.util
 import json
 import os
+import signal
 import subprocess
 from pathlib import Path
 
@@ -142,9 +143,31 @@ def test_recovery_failure_stops_only_the_owned_worker_and_retains_error(handoff,
     with pytest.raises((KeyboardInterrupt, ValueError)):
         probe.worker(output)
     record = json.loads((output / 'preflight.json').read_text())
-    assert record['status'] == 'FAILED' and record['active_stage'] == 'history-recovery'
+    assert record['status'] == ('INTERRUPTED' if interrupted else 'FAILED')
+    assert record['active_stage'] == 'history-recovery'
     assert calls[-1] == ('stop', Path(record['recovery']), IMAGE)
     assert 'PRIVATE_PROVIDER_TEXT' not in json.dumps(record)
+
+
+def test_preflight_sigterm_is_persisted_before_owned_cleanup(handoff, monkeypatch):
+    output, _, calls, _, _ = handoff
+    previous = signal.getsignal(signal.SIGTERM)
+    def terminate(*args, **kwargs):
+        os.kill(os.getpid(), signal.SIGTERM)
+    monkeypatch.setattr(probe.candidate, 'wait_stage', terminate)
+    with pytest.raises(KeyboardInterrupt):
+        probe.worker(output)
+    record = json.loads((output / 'preflight.json').read_text())
+    assert record['status'] == 'INTERRUPTED'
+    assert record['interruption']['signal'] == 'SIGTERM'
+    assert calls[-1] == ('stop', Path(record['recovery']), IMAGE)
+    assert signal.getsignal(signal.SIGTERM) == previous
+    def unavailable(*args):
+        raise subprocess.CalledProcessError(1, ['docker', 'inspect'])
+    monkeypatch.setattr(probe.recovery, 'status', unavailable)
+    result = probe.status(output)
+    assert result['status'] == 'INTERRUPTED'
+    assert result['last_recovery_result']['status'] == 'UNAVAILABLE'
 
 
 def test_provider_pin_and_lock_are_restored_after_failure(tmp_path, monkeypatch):
