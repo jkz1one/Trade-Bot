@@ -37,6 +37,7 @@ host = module('paper-soak-host')
 recovery = module('paper-recovery-check')
 BOUNDS = (recovery.WORKER_TIMEOUT_SECONDS + 150, 600, 1500)
 CONTROLLER_TIMEOUT_SECONDS = 7800  # Stage bounds + 1,200 s build + launch/cleanup headroom.
+MAX_STATUS_READ_FAILURES = 3
 
 
 class ControllerInterrupted(KeyboardInterrupt):
@@ -154,19 +155,49 @@ def wait_stage(output, *, index):
     is_recovery = STAGES[index] == 'history-recovery'
     status = recovery.status if is_recovery else host.status
     deadline = time.monotonic() + BOUNDS[index]
+    read_failures = 0
     while True:
-        result = status(output)
+        if time.monotonic() >= deadline:
+            raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index])
+        try:
+            result = status(output)
+        except (ValueError, subprocess.TimeoutExpired) as exc:
+            # Retry only a read-only Docker observation, never a launch,
+            # qualification, identity failure or trading action. A brief daemon
+            # restart must not itself kill an otherwise surviving worker.
+            docker_read = (isinstance(exc, ValueError)
+                           and str(exc) == 'COMMAND_FAILED:docker:container')
+            if isinstance(exc, subprocess.TimeoutExpired):
+                docker_read = isinstance(exc.cmd, (list, tuple)) and list(exc.cmd[:3]) == [
+                    'docker', 'container', 'inspect']
+            if not docker_read:
+                raise
+            read_failures += 1
+            print(json.dumps({'event': 'CANDIDATE_STATUS_READ_UNAVAILABLE',
+                              'stage': STAGES[index], 'attempt': read_failures,
+                              'error_class': type(exc).__name__}), flush=True)
+            if read_failures >= MAX_STATUS_READ_FAILURES:
+                raise ValueError('CANDIDATE_STATUS_UNAVAILABLE:' + STAGES[index]) from exc
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index]) from exc
+            time.sleep(min(10, remaining))
+            continue
+        if time.monotonic() >= deadline:
+            raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index])
         if result['status'] not in RUNNING:
             # Only the documented stopped-but-unsealed state can enter the
             # independent verifier. A failed workload is never retried.
             if not is_recovery and result['status'] == 'INCOMPLETE':
                 result = host.qualify(output)
+            if time.monotonic() >= deadline:
+                raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index])
             if result['status'] != PASSED[index]:
                 raise ValueError('CANDIDATE_STAGE_FAILED:' + STAGES[index] + ':' + result['status'])
+            if read_failures:
+                result = dict(result, status_read_failures=read_failures)
             return result
-        if time.monotonic() >= deadline:
-            raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index])
-        time.sleep(10)
+        time.sleep(min(10, max(0, deadline - time.monotonic())))
 
 
 def stop_owned(output, expected_image):
@@ -261,6 +292,8 @@ def worker(output):
                 persist()
                 result = wait_stage(current, index=index)
                 stage['status'] = result['status']
+                if result.get('status_read_failures'):
+                    stage['status_read_failures'] = result['status_read_failures']
                 persist()
                 if name == 'entry':
                     entry = current

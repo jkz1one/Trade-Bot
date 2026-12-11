@@ -763,3 +763,193 @@ def test_memory_pressure_does_not_conflate_limit_events_oom_or_postexit_usage(ev
      'events': {'max': True, 'oom': 0, 'oom_kill': 0}}])
 def test_missing_memory_counters_do_not_claim_available_capacity(memory):
     assert host.memory_pressure(memory) == {'status': 'UNAVAILABLE'}
+
+
+@pytest.fixture
+def launch_boundary(tmp_path, monkeypatch):
+    root = tmp_path / 'source'
+    (root / 'app').mkdir(parents=True)
+    (root / 'app/__init__.py').write_text('')
+    for name in host.BUILD_INPUTS:
+        path = root / name
+        if not path.exists():
+            path.mkdir() if name in ('tests', 'scripts', 'examples') else path.write_text('')
+    monkeypatch.setattr(host, 'ROOT', root)
+    monkeypatch.setattr(host, 'EVIDENCE', tmp_path / 'evidence')
+    monkeypatch.setattr(host, 'LOCK', tmp_path / 'lock')
+    monkeypatch.setattr(host.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(host, 'idle', lambda _: None)
+    monkeypatch.setattr(host.resources, 'require_capacity', lambda _: {})
+    monkeypatch.setattr(host.artifact, 'build', lambda *a, **k: 'sha256:' + 'b' * 64)
+    state = SimpleNamespace(calls=[], start_error=None, observe_error=None, cleanup_error=None,
+                            start_hook=None, create_hook=None, create_error=None, cleanup_matches=True)
+
+    def command(args):
+        state.calls.append(args)
+        if 'rev-parse' in args:
+            return 'a' * 40
+        if args[:3] == ['docker', 'image', 'inspect']:
+            from test_paper_runtime_artifact import runtime_image
+            return json.dumps([runtime_image()])
+        if args[:2] == ['docker', 'create']:
+            if state.create_hook:
+                state.create_hook()
+            if state.create_error:
+                raise state.create_error
+            return 'c' * 64
+        if args[:2] == ['docker', 'start']:
+            if state.start_hook:
+                state.start_hook()
+            if state.start_error:
+                raise state.start_error
+        if args[:3] == ['docker', 'container', 'inspect']:
+            if state.cleanup_error:
+                raise state.cleanup_error
+            return json.dumps([{'Id': 'c' * 64, 'State': {'Running': True}}])
+        if args[:2] == ['docker', 'stop']:
+            output, = host.EVIDENCE.iterdir()
+            receipt = json.loads((output / 'host.json').read_text())
+            assert receipt['status'] in ('INTERRUPTED', 'START_FAILED')
+            assert receipt['failure_class']
+            assert args == ['docker', 'stop', '--time', '5', 'c' * 64]
+        return ''
+
+    def observed(_):
+        if state.observe_error:
+            raise state.observe_error
+        return {'status': 'RUNNING'}
+
+    monkeypatch.setattr(host, 'command', command)
+    monkeypatch.setattr(host, 'status', observed)
+    monkeypatch.setattr(host, 'isolation_matches', lambda *a: state.cleanup_matches)
+    state.run = lambda: host.start(tmp_path, profile='entry', resource_profile=host.resources.PAPER)
+    state.receipt = lambda: json.loads(next(host.EVIDENCE.iterdir()).joinpath('host.json').read_text())
+    return state
+
+
+@pytest.mark.parametrize('cleanup_error', [None, ValueError('COMMAND_FAILED:docker:container')])
+def test_lost_start_ack_stops_only_owned_worker_and_keeps_primary_error(launch_boundary, cleanup_error):
+    state = launch_boundary
+    failure = subprocess.TimeoutExpired(['docker', 'start', 'c' * 64], 30)
+    state.start_error, state.cleanup_error = failure, cleanup_error
+    with pytest.raises(subprocess.TimeoutExpired) as raised:
+        state.run()
+    assert raised.value is failure
+    receipt = state.receipt()
+    assert receipt['status'] == 'START_FAILED' and receipt['failure_class'] == 'TimeoutExpired'
+    assert ('cleanup_error_class' in receipt) == (cleanup_error is not None)
+    assert sum(c[:2] == ['docker', 'create'] for c in state.calls) == 1
+    assert sum(c[:2] == ['docker', 'start'] for c in state.calls) == 1
+    assert sum(c[:2] == ['docker', 'stop'] for c in state.calls) == (cleanup_error is None)
+
+
+def test_term_during_launch_records_interruption_before_owned_cleanup(launch_boundary):
+    import signal
+    from test_paper_candidate_check import check
+
+    state = launch_boundary
+    state.start_hook = lambda: os.kill(os.getpid(), signal.SIGTERM)
+    previous = check.install_signal_handlers()
+    try:
+        with pytest.raises(check.ControllerInterrupted):
+            state.run()
+    finally:
+        check.restore_signal_handlers(previous)
+    receipt = state.receipt()
+    assert receipt['status'] == 'INTERRUPTED'
+    assert receipt['reason'] == 'CONTROLLER_SIGNAL:SIGTERM'
+    assert receipt['interruption']['initiator'] == 'UNDETERMINED'
+    assert sum(c[:2] == ['docker', 'stop'] for c in state.calls) == 1
+
+
+@pytest.mark.parametrize('failure', [ValueError('COMMAND_FAILED:docker:container'),
+    subprocess.TimeoutExpired(['docker', 'container', 'inspect', 'c' * 64], 30)])
+def test_initial_read_outage_returns_evidence_without_relaunch_or_false_pass(launch_boundary, failure):
+    state = launch_boundary
+    state.observe_error = failure
+    result = state.run()
+    assert result['status'] == 'STARTED' and result['observation'] == 'UNAVAILABLE'
+    assert Path(result['evidence_directory']).is_dir() and result['live_enabled'] is False
+    receipt = state.receipt()
+    assert receipt['status'] == 'STARTED' and receipt['initial_observation_error_class'] == type(failure).__name__
+    assert sum(c[:2] == ['docker', 'create'] for c in state.calls) == 1
+    assert sum(c[:2] == ['docker', 'start'] for c in state.calls) == 1
+    assert not any(c[:2] == ['docker', 'stop'] for c in state.calls)
+
+
+@pytest.mark.parametrize('failure', [ValueError('QUALIFICATION_HARNESS_CHANGED'),
+    subprocess.TimeoutExpired(['docker', 'start', 'other'], 30)])
+def test_initial_identity_or_nonread_failure_is_not_hidden(launch_boundary, failure):
+    state = launch_boundary
+    state.observe_error = failure
+    with pytest.raises(type(failure)) as raised:
+        state.run()
+    assert raised.value is failure
+    assert state.receipt()['status'] == 'START_FAILED'
+    assert sum(c[:2] == ['docker', 'stop'] for c in state.calls) == 1
+
+
+@pytest.mark.parametrize('by_name', [False, True])
+@pytest.mark.parametrize('damage', [None, 'image', 'id', 'name', 'mount'])
+def test_failed_launch_cleanup_rechecks_full_container_identity(evidence, monkeypatch, damage, by_name):
+    item, receipt, _, _ = evidence
+    identifier = receipt['container_id']
+    if by_name:
+        del receipt['container_id']
+    item['State']['Running'] = True
+    if damage == 'image': item['Image'] = 'sha256:' + 'f' * 64
+    if damage == 'id': item['Id'] = 'invalid' if by_name else 'f' * 64
+    if damage == 'name': item['Name'] = '/another-worker'
+    if damage == 'mount': item['Mounts'][0]['Source'] = '/another/account'
+    calls = []
+
+    def command(args):
+        calls.append(args)
+        if args[:3] == ['docker', 'container', 'inspect']:
+            return json.dumps([item])
+        return ''
+
+    monkeypatch.setattr(host, 'command', command)
+    if damage:
+        with pytest.raises(ValueError, match='OWNED_LAUNCH_CONTAINER_REQUIRED'):
+            host.stop_failed_launch(receipt)
+        assert len(calls) == 1
+    else:
+        host.stop_failed_launch(receipt)
+        assert calls[-1] == ['docker', 'stop', '--time', '5', receipt['container_id']]
+        assert receipt['container_id'] == identifier
+    assert calls[0][-1] == ('offline' if by_name else identifier)
+
+
+def test_lost_create_ack_recovers_unique_name_for_owned_cleanup(launch_boundary):
+    state = launch_boundary
+    failure = subprocess.TimeoutExpired(['docker', 'create'], 30)
+    state.create_error = failure
+    with pytest.raises(subprocess.TimeoutExpired) as raised:
+        state.run()
+    assert raised.value is failure
+    receipt = state.receipt()
+    assert receipt['status'] == 'START_FAILED' and receipt['container_id'] == 'c' * 64
+    inspected, = [c for c in state.calls if c[:3] == ['docker', 'container', 'inspect']]
+    assert inspected[-1] == receipt['name']
+    assert sum(c[:2] == ['docker', 'create'] for c in state.calls) == 1
+    assert not any(c[:2] == ['docker', 'start'] for c in state.calls)
+    assert sum(c[:2] == ['docker', 'stop'] for c in state.calls) == 1
+
+
+def test_term_during_create_retains_cause_and_discovers_owned_container(launch_boundary):
+    import signal
+    from test_paper_candidate_check import check
+
+    state = launch_boundary
+    state.create_hook = lambda: os.kill(os.getpid(), signal.SIGTERM)
+    previous = check.install_signal_handlers()
+    try:
+        with pytest.raises(check.ControllerInterrupted):
+            state.run()
+    finally:
+        check.restore_signal_handlers(previous)
+    receipt = state.receipt()
+    assert receipt['reason'] == 'CONTROLLER_SIGNAL:SIGTERM'
+    assert receipt['container_id'] == 'c' * 64
+    assert sum(c[:2] == ['docker', 'stop'] for c in state.calls) == 1

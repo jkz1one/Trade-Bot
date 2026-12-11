@@ -10,6 +10,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import sqlite3
 import stat
 import subprocess
@@ -275,6 +276,25 @@ def create_args(name, release, image, data, *, profile='duration', resource_prof
         ['--qualification-contract', '/qualification.json'] if manifest is not None else [])
 
 
+def stop_failed_launch(receipt, *, output=None):
+    """Clean up only the diagnostic created by this invocation, after inspection."""
+    # A lost create acknowledgement leaves only the unique generated name.
+    # Resolve it and validate every isolation field before accepting its ID.
+    lookup = receipt.get('container_id', receipt['name'])
+    item, = json.loads(command(['docker', 'container', 'inspect', lookup]))
+    resolved = receipt | {'container_id': item.get('Id')}
+    if (not isinstance(resolved['container_id'], str)
+            or not re.fullmatch('[a-f0-9]{64}', resolved['container_id'])
+            or (receipt.get('container_id') is not None and item['Id'] != receipt['container_id'])
+            or not isolation_matches(item, resolved)):
+        raise ValueError('OWNED_LAUNCH_CONTAINER_REQUIRED')
+    receipt['container_id'] = resolved['container_id']
+    if output is not None:
+        save(output / 'host.json', receipt)
+    if item['State']['Running']:
+        command(['docker', 'stop', '--time', '5', receipt['container_id']])
+
+
 def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_checkout=None, image_id=None,
           use_harness=False, activity_profile=None, candidate_evidence=None, reporting_evidence=None):
     run_args(profile, resource_profile)  # Reject unknown profiles before any mutation.
@@ -359,6 +379,7 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
             for reader_name in ('paper-soak-host.py', 'paper-candidate-check.py', 'paper-recovery-check.py'):
                 shutil.copyfile(Path(__file__).with_name(reader_name), output / reader_name)
         save(output / 'host.json', receipt)
+        creation_requested = False
         try:
             if use_harness:
                 shutil.copyfile(harness_module().__file__, output / 'paper-soak-harness.py')
@@ -390,10 +411,12 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
             receipt['manifest_sha256'] = digest(manifest)
             idle(checkout)  # Building must not conceal a newly launched worker.
             receipt['host_capacity_at_launch'] = resources.require_capacity(resource_profile)
-            container = command(create_args(name, release, image, data, profile=profile,
-                                            resource_profile=resource_profile,
-                                            manifest=output / 'manifest.json', artifact_kind=artifact.KIND,
-                                            **({'harness': receipt['harness']} if 'harness' in receipt else {})))
+            arguments = create_args(name, release, image, data, profile=profile,
+                                    resource_profile=resource_profile,
+                                    manifest=output / 'manifest.json', artifact_kind=artifact.KIND,
+                                    **({'harness': receipt['harness']} if 'harness' in receipt else {}))
+            creation_requested = True
+            container = command(arguments)
             if not re.fullmatch(r'[0-9a-f]{64}', container):
                 raise ValueError('CONTAINER_ID_REQUIRED')
             receipt.update(status='CREATED', container_id=container)
@@ -404,14 +427,46 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
                     raise ValueError('HARNESS_CONTAINER_ISOLATION_MISMATCH')
             command(['docker', 'start', container])
             receipt['status'] = 'STARTED'
-        except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            receipt.update(status='START_FAILED', failure_class=type(exc).__name__)
+            save(output / 'host.json', receipt)
+            try:
+                observed = status(output)
+            except (ValueError, subprocess.TimeoutExpired) as exc:
+                unavailable = (isinstance(exc, ValueError)
+                               and str(exc) == 'COMMAND_FAILED:docker:container')
+                if isinstance(exc, subprocess.TimeoutExpired):
+                    unavailable = isinstance(exc.cmd, (list, tuple)) and list(exc.cmd[:3]) == [
+                        'docker', 'container', 'inspect']
+                if not unavailable:
+                    raise
+                # Launch is already recorded. Give the controller its evidence
+                # path so it can own and bound subsequent observation/cleanup.
+                # Never retry create/start or present unavailable state as a pass.
+                receipt['initial_observation_error_class'] = type(exc).__name__
+                observed = {'status': 'STARTED', 'observation': 'UNAVAILABLE',
+                            'error_class': type(exc).__name__, 'evidence_directory': str(output),
+                            'image_id': image, 'live_enabled': False}
+        except BaseException as exc:
+            interrupted = isinstance(exc, (KeyboardInterrupt, SystemExit))
+            receipt.update(status='INTERRUPTED' if interrupted else 'START_FAILED',
+                           failure_class=type(exc).__name__)
+            number = getattr(exc, 'signal_number', None)
+            if interrupted and number in (signal.SIGTERM, signal.SIGINT):
+                receipt['reason'] = 'CONTROLLER_SIGNAL:' + signal.Signals(number).name
+                receipt['interruption'] = {'signal': signal.Signals(number).name,
+                                          'received_at': exc.received_at,
+                                          'initiator': 'UNDETERMINED'}
+            save(output / 'host.json', receipt)
+            if creation_requested:
+                try:
+                    stop_failed_launch(receipt, output=output)
+                except BaseException as cleanup:
+                    receipt['cleanup_error_class'] = type(cleanup).__name__
             raise
         finally:
             save(output / 'host.json', receipt)
             print(json.dumps({'evidence_directory': str(output), 'launch_status': receipt['status'],
                               'check_command': f'python3 {output}/check.py status --evidence {output}'}))
-        return status(output)
+        return observed
 
 
 def load_optional(path):

@@ -522,3 +522,98 @@ def test_wrong_storage_mode_stops_pipeline_before_entry(pipeline, monkeypatch):
     with pytest.raises(ValueError, match='CANDIDATE_STAGE_CONTRACT_CHANGED'):
         check.worker(output)
     assert calls == ['build', 'history-recovery', 'stop-owned']
+
+
+@pytest.fixture
+def observation_clock(monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr(check.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(check.time, 'sleep', lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    return clock
+
+
+@pytest.mark.parametrize('index', range(3))
+@pytest.mark.parametrize('failure', [ValueError('COMMAND_FAILED:docker:container'),
+    subprocess.TimeoutExpired(['docker', 'container', 'inspect', 'worker'], 30)])
+def test_transient_docker_read_does_not_relaunch_or_extend_deadline(
+        tmp_path, monkeypatch, observation_clock, index, failure, capsys):
+    calls = []
+    replies = iter([failure, {'status': 'RUNNING'}, {'status': check.PASSED[index]}])
+
+    def status(output):
+        assert output == tmp_path
+        calls.append('read')
+        item = next(replies)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    monkeypatch.setattr(check.recovery if index == 0 else check.host, 'status', status)
+    monkeypatch.setattr(check.host, 'qualify', lambda _: pytest.fail('unexpected qualify'))
+    result = check.wait_stage(tmp_path, index=index)
+    assert calls == ['read'] * 3
+    assert result == {'status': check.PASSED[index], 'status_read_failures': 1}
+    assert observation_clock[0] == 20
+    event = json.loads(capsys.readouterr().out)
+    assert event['event'] == 'CANDIDATE_STATUS_READ_UNAVAILABLE' and event['attempt'] == 1
+
+
+def test_docker_observation_retries_are_finite_even_when_intermittent(tmp_path, monkeypatch, observation_clock):
+    calls = []
+
+    def status(_):
+        calls.append('read')
+        if len(calls) % 2:
+            raise ValueError('COMMAND_FAILED:docker:container')
+        return {'status': 'RUNNING'}
+
+    monkeypatch.setattr(check.recovery, 'status', status)
+    with pytest.raises(ValueError, match='CANDIDATE_STATUS_UNAVAILABLE:history-recovery'):
+        check.wait_stage(tmp_path, index=0)
+    assert len(calls) == 5  # Three failed reads total, not three per consecutive burst.
+    assert observation_clock[0] == 40
+
+
+def test_read_failure_cannot_reset_original_stage_deadline(tmp_path, monkeypatch, observation_clock):
+    calls = []
+
+    def status(_):
+        calls.append('read')
+        observation_clock[0] = check.BOUNDS[0] - 1
+        raise ValueError('COMMAND_FAILED:docker:container')
+
+    monkeypatch.setattr(check.recovery, 'status', status)
+    with pytest.raises(TimeoutError, match='CANDIDATE_STAGE_DEADLINE'):
+        check.wait_stage(tmp_path, index=0)
+    assert calls == ['read'] and observation_clock[0] == check.BOUNDS[0]
+
+
+@pytest.mark.parametrize('failure', [ValueError('ISOLATION_MISMATCH'),
+    ValueError('COMMAND_FAILED:docker:stop'), subprocess.TimeoutExpired(['systemctl', 'show'], 30)])
+def test_non_observation_errors_fail_immediately(tmp_path, monkeypatch, observation_clock, failure):
+    calls = []
+
+    def status(_):
+        calls.append('read')
+        raise failure
+
+    monkeypatch.setattr(check.recovery, 'status', status)
+    with pytest.raises(type(failure)) as raised:
+        check.wait_stage(tmp_path, index=0)
+    assert raised.value is failure and calls == ['read'] and observation_clock[0] == 0
+
+
+def test_qualification_is_never_retried_and_must_fit_original_stage_budget(
+        tmp_path, monkeypatch, observation_clock):
+    monkeypatch.setattr(check.host, 'status', lambda _: {'status': 'INCOMPLETE'})
+    calls = []
+
+    def qualify(_):
+        calls.append('qualify')
+        observation_clock[0] = check.BOUNDS[1] + 1
+        return {'status': check.PASSED[1]}
+
+    monkeypatch.setattr(check.host, 'qualify', qualify)
+    with pytest.raises(TimeoutError, match='CANDIDATE_STAGE_DEADLINE'):
+        check.wait_stage(tmp_path, index=1)
+    assert calls == ['qualify']
