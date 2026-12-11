@@ -1,76 +1,57 @@
 # Current PAPER operator procedure
 
-Updated December 11 New York, 2026, under the approved delivery plan.
+December 11, 2026, New York. The [maintenance probe passed](PAPER_MAINTENANCE_PASS_HOST_20261211.json).
+The expected SIGTERM and nonzero exit belong to disposable probe `dp2p5kvm`.
+Candidate `nkxb6ltu` started separately on the existing image. Its result is pending.
+Leave the candidate running. The server also displayed a restart-required banner.
 
-## Current result and one host action
+## Queue the remaining checks once
 
-Candidate `trade-bot-candidate-yfqyo5q6` remains interrupted and unqualified. The
-[follow-up journal](PAPER_MAINTENANCE_HOST_20261211.json) shows broad service
-restarts during unattended upgrades; maintenance is strongly supported as the
-trigger, while the exact caller is not captured. The [reviewed repair](PAPER_MAINTENANCE_REPAIR_20261211.md)
-protects only finite qualification services and preserves owned launch cleanup.
-All 497 affected installed-package checks pass; host operation remains unverified.
-
-Run this block once. It installs one scoped needrestart drop-in, verifies actual
-configuration selection, and performs a five-second disposable termination probe.
-Only an exact `MAINTENANCE_CHECK_PASSED` allows the fresh bounded candidate to
-start. It reuses the existing runtime image; there is no rebuild or deployment.
-The diagnostic runs detached and survives your SSH disconnect.
+Run this on the Trade-Bot server. It accepts the existing active or completed
+candidate. It stops on an interrupted, failed or mismatched candidate. The only
+future diagnostic requested here is for Monday, December 14, 2026, at 10:05 a.m.
+New York time if the offline gates finish before that session and calendar checks
+prevent immediate observation. No service installation or daily resume occurs.
 
 ```bash
 (
 set -euo pipefail
 cd /opt/trade-bot-dashboard
-helper=14db2106d92da85b7f08611d9d8ae807ca351a2f
-release=e88cb0623529d3f106744de66681f5a852e833fa
-image_id=sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334
+run=/var/lib/trade-bot-paper-soak/trade-bot-candidate-nkxb6ltu
+helper=c26cb4a6b0814fceb8e57be9ec3e9e3c7c638a57
+image=sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334
 git fetch origin slice2/robinhood-read-shadow
-git merge-base --is-ancestor HEAD "$release"
-git merge-base --is-ancestor "$release" "$helper"
 git merge-base --is-ancestor "$helper" FETCH_HEAD
 test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
-candidate=$(mktemp -d)
-trap 'git worktree remove "$candidate/runtime" 2>/dev/null || true; git worktree remove "$candidate/helper" 2>/dev/null || true; rmdir "$candidate" 2>/dev/null || true' EXIT
-git worktree add --detach "$candidate/helper" "$helper"
-git worktree add --detach "$candidate/runtime" "$release"
-python3 "$candidate/helper/scripts/paper-maintenance-check.py" prepare --checkout /opt/trade-bot-dashboard
-python3 "$candidate/helper/scripts/paper-candidate-check.py" start --checkout /opt/trade-bot-dashboard --runtime-checkout "$candidate/runtime" --image-id "$image_id" --storage-profile row-checkpoint-v1
+work=$(mktemp -d)
+trap 'git worktree remove "$work"' EXIT
+git worktree add --detach "$work" "$helper"
+python3 -I "$work/scripts/paper-follow.py" start --checkout "$PWD" --candidate-evidence "$run" --image-id "$image" --provider-session 2026-12-14
 )
 ```
 
-Retain the maintenance receipt and newly printed `check_command`. Use that status
-command after about ten minutes to confirm progress. The prior completed bounded
-sequence took about 69 minutes; this is a comparison, not a completion guarantee.
-The existing 7,800-second controller limit remains. A failed preparation stops the
-block before the expensive candidate; supply its output instead of rerunning it.
-If launch acknowledgment is unavailable, inspect the printed evidence command
-before taking another action. Do not launch duplicates or restart old units.
+Keep the printed `check_command`. You can disconnect after the start receipt.
+A second invocation finds the same reservation. If launch is unconfirmed, inspect
+the receipt before any other action. A server reboot loses transient services and
+timers. The scoped maintenance rule leaves security updates enabled. If a restart
+is required during this work, preserve the evidence and check the resulting state.
 
-The scoped policy does not prevent manual restarts, reboot, package-maintainer
-restarts, or Docker/container termination. Failed or interrupted receipts never
-become successful through replay. Update timers and trading services are unchanged.
+## Read progress after reconnecting
 
-## Remaining execution order
+```bash
+run=/var/lib/trade-bot-paper-soak/trade-bot-follow-nkxb6ltu
+python3 -I "$run/source/scripts/paper-follow.py" status --evidence "$run"
+```
 
-The block above verifies host service behavior with a short disposable check and
-then runs loaded CALL/PUT recovery, entry and repeated entry on the retained image. Each
-attempt gets new evidence; an interrupted workload is never resumed into a pass.
-Follow with the matching short activity/reporting proof and the 21,480-second
-measured duration. The accelerated session proof is not a six-hour runtime pass.
+| Result | Meaning |
+| --- | --- |
+| `RUNNING` | See `active_stage` and `current`. The previous comparable bounded run took about 69 minutes. Once it passes, allow 335 measured seconds for reporting and 21,480 for duration, plus startup and verification. |
+| `PROVIDER_SCHEDULED` | The offline gate reached a closed or premature window. The `BLOCKED` receipt inside `offline_release` is retained. Check the same command after the designated session diagnostic. |
+| `FAILED`, `INTERRUPTED`, `INCOMPLETE`, `BLOCKED`, unconfirmed or unavailable | Stop and preserve the exact status, phase, evidence paths and controller log. The original candidate retains its own status reader. If the command failed before creating a follow receipt, retain the original launch error. Never repeat a workload to fill in unknown evidence. |
+| `PAPER_RELEASE_GATES_PASSED` | Review the independently verified bundle and current provider freshness before any paused installation. A historical diagnostic expires. |
 
-The existing release controller then verifies production-image/helper compatibility,
-sealed migration on an account copy, authentic DEGEN SPY/QQQ observations and
-model metadata authentication. A closed market performs no provider calls and does
-not invalidate completed offline proof. [Release contract](PAPER_RELEASE_GATES_20261207.md).
-
-The next required evidence is the new maintenance receipt and fresh candidate
-result. The earlier failed candidate and recovery evidence must remain intact.
-
-## Paused boundary
-
-The original owner, enrollment, $1,000 PAPER bankroll, model/risk budgets, scheduler
-and review hold remain unchanged. Installation and connected PAPER resume remain
-separate controlled actions. No authentic structured model response, complete
-connected trading session, profitable strategy or $200 live pilot is established.
-LIVE remains disabled. The last confirmed deployment remains
-`2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`.
+The [handoff review](PAPER_FOLLOW_20261211.md) covers the guards and local results.
+The existing owner, enrollment, $1,000 PAPER bankroll, $1 daily and $5 total AI
+budgets, risk limits, daily timer and review hold stay in place. Installation,
+connected PAPER operation and any live pilot remain separate. The last confirmed
+deployment is `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. LIVE stays disabled.

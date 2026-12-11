@@ -9,23 +9,21 @@ current host procedure.
 ## Current work: complete one pinned session (December 11)
 
 The user's current priority is delivery of one dependable end-to-end run. Freeze
-feature additions and tuning until that result exists. The latest candidate
-`e88cb06` built image `sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334`
-but was interrupted during recovery qualification. [Evidence and repair](PAPER_CONTROLLER_INTERRUPTION_20261211.md)
-separate the observed service restart from its initially unknown initiator. The
-[follow-up journal and scoped correction](PAPER_MAINTENANCE_REPAIR_20261211.md) now
-strongly support package maintenance as the trigger, without claiming an audited
-caller. This image still has no completed bounded qualification. The reviewed
-helper reuses it after a short host maintenance/termination check; no rebuild or
-replay of the failed controller is needed.
+feature additions and tuning until that result exists. The first
+`e88cb06` run on image `sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334`
+was [interrupted during recovery](PAPER_CONTROLLER_INTERRUPTION_20261211.md).
+The [journal and scoped correction](PAPER_MAINTENANCE_REPAIR_20261211.md)
+strongly support maintenance as the trigger. The [server probe passed](PAPER_MAINTENANCE_PASS_HOST_20261211.json)
+and a fresh candidate `nkxb6ltu` started on the same image. Its terminal result
+remains pending. The [handoff review](PAPER_FOLLOW_20261211.md) records the
+reason to automate the remaining transitions and bind short reporting to
+the identical duration harness. The approved acceptance criteria still apply.
 
-The agreed execution order within the milestones below is:
+The agreed execution order within the milestones below remains in force.
 
-1. Close the interruption: retain the new maintenance evidence, apply the scoped
-   exclusion and verify effective configuration plus actual signal/receipt handling
-   with the short disposable host check. Only its pass permits a fresh bounded
-   candidate. Local controller/launch review and 497 affected checks are complete;
-   host confirmation remains required.
+1. Close the interruption. The host verified effective configuration and signal
+   handling with the disposable probe. Observe the fresh candidate, retain all
+   evidence and require independent verification of all three bounded stages.
 2. Review the complete path for completion/accounting defects: startup, inputs,
    decisions, execution, reporting, recovery and shutdown. Maintain focused
    reproductions for known failures; a broad audit without a concrete finding is
