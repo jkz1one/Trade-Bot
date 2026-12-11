@@ -151,6 +151,7 @@ def duration_prerequisites(candidate_path, reporting_path, identity):
     if (any(source.get(k) != v or reporter.get(k) != v for k, v in identity.items())
             or reporter.get('version') != 'paper-soak-host-v4'
             or reporter.get('profile') != 'entry' or not reporter.get('harness')
+            or reporter.get('activity_profile') != ACTIVITY_PROFILE
             or status(reporting_path)['status'] != 'ENTRY_GATE_PASSED'):
         raise ValueError('MATCHING_PASSED_RUNTIME_AND_REPORTER_REQUIRED')
     bound_manifest(reporting_path, reporter)
@@ -159,12 +160,14 @@ def duration_prerequisites(candidate_path, reporting_path, identity):
     return {'version': 'paper-duration-prerequisites-v1', 'candidate': str(candidate_path),
             'reporting': str(reporting_path), 'identity': identity, 'candidate_sha256': digest(record),
             'stages': stages, 'reporting_sha256': digest(reporter),
+            'reporting_harness_sha256': digest(reporter['harness']),
             'reporting_qualification_sha256': reporter['qualification_sha256']}
 
 
 def verify_duration_prerequisites(receipt):
     expected = receipt.get('duration_prerequisites')
     if (not isinstance(expected, dict) or digest(expected) != receipt.get('prerequisites_sha256')
+            or expected.get('reporting_harness_sha256') != digest(receipt.get('harness'))
             or expected.get('identity') != {k: receipt[k] for k in
                 ('release', 'image_id', 'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')}
             or duration_prerequisites(expected['candidate'], expected['reporting'], expected['identity']) != expected):
@@ -384,6 +387,8 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
             if use_harness:
                 shutil.copyfile(harness_module().__file__, output / 'paper-soak-harness.py')
                 receipt['harness'] = harness_module().prepare(runtime_root, ROOT, output, helper_release, BUILD_INPUTS)
+            if prerequisites is not None and prerequisites['reporting_harness_sha256'] != digest(receipt['harness']):
+                raise ValueError('DURATION_REPORTING_HARNESS_MISMATCH')
             if prior_artifact and prior_artifact.get('harness') != receipt.get('harness'):
                 raise ValueError('REUSED_ENTRY_HARNESS_MISMATCH')
             # Only committed files enter the build. No working-directory secrets.

@@ -11,12 +11,16 @@ from test_paper_soak_host import host
 from test_paper_soak_promotion import manifest, proof, v3  # noqa: F401 -- shared Docker simulator fixture
 
 
+def harness_descriptor():
+    return {'version': 'paper-soak-harness-v1', 'release': 'a' * 40,
+            'files': dict.fromkeys(host.harness_module().FILES, 'b' * 64), 'effective_inputs_sha256': 'c' * 64}
+
+
 def activity_manifest(profile='entry'):
     value = manifest()
     value['profile'] = profile
     value['artifact_kind'] = host.artifact.KIND
-    value['harness'] = {'version': 'paper-soak-harness-v1', 'release': 'a' * 40,
-        'files': dict.fromkeys(host.harness_module().FILES, 'b' * 64), 'effective_inputs_sha256': 'c' * 64}
+    value['harness'] = harness_descriptor()
     value['activity_profile'] = host.ACTIVITY_PROFILE
     value['workload_sha256'] = host.workload(value)
     return value
@@ -83,7 +87,8 @@ def prerequisite_fixture(tmp_path, monkeypatch):
                 'application_manifest_sha256': 'c' * 64, 'artifact_inputs_sha256': 'd' * 64,
                 'resources': host.resources.limits(host.resources.PAPER)}
     record = {'status': 'BOUNDED_CHECKS_PASSED', 'storage_profile': 'row-checkpoint-v1'}
-    reporter = identity | {'version': 'paper-soak-host-v4', 'profile': 'entry', 'harness': {'bound': True},
+    reporter = identity | {'version': 'paper-soak-host-v4', 'profile': 'entry',
+                           'harness': harness_descriptor(), 'activity_profile': host.ACTIVITY_PROFILE,
                            'qualification_sha256': 'e' * 64}
     (candidate/'candidate.json').write_text(json.dumps(record))
     (recovery/'host.json').write_text(json.dumps(identity))
@@ -106,7 +111,8 @@ def test_duration_reverifies_both_existing_sources_without_launching(prerequisit
     f = prerequisite_fixture
     value = host.duration_prerequisites(f.candidate, f.reporting, f.identity)
     assert value['identity'] == f.identity and f.calls == [f.candidate, 'bound']
-    receipt = f.identity | {'duration_prerequisites': value, 'prerequisites_sha256': host.digest(value)}
+    receipt = f.identity | {'duration_prerequisites': value, 'prerequisites_sha256': host.digest(value),
+                            'harness': f.reporter['harness']}
     host.verify_duration_prerequisites(receipt)
     f.reporter['qualification_sha256'] = 'f' * 64
     (f.reporting/'host.json').write_text(json.dumps(f.reporter))
@@ -114,16 +120,28 @@ def test_duration_reverifies_both_existing_sources_without_launching(prerequisit
         host.verify_duration_prerequisites(receipt)
 
 
-def test_prerequisite_descriptor_cannot_be_transferred_to_another_image(prerequisite_fixture):
+@pytest.mark.parametrize('change', ['image', 'release', 'file', 'effective-inputs', 'missing-harness'])
+def test_prerequisite_descriptor_cannot_be_transferred_to_another_image_or_harness(prerequisite_fixture, change):
     f = prerequisite_fixture
     value = host.duration_prerequisites(f.candidate, f.reporting, f.identity)
     receipt = f.identity | {'duration_prerequisites': value, 'prerequisites_sha256': host.digest(value),
-                            'image_id': 'sha256:' + 'f' * 64}
+                            'harness': copy.deepcopy(f.reporter['harness'])}
+    if change == 'image':
+        receipt['image_id'] = 'sha256:' + 'f' * 64
+    elif change == 'release':
+        receipt['harness']['release'] = 'f' * 40
+    elif change == 'file':
+        receipt['harness']['files']['tests/soak_worker.py'] = 'f' * 64
+    elif change == 'effective-inputs':
+        receipt['harness']['effective_inputs_sha256'] = 'f' * 64
+    else:
+        del receipt['harness']
     with pytest.raises(ValueError, match='DURATION_PREREQUISITES_CHANGED'):
         host.verify_duration_prerequisites(receipt)
 
 
-@pytest.mark.parametrize('damage', ['candidate-failed', 'storage', 'image', 'release', 'resource', 'report-failed', 'no-harness'])
+@pytest.mark.parametrize('damage', ['candidate-failed', 'storage', 'image', 'release', 'resource', 'report-failed',
+                                    'no-harness', 'no-activity', 'wrong-activity'])
 def test_missing_or_foreign_prerequisite_is_not_a_duration_pass(prerequisite_fixture, monkeypatch, damage):
     f = prerequisite_fixture
     if damage in ('candidate-failed', 'storage'):
@@ -135,6 +153,8 @@ def test_missing_or_foreign_prerequisite_is_not_a_duration_pass(prerequisite_fix
         if damage == 'image': f.reporter['image_id'] = 'sha256:' + 'f'*64
         elif damage == 'release': f.reporter['release'] = 'f'*40
         elif damage == 'resource': f.reporter['resources'] = host.resources.limits(host.resources.BASELINE)
+        elif damage == 'no-activity': f.reporter.pop('activity_profile')
+        elif damage == 'wrong-activity': f.reporter['activity_profile'] = 'single-entry'
         else: f.reporter.pop('harness')
         (f.reporting/'host.json').write_text(json.dumps(f.reporter))
     with pytest.raises(ValueError): host.duration_prerequisites(f.candidate, f.reporting, f.identity)

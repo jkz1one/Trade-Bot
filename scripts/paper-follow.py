@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Follow one pinned candidate through offline PAPER checks and a paused release gate."""
+
+import argparse
+import fcntl
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import UTC, date, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = 'paper-follow-v1'
+spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).with_name('paper-release-gate.py'))
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+candidate, host = gate.candidate, gate.host
+TIMEOUT = candidate.CONTROLLER_TIMEOUT_SECONDS + candidate.BOUNDS[1] + host.SECONDS + 900 + gate.CONTROLLER_SECONDS
+ACTIVE = ('CREATED', 'RUNNING')
+SCHEDULED = ('PROVIDER_SCHEDULED', 'PROVIDER_SCHEDULE_UNCONFIRMED')
+NY = ZoneInfo('America/New_York')
+PASS = 'BOUNDED_CHECKS_PASSED'
+
+
+def read_candidate(record):
+    path = Path(record['candidate_evidence'])
+    current = gate.read(path / 'candidate.json')
+    expected = {'version': 'paper-candidate-check-v1', 'unit': path.name + '.service',
+                'artifact_selection': 'PINNED_IMAGE', 'storage_profile': 'row-checkpoint-v1',
+                'harness_release': record['candidate_helper_release'],
+                **{k: record[k] for k in ('checkout', 'release', 'runtime_checkout', 'image_id')}}
+    if (any(current.get(k) != v for k, v in expected.items())
+            or any(current.get(k) is not False for k in
+                   ('live_enabled', 'daily_paper_resumed', 'full_release_qualified'))):
+        raise ValueError('PINNED_CANDIDATE_CHANGED')
+    return current
+
+
+def active(unit):
+    return host.command(['systemctl', 'show', '--property=ActiveState', '--value', unit]) in (
+        'active', 'activating')
+
+
+def await_candidate(record):
+    # Only observe the existing controller. It owns its own clock and cleanup.
+    deadline = time.monotonic() + candidate.CONTROLLER_TIMEOUT_SECONDS
+    while True:
+        current = read_candidate(record)
+        if current['status'] in ACTIVE and not active(current['unit']):
+            # The terminal receipt can land between read and systemctl.
+            current = read_candidate(record)
+            if current['status'] in ACTIVE:
+                raise ValueError('CANDIDATE_CONTROLLER_INTERRUPTED')
+        if current['status'] == PASS:
+            candidate.verified_stages(Path(record['candidate_evidence']), current)
+            return
+        if current['status'] not in ACTIVE:
+            raise ValueError('CANDIDATE_NOT_PASSED:' + current['status'])
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise TimeoutError('CANDIDATE_OBSERVATION_DEADLINE')
+        time.sleep(min(left, 15))
+
+
+def launch_service(output, unit, action, limit, *options):
+    try:
+        host.command(['systemd-run', '--quiet', '--collect', '--unit=' + unit, *options,
+                      '--property=Type=exec', f'--property=RuntimeMaxSec={limit}', '--property=Restart=no',
+                      '--property=KillMode=mixed', '--property=TimeoutStopSec=60', '--property=UMask=0077',
+                      '--property=StandardOutput=append:' + str(output / 'controller.log'),
+                      '--property=StandardError=inherit', '--expand-environment=no',
+                      sys.executable, '-I', str(output / 'source/scripts/paper-follow.py'),
+                      action, '--evidence', str(output)])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    return True
+
+
+def start(checkout, run, image_id, provider_session=None):
+    if os.geteuid() != 0:
+        raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
+    match = re.fullmatch('trade-bot-candidate-([a-z0-9_]{8})', run.name)
+    if not match or run.parent != host.EVIDENCE or run.resolve(strict=True) != run:
+        raise ValueError('CANONICAL_CANDIDATE_REQUIRED')
+    checkout = checkout.resolve(strict=True)
+    runtime = run / 'runtime'
+    if any(p.resolve(strict=True) != p for p in (runtime, run / 'source', run / 'candidate.json')):
+        raise ValueError('CANONICAL_CANDIDATE_REQUIRED')
+    helper = candidate.source_identity(ROOT)
+    artifact = gate.recovery.pinned_runtime(host, runtime, image_id)
+    suffix = match[1]
+    output = host.EVIDENCE / ('trade-bot-follow-' + suffix)
+    source = output / 'source'
+    unit = 'trade-bot-release-gate-' + suffix + '.service'
+    binding = {'version': VERSION, 'helper_release': helper, 'checkout': str(checkout),
+               'candidate_evidence': str(run), 'candidate_helper_release': candidate.source_identity(run / 'source'),
+               'release': artifact['release'], 'runtime_checkout': str(runtime), 'image_id': image_id,
+               'unit': unit, 'provider_session': provider_session, **gate.BOUNDARIES}
+    current = read_candidate(binding)
+    check = f'python3 -I {source}/scripts/paper-follow.py status --evidence {output}'
+    result = {'evidence_directory': str(output), 'check_command': check, 'live_enabled': False}
+    # An exclusive, durable directory claim survives lost launch replies or reboots.
+    if output.exists():
+        if output.resolve(strict=True) != output:
+            raise ValueError('CANONICAL_FOLLOW_REQUIRED')
+        previous = gate.read(output / 'follow.json')
+        if any(previous.get(k) != v for k, v in binding.items()):
+            raise ValueError('FOLLOW_BINDING_CHANGED')
+        return dict(result, status='ALREADY_QUEUED', recorded_status=previous['status'])
+    if current['status'] not in (*ACTIVE, PASS):
+        raise ValueError('CANDIDATE_NOT_PASSED:' + current['status'])
+    if provider_session is not None:
+        target = date.fromisoformat(provider_session)
+        if target.isoformat() != provider_session or target < datetime.now(NY).date():
+            raise ValueError('VALID_PROVIDER_SESSION_REQUIRED')
+    host.command(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
+                  candidate.source_identity(checkout), artifact['release']])
+    output.mkdir(mode=0o700)
+    host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(source), helper])
+    host.save(output / 'follow.json', dict(binding, status='CREATED', stages=[], active_stage=None,
+                                          controller_timeout_seconds=TIMEOUT, created_at=datetime.now(UTC).isoformat()))
+    started = launch_service(output, unit, 'worker', TIMEOUT)
+    return dict(result, status='STARTED' if started else 'LAUNCH_UNCONFIRMED', provider_session=provider_session)
+
+
+def offline_binding(record):
+    """Only a calendar stop before any provider work can defer to the designated session."""
+    prior = gate.read(Path(record['release_evidence']) / 'gate.json')
+    expected = [('duration', 'PASSED'), ('production-image', 'IMAGE_CHECK_PASSED'),
+                ('migration', 'MIGRATION_REHEARSAL_PASSED'), ('provider', 'NOT_TESTED')]
+    if (prior['status'] != 'BLOCKED' or prior['active_stage'] != 'provider'
+            or prior['target_session'] != record['provider_session']
+            or any(prior.get(k) != record[k] for k in
+                   ('checkout', 'helper_release', 'image_id', 'release', 'duration_evidence'))
+            or [(s['stage'], s['status']) for s in prior['stages']] != expected
+            or not prior.get('image_evidence') or not prior.get('migration_evidence')
+            or prior['stages'][-1].get('evidence_directory') != prior['provider_evidence']):
+        raise ValueError('OFFLINE_GATES_AND_UNTESTED_WINDOW_REQUIRED')
+    provider = gate.module('paper-provider-check').status(Path(prior['provider_evidence']))
+    window = provider.get('last_stage_result') or {}
+    if (provider['status'] != 'NOT_TESTED' or provider.get('cleanup_unconfirmed')
+            or any(provider.get(k) != prior[k] for k in ('release', 'image_id', 'target_session', 'checkout'))
+            or provider.get('harness_release') != prior['helper_release']
+            or provider.get('source_inputs_sha256') != prior['helper_inputs_sha256']
+            or provider.get('live_enabled') is not False
+            or [s['stage'] for s in provider['stages']] != ['window']
+            or window.get('target_session') != record['provider_session'] or window.get('status') != 'NOT_TESTED'
+            or window.get('reason') not in ('MARKET_CLOSED', 'FIRST_COMPLETED_BAR_PENDING', 'TARGET_SESSION_MISMATCH')):
+        raise ValueError('PROVIDER_WINDOW_ONLY_REQUIRED')
+    return host.digest({k: prior[k] for k in ('image_evidence', 'migration_evidence', 'provider_evidence',
+                                              'stages', 'helper_inputs_sha256')} | {'window': window})
+
+
+def defer_provider(output, record):
+    when = record['provider_session'] + ' 10:05:00'
+    scheduled = datetime.fromisoformat(when).replace(tzinfo=NY)
+    path = Path(record['release_evidence']) / 'gate.json'
+    deadline = time.monotonic() + gate.CONTROLLER_SECONDS + 30
+    while gate.read(path)['status'] in ACTIVE:
+        if time.monotonic() >= deadline:
+            raise TimeoutError('RELEASE_OBSERVATION_DEADLINE')
+        time.sleep(10)
+    if gate.read(path)['status'] != 'BLOCKED' or datetime.now(NY) >= scheduled:
+        return
+    record['offline_binding'] = offline_binding(record)
+    unit = record['unit'].replace('release-gate-', 'provider-')
+    record.update(provider_unit=unit, provider_at=scheduled.isoformat())
+    confirmed = launch_service(output, unit.removesuffix('.service'), 'provider', 300,
+                               '--on-calendar=' + when + ' America/New_York', '--timer-property=AccuracySec=1s')
+    record['status'] = 'PROVIDER_SCHEDULED' if confirmed else 'PROVIDER_SCHEDULE_UNCONFIRMED'
+
+
+def provider(output):
+    """Consume the reservation before handoff. A lost response never permits another launch."""
+    if ROOT != output / 'source':
+        raise ValueError('RETAINED_FOLLOW_SOURCE_REQUIRED')
+    path = output / 'follow.json'
+    with (output / 'controller.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        record = gate.read(path)
+        now = datetime.now(NY)
+        if (record['version'] != VERSION or record['status'] not in SCHEDULED
+                or record['provider_session'] != now.date().isoformat()
+                or now < datetime.fromisoformat(record['provider_at'])):
+            raise ValueError('PROVIDER_NO_REPLAY_OR_WRONG_SESSION')
+        record.update(status='LAUNCH_UNCONFIRMED', offline_evidence=record['release_evidence'])
+        host.save(path, record)
+        previous = candidate.install_signal_handlers()
+        try:
+            if offline_binding(record) != record['offline_binding']:
+                raise ValueError('OFFLINE_EVIDENCE_CHANGED')
+            launch = gate.start(Path(record['checkout']), record['provider_session'],
+                                duration=Path(record['duration_evidence']), runtime_checkout=Path(record['runtime_checkout']),
+                                image_id=record['image_id'], reuse=Path(record['offline_evidence']))
+            record.update(release_evidence=launch['evidence_directory'], release_check_command=launch['check_command'],
+                          status='RELEASE_GATE_STARTED' if launch['status'] == 'STARTED' else 'LAUNCH_UNCONFIRMED')
+        except BaseException as exc:
+            record.update(candidate.controller_failure(exc, allow_reason=True))
+        finally:
+            candidate.restore_signal_handlers(previous)
+            record['updated_at'] = datetime.now(UTC).isoformat()
+            host.save(path, record)
+        return record
+
+
+def worker(output):
+    if ROOT != output / 'source':
+        raise ValueError('RETAINED_FOLLOW_SOURCE_REQUIRED')
+    with (output / 'controller.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        path = output / 'follow.json'
+        record = gate.read(path)
+        if (record['version'] != VERSION or record['status'] != 'CREATED' or record['stages']
+                or record['active_stage'] is not None or record['live_enabled'] is not False):
+            raise ValueError('FOLLOW_NO_REPLAY')
+        checkout, runtime = Path(record['checkout']), Path(record['runtime_checkout'])
+        pinned = {'runtime_checkout': runtime, 'image_id': record['image_id']}
+
+        def persist():
+            record['updated_at'] = datetime.now(UTC).isoformat()
+            host.save(path, record)
+
+        def begin(stage):
+            record.update(status='RUNNING', active_stage=stage)
+            persist()
+            if (candidate.source_identity(ROOT) != record['helper_release']
+                    or candidate.source_identity(runtime) != record['release']):
+                raise ValueError('FOLLOW_SOURCE_CHANGED')
+
+        owned = None
+        previous = candidate.install_signal_handlers()
+        try:
+            begin('candidate')
+            await_candidate(record)
+            record['stages'].append({'stage': 'candidate', 'status': PASS})
+            for stage, profile, expected in (('reporting', 'entry', 'ENTRY_GATE_PASSED'),
+                                             ('duration', 'duration', 'PASSED')):
+                begin(stage)
+                prerequisites = {} if profile == 'entry' else {
+                    'candidate_evidence': Path(record['candidate_evidence']),
+                    'reporting_evidence': Path(record['reporting_evidence'])}
+                launch = host.start(checkout, profile=profile, resource_profile=host.resources.PAPER,
+                                    use_harness=True, activity_profile=host.ACTIVITY_PROFILE, **pinned, **prerequisites)
+                folder = Path(launch['evidence_directory']).resolve(strict=True)
+                owned = folder
+                record[stage + '_evidence'] = str(folder)
+                persist()
+                if launch['status'] not in (*candidate.RUNNING, 'STARTED'):
+                    raise ValueError('SOAK_LAUNCH_FAILED')
+                verified = candidate.wait_soak(folder, profile=profile)
+                if verified['status'] != expected:
+                    raise ValueError('SOAK_PROOF_REQUIRED')
+                owned = None
+                record['stages'].append({'stage': stage, 'status': expected,
+                                         'execution': (verified.get('progress') or {}).get('execution')})
+            begin('release')
+            target = record.get('provider_session') or datetime.now(NY).date().isoformat()
+            launch = gate.start(checkout, target, duration=Path(record['duration_evidence']), **pinned)
+            record.update(release_evidence=launch['evidence_directory'], release_check_command=launch['check_command'],
+                          status='RELEASE_GATE_STARTED' if launch['status'] == 'STARTED' else 'LAUNCH_UNCONFIRMED')
+            if record.get('provider_session') and launch['status'] == 'STARTED':
+                record['status'] = 'RUNNING'
+                persist()
+                defer_provider(output, record)
+                if record['status'] == 'RUNNING':
+                    record['status'] = 'RELEASE_GATE_STARTED'
+        except BaseException as exc:
+            record.update(candidate.controller_failure(exc, allow_reason=True))
+            persist()
+            if owned is not None:
+                # Only the isolated soak created in this invocation is ours.
+                try:
+                    candidate.stop_owned(owned, record['image_id'])
+                except BaseException as cleanup:
+                    record['cleanup_error_class'] = type(cleanup).__name__
+        finally:
+            candidate.restore_signal_handlers(previous)
+            persist()
+        return record
+
+
+def status(output):
+    path = output / 'follow.json'
+    record = gate.read(path)
+    if record['version'] != VERSION or ROOT != output / 'source':
+        raise ValueError('RETAINED_FOLLOW_SOURCE_REQUIRED')
+    if record['status'] in ACTIVE and not active(record['unit']):
+        record = gate.read(path)
+        if record['status'] in ACTIVE:
+            record.update(status='INTERRUPTED', reason='FOLLOW_CONTROLLER_INACTIVE')
+    waiting = record['status'] in SCHEDULED
+    if waiting:
+        unit = record['provider_unit']
+        if not active(unit.removesuffix('.service') + '.timer') and not active(unit):
+            record = gate.read(path)
+            if record['status'] in SCHEDULED:
+                record.update(status='INTERRUPTED', reason='PROVIDER_TIMER_INACTIVE')
+            else:
+                waiting = False
+    stage = record['active_stage']
+    folder = record.get(str(stage) + '_evidence')
+    if folder:
+        try:
+            if stage == 'candidate':
+                child = read_candidate(record)
+            elif stage == 'release':
+                child = gate.status(Path(folder))
+                if record['status'] == 'RELEASE_GATE_STARTED':
+                    record.update(status=child['status'], active_stage=child.get('active_stage'))
+            else:
+                child = host.status(Path(folder))
+            label = 'offline_release' if waiting else 'current'
+            record[label] = {k: child[k] for k in (
+                'status', 'active_stage', 'stages', 'reason', 'error_class', 'target_session',
+                'provider_receipt_freshness', 'paused_installation_current', 'provider_evidence',
+                'planned_seconds', 'progress', 'activity_input_check') if k in child}
+        except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as exc:
+            record['current'] = {'status': 'UNAVAILABLE', 'error_class': type(exc).__name__}
+    return record
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='operation', required=True)
+    launch = sub.add_parser('start')
+    launch.add_argument('--checkout', type=Path, required=True)
+    launch.add_argument('--candidate-evidence', type=Path, required=True)
+    launch.add_argument('--image-id', required=True)
+    launch.add_argument('--provider-session', help='One NY session, with a 10:05 ET handoff if the window is pending')
+    for action in ('worker', 'provider', 'status'):
+        sub.add_parser(action).add_argument('--evidence', type=Path, required=True)
+    args = parser.parse_args()
+    if args.operation == 'start':
+        result = start(args.checkout, args.candidate_evidence, args.image_id, args.provider_session)
+    else:
+        result = {'worker': worker, 'provider': provider, 'status': status}[args.operation](args.evidence.resolve(strict=True))
+    print(json.dumps(result, indent=2))
+    if args.operation != 'status' and result['status'] not in ('STARTED', 'ALREADY_QUEUED', 'RELEASE_GATE_STARTED',
+                                                               'PROVIDER_SCHEDULED'):
+        raise SystemExit(1)

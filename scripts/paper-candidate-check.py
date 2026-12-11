@@ -152,13 +152,31 @@ def start(checkout, *, runtime_checkout=None, image_id=None, storage_profile=Non
 
 
 def wait_stage(output, *, index):
-    is_recovery = STAGES[index] == 'history-recovery'
+    return _wait(output, STAGES[index], BOUNDS[index], PASSED[index])
+
+
+def wait_soak(output, *, profile):
+    bound, expected = {'entry': (BOUNDS[1], 'ENTRY_GATE_PASSED'),
+                       'duration': (host.SECONDS + 480, 'PASSED')}[profile]
+    return _wait(output, profile, bound, expected, strict=True)
+
+
+def ready_for_proof(result):
+    worker = result.get('worker') or {}
+    return (result.get('reason') == 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED'
+            and worker.get('Status') == 'exited' and worker.get('Running') is False
+            and worker.get('ExitCode') == 0 and worker.get('OOMKilled') is False
+            and result.get('restart_count') == 0)
+
+
+def _wait(output, stage, bound, expected, *, strict=False):
+    is_recovery = stage == 'history-recovery'
     status = recovery.status if is_recovery else host.status
-    deadline = time.monotonic() + BOUNDS[index]
+    deadline = time.monotonic() + bound
     read_failures = 0
     while True:
         if time.monotonic() >= deadline:
-            raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index])
+            raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + stage)
         try:
             result = status(output)
         except (ValueError, subprocess.TimeoutExpired) as exc:
@@ -174,26 +192,28 @@ def wait_stage(output, *, index):
                 raise
             read_failures += 1
             print(json.dumps({'event': 'CANDIDATE_STATUS_READ_UNAVAILABLE',
-                              'stage': STAGES[index], 'attempt': read_failures,
+                              'stage': stage, 'attempt': read_failures,
                               'error_class': type(exc).__name__}), flush=True)
             if read_failures >= MAX_STATUS_READ_FAILURES:
-                raise ValueError('CANDIDATE_STATUS_UNAVAILABLE:' + STAGES[index]) from exc
+                raise ValueError('CANDIDATE_STATUS_UNAVAILABLE:' + stage) from exc
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index]) from exc
+                raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + stage) from exc
             time.sleep(min(10, remaining))
             continue
         if time.monotonic() >= deadline:
-            raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index])
+            raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + stage)
         if result['status'] not in RUNNING:
             # Only the documented stopped-but-unsealed state can enter the
             # independent verifier. A failed workload is never retried.
             if not is_recovery and result['status'] == 'INCOMPLETE':
+                if strict and not ready_for_proof(result):
+                    raise ValueError('STOPPED_SUCCESSFUL_SOAK_REQUIRED')
                 result = host.qualify(output)
             if time.monotonic() >= deadline:
-                raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + STAGES[index])
-            if result['status'] != PASSED[index]:
-                raise ValueError('CANDIDATE_STAGE_FAILED:' + STAGES[index] + ':' + result['status'])
+                raise TimeoutError('CANDIDATE_STAGE_DEADLINE:' + stage)
+            if result['status'] != expected:
+                raise ValueError('CANDIDATE_STAGE_FAILED:' + stage + ':' + result['status'])
             if read_failures:
                 result = dict(result, status_read_failures=read_failures)
             return result

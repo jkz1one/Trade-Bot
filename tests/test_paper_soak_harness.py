@@ -131,6 +131,20 @@ def test_worker_and_independent_verifier_bind_the_identical_readonly_harness(ove
         host.status(state.output)
 
 
+def test_activity_reporter_requires_two_verified_round_trips(overlaid):
+    receipt = overlaid.receipt | {'activity_profile': host.ACTIVITY_PROFILE}
+    summary = json.loads((overlaid.root / 'summary.json').read_text())
+    progress = json.loads((overlaid.root / 'progress.json').read_text())
+    assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
+    activity = {'profile': host.ACTIVITY_PROFILE, 'status': 'VERIFIED', 'entry_slots': [0, 1],
+                'completed_round_trips': 1, 'storage_profile': 'row-checkpoint-v1'}
+    progress['activity_evidence'] = activity
+    assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
+    activity['completed_round_trips'] = progress['execution']['completed_round_trips'] = 2
+    assert host.completion(receipt, summary, progress)[0] == 'INCOMPLETE'
+    assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'ENTRY_GATE_PASSED'
+
+
 @pytest.mark.parametrize('damage', ['writable', 'destination', 'extra-mount', 'missing-mount', 'image'])
 def test_isolation_rejects_overlay_and_runtime_substitution(overlaid, damage):
     item = copy.deepcopy(overlaid.item)
@@ -166,9 +180,9 @@ def test_overlay_cannot_trigger_a_build(tmp_path, monkeypatch, runtime, image):
                    runtime_checkout=runtime, image_id=image, use_harness=True)
 
 
-@pytest.mark.parametrize('bad_mount', [False, True])
-@pytest.mark.parametrize('duration', [False, True])
-def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monkeypatch, bad_mount, duration):
+@pytest.mark.parametrize('duration,damage', [(False, None), (False, 'mount'), (True, None),
+                                            (True, 'mount'), (True, 'reporter')])
+def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monkeypatch, damage, duration):
     from test_paper_runtime_artifact import runtime_image
 
     monkeypatch.setattr(host, 'ROOT', trees.helper)
@@ -182,7 +196,10 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
     prerequisite_reads = []
     def prerequisites(candidate, reporting, identity):
         prerequisite_reads.append((candidate, reporting, identity))
-        return {'identity': identity, 'verified': True}
+        release = 'c' * 40 if damage == 'reporter' else 'a' * 40
+        descriptor = harness.prepare(trees.runtime, trees.helper, trees.output.parent / 'reporter',
+                                     release, host.BUILD_INPUTS)
+        return {'identity': identity, 'verified': True, 'reporting_harness_sha256': host.digest(descriptor)}
     monkeypatch.setattr(host, 'duration_prerequisites', prerequisites)
     calls, items = [], {}
 
@@ -208,7 +225,7 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
                 fields = dict(p.split('=', 1) for p in args[index + 1].split(',') if '=' in p)
                 item['Mounts'].append({'Type': fields['type'], 'Source': fields['src'],
                     'Destination': fields['dst'], 'RW': 'readonly' not in args[index + 1].split(',')})
-            if bad_mount:
+            if damage == 'mount':
                 item['Mounts'][-1]['RW'] = True
             items[item['Id']] = item
             return item['Id']
@@ -224,7 +241,12 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
     if duration:
         args.update(profile='duration', activity_profile=host.ACTIVITY_PROFILE,
                     candidate_evidence=trees.runtime, reporting_evidence=trees.helper)
-    if bad_mount:
+    if damage == 'reporter':
+        with pytest.raises(ValueError, match='DURATION_REPORTING_HARNESS_MISMATCH'):
+            host.start(trees.runtime, **args)
+        assert not any(c[:2] in (['docker', 'create'], ['docker', 'start']) for c in calls)
+        return
+    if damage == 'mount':
         with pytest.raises(ValueError, match='HARNESS_CONTAINER_ISOLATION_MISMATCH'):
             host.start(trees.runtime, **args)
         assert not any(c[:2] == ['docker', 'start'] for c in calls)
@@ -238,6 +260,7 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
     assert (output / 'paper-soak-harness.py').is_file()
     if duration:
         assert len(prerequisite_reads) == 1
+        assert receipt['duration_prerequisites']['reporting_harness_sha256'] == host.digest(receipt['harness'])
         assert receipt['prerequisites_sha256'] == host.digest(receipt['duration_prerequisites'])
         assert receipt['activity_profile'] == host.ACTIVITY_PROFILE
         for name in ('paper-soak-host.py', 'paper-candidate-check.py', 'paper-recovery-check.py'):

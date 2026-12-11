@@ -29,7 +29,8 @@ SUITES = ('portfolio_controls', 'portfolio_models', 'entry_settlement_boundary',
           'packet_history', 'observed_profile_lifecycle', 'option_scope_runtime', 'feed_readiness', 'incremental_restore',
           'paper_candidate_check', 'paper_preflight', 'paper_recovery_check', 'paper_activity_market',
           'paper_image_check', 'paper_migration_check', 'paper_provider_check', 'paper_release_gate',
-          'paper_maintenance_check')
+          'paper_maintenance_check', 'paper_duration', 'paper_soak_harness', 'paper_follow',
+          'paper_follow_host')
 
 
 def run(output, *, quick=False):
