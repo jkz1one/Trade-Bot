@@ -20,9 +20,13 @@ reporting check completed two round trips. The [duration receipt](PAPER_DURATION
 now fails after 14,447.33 seconds with `Known fixture entry failed: OUTCOME_UNAVAILABLE`;
 all 8,313 native snapshots succeeded. Production-image, migration and provider
 checks were not reached. The [diagnostic review](PAPER_DURATION_DIAGNOSTIC_20261214.md)
-identifies a reproducible loss of the report's specific failure reason. Read the
-retained host decision summary and size before selecting the execution/reporting
-repair. Do not launch another unchanged duration or reinterpret the stopped run
+now rules out missing/oversized decision evidence: the saved report shows four
+round trips, followed by a readable 99,319-byte `UNKNOWN` fifth-entry result.
+Two injected local checks distinguish child acknowledgement failure from failure
+to commit a received acknowledgement; both keep the reservation and halt. Read
+that order's `ATTEMPT_UNCERTAIN` event and native cycle timing before selecting
+the repair. Snapshot success does not prove acceptance success.
+Do not launch another unchanged duration or reinterpret the stopped run
 as passed. This is investigation within the same work order, not a new release plan.
 The [handoff review](PAPER_FOLLOW_20261211.md) records the reason to automate the remaining transitions and bind short reporting to
 the identical duration harness. The approved acceptance criteria still apply.

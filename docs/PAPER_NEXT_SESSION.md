@@ -12,25 +12,38 @@ evidence. Do not relaunch the follow controller, qualify the failed duration,
 change limits or reset the account. The [diagnostic review](PAPER_DURATION_DIAGNOSTIC_20261214.md)
 describes the specific unresolved evidence and the local diagnostic correction.
 
-## Read the saved failure once
+## Read the uncertain attempt once
 
-Run this read-only block and return its output. It reads the failed disposable
-worker's report, traceback and result sizes; it does not rerun trades or touch
-the deployed account. No fetch, installation or new helper is required.
+The supplied saved report now confirms four completed round trips. The fifth
+scheduled entry has a readable 99,319-byte result with status `UNKNOWN` and no
+reason code. Missing or oversized JSON is ruled out for this entry. Native
+snapshot success does not distinguish a failed acceptance from failure to record
+its acknowledgement; both paths return `UNKNOWN` and preserve the entry halt.
+
+Run this read-only block and return its output. It reads the exact attempted
+order, its exception and recovery events, and its native timing. It does not
+resubmit, reconcile, rerun trades or touch the deployed account. No fetch,
+installation or new helper is required.
 
 ```bash
 python3 -I - <<'PY'
 import json, sqlite3
 from pathlib import Path
-p = Path('/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-e88cb0623529-63hdzqjz/data/run')
-for name, keys in [('latest-report.json', ('first_decisions', 'decisions', 'run_execution', 'runtime_failures', 'publication_failures')), ('progress.json', ('failure', 'failure_evidence', 'fixture_entry_cycle', 'entry_model_calls'))]:
-    f = p / name
-    r = json.loads(f.read_text()) if f.exists() else {}
-    print(name, json.dumps({k: r.get(k) for k in keys}, indent=2))
-f = p / 'worker.log'
-print('WORKER LOG', f.read_text()[-5000:] if f.exists() else 'Missing worker.log')
-with sqlite3.connect((p / 'owner/options.db').as_uri() + '?mode=ro', uri=True) as db:
-    print('RECENT RESULT SIZES', db.execute('SELECT cycle_key,status,length(CAST(result_json AS BLOB)) FROM execution_option_opportunities ORDER BY rowid DESC LIMIT 6').fetchall())
+p = Path('/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-e88cb0623529-63hdzqjz/data/run/owner')
+key = 'degen:5977368:portfolio:0'
+with sqlite3.connect((p / 'options.db').as_uri() + '?mode=ro', uri=True) as db:
+    db.row_factory = sqlite3.Row
+    r = json.loads(db.execute('SELECT result_json FROM execution_option_opportunities WHERE cycle_key=?', (key,)).fetchone()[0])
+    print('DECISION', json.dumps({k: r.get(k) for k in ('status','reason','client_id','prepared')}, indent=2))
+    cid = r.get('client_id') or (r.get('prepared') or {}).get('client_id')
+    rows = db.execute('SELECT client_id,status,attempted_at,order_id,observation_json FROM execution_portfolio_orders WHERE client_id=?', (cid,)).fetchall()
+    print('ORDER', json.dumps([dict(x) for x in rows], indent=2))
+    for row in db.execute('SELECT occurred_at,kind,payload FROM execution_events WHERE client_id=? ORDER BY sequence', (cid,)):
+        v = json.loads(row['payload'])
+        print('EVENT', row['occurred_at'], row['kind'], json.dumps({k: v[k] for k in ('error_class','reason','status','filled_quantity','fill_count','attempt_recovery') if k in v}))
+with sqlite3.connect((p / 'options.db.timings.db').as_uri() + '?mode=ro', uri=True) as db:
+    rows = db.execute("SELECT payload_json FROM execution_runtime_timings WHERE started_at>=? AND started_at<? AND json_extract(payload_json,'$.kind')='CYCLE' AND json_extract(payload_json,'$.slot')=?", ('2026-10-28T18:00:00', '2026-10-28T18:05:00', 5977368)).fetchall()
+    print('CYCLE TIMING', json.dumps([json.loads(x[0]) for x in rows], indent=2))
 PY
 ```
 

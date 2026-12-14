@@ -73,9 +73,125 @@
   "interpretation": {
     "duration": "FAILED_NOT_A_TIMEOUT_IN_SUPPLIED_RESULT",
     "production_image_migration_provider": "NOT_REACHED_BY_THIS_FOLLOW_RUN",
-    "root_cause": "UNDETERMINED_PENDING_RETAINED_DECISION_EVIDENCE",
+    "root_cause": "UNDETERMINED_PENDING_NATIVE_ACCEPTANCE_EVENT_AND_TIMING",
     "stopped_accounting": "NOT_VERIFIED",
     "host_memory_pressure": "NOT_ESTABLISHED_BY_TREE_RSS_ALONE",
-    "action": "Read retained reports, worker traceback and result byte lengths; do not relaunch unchanged."
+    "action": "Read exact attempted order, ATTEMPT_UNCERTAIN error class and cycle timing; no unchanged relaunch, retry or qualification.",
+    "decision_evidence": "READABLE_COMPLETE_RESULT_RECORDS_UNKNOWN_NOT_MISSING_OR_OVERSIZED",
+    "execution": "FOUR_REPORTED_ROUND_TRIPS_THEN_FIFTH_SCHEDULED_ENTRY_UNKNOWN"
+  },
+  "retained_decision_observation": {
+    "source": "Operator-supplied saved report, progress, worker traceback and recent result byte lengths; selected fields preserved. This is not a stopped-account audit.",
+    "synthetic_clock": true,
+    "failed_entry": {
+      "cycle_key": "degen:5977368:portfolio:0",
+      "started_at": "2026-10-28T18:00:08.444567+00:00",
+      "stored_status": "COMPLETE",
+      "evidence_available": true,
+      "evidence_bytes": 99319,
+      "omitted_summary_fields": [],
+      "status": [
+        "UNKNOWN"
+      ],
+      "reason": [],
+      "option_market_sequence": 1439,
+      "option_market_review_reasons": [
+        "OFFLINE_PLAN_VALIDATED"
+      ],
+      "entry_timely": true,
+      "scope_admission_reasons": [],
+      "option_candidates": 2,
+      "stock_candidates": 0,
+      "contract_exclusions": [
+        "INSTRUMENT_OR_ZERO_DTE_IDENTITY_INELIGIBLE"
+      ],
+      "plan_seconds_remaining": {
+        "at_reply": 2.943101,
+        "at_option_review": 2.82802
+      },
+      "inventory_timing": [
+        {
+          "symbol": "SPY",
+          "source_at": "2026-10-28T18:00:05.569876Z",
+          "received_at": "2026-10-28T18:00:06.569876Z",
+          "evaluated_at": "2026-10-28T18:00:08.501622Z",
+          "source_age_seconds": 2.931746,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        },
+        {
+          "symbol": "QQQ",
+          "source_at": "2026-10-28T18:00:05.569876Z",
+          "received_at": "2026-10-28T18:00:06.569876Z",
+          "evaluated_at": "2026-10-28T18:00:08.501622Z",
+          "source_age_seconds": 2.931746,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        }
+      ]
+    },
+    "run_execution": {
+      "status": "RECORDED",
+      "entry_fills": 4,
+      "exit_fills": 4,
+      "completed_round_trips": 4,
+      "carry_in_exits": 0
+    },
+    "runtime_failures": [],
+    "publication_failures": [],
+    "progress": {
+      "failure": "Known fixture entry failed: OUTCOME_UNAVAILABLE",
+      "failure_evidence": [
+        {
+          "phase": "OBSERVATION",
+          "error_class": "AssertionError",
+          "frames": []
+        }
+      ],
+      "fixture_entry_cycle": "degen:5977320:portfolio:0",
+      "entry_model_calls": 49
+    },
+    "worker_trace": {
+      "call": "reject_recorded_failure(report, fixture_entry_cycle=key)",
+      "file": "tests/soak_worker.py",
+      "call_line": 664,
+      "raise_line": 212,
+      "error_class": "AssertionError",
+      "error": "Known fixture entry failed: OUTCOME_UNAVAILABLE"
+    },
+    "recent_results": [
+      {
+        "cycle_key": "degen:5977368:portfolio:0",
+        "status": "COMPLETE",
+        "bytes": 99319
+      },
+      {
+        "cycle_key": "degen:5977367:portfolio:0",
+        "status": "COMPLETE",
+        "bytes": 95099
+      },
+      {
+        "cycle_key": "degen:5977366:portfolio:0",
+        "status": "COMPLETE",
+        "bytes": 94857
+      },
+      {
+        "cycle_key": "degen:5977365:portfolio:0",
+        "status": "COMPLETE",
+        "bytes": 94615
+      },
+      {
+        "cycle_key": "degen:5977364:portfolio:0",
+        "status": "COMPLETE",
+        "bytes": 94372
+      },
+      {
+        "cycle_key": "degen:5977363:portfolio:0",
+        "status": "COMPLETE",
+        "bytes": 94131
+      }
+    ]
   }
 }

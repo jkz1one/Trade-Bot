@@ -4,7 +4,8 @@ The [supplied server receipt](PAPER_DURATION_FAILURE_HOST_20261214.json) is a fa
 run, not completion: 14,447.33 of 21,480 seconds, then the observation assertion
 `Known fixture entry failed: OUTCOME_UNAVAILABLE`. It reports 8,313 native snapshot
 calls with zero failures and 1,443 captures. Its missing final execution, coverage
-and accounting fields cannot establish how many trades completed. Peak tree RSS
+and accounting fields do not constitute a stopped-account audit. The subsequent
+saved-report excerpt below establishes four reported round trips. Peak tree RSS
 alone does not establish container memory pressure. The production-image,
 migration and provider stages were never reached by this follow run.
 
@@ -27,8 +28,10 @@ A small reproduction using the actual reporter and SQLite produced the exact
 server error for all three unavailable-evidence cases. The oversized case held
 a valid `OPEN` result; this demonstrates that the assertion alone does not prove
 a trade was rejected. It does **not** establish that the host record was oversized.
-The [operator read](PAPER_NEXT_SESSION.md) requests the retained decision summaries,
-worker traceback and six latest result byte lengths to discriminate those causes.
+The first operator read requested the retained decision summaries, worker
+traceback and six latest result byte lengths. That read is now supplied: the
+record is readable and reports `UNKNOWN`, so missing, invalid or oversized JSON
+is not the cause of this host decision.
 
 The diagnostic correction retains a bounded summary containing the native DEGEN
 cycle key, stored and reported status, machine reasons, evidence availability,
@@ -60,13 +63,51 @@ bytes, and all report `OPEN`. That 219.10-second experiment uses sparse captures
 so it does not reproduce the host's continuous four-hour accumulation or close
 the host failure. All 346 tracked application files match the installed package.
 
-Increasing hardware, extending duration or raising the report limit cannot be
-justified from this message. Changing financial storage before examining the
-retained result would also be speculative. The next decision depends on whether
-the original result is missing/invalid, crosses the report's bound, or records an
-actual execution outcome absent from its summary. Reproduce the confirmed cause
-with its accumulated input/state before repairing it. Preserve the failed files
-and do not repeat the long run unchanged.
+## Confirmed fifth-entry outcome and next discriminator
+
+The subsequent operator output records four entry fills, four exit fills and four
+completed round trips. The fifth scheduled entry, `degen:5977368:portfolio:0`,
+started at synthetic `2026-10-28T18:00:08.444567+00:00`; its native stored state is
+`COMPLETE`, its 99,319-byte result is readable, and its decision is `UNKNOWN` with
+no reason code. The six recent results range from 94,131 to 99,319 bytes. Neither
+the 16 MiB reporting bound nor missing JSON explains this failure. This supersedes
+the earlier unresolved missing-evidence hypothesis; the prior diagnostic repair
+remains valid for its own tested cases but is not a host repair.
+
+The request had two option candidates, timely model output, no scope-admission
+reasons and 2.828020 seconds left at option review. These are not remaining time
+at native spawn and do not establish that an acknowledgement met its deadline.
+The contract-exclusion entry coexists with two eligible candidates and an actual
+submission outcome; it is not evidence that all contracts were rejected.
+
+`app/mixed/portfolio_execution.py:submit` returns `UNKNOWN` after an exception in
+either native acceptance or acknowledgement recording. It retains the attempted
+order and reservation, halts entries and records `ATTEMPT_UNCERTAIN.error_class`.
+A completed opportunity means its decision was recorded; it does not mean its
+order was accepted. Reconciliation, not another submission, must resolve an
+uncertain attempt. The 8,313 successful native snapshot reads count a separate
+path and cannot prove acceptance succeeded. The live published report defers the
+full timing audit, so empty live timing counts do not exclude acceptance failure.
+
+Two bounded local fault-injection checks pass in 12.10 seconds with networking
+isolated. Lost acknowledgement yields `FixtureProcessFailed` and a failed
+`NATIVE_ACCEPT` span; failure committing the received acknowledgement yields
+`OperationalError` and a completed native span. Both produce the actual reporter's
+readable `UNKNOWN` decision with no reason. Both retain capacity, reconcile one
+accepted order without resubmission and preserve the entry halt. Their source and
+results are in the existing [validation record](PAPER_DURATION_DIAGNOSTIC_VALIDATION_20261214.json).
+These injected failures distinguish evidence, not the unknown host cause. No
+runtime or test-harness behavior was changed in this follow-up.
+
+The [one current operator procedure](PAPER_NEXT_SESSION.md) now reads the exact
+attempted order, its recorded exception class, recovery events and cycle timing.
+A native timeout/child failure calls for a focused acceptance/deadline reproduction;
+a completed native trace with a failed journal commit calls for the transaction
+path instead. The event and trace are necessary before choosing either repair.
+After that evidence, reproduce the confirmed path with accumulated state before
+another duration run. Keep this failed evidence and earlier passes under their
+original identities. Production-image, migration and authentic-provider checks
+remain pending; stopped final accounting is not independently verified.
 
 Python's [3.12 SQLite URI documentation](https://docs.python.org/3.12/library/sqlite3.html#how-to-work-with-sqlite-uris)
 specifies `mode=ro` for read-only database access; the operator block uses that
