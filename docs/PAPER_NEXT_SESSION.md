@@ -1,40 +1,14 @@
 # Current PAPER operator procedure
 
-December 11, 2026, New York. The [maintenance probe passed](PAPER_MAINTENANCE_PASS_HOST_20261211.json).
-The expected SIGTERM and nonzero exit belong to disposable probe `dp2p5kvm`.
-Candidate `nkxb6ltu` started separately on the existing image. Its result is pending.
-Leave the candidate running. The server also displayed a restart-required banner.
+The [December 13 server receipt](PAPER_FOLLOW_HOST_20261213.json) confirms that
+candidate `nkxb6ltu` passed recovery, entry and repeated entry on runtime `e88cb06`.
+Helper `c26cb4a` verified those results and started the reporting check. At the
+first observation the worker had yet to publish progress. The missing file
+message preceded the successful launch and status read.
 
-## Queue the remaining checks once
-
-Run this on the Trade-Bot server. It accepts the existing active or completed
-candidate. It stops on an interrupted, failed or mismatched candidate. The only
-future diagnostic requested here is for Monday, December 14, 2026, at 10:05 a.m.
-New York time if the offline gates finish before that session and calendar checks
-prevent immediate observation. No service installation or daily resume occurs.
-
-```bash
-(
-set -euo pipefail
-cd /opt/trade-bot-dashboard
-run=/var/lib/trade-bot-paper-soak/trade-bot-candidate-nkxb6ltu
-helper=c26cb4a6b0814fceb8e57be9ec3e9e3c7c638a57
-image=sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334
-git fetch origin slice2/robinhood-read-shadow
-git merge-base --is-ancestor "$helper" FETCH_HEAD
-test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
-work=$(mktemp -d)
-trap 'git worktree remove "$work"' EXIT
-git worktree add --detach "$work" "$helper"
-python3 -I "$work/scripts/paper-follow.py" start --checkout "$PWD" --candidate-evidence "$run" --image-id "$image" --provider-session 2026-12-14
-)
-```
-
-Keep the printed `check_command`. You can disconnect after the start receipt.
-A second invocation finds the same reservation. If launch is unconfirmed, inspect
-the receipt before any other action. A server reboot loses transient services and
-timers. The scoped maintenance rule leaves security updates enabled. If a restart
-is required during this work, preserve the evidence and check the resulting state.
+**Use only the status command below.** The controller advances automatically.
+Leave the worker, retained files and image in place. You can disconnect SSH.
+A reboot would interrupt active services and clear the transient provider timer.
 
 ## Read progress after reconnecting
 
@@ -45,10 +19,17 @@ python3 -I "$run/source/scripts/paper-follow.py" status --evidence "$run"
 
 | Result | Meaning |
 | --- | --- |
-| `RUNNING` | See `active_stage` and `current`. The previous comparable bounded run took about 69 minutes. Once it passes, allow 335 measured seconds for reporting and 21,480 for duration, plus startup and verification. |
-| `PROVIDER_SCHEDULED` | The offline gate reached a closed or premature window. The `BLOCKED` receipt inside `offline_release` is retained. Check the same command after the designated session diagnostic. |
-| `FAILED`, `INTERRUPTED`, `INCOMPLETE`, `BLOCKED`, unconfirmed or unavailable | Stop and preserve the exact status, phase, evidence paths and controller log. The original candidate retains its own status reader. If the command failed before creating a follow receipt, retain the original launch error. Never repeat a workload to fill in unknown evidence. |
-| `PAPER_RELEASE_GATES_PASSED` | Review the independently verified bundle and current provider freshness before any paused installation. A historical diagnostic expires. |
+| `RUNNING` | See `active_stage` and `current`. Reporting needs 335 measured seconds and duration needs 21,480. Allow additional time for startup and verification. While the controller is running, a stopped child may briefly show `INCOMPLETE` as independent verification begins. Let the controller handle that step. |
+| `PROVIDER_SCHEDULED` | The offline gate reached a closed or premature window. The `BLOCKED` receipt inside `offline_release` is retained. The one-time check targets Monday, December 14 at 10:05 a.m. Eastern. The requested session date alone does not confirm scheduling. |
+| `FAILED`, `INTERRUPTED`, `INCOMPLETE`, `BLOCKED`, unconfirmed or unavailable | Stop and preserve the exact status, phase, evidence paths and controller log. Do not relaunch, retry qualification manually or reset the account. |
+| `PAPER_RELEASE_GATES_PASSED` | Review the independently verified bundle and current provider freshness before any paused installation. Check `current.paused_installation_current` separately. Provider observations expire for this purpose after five minutes or at session close. |
+
+The controller started at 10:10 p.m. Eastern on Sunday, December 13. A check
+around 10:20 p.m. should show the transition to duration if reporting passed.
+The two measured windows alone run until at least 4:14 a.m. Monday. Verification,
+image checks and migration on a copy take additional time. Look for
+`PROVIDER_SCHEDULED` before the morning session. The same command follows
+the new release result after the provider handoff.
 
 The [handoff review](PAPER_FOLLOW_20261211.md) covers the guards and local results.
 The existing owner, enrollment, $1,000 PAPER bankroll, $1 daily and $5 total AI

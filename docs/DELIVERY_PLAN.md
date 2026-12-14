@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: complete one pinned session (December 11)
+## Current work: complete one pinned session (December 13)
 
 The user's current priority is delivery of one dependable end-to-end run. Freeze
 feature additions and tuning until that result exists. The first
@@ -14,16 +14,17 @@ feature additions and tuning until that result exists. The first
 was [interrupted during recovery](PAPER_CONTROLLER_INTERRUPTION_20261211.md).
 The [journal and scoped correction](PAPER_MAINTENANCE_REPAIR_20261211.md)
 strongly support maintenance as the trigger. The [server probe passed](PAPER_MAINTENANCE_PASS_HOST_20261211.json)
-and a fresh candidate `nkxb6ltu` started on the same image. Its terminal result
-remains pending. The [handoff review](PAPER_FOLLOW_20261211.md) records the
-reason to automate the remaining transitions and bind short reporting to
+and the [fresh candidate passed](PAPER_FOLLOW_HOST_20261213.json) on the same
+image. The follow controller verified the three bounded stages and entered
+reporting. The short reporting result and all later gates remain pending.
+The [handoff review](PAPER_FOLLOW_20261211.md) records the reason to automate the remaining transitions and bind short reporting to
 the identical duration harness. The approved acceptance criteria still apply.
 
 The agreed execution order within the milestones below remains in force.
 
 1. Close the interruption. The host verified effective configuration and signal
-   handling with the disposable probe. Observe the fresh candidate, retain all
-   evidence and require independent verification of all three bounded stages.
+   handling with the disposable probe. The follow controller rechecked all three
+   bounded stages. Preserve that evidence under the original runtime and image.
 2. Review the complete path for completion/accounting defects: startup, inputs,
    decisions, execution, reporting, recovery and shutdown. Maintain focused
    reproductions for known failures; a broad audit without a concrete finding is
