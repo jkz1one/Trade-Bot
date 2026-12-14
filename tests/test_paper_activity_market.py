@@ -5,6 +5,7 @@ host-capacity qualification. Application admission/accounting stay native.
 """
 import asyncio
 import json
+import time
 from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -168,9 +169,16 @@ def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, 
     key.chmod(0o600)
     owner = f.root / 'owner'
     now = [worker.BASE]
+    anchor, measuring = [time.monotonic()], [False]
     def clock():
+        if measuring[0]:
+            return now[0] + timedelta(seconds=time.monotonic() - anchor[0])
         now[0] += timedelta(microseconds=1)
         return now[0]
+    def advance(at):
+        # Jump only between fixture deliveries. Selection, payment, reservation
+        # and native acceptance must consume their real original lease budget.
+        now[0], anchor[0], measuring[0] = at, time.monotonic(), True
     initialize(owner, f.settings, clock=clock)
     for migration in (telemetry_store, packet_history, incremental_restore):
         migration.migrate_stopped(owner / 'options.db', now=clock())
@@ -213,14 +221,14 @@ def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, 
                     window=XNYSCalendar().current_window(at) if cycle else None,
                     reader=worker.activity_reader(at, f.policy, target[0] if held else None))
                 assert result['status'] == 'DELIVERED', result
-                now[0] = at + timedelta(seconds=1)
+                advance(max(clock(), at + timedelta(seconds=1)))
                 await step(runtime)
             for slot in range(72):
-                now[0] = worker.BASE + timedelta(seconds=slot * 300 + 1)
+                advance(worker.BASE + timedelta(seconds=slot * 300 + 1))
                 asyncio.run(deliver(cycle=True))
                 if slot in slots:
                     for _ in range(3):
-                        now[0] += timedelta(seconds=10)
+                        advance(clock() + timedelta(seconds=10))
                         asyncio.run(deliver())
                     snap = runtime.c.engine.venue.snapshot(clock())
                     assert not snap.positions, slot

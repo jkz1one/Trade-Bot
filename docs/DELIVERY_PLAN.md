@@ -6,30 +6,39 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: diagnose the pinned duration failure (December 14)
+## Current work: qualify the accumulated-entry repair (December 14)
 
-The user's current priority is delivery of one dependable end-to-end run. Freeze
-feature additions and tuning until that result exists. The first
-`e88cb06` run on image `sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334`
-was [interrupted during recovery](PAPER_CONTROLLER_INTERRUPTION_20261211.md).
-The [journal and scoped correction](PAPER_MAINTENANCE_REPAIR_20261211.md)
-strongly support maintenance as the trigger. The [server probe passed](PAPER_MAINTENANCE_PASS_HOST_20261211.json)
-and the [fresh candidate passed](PAPER_FOLLOW_HOST_20261213.json) on the same
-image. The follow controller verified the three bounded stages and the short
-reporting check completed two round trips. The [duration receipt](PAPER_DURATION_FAILURE_HOST_20261214.json)
-now fails after 14,447.33 seconds with `Known fixture entry failed: OUTCOME_UNAVAILABLE`;
-all 8,313 native snapshots succeeded. Production-image, migration and provider
-checks were not reached. The [diagnostic review](PAPER_DURATION_DIAGNOSTIC_20261214.md)
-now rules out missing/oversized decision evidence: the saved report shows four
-round trips, followed by a readable 99,319-byte `UNKNOWN` fifth-entry result.
-Two injected local checks distinguish child acknowledgement failure from failure
-to commit a received acknowledgement; both keep the reservation and halt. Read
-that order's `ATTEMPT_UNCERTAIN` event and native cycle timing before selecting
-the repair. Snapshot success does not prove acceptance success.
-Do not launch another unchanged duration or reinterpret the stopped run
-as passed. This is investigation within the same work order, not a new release plan.
-The [handoff review](PAPER_FOLLOW_20261211.md) records the reason to automate the remaining transitions and bind short reporting to
-the identical duration harness. The approved acceptance criteria still apply.
+The user's priority remains one dependable end-to-end run. Freeze feature additions
+and tuning. The [maintenance correction and probe](PAPER_MAINTENANCE_REPAIR_20261211.md)
+closed the interrupted-run investigation. The original `e88cb06` candidate and
+short reporting checks subsequently passed, but [duration failed](PAPER_DURATION_FAILURE_HOST_20261214.json)
+after four round trips. The supplied fifth-entry event now confirms
+`FixtureProcessTimeout`: only 0.115401 seconds remained at native spawn. The
+UNKNOWN order remains unresolved; this failed run is not release evidence.
+
+The [bounded architecture decision and repair](PAPER_ENTRY_DEADLINE_REPAIR_20261214.md)
+found repeated original-approval replay consuming the entry deadline. Two narrower
+transaction-only variants were rejected locally. The selected engine-owned cache
+reuses successful validation only for identical current SQL inputs and policy;
+current financial state, admission and cold restore still run. No deadline, risk,
+account schema or enrolled setting changes. A strengthened six-lifecycle fixture
+consumes real elapsed entry time and runs before expensive retained-history setup.
+
+[Local evidence](PAPER_ENTRY_DEADLINE_VALIDATION_20261214.json) now records six native
+round trips, 72 evaluated slots, 66 model charges, flat/cold verification and all
+six acceptance margins passing in 113.26 seconds. It also records 303 targeted
+regressions and 181 overlapping final helper checks. This sparse accelerated proof
+is not a continuous session, combined dense-history capacity claim or host gate.
+The observation correction distinguishes 72 session slots from six retained
+pre-session gaps; original receipts and source hashes remain preserved.
+
+Next, follow the [sole host procedure](PAPER_NEXT_SESSION.md) to build one new image
+and run the short accumulated-entry proof, loaded CALL/PUT recovery, entry and
+entry-repeat checks. Stop on the first failure. Only a successful new candidate
+can advance to bound reporting and duration on that same image, then production,
+copy migration and a current authentic-provider session. Do not transfer old passes
+to changed bytes, relaunch the failed duration unchanged, or deploy/resume PAPER.
+This is an evidence-driven repair within the approved sequence, not a new work order.
 
 The agreed execution order within the milestones below remains in force.
 

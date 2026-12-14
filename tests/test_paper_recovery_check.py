@@ -155,6 +155,49 @@ def history_completed():
     return result, manifest
 
 
+def financial_completed():
+    return {'profile': probe.FINANCIAL_PROFILE, 'status': 'ACCUMULATED_HISTORY_PASSED',
+        'clock': 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS', 'continuous_duration_qualified': False,
+        'provider_calls': False, 'live_enabled': False, 'orders': {'FILLED': 12}, 'model_calls': 66,
+        'decision_slots': 72, 'entry_halted_after_reopen': 1, 'completed_round_trips': 6, 'final_accounting': 'VERIFIED_FLAT',
+        'decision_coverage': {'expected': 72, 'evaluated': 72, 'unmeasured_slots': [], 'target_met': True},
+        'entries': [{'slot': 5977320 + 12*i, 'transport_status': 'COMPLETE',
+                     'transport_seconds': .6, 'remaining_at_spawn_seconds': 2.1} for i in range(6)],
+        'checkpoint_proof': {'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
+                            'files_sha256': {n: 'e'*64 for n in ('options.db', 'options.db.authority.db')}}}
+
+
+@pytest.mark.parametrize('damage', ['none', 'missing', 'profile', 'unknown', 'charges', 'slots', 'halt',
+    'incomplete', 'clock', 'missing_entry', 'duplicate_slot', 'late', 'nan', 'infinity', 'cold', 'source',
+    'coverage_missing', 'coverage_expected', 'coverage_evaluated', 'coverage_target', 'coverage_gap'])
+def test_financial_history_check_is_required_and_cannot_replace_duration(damage):
+    result, manifest = history_completed()
+    manifest['financial_history_profile'] = probe.FINANCIAL_PROFILE
+    financial = result['financial_history'] = financial_completed()
+    if damage == 'missing': del result['financial_history']
+    elif damage == 'profile': manifest['financial_history_profile'] = 'other'
+    elif damage == 'unknown': financial['orders']['UNKNOWN'] = 1
+    elif damage == 'charges': financial['model_calls'] = 65
+    elif damage == 'slots': financial['decision_slots'] = 71
+    elif damage == 'halt': financial['entry_halted_after_reopen'] = 0
+    elif damage == 'incomplete': financial['completed_round_trips'] = 5
+    elif damage == 'clock': financial['clock'] = 'FROZEN'
+    elif damage == 'missing_entry': financial['entries'].pop()
+    elif damage == 'duplicate_slot': financial['entries'][-1]['slot'] = financial['entries'][0]['slot']
+    elif damage == 'late': financial['entries'][-1]['remaining_at_spawn_seconds'] = .115401
+    elif damage == 'nan': financial['entries'][-1]['transport_seconds'] = float('nan')
+    elif damage == 'infinity': financial['entries'][-1]['remaining_at_spawn_seconds'] = float('inf')
+    elif damage == 'cold': financial['checkpoint_proof']['restore']['status'] = 'BLOCKED'
+    elif damage == 'source': financial['checkpoint_proof']['source_unchanged'] = False
+    elif damage == 'coverage_missing': del financial['decision_coverage']
+    elif damage == 'coverage_expected': financial['decision_coverage']['expected'] = 71
+    elif damage == 'coverage_evaluated': financial['decision_coverage']['evaluated'] = 71
+    elif damage == 'coverage_target': financial['decision_coverage']['target_met'] = False
+    elif damage == 'coverage_gap': financial['decision_coverage']['unmeasured_slots'] = [{'slot': 5977320}]
+    assert probe.passed(result, manifest) is (damage == 'none')
+    assert financial['continuous_duration_qualified'] is False
+
+
 @pytest.mark.parametrize('damage', ['none', 'volume', 'sequence', 'orders', 'model_calls', 'source', 'prepare', 'profile', 'final_history'])
 def test_history_pass_requires_declared_native_history_and_preparation(damage):
     result, manifest = history_completed()
@@ -215,8 +258,10 @@ def test_cold_checkpoint_proof_reads_real_stopped_pair_without_modifying_it(tmp_
     import shutil
     import sqlite3
     from contextlib import closing
-    from test_packet_history import history
+
     from test_detached_timings import NOW
+    from test_packet_history import history
+
     from app.execution import incremental_restore, packet_history, restore
     source = tmp_path / 'seed'
     source.mkdir(mode=0o700)
@@ -245,7 +290,8 @@ def test_cold_checkpoint_proof_reads_real_stopped_pair_without_modifying_it(tmp_
     assert before == {p.name: p.read_bytes() for p in owner.iterdir()}
 
 
-def test_worker_passes_checkpoint_profile_to_both_cases(tmp_path, monkeypatch):
+@pytest.mark.parametrize('financial', ['absent', 'passed', 'failed', 'changed', 'incomplete'])
+def test_worker_passes_checkpoint_profile_to_both_cases(tmp_path, monkeypatch, financial):
     import sys
     from types import SimpleNamespace
     result, manifest = history_completed()
@@ -273,11 +319,35 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
     workload.write_text('fixture'); checker.write_text('fixture')
     monkeypatch.setattr(probe, 'OVERLAYS', {'runner.py': str(runner), 'workload.py': str(workload)})
     manifest['files'] = {p.name: probe.sha(p) for p in (runner, workload, checker)}
+    helper = tmp_path / 'helper'
+    if financial != 'absent':
+        for name in probe.FINANCIAL_FILES:
+            path = helper / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('immutable child workload')
+        manifest.update(financial_history_profile=probe.FINANCIAL_PROFILE,
+                        financial_history_files={n: probe.sha(helper / n) for n in probe.FINANCIAL_FILES})
+        if financial == 'changed':
+            (helper / probe.FINANCIAL_FILES[0]).write_text('changed child workload')
+    launches = []
+    def child(args, **kwargs):
+        launches.append(args)
+        assert kwargs['timeout'] == probe.FINANCIAL_TIMEOUT_SECONDS
+        assert kwargs['check'] is True and args[1:4] == ['-I', '-W', 'error']
+        if financial == 'failed':
+            raise probe.subprocess.CalledProcessError(1, args)
+        folder = tmp_path / 'evidence/financial-history'
+        folder.mkdir()
+        value = financial_completed()
+        if financial == 'incomplete':
+            value['decision_slots'] = 71
+        (folder / 'result.json').write_text(json.dumps(value))
+    monkeypatch.setattr(probe.subprocess, 'run', child)
     manifest_path = tmp_path / 'manifest.json'
     manifest_path.write_text(json.dumps(manifest))
     def mapped(path):
         return {'/workload/manifest.json': manifest_path, '/workload/check.py': checker,
-                '/evidence': tmp_path / 'evidence'}.get(str(path), Path(path))
+                '/evidence': tmp_path / 'evidence', '/opt/trade-bot': helper}.get(str(path), Path(path))
     monkeypatch.setattr(probe, 'Path', mapped)
     monkeypatch.setattr(probe, 'checkpoint_proof', lambda p: {
         'version': 'execution-row-checkpoint-v1', 'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
@@ -285,7 +355,18 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
     monkeypatch.setitem(sys.modules, 'soak_memory', SimpleNamespace(cgroup_memory=lambda: {
         'status': 'OBSERVED', 'max_bytes': 2*1024**3, 'events': {'oom': 0, 'oom_kill': 0}}))
     (tmp_path / 'evidence').mkdir()
+    if financial in ('failed', 'changed', 'incomplete'):
+        with pytest.raises((probe.subprocess.CalledProcessError, ValueError)):
+            probe.worker()
+        saved = json.loads((tmp_path / 'evidence/result.json').read_text())
+        assert saved['status'] == 'FAILED' and saved['cases'] == []
+        assert len(launches) == int(financial != 'changed')
+        assert not (tmp_path / 'evidence/call').exists()
+        if financial == 'incomplete':
+            assert saved['financial_history']['decision_slots'] == 71
+        return
     finished = probe.worker()
+    assert len(launches) == int(financial == 'passed')
     assert finished['status'] == 'HISTORY_RECOVERY_PASSED'
     assert [case['storage_profile'] for case in finished['cases']] == [probe.STORAGE_PROFILE] * 2
 
@@ -403,6 +484,12 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
             case['checkpoint_proof'] = {'version': 'execution-row-checkpoint-v1',
                 'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
                 'files_sha256': {p.name: probe.sha(p) for p in owner.iterdir()}}
+        financial = completed_result['financial_history'] = financial_completed()
+        owner = output / 'data/financial-history/owner'
+        owner.mkdir(parents=True)
+        for name in financial['checkpoint_proof']['files_sha256']:
+            (owner / name).write_bytes(b'controlled accumulation source')
+        financial['checkpoint_proof']['files_sha256'] = {p.name: probe.sha(p) for p in owner.iterdir()}
         (output / 'data/result.json').write_text(json.dumps(completed_result))
         def stopped(args):
             result = command(args)

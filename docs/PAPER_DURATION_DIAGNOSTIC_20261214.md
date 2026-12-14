@@ -15,6 +15,18 @@ and reporting helper `c26cb4a6b0814fceb8e57be9ec3e9e3c7c638a57` remain the
 investigation identities. Earlier bounded and short reporting passes remain
 evidence for their exact artifacts; they do not qualify this failed duration.
 
+## Confirmed native cause (latest operator evidence)
+
+The retained order event now identifies `FixtureProcessTimeout`. The fifth entry
+spent 2.818087 seconds in settlement/reservation and spawned its native child with
+only **0.115401 seconds** remaining. Native transport failed after 0.166970 seconds;
+the child recorded imports only. This supersedes the unresolved discriminator
+below. The order remains UNKNOWN: absence of a later trace is not proof of no
+acceptance. The [targeted repair and short reproduction](PAPER_ENTRY_DEADLINE_REPAIR_20261214.md)
+remove repeated original approval validation while preserving the original
+five-second lease, durable charge/attempt, reservation and reconciliation rules.
+No further operator diagnostic read is required for this cause.
+
 ## Reproduced diagnostic defect
 
 `paper-session-report.py:decision_evidence` already distinguishes missing JSON,
@@ -44,7 +56,8 @@ No raw decision payload, private path or arbitrary prose enters this metadata.
 No timeout, size bound, execution rule, fixture schedule, financial write or
 qualification criterion changes. This harness correction cannot repair or pass
 the retained run. Changed reporting bytes would require their own matching short
-reporting evidence before any later duration launch. No new host run is requested.
+reporting evidence before any later duration launch. That diagnostic-only change
+did not request a new host run; the confirmed-cause repair above supersedes it.
 
 ## Validation and decision
 
@@ -63,7 +76,7 @@ bytes, and all report `OPEN`. That 219.10-second experiment uses sparse captures
 so it does not reproduce the host's continuous four-hour accumulation or close
 the host failure. All 346 tracked application files match the installed package.
 
-## Confirmed fifth-entry outcome and next discriminator
+## Earlier fifth-entry outcome and discriminator
 
 The subsequent operator output records four entry fills, four exit fills and four
 completed round trips. The fifth scheduled entry, `degen:5977368:portfolio:0`,
@@ -99,7 +112,7 @@ results are in the existing [validation record](PAPER_DURATION_DIAGNOSTIC_VALIDA
 These injected failures distinguish evidence, not the unknown host cause. No
 runtime or test-harness behavior was changed in this follow-up.
 
-The [one current operator procedure](PAPER_NEXT_SESSION.md) now reads the exact
+The preceding read-only operator procedure requested the exact
 attempted order, its recorded exception class, recovery events and cycle timing.
 A native timeout/child failure calls for a focused acceptance/deadline reproduction;
 a completed native trace with a failed journal commit calls for the transaction

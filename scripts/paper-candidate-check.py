@@ -36,7 +36,7 @@ def module(name):
 host = module('paper-soak-host')
 recovery = module('paper-recovery-check')
 BOUNDS = (recovery.WORKER_TIMEOUT_SECONDS + 150, 600, 1500)
-CONTROLLER_TIMEOUT_SECONDS = 7800  # Stage bounds + 1,200 s build + launch/cleanup headroom.
+CONTROLLER_TIMEOUT_SECONDS = 7800 + recovery.FINANCIAL_TIMEOUT_SECONDS  # Separate accumulation phase; existing entry deadlines unchanged.
 MAX_STATUS_READ_FAILURES = 3
 
 

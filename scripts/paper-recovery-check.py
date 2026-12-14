@@ -16,6 +16,8 @@ import os
 import re
 import signal
 import sqlite3
+import subprocess
+import sys
 import tempfile
 from contextlib import closing
 from decimal import Decimal, InvalidOperation
@@ -29,7 +31,10 @@ STORED_FILES = {'check.py', 'runner.py', 'workload.py', 'paper-soak-host.py', 'p
 HISTORY_PROFILE = 'retained-flat-history-v1'
 STORAGE_PROFILE = 'row-checkpoint-v1'
 OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
-WORKER_TIMEOUT_SECONDS = 3900  # Two (900 + 720 + 75 + 90) cases plus 330 s startup/cleanup.
+FINANCIAL_PROFILE = 'six-lifecycle-real-entry-clock-v1'
+FINANCIAL_FILES = ('tests/accumulated_entry_check.py', 'tests/test_paper_activity_market.py')
+FINANCIAL_TIMEOUT_SECONDS = 600
+WORKER_TIMEOUT_SECONDS = 3900 + FINANCIAL_TIMEOUT_SECONDS  # Existing cases plus a separate short accumulation check.
 
 
 def module(name):
@@ -187,6 +192,8 @@ def start(evidence, checkout, *, history_profile=None, storage_profile=None, run
                     'history_profile': history_profile,
                     'storage_profile': storage_profile,
                     'observation_profile': OBSERVATION_PROFILE,
+                    'financial_history_profile': FINANCIAL_PROFILE,
+                    'financial_history_files': {name: sha(ROOT / name) for name in FINANCIAL_FILES},
                     'artifact_inputs_sha256': prior['artifact_inputs_sha256'],
                     'artifact_selection': 'QUALIFIED_SERIES' if evidence else 'PINNED_IMAGE_DIAGNOSTIC',
                     'harness_overlay': OVERLAYS, 'qualification_ready': False, 'live_enabled': False,
@@ -218,8 +225,36 @@ def start(evidence, checkout, *, history_profile=None, storage_profile=None, run
             'scope': 'Continuous history/recovery diagnostic only; daily PAPER is not resumed', 'live_enabled': False}
 
 
+def financial_passed(financial):
+    """Reject an incomplete short proof before spending time on retained history."""
+    try:
+        entries, proof, coverage = financial['entries'], financial['checkpoint_proof'], financial['decision_coverage']
+        return not (financial['profile'] != FINANCIAL_PROFILE
+                    or financial['status'] != 'ACCUMULATED_HISTORY_PASSED'
+                    or financial['clock'] != 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS'
+                    or financial['continuous_duration_qualified'] is not False
+                    or financial['provider_calls'] is not False or financial['live_enabled'] is not False
+                    or financial['orders'] != {'FILLED': 12} or financial['model_calls'] != 66
+                    or financial['decision_slots'] != 72 or financial['entry_halted_after_reopen'] != 1
+                    or coverage['expected'] != 72 or coverage['evaluated'] != 72
+                    or coverage['target_met'] is not True or coverage['unmeasured_slots'] != []
+                    or financial['completed_round_trips'] != 6 or financial['final_accounting'] != 'VERIFIED_FLAT'
+                    or len(entries) != 6 or [e['slot'] for e in entries] != [5977320 + 12*i for i in range(6)]
+                    or any(e['transport_status'] != 'COMPLETE' or not (0 < e['transport_seconds']
+                           <= e['remaining_at_spawn_seconds'] / 2 < 5) for e in entries)
+                    or proof['restore']['status'] != 'VERIFIED' or proof['source_unchanged'] is not True
+                    or set(proof['files_sha256']) != {'options.db', 'options.db.authority.db'}
+                    or any(not re.fullmatch('[a-f0-9]{64}', h) for h in proof['files_sha256'].values()))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def passed(result, manifest):
     try:
+        if (manifest.get('financial_history_profile') is not None
+                and (manifest['financial_history_profile'] != FINANCIAL_PROFILE
+                     or not financial_passed(result['financial_history']))):
+            return False
         history_profile = manifest.get('history_profile')
         storage_profile = manifest.get('storage_profile')
         observation_profile = manifest.get('observation_profile')
@@ -301,7 +336,8 @@ def status(output):
         raise ValueError('RECOVERY_CONTAINER_ISOLATION_CHANGED')
     result = host.load_optional(output / 'data/result.json')
     active = result.get('active_case')
-    active_result = host.load_optional(output / 'data' / active.lower() / 'result.json') if active in ('CALL', 'PUT') else None
+    folder = {'CALL': 'call', 'PUT': 'put', 'FINANCIAL_HISTORY': 'financial-history'}.get(active)
+    active_result = host.load_optional(output / 'data' / folder / 'result.json') if folder else None
     history_progress = host.load_optional(output / 'data' / active.lower() / 'history-progress.json') if active in ('CALL', 'PUT') else None
     outcome = 'RUNNING' if item['State']['Running'] else 'INCOMPLETE'
     if item['State']['Status'] == 'exited':
@@ -318,6 +354,12 @@ def status(output):
             try:
                 complete = all(sha(output / 'data' / case['right'].lower() / 'terminal-report.json')
                                == case['terminal_audit']['report_sha256'] for case in result['cases'])
+            except OSError:
+                complete = False
+        if complete and receipt.get('financial_history_profile'):
+            try:
+                complete = all(sha(output / 'data/financial-history/owner' / name) == digest
+                               for name, digest in result['financial_history']['checkpoint_proof']['files_sha256'].items())
             except OSError:
                 complete = False
         outcome = ('HISTORY_RECOVERY_PASSED' if receipt.get('history_profile') else 'CONTINUOUS_RECOVERY_PASSED') if complete else 'FAILED'
@@ -344,6 +386,29 @@ def worker():
               'qualification_ready': False, 'provider_calls': False, 'live_enabled': False}
     output = Path('/evidence')
     try:
+        if manifest.get('financial_history_profile') is not None:
+            if (manifest['financial_history_profile'] != FINANCIAL_PROFILE
+                    or set(manifest['financial_history_files']) != set(FINANCIAL_FILES)
+                    or any(sha(Path('/opt/trade-bot') / name) != digest
+                           for name, digest in manifest['financial_history_files'].items())):
+                raise ValueError('FINANCIAL_HISTORY_HARNESS_CHANGED')
+            result['active_case'] = 'FINANCIAL_HISTORY'
+            save(output / 'result.json', result)
+            bootstrap = ("import importlib.util;from pathlib import Path;"
+                "s=importlib.util.spec_from_file_location('proof','/opt/trade-bot/scripts/paper-soak-proof.py');"
+                "p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();"
+                "import os;os.sched_setaffinity(0,sorted(os.sched_getaffinity(0))[:2]);"
+                "from accumulated_entry_check import run;run(Path('/evidence/financial-history'))")
+            with (output / 'financial-history.log').open('w') as log:
+                subprocess.run([sys.executable, '-I', '-W', 'error', '-c', bootstrap],
+                    env={k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL') if k in os.environ},
+                    stdout=log, stderr=subprocess.STDOUT, check=True, timeout=FINANCIAL_TIMEOUT_SECONDS)
+            financial = json.loads((output / 'financial-history/result.json').read_text())
+            financial['checkpoint_proof'] = checkpoint_proof(output / 'financial-history')
+            result['financial_history'] = financial
+            save(output / 'result.json', result)
+            if not financial_passed(financial):
+                raise ValueError('FINANCIAL_HISTORY_COMPLETION_REQUIRED')
         for right, fault in [('CALL', 'CRASH_AFTER_ACCEPT'), ('PUT', 'LOST_ACK')]:
             result['active_case'] = right
             save(output / 'result.json', result)

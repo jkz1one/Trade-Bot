@@ -278,3 +278,15 @@ document review nor sizing qualifies runtime.
   Previous operating history is linked at the exact pre-review Git commit.
 - No `app/` code, risk/deadline setting, stored proof or dependency changed. This
   verification does not establish runtime repair, hardware sizing or release health.
+
+## December 14 accumulated-entry decision
+
+The [deadline repair decision](PAPER_ENTRY_DEADLINE_REPAIR_20261214.md) records the
+confirmed host timeout and the local falsifier of transaction-only consolidation.
+The selected alternative is bounded, engine-owned reuse of successful original
+approval proofs against exact raw SQL evidence; current financial state is always
+rebuilt. This replaces the unsuccessful transaction-scope experiment rather than
+stacking another cache layer. Cold engines and changed evidence use full replay.
+No stored authority/schema, original deadline or risk contract changes. A new
+six-lifecycle check consumes real entry deadlines before loaded recovery and
+endurance; host capacity and sustained acceptance remain unverified.

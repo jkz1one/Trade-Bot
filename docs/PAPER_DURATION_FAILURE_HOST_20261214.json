@@ -71,12 +71,12 @@
     "enrollment_modified": false
   },
   "interpretation": {
-    "duration": "FAILED_NOT_A_TIMEOUT_IN_SUPPLIED_RESULT",
+    "duration": "FAILED_AFTER_NATIVE_ENTRY_TIMEOUT",
     "production_image_migration_provider": "NOT_REACHED_BY_THIS_FOLLOW_RUN",
-    "root_cause": "UNDETERMINED_PENDING_NATIVE_ACCEPTANCE_EVENT_AND_TIMING",
+    "root_cause": "NATIVE_ENTRY_BUDGET_EXHAUSTED_DURING_OWNER_SETTLEMENT",
     "stopped_accounting": "NOT_VERIFIED",
     "host_memory_pressure": "NOT_ESTABLISHED_BY_TREE_RSS_ALONE",
-    "action": "Read exact attempted order, ATTEMPT_UNCERTAIN error class and cycle timing; no unchanged relaunch, retry or qualification.",
+    "action": "Repair measured duplicate approval replay, then validate the new immutable image; preserve UNKNOWN reservation and failed evidence.",
     "decision_evidence": "READABLE_COMPLETE_RESULT_RECORDS_UNKNOWN_NOT_MISSING_OR_OVERSIZED",
     "execution": "FOUR_REPORTED_ROUND_TRIPS_THEN_FIFTH_SCHEDULED_ENTRY_UNKNOWN"
   },
@@ -193,5 +193,72 @@
         "bytes": 94131
       }
     ]
+  },
+  "native_attempt_observation": {
+    "source": "Operator-supplied read-only native order/events and cycle timing, December 14, 2026; selected fields preserved, not an independent stopped-account audit.",
+    "cycle_key": "degen:5977368:portfolio:0",
+    "client_id": "option-e066a2177d6c47d18c78aa176dc00580",
+    "order_status": "UNKNOWN",
+    "attempted_at": "2026-10-28T18:00:12.334392+00:00",
+    "order_id": null,
+    "events": [
+      {
+        "at": "2026-10-28T18:00:10.980760+00:00",
+        "kind": "PORTFOLIO_RESERVED"
+      },
+      {
+        "at": "2026-10-28T18:00:10.980760+00:00",
+        "kind": "SHARED_SCOPE_ENTRY_SELECTED"
+      },
+      {
+        "at": "2026-10-28T18:00:12.334392+00:00",
+        "kind": "PORTFOLIO_ATTEMPT_STARTED"
+      },
+      {
+        "at": "2026-10-28T18:00:12.334392+00:00",
+        "kind": "ATTEMPT_UNCERTAIN",
+        "error_class": "FixtureProcessTimeout"
+      }
+    ],
+    "cycle_seconds": 6.773834,
+    "packet_sequence": 1439,
+    "packet_age_seconds": 1.49646,
+    "native": {
+      "elapsed_seconds": 0.119,
+      "parent_phase": "RESPONSE_READ",
+      "child_trace_status": "OBSERVED",
+      "child_stages": [
+        {
+          "stage": "IMPORTS",
+          "elapsed_seconds": 7e-06,
+          "cpu_seconds": 5e-06
+        }
+      ]
+    },
+    "phases": {
+      "ENTRY_REVIEW": {
+        "elapsed_seconds": 0.304525
+      },
+      "ADMISSION": {
+        "elapsed_seconds": 1.353556,
+        "local_age_seconds": 4.410884,
+        "quote_age_seconds": 5.410884
+      },
+      "ENTRY_SETTLEMENT_AND_RESERVATION": {
+        "elapsed_seconds": 2.818087
+      },
+      "NATIVE_ACCEPT_SPAWN": {
+        "elapsed_seconds": 0.003222,
+        "remaining_at_start_seconds": 0.115401
+      },
+      "NATIVE_ACCEPT_TRANSPORT": {
+        "elapsed_seconds": 0.16697,
+        "status": "FAILED"
+      },
+      "NATIVE_ACCEPT": {
+        "elapsed_seconds": 0.208111,
+        "status": "FAILED"
+      }
+    }
   }
 }

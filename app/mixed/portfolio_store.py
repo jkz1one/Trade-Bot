@@ -1,7 +1,10 @@
 """Transaction-bound two-play evidence in the existing owner's restore-fenced journal."""
 
 import json
+import sys
+from collections import OrderedDict
 from datetime import datetime
+from threading import Lock
 
 from app.execution.engine import ExecutionBlocked
 from app.mixed.accounting import reconstruct
@@ -14,6 +17,54 @@ from app.options.lifecycle import TERMINAL, OptionIntent
 TABLES = frozenset(
     {"execution_portfolio_control", "execution_portfolio_orders", "execution_portfolio_decisions"}
 )
+
+_MAX_REPLAY_BYTES = 8 * 1024 * 1024
+
+
+class _ApprovalProofCache:
+    """Bound pure original-approval proofs to one engine lifetime and exact SQL inputs.
+
+    Current financial state is never retained. Every caller rereads its rows and
+    events, and changed evidence requires full replay. Cold engines start empty.
+    """
+
+    def __init__(self):
+        self.proofs = OrderedDict()
+        self.size = 0
+        self.lock = Lock()
+
+    def verify(self, engine, policy, row, events, attempts):
+        key = (policy.model_dump_json(), engine.limits.account_id, engine.limits.population_id,
+               engine.venue.venue_id, tuple(row), tuple(tuple(e) for e in events),
+               tuple(tuple(a) for a in attempts))
+        client = row['client_id']
+        with self.lock:
+            previous = self.proofs.get(client)
+            hit = previous is not None and previous[0] == key
+            if hit:
+                self.proofs.move_to_end(client)
+        if hit:
+            # Parse a new intent; no mutable model can become a cached authority.
+            return intent(row)
+        result = _replay_order(engine, policy, row, events, attempts)
+        weight = _proof_bytes(key) + 256
+        with self.lock:
+            previous = self.proofs.pop(client, None)
+            if previous is not None:
+                self.size -= previous[1]
+            if weight <= _MAX_REPLAY_BYTES:
+                while self.proofs and self.size + weight > _MAX_REPLAY_BYTES:
+                    _, (_, old_weight) = self.proofs.popitem(last=False)
+                    self.size -= old_weight
+                self.proofs[client] = key, weight
+                self.size += weight
+        return result
+
+
+def _proof_bytes(value):
+    # Keys contain only nested tuples of raw SQLite values and frozen bindings.
+    # Count shared values again: this deliberately overestimates retained memory.
+    return sys.getsizeof(value) + (sum(_proof_bytes(v) for v in value) if isinstance(value, tuple) else 0)
 
 
 def enroll(engine, db, policy, now, *, create):
@@ -98,8 +149,9 @@ def history(engine, db, policy, now, *, exclude=None, snapshot=None):
     events, reservations, terminals = [], [], []
     observations = {o.client_id: o for o in (*snapshot.orders, *snapshot.stock_orders)}
     rows = db.execute("SELECT * FROM execution_portfolio_orders ORDER BY rowid").fetchall()
-    # This one read belongs to the caller's current SQLite transaction. Do not
-    # retain event rows or verification results across calls, writes or restarts.
+    # Always read current evidence, including writes made by this transaction.
+    # The engine may reuse only byte-identical original approval proofs;
+    # current history, projections and financial authority are never cached.
     proofs = {r["client_id"]: {"PORTFOLIO_RESERVED": [], "PORTFOLIO_ATTEMPT_STARTED": []}
               for r in rows}
     if rows:
@@ -111,7 +163,7 @@ def history(engine, db, policy, now, *, exclude=None, snapshot=None):
             proofs[event["client_id"]][event["kind"]].append(event)
     for row in rows:
         proof = proofs[row["client_id"]]
-        i = _verify_order(engine, policy, row, proof["PORTFOLIO_RESERVED"],
+        i = _verify_order(engine, db, policy, row, proof["PORTFOLIO_RESERVED"],
                           proof["PORTFOLIO_ATTEMPT_STARTED"])
         o = observations.pop(i.client_id, None)
         if o:
@@ -220,10 +272,20 @@ def verify_order(engine, db, policy, row):
         "SELECT * FROM execution_events WHERE client_id=? AND kind='PORTFOLIO_ATTEMPT_STARTED'",
         (row["client_id"],),
     ).fetchall()
-    return _verify_order(engine, policy, row, events, attempts)
+    return _verify_order(engine, db, policy, row, events, attempts)
 
 
-def _verify_order(engine, policy, row, events, attempts):
+def _verify_order(engine, db, policy, row, events, attempts):
+    if not db.in_transaction:
+        return _replay_order(engine, policy, row, events, attempts)
+    cache = getattr(engine, '_portfolio_approval_proofs', None)
+    if cache is None:
+        cache = _ApprovalProofCache()
+        engine._portfolio_approval_proofs = cache
+    return cache.verify(engine, policy, row, events, attempts)
+
+
+def _replay_order(engine, policy, row, events, attempts):
     from app.mixed.governor import _admit_validated_history as admit_stock
     from app.mixed.models import StockProposal
     from app.mixed.portfolio_admission import _admit_validated_history as admit_portfolio_option
