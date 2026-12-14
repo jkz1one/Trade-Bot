@@ -4,6 +4,7 @@ import asyncio
 import importlib.util
 import json
 import os
+import re
 import resource
 import sqlite3
 import time
@@ -188,7 +189,7 @@ def require_entry_diagnostic(value):
                 'COMPLETE_ORIGINAL_ENTRY_DIAGNOSTIC_REQUIRED')
 
 
-def reject_recorded_failure(report, *, fixture_entry_cycle=None):
+def reject_recorded_failure(report, *, fixture_entry_cycle=None, metrics=None):
     """Stop on evidence that already makes the final soak gate fail."""
     timing = report.get('runtime_timing') or {}
     if timing.get('status') == 'UNAVAILABLE' or not isinstance(timing.get('by_status'), dict):
@@ -201,14 +202,31 @@ def reject_recorded_failure(report, *, fixture_entry_cycle=None):
         assert not storage.get('dropped'), 'Timing records dropped'
         assert not storage.get('write_failures'), 'Timing write failure'
     if fixture_entry_cycle is not None:
-        # This fixture emits ENTER once, then HOLD forever. A completed rejection
-        # of that exact decision makes its required round trip impossible. Zero
-        # fills, a pending decision or unrelated HOLDs are not this evidence.
+        # A completed rejection of a requested fixture entry makes its required
+        # round trip impossible. Unavailable reporting evidence is a distinct
+        # failure; neither pending decisions nor unrelated HOLDs prove rejection.
         for decision in (*report.get("first_decisions", []), *report.get("decisions", [])):
             if (decision.get("cycle_key") == fixture_entry_cycle
                     and decision.get("stored_status") == "COMPLETE"
                     and decision.get("status") != ["OPEN"]):
-                reason = ";".join(decision.get("reason") or ["OUTCOME_UNAVAILABLE"])
+                issue = decision.get('evidence_issue')
+                issue = issue if issue in ('MISSING', 'INVALID_JSON', 'TOO_LARGE') else 'UNKNOWN'
+                if metrics is not None:
+                    key, size = decision.get('cycle_key'), decision.get('evidence_bytes')
+                    metrics['fixture_entry_failure'] = {
+                        'cycle_key': key if isinstance(key, str) and re.fullmatch(
+                            r'degen:[0-9]{1,12}:portfolio:[0-9]{1,6}', key) else None,
+                        'stored_status': 'COMPLETE',
+                        'status': reports.codes(decision.get('status')),
+                        'reason': reports.codes(decision.get('reason')),
+                        'evidence_available': (decision['evidence_available']
+                            if type(decision.get('evidence_available')) is bool else None),
+                        'evidence_issue': issue,
+                        'evidence_bytes': size if type(size) is int and size >= 0 else None,
+                    }
+                if decision.get('evidence_available') is False:
+                    raise ValueError('SOAK_FIXTURE_EVIDENCE_UNAVAILABLE:' + issue)
+                reason = ";".join(reports.codes(decision.get("reason")) or ["OUTCOME_UNAVAILABLE"])
                 raise AssertionError("Known fixture entry failed: " + reason)
 
 
@@ -658,10 +676,10 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                         metrics["report_reads"] += 1
                         save(output / "latest-report.json", report)
                         diagnostic()  # Save the failed original clocks before the guard raises.
-                        reject_recorded_failure(report, fixture_entry_cycle=metrics["fixture_entry_cycle"])
+                        reject_recorded_failure(report, fixture_entry_cycle=metrics["fixture_entry_cycle"], metrics=metrics)
                         if activity:
                             for key in requested_entries:
-                                reject_recorded_failure(report, fixture_entry_cycle=key)
+                                reject_recorded_failure(report, fixture_entry_cycle=key, metrics=metrics)
                             elapsed_slots = sum(elapsed >= min((slot + 1) * 300, seconds) for slot in activity_slots)
                             if report['run_execution']['completed_round_trips'] < elapsed_slots:
                                 raise ValueError('ACTIVITY_SCHEDULED_ROUND_TRIP_MISSING')
@@ -681,7 +699,7 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                 metrics["opening_restore_profile"] = profile.report(db, final["entry_freshness"])
         assert not any(child.returncode is None for child in children), "Unreaped native child"
         assert not metrics["native_snapshot_failures"], "Native snapshot deadline/read failure"
-        reject_recorded_failure(final, fixture_entry_cycle=metrics["fixture_entry_cycle"])
+        reject_recorded_failure(final, fixture_entry_cycle=metrics["fixture_entry_cycle"], metrics=metrics)
         assert final["run_execution"]["completed_round_trips"] >= 1, (
             "Known fixture lifecycle did not complete"
         )

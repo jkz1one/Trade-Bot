@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: complete one pinned session (December 13)
+## Current work: diagnose the pinned duration failure (December 14)
 
 The user's current priority is delivery of one dependable end-to-end run. Freeze
 feature additions and tuning until that result exists. The first
@@ -15,8 +15,15 @@ was [interrupted during recovery](PAPER_CONTROLLER_INTERRUPTION_20261211.md).
 The [journal and scoped correction](PAPER_MAINTENANCE_REPAIR_20261211.md)
 strongly support maintenance as the trigger. The [server probe passed](PAPER_MAINTENANCE_PASS_HOST_20261211.json)
 and the [fresh candidate passed](PAPER_FOLLOW_HOST_20261213.json) on the same
-image. The follow controller verified the three bounded stages and entered
-reporting. The short reporting result and all later gates remain pending.
+image. The follow controller verified the three bounded stages and the short
+reporting check completed two round trips. The [duration receipt](PAPER_DURATION_FAILURE_HOST_20261214.json)
+now fails after 14,447.33 seconds with `Known fixture entry failed: OUTCOME_UNAVAILABLE`;
+all 8,313 native snapshots succeeded. Production-image, migration and provider
+checks were not reached. The [diagnostic review](PAPER_DURATION_DIAGNOSTIC_20261214.md)
+identifies a reproducible loss of the report's specific failure reason. Read the
+retained host decision summary and size before selecting the execution/reporting
+repair. Do not launch another unchanged duration or reinterpret the stopped run
+as passed. This is investigation within the same work order, not a new release plan.
 The [handoff review](PAPER_FOLLOW_20261211.md) records the reason to automate the remaining transitions and bind short reporting to
 the identical duration harness. The approved acceptance criteria still apply.
 

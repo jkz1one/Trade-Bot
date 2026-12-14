@@ -1,38 +1,39 @@
 # Current PAPER operator procedure
 
-The [December 13 server receipt](PAPER_FOLLOW_HOST_20261213.json) confirms that
-candidate `nkxb6ltu` passed recovery, entry and repeated entry on runtime `e88cb06`.
-Helper `c26cb4a` verified those results and started the reporting check. At the
-first observation the worker had yet to publish progress. The missing file
-message preceded the successful launch and status read.
+The [December 14 receipt](PAPER_DURATION_FAILURE_HOST_20261214.json) confirms that
+candidate `nkxb6ltu` passed its bounded checks and reporting completed two round
+trips. Duration then failed after 4 hours 47 seconds with
+`Known fixture entry failed: OUTCOME_UNAVAILABLE`. Production-image, migration
+and authentic-provider gates were not reached. The provider session date in the
+record is a request, not proof of a scheduled or completed provider check.
 
-**Use only the status command below.** The controller advances automatically.
-Leave the worker, retained files and image in place. You can disconnect SSH.
-A reboot would interrupt active services and clear the transient provider timer.
+Preserve the failed run, runtime `e88cb06`, image `905a55cc...` and earlier passing
+evidence. Do not relaunch the follow controller, qualify the failed duration,
+change limits or reset the account. The [diagnostic review](PAPER_DURATION_DIAGNOSTIC_20261214.md)
+describes the specific unresolved evidence and the local diagnostic correction.
 
-## Read progress after reconnecting
+## Read the saved failure once
+
+Run this read-only block and return its output. It reads the failed disposable
+worker's report, traceback and result sizes; it does not rerun trades or touch
+the deployed account. No fetch, installation or new helper is required.
 
 ```bash
-run=/var/lib/trade-bot-paper-soak/trade-bot-follow-nkxb6ltu
-python3 -I "$run/source/scripts/paper-follow.py" status --evidence "$run"
+python3 -I - <<'PY'
+import json, sqlite3
+from pathlib import Path
+p = Path('/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-e88cb0623529-63hdzqjz/data/run')
+for name, keys in [('latest-report.json', ('first_decisions', 'decisions', 'run_execution', 'runtime_failures', 'publication_failures')), ('progress.json', ('failure', 'failure_evidence', 'fixture_entry_cycle', 'entry_model_calls'))]:
+    f = p / name
+    r = json.loads(f.read_text()) if f.exists() else {}
+    print(name, json.dumps({k: r.get(k) for k in keys}, indent=2))
+f = p / 'worker.log'
+print('WORKER LOG', f.read_text()[-5000:] if f.exists() else 'Missing worker.log')
+with sqlite3.connect((p / 'owner/options.db').as_uri() + '?mode=ro', uri=True) as db:
+    print('RECENT RESULT SIZES', db.execute('SELECT cycle_key,status,length(CAST(result_json AS BLOB)) FROM execution_option_opportunities ORDER BY rowid DESC LIMIT 6').fetchall())
+PY
 ```
 
-| Result | Meaning |
-| --- | --- |
-| `RUNNING` | See `active_stage` and `current`. Reporting needs 335 measured seconds and duration needs 21,480. Allow additional time for startup and verification. While the controller is running, a stopped child may briefly show `INCOMPLETE` as independent verification begins. Let the controller handle that step. |
-| `PROVIDER_SCHEDULED` | The offline gate reached a closed or premature window. The `BLOCKED` receipt inside `offline_release` is retained. The one-time check targets Monday, December 14 at 10:05 a.m. Eastern. The requested session date alone does not confirm scheduling. |
-| `FAILED`, `INTERRUPTED`, `INCOMPLETE`, `BLOCKED`, unconfirmed or unavailable | Stop and preserve the exact status, phase, evidence paths and controller log. Do not relaunch, retry qualification manually or reset the account. |
-| `PAPER_RELEASE_GATES_PASSED` | Review the independently verified bundle and current provider freshness before any paused installation. Check `current.paused_installation_current` separately. Provider observations expire for this purpose after five minutes or at session close. |
-
-The controller started at 10:10 p.m. Eastern on Sunday, December 13. A check
-around 10:20 p.m. should show the transition to duration if reporting passed.
-The two measured windows alone run until at least 4:14 a.m. Monday. Verification,
-image checks and migration on a copy take additional time. Look for
-`PROVIDER_SCHEDULED` before the morning session. The same command follows
-the new release result after the provider handoff.
-
-The [handoff review](PAPER_FOLLOW_20261211.md) covers the guards and local results.
-The existing owner, enrollment, $1,000 PAPER bankroll, $1 daily and $5 total AI
-budgets, risk limits, daily timer and review hold stay in place. Installation,
-connected PAPER operation and any live pilot remain separate. The last confirmed
-deployment is `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. LIVE stays disabled.
+The original owner, enrollment, $1,000 PAPER bankroll, $1 daily and $5 total AI
+budgets, risk limits, daily timer and review hold stay in place. The last confirmed
+deployment remains `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. LIVE is disabled.

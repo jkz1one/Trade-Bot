@@ -133,8 +133,11 @@ def test_soak_rejects_terminal_loss_of_its_only_fixture_entry(reason):
               'run_execution': {'entry_fills': 0, 'completed_round_trips': 0}}
     # Without this exact fixture expectation, a timely HOLD is legitimate.
     reject_recorded_failure(report)
+    metrics = {}
     with pytest.raises(AssertionError, match='Known fixture entry failed: ' + reason):
-        reject_recorded_failure(report, fixture_entry_cycle='fixture-entry')
+        reject_recorded_failure(report, fixture_entry_cycle='fixture-entry', metrics=metrics)
+    assert metrics['fixture_entry_failure']['status'] == ['HOLD']
+    assert metrics['fixture_entry_failure']['reason'] == [reason]
 
 
 @pytest.mark.parametrize('where', ['first_decisions', 'decisions'])
@@ -165,6 +168,50 @@ def test_soak_finds_fixture_failure_after_first_decision_summary():
                    'status': ['HOLD'], 'reason': ['ORIGINAL_PLAN_DEADLINE_EXPIRED']}]}
     with pytest.raises(AssertionError, match='Known fixture entry failed'):
         reject_recorded_failure(report, fixture_entry_cycle='fixture-entry')
+
+
+@pytest.mark.parametrize('damage', ['MISSING', 'INVALID_JSON', 'TOO_LARGE'])
+def test_fixture_guard_retains_reporter_evidence_failure_without_calling_it_a_rejected_trade(damage):
+    from soak_worker import reject_recorded_failure, reports
+
+    key = 'degen:5977368:portfolio:0'
+    raw = {'MISSING': None, 'INVALID_JSON': 'invalid'}.get(damage)
+    if damage == 'TOO_LARGE':
+        raw = json.dumps({'status': 'OPEN', 'private': 'x' * reports.MAX_DECISION_BYTES})
+    with sqlite3.connect(':memory:') as db:
+        db.execute('CREATE TABLE execution_option_opportunities(cycle_key,result_json)')
+        db.execute('INSERT INTO execution_option_opportunities VALUES(?,?)', (key, raw))
+        before = db.total_changes
+        decision = reports.decision_evidence(db, key)
+        assert db.total_changes == before
+    report = {'runtime_timing': {'by_status': {}}, 'runtime_failures': [],
+              'publication_failures': [], 'decisions': [
+                  {'cycle_key': key, 'stored_status': 'COMPLETE', **decision}]}
+    metrics = {}
+    with pytest.raises(ValueError, match='SOAK_FIXTURE_EVIDENCE_UNAVAILABLE:' + damage):
+        reject_recorded_failure(report, fixture_entry_cycle=key, metrics=metrics)
+    failure = metrics['fixture_entry_failure']
+    assert failure['cycle_key'] == key and failure['stored_status'] == 'COMPLETE'
+    assert failure['evidence_issue'] == damage and failure['evidence_available'] is False
+    assert failure['evidence_bytes'] == (len(raw.encode()) if raw is not None else None)
+    assert not failure['status'] and not failure['reason']
+    assert len(json.dumps(failure)) < 512 and 'private' not in json.dumps(failure)
+
+
+def test_fixture_failure_metadata_excludes_prose_and_non_native_identifiers():
+    from soak_worker import reject_recorded_failure
+
+    private = 'PRIVATE_PATH /var/secret'
+    report = {'runtime_timing': {'by_status': {}}, 'runtime_failures': [],
+              'publication_failures': [], 'decisions': [{
+                  'cycle_key': private, 'stored_status': 'COMPLETE', 'status': ['HOLD'],
+                  'reason': [private], 'evidence_issue': private, 'evidence_bytes': private}]}
+    metrics = {}
+    with pytest.raises(AssertionError, match='Known fixture entry failed: OUTCOME_UNAVAILABLE') as caught:
+        reject_recorded_failure(report, fixture_entry_cycle=private, metrics=metrics)
+    assert 'PRIVATE' not in json.dumps(metrics) + str(caught.value)
+    assert metrics['fixture_entry_failure']['cycle_key'] is None
+    assert metrics['fixture_entry_failure']['evidence_bytes'] is None
 
 
 @pytest.fixture

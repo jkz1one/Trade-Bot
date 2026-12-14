@@ -355,6 +355,34 @@ def test_status_keeps_failed_fixture_schedule_visible(evidence, tmp_path, monkey
     assert path.read_bytes() == before
 
 
+def test_status_retains_exact_unavailable_fixture_decision_without_requalification(evidence, tmp_path, monkeypatch):
+    item, receipt, summary, progress = evidence
+    receipt['data'] = str(tmp_path / 'data')
+    item['Mounts'][0]['Source'] = receipt['data']
+    item['State'].update(Running=False, ExitCode=1)
+    run = Path(receipt['data']) / 'run'
+    run.mkdir(parents=True)
+    failure = {'cycle_key': 'degen:5977368:portfolio:0', 'stored_status': 'COMPLETE',
+               'status': [], 'reason': [], 'evidence_available': False,
+               'evidence_issue': 'TOO_LARGE', 'evidence_bytes': 16777217}
+    progress.update(status='FAILED', failure_class='ValueError',
+                    failure='SOAK_FIXTURE_EVIDENCE_UNAVAILABLE:TOO_LARGE', fixture_entry_failure=failure)
+    host.save(tmp_path / 'host.json', receipt)
+    host.save(run / 'progress.json', progress)
+    before = {p: p.read_bytes() for p in (tmp_path / 'host.json', run / 'progress.json')}
+    commands = []
+    def command(args):
+        commands.append(args)
+        return json.dumps([item])
+    monkeypatch.setattr(host, 'command', command)
+    observed = host.status(tmp_path)
+    assert observed['status'] == 'FAILED'
+    assert observed['progress']['fixture_entry_failure'] == failure
+    assert observed['progress']['failure'] == progress['failure']
+    assert commands == [['docker', 'container', 'inspect', receipt['container_id']]]
+    assert all(p.read_bytes() == data for p, data in before.items())
+
+
 def saved_report():
     return {'window_start': '2026-10-28T14:00:00+00:00',
             'window_end': '2026-10-28T14:01:00+00:00',

@@ -1,0 +1,156 @@
+{
+  "version": "paper-duration-diagnostic-validation-v1",
+  "date_new_york": "2026-12-14",
+  "base_commit": "76093a8c0a3609d0ce3ada0f4a96b199727bba51",
+  "runtime_release": "e88cb0623529d3f106744de66681f5a852e833fa",
+  "environment": {
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "application": "INSTALLED_NONEDITABLE",
+    "application_files_compared": 346,
+    "application_file_mismatches": 0,
+    "docker_host_qualification": false
+  },
+  "prechange_reproduction": [
+    {
+      "evidence_issue": "MISSING",
+      "observed_error_class": "AssertionError",
+      "observed_error": "Known fixture entry failed: OUTCOME_UNAVAILABLE"
+    },
+    {
+      "evidence_issue": "INVALID_JSON",
+      "observed_error_class": "AssertionError",
+      "observed_error": "Known fixture entry failed: OUTCOME_UNAVAILABLE"
+    },
+    {
+      "evidence_issue": "TOO_LARGE",
+      "observed_error_class": "AssertionError",
+      "observed_error": "Known fixture entry failed: OUTCOME_UNAVAILABLE"
+    }
+  ],
+  "initial_attempts": [
+    {
+      "name": "new regression before implementation",
+      "tests": 3,
+      "failed": 3,
+      "reason": "new metrics keyword not yet implemented"
+    },
+    {
+      "name": "direct reproduction first import",
+      "status": "TEST_RUNNER_IMPORT_ERROR",
+      "reason": "test namespace path missing; corrected runner then reproduced all three cases"
+    }
+  ],
+  "checks": [
+    {
+      "name": "fixture-evidence-tests",
+      "tests": "92",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "12.213",
+      "xml_sha256": "e594f6322204704b068687b31af3fd05b871fc6605fdee5ab09359779e6fb220"
+    },
+    {
+      "name": "fixture-evidence-final",
+      "tests": "225",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "9.555",
+      "xml_sha256": "4ad816b0fe67bff914ca83224faee29a225c275d8929500370c9e6f2fa423421"
+    },
+    {
+      "name": "duration-decision-probe",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "219.099",
+      "xml_sha256": "7e77879119ab5c3dcf43b2df49f73e061786155b057d8ea58a7f82eae90c3bc5"
+    }
+  ],
+  "accelerated_probe": {
+    "scope": "Accelerated native session; sparse capture history, not continuous host workload",
+    "rows": [
+      {
+        "cycle_key": "degen:5977320:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 36183
+      },
+      {
+        "cycle_key": "degen:5977332:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 52186
+      },
+      {
+        "cycle_key": "degen:5977344:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 67742
+      },
+      {
+        "cycle_key": "degen:5977356:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 83598
+      },
+      {
+        "cycle_key": "degen:5977368:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 99450
+      },
+      {
+        "cycle_key": "degen:5977380:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 115299
+      }
+    ]
+  },
+  "accelerated_probe_source": "\"\"\"One accelerated native session with all six fixture decisions reported.\"\"\"\nimport json\nimport sqlite3\nfrom pathlib import Path\n\nimport test_paper_activity_market as session\nfrom test_paper_activity_market import fixture_market\n\n\ndef test_accelerated_native_decisions_remain_reportable(fixture_market, monkeypatch):\n    rows = {}\n    step = session.step\n    worker = session.worker\n    slots = fixture_market.proof.module('paper-soak-host').activity_slots('duration')\n    first = int(worker.BASE.timestamp()) // 300\n    keys = {f'degen:{first + slot}:portfolio:0' for slot in slots}\n\n    async def observed_step(runtime):\n        await step(runtime)\n        path = fixture_market.root / 'owner/options.db'\n        with sqlite3.connect(path.as_uri() + '?mode=ro', uri=True) as db:\n            for key in keys - rows.keys():\n                row = db.execute('SELECT status FROM execution_option_opportunities WHERE cycle_key=?', (key,)).fetchone()\n                if row and row[0] == 'COMPLETE':\n                    summary = worker.reports.decision_evidence(db, key)\n                    rows[key] = {'cycle_key': key, 'stored_status': row[0], **summary}\n                    report = {'runtime_timing': {'by_status': {}}, 'runtime_failures': [],\n                              'publication_failures': [], 'decisions': [rows[key]]}\n                    worker.reject_recorded_failure(report, fixture_entry_cycle=key)\n\n    monkeypatch.setattr(session, 'step', observed_step)\n    try:\n        session.test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, monkeypatch)\n        assert rows.keys() == keys\n        assert all(r.get('status') == ['OPEN'] and r.get('evidence_available') is True for r in rows.values())\n    finally:\n        Path('/workspace/scratch/78c1fa7aac6d/duration-decision-probe.json').write_text(json.dumps({\n            'scope': 'Accelerated native session; sparse capture history, not continuous host workload',\n            'rows': [{k: r.get(k) for k in ('cycle_key', 'stored_status', 'status', 'reason',\n                                          'evidence_available', 'evidence_issue', 'evidence_bytes')}\n                     for r in sorted(rows.values(), key=lambda r: r['cycle_key'])],\n        }, indent=2))\n",
+  "scope": "Diagnostic correctness only. Accelerated six-trade session uses sparse captures; it does not reproduce four hours of concurrent host accumulation. Test counts overlap and are not cumulative.",
+  "root_cause": "UNDETERMINED_PENDING_HOST_DECISION_EVIDENCE",
+  "host_rerun_started": false,
+  "live_enabled": false,
+  "review": "Implementing-agent review; no independent audit",
+  "changed_code_sha256": {
+    "tests/soak_worker.py": "31c0c761ed2b0917e9b9b04c561634336a8502c62e3631f3b8f791ca90922294",
+    "scripts/paper-soak-host.py": "703a975dc01e636b4857a697be5def5cbdd7bf8daebd7bfdb3e5886734b5e93b",
+    "tests/test_paper_soak.py": "3f9d4604bae5cb5317fea36c19e95ed59b78c9a3dae305e2fd9f9ab06be7930e",
+    "tests/test_paper_soak_host.py": "4ea0e928abf5bee2059a23ac12e5f849e42ad9f121b0146279eb845d680246c7"
+  }
+}
