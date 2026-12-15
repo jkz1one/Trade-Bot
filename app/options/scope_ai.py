@@ -24,9 +24,11 @@ def validate_stored(db, key, evidence, policy):
             db.execute("SELECT config_json FROM execution_control WHERE id=1").fetchone()[0]
         )["policy"]
     )
-    request = judgment.EntryRequest.model_validate(evidence["entry_request"])
-    result = judgment.validate_result(
-        request, judgment.EntryResult.model_validate(evidence["entry_result"])
+    # Stored evidence is JSON, not a potentially unvalidated nested model instance.
+    request = judgment.EntryRequest.model_validate_json(json.dumps(evidence["entry_request"]))
+    result = judgment._validate_result(
+        request, judgment.EntryResult.model_validate(evidence["entry_result"]),
+        validated_packet=request.packet,
     )
     call = db.execute("SELECT * FROM execution_model_calls WHERE source_key=?", (key,)).fetchone()
     scope = request.packet.scope.model_dump(mode="json") if request.packet.scope else None

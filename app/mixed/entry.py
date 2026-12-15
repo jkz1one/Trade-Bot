@@ -148,7 +148,8 @@ def _validate_entry_sources(key, evidence, strategy, configuration, call, row, *
 
     config = json.loads(strategy)
     owner = OptionExecutionPolicy.model_validate(json.loads(configuration)["policy"])
-    request = j.EntryRequest.model_validate(evidence["entry_request"])
+    # JSON parsing guarantees a fresh recursive validation before call-local reuse.
+    request = j.EntryRequest.model_validate_json(json.dumps(evidence["entry_request"]))
     if (
         owner.mixed_owner is None
         or owner.mixed_owner.reasoning != "mixed-paid-entry-v1"
@@ -236,7 +237,7 @@ def _validate_entry_sources(key, evidence, strategy, configuration, call, row, *
             or Decimal(call["cost"]) > owner.cost_policy.max_call_cost
         ):
             raise ExecutionBlocked("MIXED_USABLE_PAID_ENTRY_REQUIRED")
-        j.validate_result(request, result)
+        j._validate_result(request, result, validated_packet=request.packet)
     return request, result, call
 
 

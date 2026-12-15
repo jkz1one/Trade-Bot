@@ -459,6 +459,19 @@ def review_entry_plan(packet, plan, *, quote, underlying, account, now):
     """
     now = clock(now)
     packet = EntryPacket.model_validate(packet.model_dump(warnings=False))
+    return _review_validated_entry_plan(
+        packet, plan, quote=quote, underlying=underlying, account=account, now=now
+    )
+
+
+def _review_validated_entry_plan(packet, plan, *, quote, underlying, account, now):
+    """Review using a packet freshly validated in this synchronous call stack.
+
+    This avoids repeating original-history preflight inside a single review. It
+    does not reuse current admission: plan, account, quote and deadline checks
+    below still run, and callers must validate again at the next boundary.
+    """
+    now = clock(now)
     plan = plan_class(packet.policy).model_validate(plan.model_dump(warnings=False))
     digest = fingerprint(packet)
 

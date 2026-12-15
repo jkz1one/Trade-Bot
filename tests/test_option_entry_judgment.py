@@ -6,7 +6,6 @@ import os
 import sys
 import time
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -260,17 +259,19 @@ async def test_native_worker_main_uses_fixed_private_sdk_and_full_contract(monke
     out = output_for(r)
     real_spawn = asyncio.create_subprocess_exec
     source = (
-        f"import sys,os\nsys.path.insert(0,{str(Path(__file__).parent.parent)!r})\n"
-        f"sys.path.insert(0,{str(Path(__file__).parent)!r})\n"
+        "import os,httpx2\nfrom openai import OpenAI\n"
         "import app.options.entry_judgment_worker as worker\n"
-        "from test_execution_judgment import sdk_client\n"
         f"output={out!r}\n"
+        "def transport(request):\n"
+        " assert request.url.path in ('/v1/responses/input_tokens','/v1/responses')\n"
+        " return httpx2.Response(200,json={'object':'response.input_tokens','input_tokens':1000} "
+        "if request.url.path.endswith('input_tokens') else output)\n"
         "def factory(**kw):\n"
         " assert kw['base_url']=='https://api.openai.com/v1' and kw['max_retries']==0\n"
         " assert kw['api_key']=='fixture-only'\n"
         " assert 'ROBINHOOD_TOKEN' not in os.environ and 'PYTHONPATH' not in os.environ\n"
-        " return sdk_client(output=output)[0]\n"
-        "worker.OpenAI=factory\nraise SystemExit(worker.main())\n"
+        " return OpenAI(**kw,http_client=httpx2.Client(transport=httpx2.MockTransport(transport)))\n"
+        "worker.OpenAI=factory\nworker.run()\n"
     )
 
     async def spawn(*args, **kwargs):

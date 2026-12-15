@@ -7,6 +7,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
 from test_degen_options import AT, frame, policies
 from test_option_entry_reasoning import packet_for, plan_for
 from test_option_execution import configuration, intent_for, ledger
@@ -384,6 +385,63 @@ def test_lost_receipt_or_changed_protection_cannot_gain_authority(tmp_path, monk
             monkeypatch.setattr(c.engine, "dispatch", altered)
             result = cycle(c)
             assert result["status"] == "REJECTED" and venue.submit_count == 0
+
+
+@pytest.mark.parametrize("damage", ["copied_packet", "nested_packet", "receipt", "deadline", "halt"])
+def test_repeated_execution_review_revalidates_packet_and_current_authority(
+    tmp_path, monkeypatch, damage
+):
+    from app.options.entry_coordination import review_for_execution
+
+    with owned_entry(tmp_path) as (c, venue, _, times):
+        calls = fake_model(monkeypatch, c)
+        opened = cycle(c)
+        assert opened["status"] == "OPEN"
+        request = calls[0]
+        key = request.packet.cycle_key
+        q, u = frame().quotes[0], frame().underlyings[0]
+        with c.engine.journal.read() as db:
+            evidence = json.loads(db.execute(
+                "SELECT result_json FROM execution_option_opportunities WHERE cycle_key=?", (key,)
+            ).fetchone()[0])
+            result = entry_judgment.EntryResult.model_validate(evidence["entry_result"])
+            reviewed = review_for_execution(
+                c.engine, db, key, request, result, q, u, times[0], exclude=opened["client_id"]
+            )
+            assert reviewed.outcome == "ELIGIBLE"
+        if damage == "copied_packet":
+            request = request.model_copy(update={
+                "packet": request.packet.model_copy(update={"opportunities": ()})
+            })
+        elif damage == "nested_packet":
+            # Frozen models can still be bypassed by caller code; a prior good
+            # review must never bless a later changed nested object.
+            object.__setattr__(request.packet.opportunities[0].candidate, "candidate_id", "d" * 64)
+        elif damage == "receipt":
+            with c.engine.journal.write() as db:
+                db.execute("UPDATE execution_model_calls SET cost=NULL WHERE source_key=?", (key,))
+        elif damage == "deadline":
+            times[0] = request.packet.valid_until
+        else:
+            with c.engine.journal.write() as db:
+                c.engine._halt(db, "OPERATOR_HALT", times[0])
+        with c.engine.journal.read() as db:
+            if damage in ("copied_packet", "nested_packet"):
+                with pytest.raises(ValidationError):
+                    review_for_execution(
+                        c.engine, db, key, request, result, q, u, times[0], exclude=opened["client_id"]
+                    )
+            elif damage == "receipt":
+                with pytest.raises(ExecutionBlocked, match="FULL_SETTLED_ENTRY_RECEIPT_REQUIRED"):
+                    review_for_execution(
+                        c.engine, db, key, request, result, q, u, times[0], exclude=opened["client_id"]
+                    )
+            else:
+                rejected = review_for_execution(
+                    c.engine, db, key, request, result, q, u, times[0], exclude=opened["client_id"]
+                )
+                assert rejected.outcome == "REJECTED"
+        assert venue.submit_count == 1
 
 
 def test_partial_fills_keep_same_plan_and_target_blocks_additional_authority(tmp_path, monkeypatch):

@@ -331,6 +331,31 @@ def test_prepared_ai_entry_rechecks_durable_receipts_before_dispatch(tmp_path, m
             assert db.execute("SELECT attempted_at FROM execution_orders").fetchone()[0] is None
 
 
+def test_stored_packet_cannot_substitute_unvalidated_nested_models(tmp_path, monkeypatch):
+    import json
+
+    from app.options.entry_judgment import EntryRequest
+    from app.options.scope_ai import validate_stored
+
+    with ai_owner(tmp_path, monkeypatch, family="DEGEN") as (c, _v, _times, f, _state):
+        result = asyncio.run(c.cycle(f))
+        assert result["status"] == "OPEN"
+        with c.engine.journal.read() as db:
+            key, raw = db.execute(
+                "SELECT cycle_key,result_json FROM execution_option_opportunities"
+            ).fetchone()
+            evidence = json.loads(raw)
+            validate_stored(db, key, evidence, c.scope_policy)
+            request = EntryRequest.model_validate(evidence["entry_request"])
+            # Even frozen Pydantic objects can contain unvalidated model_copy
+            # updates. Stored protocols accept JSON values, never these objects.
+            evidence["entry_request"]["packet"] = request.packet.model_copy(
+                update={"opportunities": ()}
+            )
+            with pytest.raises(TypeError, match="not JSON serializable"):
+                validate_stored(db, key, evidence, c.scope_policy)
+
+
 def awaitable_refresh(c, play):
     return asyncio.run(c.scope_refresh(play))
 
@@ -423,9 +448,9 @@ def test_prepared_restart_retains_paid_plan_and_deadline(tmp_path, monkeypatch):
         assert status == "OPEN"
 
 
-def test_native_shared_worker_uses_strict_fixed_scope_schema(tmp_path, monkeypatch):
+@pytest.mark.parametrize("stall_finalizer", [False, True])
+def test_native_shared_worker_uses_strict_fixed_scope_schema(tmp_path, monkeypatch, stall_finalizer):
     import sys
-    from pathlib import Path
 
     from test_execution_judgment import response
 
@@ -443,14 +468,29 @@ def test_native_shared_worker_uses_strict_fixed_scope_schema(tmp_path, monkeypat
             result["entry_result"]["plan"]
         )
         real = asyncio.create_subprocess_exec
+        closed = tmp_path / "sdk-client-closed"
+        # Keep this child's real five-second lease, installed application and SDK.
+        # Importing a whole test module here also imported unrelated trading
+        # fixtures and inserted the source checkout ahead of the installed app.
         source = (
-            f"import sys,os;sys.path[:0]=[{str(Path(__file__).parent.parent)!r},{str(Path(__file__).parent)!r}]\n"
-            "import app.options.entry_judgment_worker as worker\nfrom test_execution_judgment import sdk_client\n"
+            "import os,httpx2,atexit,time\nfrom pathlib import Path\nfrom openai import OpenAI\n"
+            "import app.options.entry_judgment_worker as worker\n"
+            + ("atexit.register(lambda: time.sleep(30))\n" if stall_finalizer else "")
+            + "class Transport(httpx2.MockTransport):\n"
+            " def close(self):\n"
+            f"  Path({str(closed)!r}).write_text('closed')\n"
+            "  super().close()\n"
+            f"output={output!r}\n"
+            "def transport(request):\n"
+            " assert request.url.path in ('/v1/responses/input_tokens','/v1/responses')\n"
+            " return httpx2.Response(200,json={'object':'response.input_tokens','input_tokens':1000} "
+            "if request.url.path.endswith('input_tokens') else output)\n"
             "def factory(**kw):\n"
             " assert kw['base_url']=='https://api.openai.com/v1' and kw['max_retries']==0\n"
+            " assert kw['api_key']=='fixture-only'\n"
             " assert 'ROBINHOOD_TOKEN' not in os.environ and 'PYTHONPATH' not in os.environ\n"
-            f" return sdk_client(output={output!r})[0]\n"
-            "worker.OpenAI=factory\nraise SystemExit(worker.main())\n"
+            " return OpenAI(**kw,http_client=httpx2.Client(transport=Transport(transport)))\n"
+            "worker.OpenAI=factory\nworker.run()\n"
         )
 
         async def spawn(*args, **kw):
@@ -460,6 +500,7 @@ def test_native_shared_worker_uses_strict_fixed_scope_schema(tmp_path, monkeypat
         monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
         received = asyncio.run(run_entry_process(request, "fixture-only"))
         assert received.error is None and received.plan.scope is True
+        assert closed.read_text() == "closed"
         assert received.usage.input_tokens == 1000
         content = request_content(request)
         assert content["tools"] == [] and content["text"]["format"]["strict"] is True

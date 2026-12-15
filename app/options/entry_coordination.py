@@ -5,17 +5,24 @@ import json
 import time
 from datetime import datetime, timedelta
 from uuid import uuid4
-from app.options.runtime_timing import phase
 
 from app.execution.engine import ExecutionBlocked
 from app.options import entry_judgment as judgment
 from app.options.engine import EntryModelBlocked, fingerprint
-from app.options.entry_reasoning import EntryOpportunity, EntryPacket, review_entry_plan
+from app.options.entry_reasoning import (
+    EntryOpportunity,
+    EntryPacket,
+    _review_validated_entry_plan,
+)
+from app.options.runtime_timing import phase
 
 
 def review_for_execution(engine, db, key, request, result, quote, underlying, now, *, exclude=None):
     """Require the full receipt and settled cost; commit them before native handoff."""
-    result = judgment.validate_result(request, result)
+    # One fresh original-packet preflight per review; no object is retained for
+    # subsequent settlement/prepare/begin calls. Current financial reads stay below.
+    packet = EntryPacket.model_validate(request.packet.model_dump(warnings=False))
+    result = judgment._validate_result(request, result, validated_packet=packet)
     strategy = db.execute("SELECT policy_json FROM execution_option_strategy WHERE id=1").fetchone()
     row = db.execute(
         "SELECT result_json FROM execution_option_opportunities WHERE cycle_key=?", (key,)
@@ -63,8 +70,8 @@ def review_for_execution(engine, db, key, request, result, quote, underlying, no
         )
     else:
         account = engine._account(db, now, exclude=exclude)
-    return review_entry_plan(
-        request.packet,
+    return _review_validated_entry_plan(
+        packet,
         result.plan,
         quote=quote,
         underlying=underlying,

@@ -290,3 +290,22 @@ stacking another cache layer. Cold engines and changed evidence use full replay.
 No stored authority/schema, original deadline or risk contract changes. A new
 six-lifecycle check consumes real entry deadlines before loaded recovery and
 endurance; host capacity and sustained acceptance remain unverified.
+
+## December 14 host margin follow-up
+
+The [new host receipt](PAPER_ACCUMULATED_MARGIN_HOST_20261214.json) completed all
+six trades but falsified the prior repair's host margin: sixth remaining time
+1.471569 seconds versus 0.794689 seconds transport. The early gate correctly
+stopped qualification in 159.24 seconds. The [call-local review repair](PAPER_ENTRY_REVIEW_REUSE_20261214.md)
+removes duplicate original-packet preflights without another persistent cache or
+financial-state reuse. A separate native SDK regression exposed child finalization
+after a flushed response; explicit private-child completion now follows SDK close.
+
+[Final installed evidence](PAPER_ENTRY_REVIEW_VALIDATION_20261214.json) verifies six
+native round trips, 66 charges, 72 slots, all margins and flat/cold accounting in
+146.65 seconds. The smallest ratio is 2.274 against the unchanged 2:1 requirement.
+Earlier variant and regression failures remain recorded; this is not a broad
+all-green or host qualification claim. The stored Scope observer's two-second
+deadline issue reproduces on the same retained database in both prior and final
+installed builds. Keep that capacity issue open before any Scope promotion; the
+current host candidate remains DEGEN only. Review was by the implementing agent.

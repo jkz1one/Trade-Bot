@@ -29,6 +29,7 @@ from app.options.entry_reasoning import (
     ScopeShortlistPlan,
     SharedScopeCarryEntryPlan,
     SharedScopeEntryPlan,
+    _review_validated_entry_plan,
     plan_class,
     review_entry_plan,
 )
@@ -364,6 +365,17 @@ def request_content(request):
 
 def validate_result(request, result):
     """Recheck child protocol. An error HOLD may retain uncertain/mismatched usage."""
+    return _validate_result(request, result)
+
+
+def _validate_result(request, result, *, validated_packet=None):
+    """Internal reuse only after fresh packet validation in the same call stack.
+
+    Lineage is still bound to the original request. The optional copy is used
+    solely to avoid a second preflight when reviewing that request's evidence.
+    """
+    packet = request.packet if validated_packet is None else validated_packet
+    review_plan = review_entry_plan if validated_packet is None else _review_validated_entry_plan
     result = EntryResult.model_validate(result.model_dump(warnings=False))
     if (
         result.request_id != request.request_id
@@ -390,8 +402,8 @@ def validate_result(request, result):
         if not request.packet.opportunities and request.packet.scope is None:
             if result.plan.action != "HOLD":
                 raise ValueError("Stock-only packet requires stock choice or HOLD")
-            review = review_entry_plan(
-                request.packet,
+            review = review_plan(
+                packet,
                 result.plan,
                 quote=None,
                 underlying=None,
@@ -413,8 +425,8 @@ def validate_result(request, result):
         )
         if getattr(result.plan, "scope", False) and request.packet.scope is not None:
             o = request.packet.scope
-        review = review_entry_plan(
-            request.packet,
+        review = review_plan(
+            packet,
             result.plan,
             quote=o.quote,
             underlying=o.underlying,

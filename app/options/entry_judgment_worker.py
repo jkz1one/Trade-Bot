@@ -129,5 +129,15 @@ def main():
     return 0
 
 
+def run():
+    """Terminate this private child after main closes the SDK and flushes its reply.
+
+    The parent requires both the bounded response and process exit within the
+    original lease. Interpreter finalizers must not turn a completed response
+    into an unknown-cost timeout. This child owns no ledger or trading handles.
+    """
+    os._exit(main())
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    run()
