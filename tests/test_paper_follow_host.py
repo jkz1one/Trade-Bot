@@ -72,6 +72,110 @@ def test_one_protected_finite_service_even_on_lost_ack(queued, lost):
     assert str(queued.output) in first['check_command']
 
 
+@pytest.fixture
+def built(queued, monkeypatch):
+    # A BUILD candidate retains its qualified application in source, not runtime.
+    (queued.run / 'runtime').rmdir()
+    queued.initial.update(status=m.PASS, artifact_selection='BUILD',
+                          runtime_checkout=str(queued.run / 'source'),
+                          harness_release=queued.initial['release'])
+    queued.save()
+    monkeypatch.setattr(m.candidate, 'source_identity',
+                        lambda p: 'a' * 40 if p == queued.run / 'source' else 'd' * 40)
+    queued.inspected = []
+
+    def inspect(host, path, image):
+        assert host is m.host and path == queued.run / 'source'
+        assert image == queued.initial['image_id']
+        queued.inspected.append((path, image))
+        return {'release': queued.initial['release']}
+
+    monkeypatch.setattr(m.gate.recovery, 'pinned_runtime', inspect)
+    return queued
+
+
+def test_completed_build_reuses_its_retained_source_and_image_once(built):
+    before = (built.run / 'candidate.json').read_bytes()
+    assert built.start()['status'] == 'STARTED'
+    assert built.record()['candidate_artifact_selection'] == 'BUILD'
+    assert built.record()['runtime_checkout'] == str(built.run / 'source')
+    assert built.record()['image_id'] == built.initial['image_id']
+    assert built.start()['status'] == 'ALREADY_QUEUED'
+    assert len(built.launches) == 1 and len(built.inspected) == 2
+    assert not (built.run / 'runtime').exists()
+    assert (built.run / 'candidate.json').read_bytes() == before
+
+
+@pytest.mark.parametrize('change', [dict(status='CREATED'), dict(status='RUNNING'),
+                                    dict(status='FAILED'), dict(status='INTERRUPTED'),
+                                    dict(harness_release='c' * 40),
+                                    dict(runtime_checkout='/foreign'), dict(artifact_selection='OTHER')])
+def test_build_requires_completed_matching_layout_before_launch(built, change):
+    built.save(**change)
+    with pytest.raises(ValueError, match='CANDIDATE'):
+        built.start()
+    assert not built.output.exists() and not built.launches
+
+
+def test_completed_build_source_symlink_is_not_a_runtime_substitute(built):
+    source = built.run / 'source'
+    target = built.run / 'elsewhere'
+    source.rename(target)
+    source.symlink_to(target)
+    with pytest.raises(ValueError, match='CANONICAL'):
+        built.start()
+    assert not built.output.exists() and not built.inspected and not built.launches
+
+
+def test_build_selection_cannot_change_after_follow_reservation(built):
+    built.start()
+    built.save(artifact_selection='PINNED_IMAGE')
+    with pytest.raises(ValueError, match='CANDIDATE'):
+        m.await_candidate(built.record())
+    assert len(built.launches) == 1
+
+
+def test_completed_build_advances_without_rebuilding_or_repeating_candidate(built, monkeypatch):
+    built.start()
+    monkeypatch.setattr(m, 'ROOT', built.output / 'source')
+    calls = []
+
+    def verified(path, record):
+        assert path == built.run and record == built.initial
+        calls.append('verify-candidate')
+        return []
+
+    def start(checkout, *, profile, **kwargs):
+        assert checkout == built.checkout
+        assert kwargs['runtime_checkout'] == built.run / 'source'
+        assert kwargs['image_id'] == built.initial['image_id']
+        assert kwargs['use_harness'] is True
+        if profile == 'duration':
+            assert kwargs['candidate_evidence'] == built.run
+            assert kwargs['reporting_evidence'] == built.output / 'entry'
+        calls.append(profile)
+        folder = built.output / profile
+        folder.mkdir()
+        return {'status': 'RUNNING', 'evidence_directory': str(folder)}
+
+    def release(checkout, target, **kwargs):
+        assert kwargs == {'duration': built.output / 'duration',
+                          'runtime_checkout': built.run / 'source',
+                          'image_id': built.initial['image_id']}
+        calls.append('release')
+        return {'status': 'STARTED', 'evidence_directory': str(built.output / 'release'),
+                'check_command': 'inspect-release'}
+
+    monkeypatch.setattr(m.candidate, 'verified_stages', verified)
+    monkeypatch.setattr(m.host, 'start', start)
+    monkeypatch.setattr(m.candidate, 'wait_soak',
+                        lambda p, profile: {'status': 'PASSED' if profile == 'duration' else 'ENTRY_GATE_PASSED'})
+    monkeypatch.setattr(m.gate, 'start', release)
+    assert m.worker(built.output)['status'] == 'RELEASE_GATE_STARTED'
+    assert calls == ['verify-candidate', 'entry', 'duration', 'release']
+    assert len(built.launches) == 1
+
+
 @pytest.mark.parametrize('change', [dict(status='FAILED'), dict(status='INTERRUPTED'),
                                     dict(storage_profile=None), dict(live_enabled=True), dict(release='e' * 40),
                                     dict(artifact_selection='BUILD'), dict(harness_release='e' * 40),

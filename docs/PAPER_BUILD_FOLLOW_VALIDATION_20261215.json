@@ -1,0 +1,93 @@
+{
+  "version": "paper-build-follow-validation-v1",
+  "date_new_york": "2026-12-15",
+  "base_commit": "267b4e18278e456ad226ebae26c40753142046ce",
+  "runtime_release": "d2bbcb729c19161062c1b6d0bc1da817c7bd2399",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "test_environment": "Noneditable installed app; python -I -W error; unshare -Urn; pytest --import-mode=importlib -o pythonpath=",
+  "tests": [
+    {
+      "run": "before",
+      "junit_sha256": "e618c2b200825751d279af0c82f90ec45adc2b2957662cddc093a299ee16cbf0",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "1",
+      "skipped": "0",
+      "tests": "1",
+      "time": "0.218",
+      "timestamp": "2026-12-15T00:29:37.333024-05:00",
+      "hostname": "b7ab984d130a",
+      "scope": "Completed BUILD layout before repair",
+      "expected_failure": true,
+      "failure_messages": [
+        "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-root/pytest-0/test_completed_build_reuses_it0/trade-bot-candidate-nkxb6ltu/runtime'"
+      ]
+    },
+    {
+      "run": "follow",
+      "junit_sha256": "efe8780321151a6f940b11fb296270705ab97b03cba2df3ccf73e4e6e14f011f",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "74",
+      "time": "0.466",
+      "timestamp": "2026-12-15T00:30:17.386980-05:00",
+      "hostname": "b7ab984d130a",
+      "scope": "tests/test_paper_follow_host.py and tests/test_paper_follow.py"
+    },
+    {
+      "run": "integration",
+      "junit_sha256": "ef5cb31da82f010c45f9cf65cd88e2424e92b25e33cce97fe37628551de17537",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "153",
+      "time": "2.770",
+      "timestamp": "2026-12-15T00:32:58.270419-05:00",
+      "hostname": "b7ab984d130a",
+      "scope": "tests/test_paper_candidate_check.py, tests/test_paper_soak_harness.py and tests/test_paper_release_gate.py"
+    }
+  ],
+  "final_disjoint_checks_passed": 227,
+  "controller_timeout_seconds": 33180,
+  "source_sha256": {
+    "scripts/paper-follow.py": "aa2c44cb2469d821c7be43d20b126233d5bd68bcd1e63cefc03d576e1b4ac62a",
+    "tests/test_paper_follow_host.py": "557f2f8093f79f44d6d44094e3c32d885911f9a8daabf6ae654b7b46a1edf3c6",
+    "tests/test_paper_follow.py": "35b0fbca40d66809d0447e42758b9b1e08f5a8d21acfdceee824f0eb6d643590",
+    "tests/test_paper_candidate_check.py": "9f2e36db9ab2d94504a29d8bf71b44814ea6c401c5080bdace86645fd8c54afe",
+    "tests/test_paper_soak_harness.py": "21691dfd94375a0c9a6519e4c4520e8550c959d41579c2b80b7819ff0ee61443",
+    "tests/test_paper_release_gate.py": "d28184e8edb6f05525d04076675fa9977f56d684bdaf19a4fdae66e2eba3ad4d"
+  },
+  "compatibility": {
+    "runtime_release": "d2bbcb729c19161062c1b6d0bc1da817c7bd2399",
+    "application_files": 346,
+    "application_manifest_sha256": "3a7ad39d0e8d2aaae5bbe35a1148eda3dfd2e5a58367c74bcc203365b0276043",
+    "build_inputs_sha256": "cad9ed2275e87a2a4d0eb89c20a1cb9133ef9ec9d74fde17da5f980936939d88",
+    "effective_soak_inputs_sha256": "cad9ed2275e87a2a4d0eb89c20a1cb9133ef9ec9d74fde17da5f980936939d88",
+    "all_six_overlays_identical_to_qualified_runtime": true,
+    "application_and_dependencies_identical": true,
+    "overlay_files": {
+      "scripts/paper-soak.py": "bcef67cc2d0e367a27d789b0f2963ddbf7cc83ef79650bd63d7238b862c66f85",
+      "scripts/paper-soak-host.py": "703a975dc01e636b4857a697be5def5cbdd7bf8daebd7bfdb3e5886734b5e93b",
+      "scripts/paper-soak-proof.py": "ce9a34910b8c712eda7b5b539d36b57caf017ff09599e3fd2bd469575b8bd59b",
+      "scripts/paper-soak-harness.py": "c4db7370810bbf7628e149bb36e3d82036a662ddd7157603dcd4edd4bf89ddb5",
+      "scripts/paper-session-report.py": "41435359321b36dfe735dceaa4799da97348b038d22ef529f45c0f23f6684529",
+      "tests/soak_worker.py": "31c0c761ed2b0917e9b9b04c561634336a8502c62e3631f3b8f791ca90922294"
+    },
+    "test_helper_release_is_placeholder": true,
+    "target_image_inspected": false,
+    "effective_runtime_verified_with_real_artifact_inputs": true
+  },
+  "target_host_executed": false,
+  "docker_and_systemd": "SIMULATED",
+  "performance_claim": null,
+  "review": "Separate completed-diff review by implementing agent; no independent human audit",
+  "boundaries": {
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "full_release_qualified": false,
+    "trading_ready": false
+  }
+}

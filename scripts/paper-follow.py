@@ -27,11 +27,27 @@ NY = ZoneInfo('America/New_York')
 PASS = 'BOUNDED_CHECKS_PASSED'
 
 
+def candidate_runtime(path, current):
+    selection = current.get('artifact_selection')
+    if selection not in ('BUILD', 'PINNED_IMAGE'):
+        raise ValueError('CANDIDATE_ARTIFACT_SELECTION_REQUIRED')
+    runtime = path / ('source' if selection == 'BUILD' else 'runtime')
+    if (current.get('runtime_checkout') != str(runtime)
+            or (selection == 'BUILD' and (current.get('status') != PASS
+                                         or current.get('harness_release') != current.get('release')))):
+        raise ValueError('COMPLETE_MATCHING_CANDIDATE_LAYOUT_REQUIRED')
+    if runtime.resolve(strict=True) != runtime:
+        raise ValueError('CANONICAL_CANDIDATE_REQUIRED')
+    return selection, runtime
+
+
 def read_candidate(record):
     path = Path(record['candidate_evidence'])
     current = gate.read(path / 'candidate.json')
+    candidate_runtime(path, current)
     expected = {'version': 'paper-candidate-check-v1', 'unit': path.name + '.service',
-                'artifact_selection': 'PINNED_IMAGE', 'storage_profile': 'row-checkpoint-v1',
+                'artifact_selection': record.get('candidate_artifact_selection', 'PINNED_IMAGE'),
+                'storage_profile': 'row-checkpoint-v1',
                 'harness_release': record['candidate_helper_release'],
                 **{k: record[k] for k in ('checkout', 'release', 'runtime_checkout', 'image_id')}}
     if (any(current.get(k) != v for k, v in expected.items())
@@ -88,7 +104,7 @@ def start(checkout, run, image_id, provider_session=None):
     if not match or run.parent != host.EVIDENCE or run.resolve(strict=True) != run:
         raise ValueError('CANONICAL_CANDIDATE_REQUIRED')
     checkout = checkout.resolve(strict=True)
-    runtime = run / 'runtime'
+    selection, runtime = candidate_runtime(run, gate.read(run / 'candidate.json'))
     if any(p.resolve(strict=True) != p for p in (runtime, run / 'source', run / 'candidate.json')):
         raise ValueError('CANONICAL_CANDIDATE_REQUIRED')
     helper = candidate.source_identity(ROOT)
@@ -99,6 +115,7 @@ def start(checkout, run, image_id, provider_session=None):
     unit = 'trade-bot-release-gate-' + suffix + '.service'
     binding = {'version': VERSION, 'helper_release': helper, 'checkout': str(checkout),
                'candidate_evidence': str(run), 'candidate_helper_release': candidate.source_identity(run / 'source'),
+               'candidate_artifact_selection': selection,
                'release': artifact['release'], 'runtime_checkout': str(runtime), 'image_id': image_id,
                'unit': unit, 'provider_session': provider_session, **gate.BOUNDARIES}
     current = read_candidate(binding)
