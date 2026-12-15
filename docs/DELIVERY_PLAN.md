@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: qualify the accumulated-entry repair (December 14)
+## Current work: qualify the entry-review repair (December 14)
 
 The user's priority remains one dependable end-to-end run. Freeze feature additions
 and tuning. The [maintenance correction and probe](PAPER_MAINTENANCE_REPAIR_20261211.md)
@@ -24,13 +24,28 @@ current financial state, admission and cold restore still run. No deadline, risk
 account schema or enrolled setting changes. A strengthened six-lifecycle fixture
 consumes real elapsed entry time and runs before expensive retained-history setup.
 
-[Local evidence](PAPER_ENTRY_DEADLINE_VALIDATION_20261214.json) now records six native
-round trips, 72 evaluated slots, 66 model charges, flat/cold verification and all
-six acceptance margins passing in 113.26 seconds. It also records 303 targeted
-regressions and 181 overlapping final helper checks. This sparse accelerated proof
-is not a continuous session, combined dense-history capacity claim or host gate.
-The observation correction distinguishes 72 session slots from six retained
-pre-session gaps; original receipts and source hashes remain preserved.
+[That repair's local evidence](PAPER_ENTRY_DEADLINE_VALIDATION_20261214.json) passed,
+but the [subsequent host candidate](PAPER_ACCUMULATED_MARGIN_HOST_20261214.json)
+completed all six native round trips and failed the sixth 2:1 timing margin. The
+early check stopped it in 159.24 seconds before expensive recovery; its local pass
+does not override the host failure.
+
+The [follow-up decision](PAPER_ENTRY_REVIEW_REUSE_20261214.md) reuses a freshly
+validated original packet only within each synchronous execution review. Current
+financial reads, receipt/market/session checks and deadlines remain. It also fixes
+private model-child completion after explicit SDK close and reply flush. No new
+cache, account schema, risk setting or deadline. Release
+`d2bbcb729c19161062c1b6d0bc1da817c7bd2399` has [final installed evidence](PAPER_ENTRY_REVIEW_VALIDATION_20261214.json)
+for six round trips, twelve fills, 66 charges, 72 slots and all margins in 146.65
+seconds, followed by unchanged-file flat/cold verification. The minimum timing
+ratio is 2.274. Prior failed experiments and overlapping regression counts are
+retained; there is no full green-suite claim. A stored Scope observer read deadline
+failure reproduces on the retained database in both prior and final builds and
+remains open before Scope promotion. The current candidate is DEGEN only.
+
+The final sparse accelerated check is not continuous duration, combined
+dense-history capacity or host-resource qualification. The old local baseline
+also passes, so only the new immutable image's host result can close this gate.
 
 Next, follow the [sole host procedure](PAPER_NEXT_SESSION.md) to build one new image
 and run the short accumulated-entry proof, loaded CALL/PUT recovery, entry and

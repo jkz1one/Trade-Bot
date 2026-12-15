@@ -1,14 +1,17 @@
 # Current PAPER operator procedure
 
-Runtime/helper release: `30b140d4a48f972ddda3444f00902833a8a71e76`.
+Runtime/helper release: `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`.
 
-The December 14 native event confirms the fifth entry exhausted its original plan:
-`FixtureProcessTimeout`, with 0.115401 seconds left at native spawn. Preserve the
-failed duration and uncertain order. The [repair](PAPER_ENTRY_DEADLINE_REPAIR_20261214.md)
-and [local evidence](PAPER_ENTRY_DEADLINE_VALIDATION_20261214.json) complete six
-native round trips with real elapsed entry clocks, all 72 slots and 66 model charges,
-flat accounting and cold verification. All six timing margins pass. This is local
-accelerated evidence, not server or continuous-duration qualification.
+The latest [host candidate](PAPER_ACCUMULATED_MARGIN_HOST_20261214.json) completed
+all six native entries/exits but failed the sixth timing margin: 1.471569 seconds
+remaining for 0.794689 seconds transport, below the unchanged 2:1 requirement.
+Preserve that failed candidate and the earlier duration/uncertain order evidence.
+The [targeted repair](PAPER_ENTRY_REVIEW_REUSE_20261214.md) removes repeated packet
+preflights within each execution review and hardens private SDK child completion.
+[Final installed evidence](PAPER_ENTRY_REVIEW_VALIDATION_20261214.json) passes six
+round trips, twelve fills, 72 slots, 66 charges, all timing margins and flat/cold
+verification in 146.65 seconds. The smallest ratio is 2.274. This is local
+accelerated evidence; the new server image and continuous duration remain unqualified.
 
 ## One bounded server action
 
@@ -22,7 +25,7 @@ progress and retains evidence. This candidate does not install or resume daily P
 (
 set -euo pipefail
 cd /opt/trade-bot-dashboard
-release=30b140d4a48f972ddda3444f00902833a8a71e76
+release=d2bbcb729c19161062c1b6d0bc1da817c7bd2399
 git fetch origin slice2/robinhood-read-shadow
 git merge-base --is-ancestor HEAD "$release"
 git merge-base --is-ancestor "$release" FETCH_HEAD
@@ -57,3 +60,7 @@ Original account, enrollment, $1,000 PAPER bankroll, $1 daily and $5 total AI bu
 risk limits, daily timer and review hold stay in place. The last confirmed deployment
 remains `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. LIVE is disabled. Production-image,
 copy migration, authentic-provider checks and connected PAPER remain pending.
+
+The stored Scope observer's two-second read limit also fails on a retained test
+database in both prior and repaired builds. That remains an open capacity issue;
+there is no all-green suite or Scope readiness claim. This candidate is DEGEN only.
