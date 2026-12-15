@@ -6,54 +6,45 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: qualify the entry-review repair (December 14)
+## Current work: complete duration and release gates on the passed image (December 15)
 
 The user's priority remains one dependable end-to-end run. Freeze feature additions
-and tuning. The [maintenance correction and probe](PAPER_MAINTENANCE_REPAIR_20261211.md)
-closed the interrupted-run investigation. The original `e88cb06` candidate and
-short reporting checks subsequently passed, but [duration failed](PAPER_DURATION_FAILURE_HOST_20261214.json)
-after four round trips. The supplied fifth-entry event now confirms
-`FixtureProcessTimeout`: only 0.115401 seconds remained at native spawn. The
-UNKNOWN order remains unresolved; this failed run is not release evidence.
+and tuning. The [latest operator output](PAPER_CANDIDATE_HOST_20261215.json) reports
+`BOUNDED_CHECKS_PASSED` for application `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`,
+image `sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6`.
+All three terminal receipts are reported verified: history/recovery, entry and
+repeated entry. Earlier progress on the same candidate records six financial-history
+round trips, twelve fills, 66 model calls, 72/72 session slots, all timing margins,
+flat accounting and cold verification. This closes bounded host qualification for
+this image. It does not establish continuous duration or authentic operation.
 
-The [bounded architecture decision and repair](PAPER_ENTRY_DEADLINE_REPAIR_20261214.md)
-found repeated original-approval replay consuming the entry deadline. Two narrower
-transaction-only variants were rejected locally. The selected engine-owned cache
-reuses successful validation only for identical current SQL inputs and policy;
-current financial state, admission and cold restore still run. No deadline, risk,
-account schema or enrolled setting changes. A strengthened six-lifecycle fixture
-consumes real elapsed entry time and runs before expensive retained-history setup.
+The preceding [duration failure](PAPER_DURATION_FAILURE_HOST_20261214.json) and
+[insufficient sixth-entry margin](PAPER_ACCUMULATED_MARGIN_HOST_20261214.json)
+remain failed under their original artifacts. The [entry-review repair](PAPER_ENTRY_REVIEW_REUSE_20261214.md)
+now has host evidence beyond its [local validation](PAPER_ENTRY_REVIEW_VALIDATION_20261214.json).
+The original 2:1 margin, quote/plan deadlines and risk rules remain. Its minimum
+host remaining-to-transport ratio is 4.067. This is a bounded fixture result, not
+a latency percentile or a guarantee over a complete session. The stored Scope
+observer read deadline remains open before Scope promotion; this run is DEGEN only.
 
-[That repair's local evidence](PAPER_ENTRY_DEADLINE_VALIDATION_20261214.json) passed,
-but the [subsequent host candidate](PAPER_ACCUMULATED_MARGIN_HOST_20261214.json)
-completed all six native round trips and failed the sixth 2:1 timing margin. The
-early check stopped it in 159.24 seconds before expensive recovery; its local pass
-does not override the host failure.
+A [reproduced orchestration defect](PAPER_BUILD_FOLLOW_20261215.md) would have stopped
+the next handoff: the existing follow helper expected a separate `runtime` checkout,
+while this BUILD candidate correctly retains its qualified application in `source`.
+The helper-only repair recognizes and binds both canonical layouts, requires a
+completed matching BUILD pass, and retains all downstream receipt/image checks.
+[Validation](PAPER_BUILD_FOLLOW_VALIDATION_20261215.json) passes 74 follow tests and
+153 separate candidate/harness/release checks. Application, dependencies and all
+six soak files remain identical to the passed runtime. No app rebuild or repeat of
+the completed candidate is needed.
 
-The [follow-up decision](PAPER_ENTRY_REVIEW_REUSE_20261214.md) reuses a freshly
-validated original packet only within each synchronous execution review. Current
-financial reads, receipt/market/session checks and deadlines remain. It also fixes
-private model-child completion after explicit SDK close and reply flush. No new
-cache, account schema, risk setting or deadline. Release
-`d2bbcb729c19161062c1b6d0bc1da817c7bd2399` has [final installed evidence](PAPER_ENTRY_REVIEW_VALIDATION_20261214.json)
-for six round trips, twelve fills, 66 charges, 72 slots and all margins in 146.65
-seconds, followed by unchanged-file flat/cold verification. The minimum timing
-ratio is 2.274. Prior failed experiments and overlapping regression counts are
-retained; there is no full green-suite claim. A stored Scope observer read deadline
-failure reproduces on the retained database in both prior and final builds and
-remains open before Scope promotion. The current candidate is DEGEN only.
-
-The final sparse accelerated check is not continuous duration, combined
-dense-history capacity or host-resource qualification. The old local baseline
-also passes, so only the new immutable image's host result can close this gate.
-
-Next, follow the [sole host procedure](PAPER_NEXT_SESSION.md) to build one new image
-and run the short accumulated-entry proof, loaded CALL/PUT recovery, entry and
-entry-repeat checks. Stop on the first failure. Only a successful new candidate
-can advance to bound reporting and duration on that same image, then production,
-copy migration and a current authentic-provider session. Do not transfer old passes
-to changed bytes, relaunch the failed duration unchanged, or deploy/resume PAPER.
-This is an evidence-driven repair within the approved sequence, not a new work order.
+Next, use the [sole host procedure](PAPER_NEXT_SESSION.md) to re-verify the existing
+candidate, run bound same-owner reporting/activity and 21,480-second continuous
+duration on its exact image, then production-image validation, copied-account
+migration and a current authentic-provider session. A closed-window-only result may
+schedule one December 15 10:05 Eastern provider check after offline proof. First
+failure stops advancement; uncertain launches never replay automatically. Do not
+transfer passes between changed artifacts, resume old failed runs or deploy/resume
+PAPER as part of qualification. This is the next stage of the approved work order.
 
 The agreed execution order within the milestones below remains in force.
 
@@ -99,8 +90,9 @@ before a measured run. [Installed validation](PAPER_DURATION_REPAIR_VALIDATION_2
 distinguishes the accelerated functional session from actual continuous elapsed
 workload and host proof.
 
-The application change requires a new immutable image and fresh step 2 host
-qualification. Reuse that new image for the bound short activity/reporting check,
+That December 9 application change required a new immutable image and fresh step 2
+host qualification. The current replacement image has passed its bounded checks
+as recorded above. Reuse it for the bound short activity/reporting check,
 then step 3 duration and the existing [release gates](PAPER_RELEASE_GATES_20261207.md).
 Retain older passes under their original identity; never transfer them to new
 application bytes. Do not retry the failed duration or release controller unchanged.
