@@ -6,45 +6,50 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: complete duration and release gates on the passed image (December 15)
+## Current work: isolate the duration dashboard failure (December 15)
 
 The user's priority remains one dependable end-to-end run. Freeze feature additions
-and tuning. The [latest operator output](PAPER_CANDIDATE_HOST_20261215.json) reports
-`BOUNDED_CHECKS_PASSED` for application `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`,
-image `sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6`.
-All three terminal receipts are reported verified: history/recovery, entry and
-repeated entry. Earlier progress on the same candidate records six financial-history
-round trips, twelve fills, 66 model calls, 72/72 session slots, all timing margins,
-flat accounting and cold verification. This closes bounded host qualification for
-this image. It does not establish continuous duration or authentic operation.
+and tuning. Candidate `ewgdqr88` passed history/recovery, entry and repeated entry
+for application `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`, image
+`sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6`.
+Its early financial-history proof records six round trips, twelve fills, 66 model
+calls, 72/72 session slots, flat accounting and cold verification. The minimum
+remaining-to-transport ratio was 4.067 against the unchanged 2:1 gate.
+[These bounded passes](PAPER_CANDIDATE_HOST_20261215.json) remain valid for their
+stated scope and exact bytes.
 
-The preceding [duration failure](PAPER_DURATION_FAILURE_HOST_20261214.json) and
-[insufficient sixth-entry margin](PAPER_ACCUMULATED_MARGIN_HOST_20261214.json)
-remain failed under their original artifacts. The [entry-review repair](PAPER_ENTRY_REVIEW_REUSE_20261214.md)
-now has host evidence beyond its [local validation](PAPER_ENTRY_REVIEW_VALIDATION_20261214.json).
-The original 2:1 margin, quote/plan deadlines and risk rules remain. Its minimum
-host remaining-to-transport ratio is 4.067. This is a bounded fixture result, not
-a latency percentile or a guarantee over a complete session. The stored Scope
-observer read deadline remains open before Scope promotion; this run is DEGEN only.
+The [follow helper correction](PAPER_BUILD_FOLLOW_20261215.md) successfully advanced
+the BUILD candidate from its retained `source` checkout. The
+[latest follow output](PAPER_DURATION_FAILURE_HOST_20261215.json) reports a separate
+two-round-trip reporting pass, followed by duration failure at 18,096.41 of 21,480
+seconds: `SOAK_DASHBOARD_UNAVAILABLE`. Production-image, copy migration and
+provider checks were not reached. Duration trade count and stopped accounting are
+not established by this summary. Earlier entry-margin failures stay retained
+under their original identities; this output does not establish the same cause.
 
-A [reproduced orchestration defect](PAPER_BUILD_FOLLOW_20261215.md) would have stopped
-the next handoff: the existing follow helper expected a separate `runtime` checkout,
-while this BUILD candidate correctly retains its qualified application in `source`.
-The helper-only repair recognizes and binds both canonical layouts, requires a
-completed matching BUILD pass, and retains all downstream receipt/image checks.
-[Validation](PAPER_BUILD_FOLLOW_VALIDATION_20261215.json) passes 74 follow tests and
-153 separate candidate/harness/release checks. Application, dependencies and all
-six soak files remain identical to the passed runtime. No app rebuild or repeat of
-the completed candidate is needed.
+The [current investigation](PAPER_DASHBOARD_FAILURE_20261215.md) fixes a reproduced
+status omission: `dashboard_failure` was saved by the worker but hidden from the
+host/follow summary. All 238 affected local tests pass, with evidence immutability
+checked. This is diagnostic visibility, not an application repair. A prior local
+fixture fails the existing cold reader deadline but passes warm; that does not
+identify the cause of this five-hour host failure. App, dependency, worker, risk
+and deadline bytes are unchanged. The edited host helper has its own harness hash.
 
-Next, use the [sole host procedure](PAPER_NEXT_SESSION.md) to re-verify the existing
-candidate, run bound same-owner reporting/activity and 21,480-second continuous
-duration on its exact image, then production-image validation, copied-account
-migration and a current authentic-provider session. A closed-window-only result may
-schedule one December 15 10:05 Eastern provider check after offline proof. First
-failure stops advancement; uncertain launches never replay automatically. Do not
-transfer passes between changed artifacts, resume old failed runs or deploy/resume
-PAPER as part of qualification. This is the next stage of the approved work order.
+Next, use the [sole read-only host action](PAPER_NEXT_SESSION.md) to retrieve the
+saved dashboard distinction, component evidence and last successful report. Then
+reproduce the identified failure against the same publication/history boundary,
+repair it and prove the fix in a bounded regression before any replacement duration
+run. Do not replay six hours to obtain existing diagnostics, transfer passes to
+changed artifacts, edit old evidence or increase deadlines. If projection cost is
+confirmed, compare bounded verified state, removal of repeated work and measured
+capacity; do not default to another cache.
+
+Complete the remaining image, copy-migration and authentic-provider gates only
+after continuous duration passes. A future provider check requires a current
+explicit session handoff; the failed run's December 15 schedule is not a pending
+pass. The stored Scope observer deadline remains open before Scope promotion.
+Original account, enrollment, model budgets, timer, review hold and deployment
+remain. No deploy/resume or LIVE activation is authorized by qualification.
 
 The agreed execution order within the milestones below remains in force.
 
@@ -92,8 +97,9 @@ workload and host proof.
 
 That December 9 application change required a new immutable image and fresh step 2
 host qualification. The current replacement image has passed its bounded checks
-as recorded above. Reuse it for the bound short activity/reporting check,
-then step 3 duration and the existing [release gates](PAPER_RELEASE_GATES_20261207.md).
+and short activity/reporting check as recorded above. Its duration attempt failed;
+complete the targeted dashboard investigation before another duration or
+[release-gate attempt](PAPER_RELEASE_GATES_20261207.md).
 Retain older passes under their original identity; never transfer them to new
 application bytes. Do not retry the failed duration or release controller unchanged.
 This is a targeted correction within the approved sequence, not a new work order.

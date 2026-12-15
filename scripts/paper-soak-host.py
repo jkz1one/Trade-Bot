@@ -1084,7 +1084,7 @@ def status(output, *, _terminal_verified=False):
                          ('status', 'elapsed_seconds', 'native_snapshot_calls', 'native_snapshot_failures',
                           'native_snapshot_max_seconds', 'capture_attempts', 'peak_tree_rss_bytes',
                           'source_database_bytes', 'report_copy_storage', 'decision_coverage', 'execution', 'final_accounting',
-                          'activity_evidence', 'fixture_entry_failure', 'failure_class', 'failure')},
+                          'activity_evidence', 'fixture_entry_failure', 'dashboard_failure', 'failure_class', 'failure')},
             'connected_health': 'UNVERIFIED', 'live_enabled': False, 'state_modified': False}
 
 

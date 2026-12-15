@@ -383,6 +383,36 @@ def test_status_retains_exact_unavailable_fixture_decision_without_requalificati
     assert all(p.read_bytes() == data for p, data in before.items())
 
 
+@pytest.mark.parametrize('reason', ['SNAPSHOT_GUARD_UNAVAILABLE', 'STORED_EVIDENCE_UNAVAILABLE'])
+def test_status_exposes_dashboard_failure_without_changing_evidence(evidence, tmp_path, monkeypatch, reason):
+    item, receipt, _, progress = evidence
+    receipt['data'] = str(tmp_path / 'data')
+    item['Mounts'][0]['Source'] = receipt['data']
+    item['State'].update(Running=False, ExitCode=1)
+    run = Path(receipt['data']) / 'run'
+    run.mkdir(parents=True)
+    failure = {'http_status': 503, 'reason': reason}
+    progress.update(status='FAILED', failure_class='ValueError',
+                    failure='SOAK_DASHBOARD_UNAVAILABLE', dashboard_failure=failure)
+    host.save(tmp_path / 'host.json', receipt)
+    host.save(run / 'progress.json', progress)
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns)
+              for p in (tmp_path / 'host.json', run / 'progress.json')}
+    commands = []
+
+    def command(args):
+        commands.append(args)
+        return json.dumps([item])
+
+    monkeypatch.setattr(host, 'command', command)
+    observed = host.status(tmp_path)
+    assert observed['status'] == 'FAILED'
+    assert observed['progress']['dashboard_failure'] == failure
+    assert observed['progress']['failure'] == 'SOAK_DASHBOARD_UNAVAILABLE'
+    assert commands == [['docker', 'container', 'inspect', receipt['container_id']]]
+    assert all((p.read_bytes(), p.stat().st_mtime_ns) == saved for p, saved in before.items())
+
+
 def saved_report():
     return {'window_start': '2026-10-28T14:00:00+00:00',
             'window_end': '2026-10-28T14:01:00+00:00',

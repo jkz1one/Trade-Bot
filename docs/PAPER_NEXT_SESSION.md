@@ -1,73 +1,52 @@
 # Current PAPER operator procedure
 
-December 15, 2026, New York. Candidate `ewgdqr88` reports
-`BOUNDED_CHECKS_PASSED`: history/recovery, entry and repeated entry all passed.
-[Retained operator output](PAPER_CANDIDATE_HOST_20261215.json) also records the early
-six-round-trip financial-history pass, full decision coverage and cold verification.
-This closes bounded candidate qualification for the image below. Full duration,
-production-image, migration and authentic-provider results are still pending.
+December 15, 2026, New York. Follow `ewgdqr88` failed during duration after
+5 hours 1 minute 36 seconds with `SOAK_DASHBOARD_UNAVAILABLE`. Its bounded candidate
+and separate two-round-trip reporting checks passed. The production-image,
+copy-migration and authentic-provider stages were not reached. The earlier launch
+and December 15 provider scheduling instructions are superseded.
 
 Runtime: `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`.
 Image: `sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6`.
-Follow helper: `1a89c1ba99676a50da743157a9511c66d9a46c3a`.
-Candidate source: `/var/lib/trade-bot-paper-soak/trade-bot-candidate-ewgdqr88/source`.
+Failed follow helper: `1a89c1ba99676a50da743157a9511c66d9a46c3a`.
+Duration evidence: `/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-fcklt6qs`.
 
-The [helper correction](PAPER_BUILD_FOLLOW_20261215.md) supports the completed BUILD
-candidate's existing `source` layout. Application, dependencies and all six soak
-files match the qualified image. This action re-verifies its completed receipts,
-reuses the image and launches only the remaining checks. It does not rebuild or
-repeat the completed candidate. Keep its source and evidence in place.
-
-Run this once on the server. The provider date is explicitly December 15; if this
-procedure is read on a later day, obtain a current session handoff first.
+The [investigation](PAPER_DASHBOARD_FAILURE_20261215.md) found that the worker saved
+a more specific dashboard error which the status helper omitted. Run this one
+read-only action on the server and return its output. It reads existing evidence;
+no Git fetch, install, restart or replacement run is needed.
 
 ```bash
-(
-set -euo pipefail
-cd /opt/trade-bot-dashboard
-helper=1a89c1ba99676a50da743157a9511c66d9a46c3a
-run=/var/lib/trade-bot-paper-soak/trade-bot-candidate-ewgdqr88
-image=sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6
-git fetch origin slice2/robinhood-read-shadow
-git merge-base --is-ancestor "$helper" FETCH_HEAD
-test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
-work=$(mktemp -d)
-trap 'git worktree remove "$work"' EXIT
-git worktree add --detach "$work" "$helper"
-python3 -I "$work/scripts/paper-follow.py" start --checkout "$PWD" --candidate-evidence "$run" --image-id "$image" --provider-session 2026-12-15
-)
+python3 -I - <<'DIAGNOSTIC'
+import json
+from pathlib import Path
+p = Path('/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-fcklt6qs/data/run')
+checks = {
+    'progress.json': ('status', 'failure', 'dashboard_failure', 'failure_evidence', 'fixture_entry_failure', 'dashboard_reads', 'report_reads', 'entry_model_calls', 'cgroup_memory'),
+    'latest-report.json': ('window_end', 'run_execution', 'account_total_fills', 'runtime_evidence', 'runtime_failures', 'publication_failures', 'run_issues'),
+}
+for name, keys in checks.items():
+    f = p / name
+    print(name)
+    if f.exists():
+        r = json.loads(f.read_text())
+        print(json.dumps({k: r.get(k) for k in keys}, indent=2))
+    else:
+        print('MISSING')
+f = p / 'worker.log'
+print('WORKER LOG')
+print(f.read_text()[-8000:] if f.exists() else 'MISSING')
+DIAGNOSTIC
 ```
 
-The helper retains its own source and starts one server-owned service; SSH may
-disconnect after the launch returns. Repeating this exact action returns the
-existing reservation, not a second run. `LAUNCH_UNCONFIRMED` is an observation
-problem, not permission to relaunch. Preserve its output and inspect the same path.
+Preserve the failed evidence and its original helper/image. Native snapshot success
+does not establish dashboard publication or reader success; tree RSS does not
+establish container memory pressure. The last successful report is not a stopped
+accounting audit. Inspect the saved failure before selecting a repair or another
+duration attempt. A future authentic-provider check needs a new explicit session
+handoff after the prerequisite gates pass.
 
-Check after about ten minutes, then after the duration window:
-
-```bash
-run=/var/lib/trade-bot-paper-soak/trade-bot-follow-ewgdqr88
-python3 -I "$run/source/scripts/paper-follow.py" status --evidence "$run"
-```
-
-Expected sequence: candidate receipt verification, approximately six minutes of
-reporting/activity work, then 5 hours 58 minutes of continuous duration plus setup
-and terminal verification. The short proof requires two same-owner round trips;
-duration requires six scheduled round trips and the full stopped accounting audit.
-The production-image and copied-account migration gates follow only on success.
-All gates stay bound to this image; no pass transfers from older failed attempts.
-
-If offline gates pass before the provider window, a calendar-only deferral can
-show `PROVIDER_SCHEDULED` for **10:05 a.m. Eastern on December 15**. The provider
-gate checks the actual session and authentic DEGEN SPY/QQQ inputs. A scheduled
-timer is not a pass; it is transient and may be lost at reboot. A failure or
-interruption stops advancement. Return the same status output rather than starting
-a replacement run or changing timeouts. The old failed follow remains evidence.
-
-Final release status is `PAPER_RELEASE_GATES_PASSED`. The original account,
-enrollment, $1,000 PAPER bankroll, $1 daily/$5 total AI budgets, risk limits, daily
-timer and review hold remain. The last confirmed deployment is
-`2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. This procedure does not install, resume
-daily PAPER or enable LIVE. A release-gate pass authorizes no automatic connected
-operation. The pre-existing stored Scope observer deadline remains open; this
-qualification is DEGEN only.
+The original account, enrollment, $1,000 PAPER bankroll, $1 daily/$5 total AI
+budgets, risk limits, daily timer and review hold remain. Last confirmed deployment
+is `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. This action does not deploy, resume
+daily PAPER or enable LIVE. Full-release and connected operation remain unverified.
