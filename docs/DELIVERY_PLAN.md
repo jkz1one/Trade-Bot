@@ -6,50 +6,54 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: isolate the duration dashboard failure (December 15)
+## Current work: qualify the repaired publisher and cold reader (December 15)
 
 The user's priority remains one dependable end-to-end run. Freeze feature additions
-and tuning. Candidate `ewgdqr88` passed history/recovery, entry and repeated entry
-for application `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`, image
+and tuning. The [original candidate](PAPER_CANDIDATE_HOST_20261215.json) passed its
+bounded gates for `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`, image
 `sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6`.
-Its early financial-history proof records six round trips, twelve fills, 66 model
-calls, 72/72 session slots, flat accounting and cold verification. The minimum
-remaining-to-transport ratio was 4.067 against the unchanged 2:1 gate.
-[These bounded passes](PAPER_CANDIDATE_HOST_20261215.json) remain valid for their
-stated scope and exact bytes.
+Its follow then passed reporting and failed duration after 18,096.41 of 21,480
+seconds. Supplied [retained diagnostics](PAPER_DURATION_FAILURE_HOST_20261215.json)
+now show a publisher source-capture timeout, dashboard HTTP 503 and
+`SNAPSHOT_GUARD_UNAVAILABLE`. Six round trips and twelve fills were recorded before
+the failure, with fresh heartbeat/feed and no cgroup limit/OOM events. That last
+report is not stopped accounting or a duration pass.
 
-The [follow helper correction](PAPER_BUILD_FOLLOW_20261215.md) successfully advanced
-the BUILD candidate from its retained `source` checkout. The
-[latest follow output](PAPER_DURATION_FAILURE_HOST_20261215.json) reports a separate
-two-round-trip reporting pass, followed by duration failure at 18,096.41 of 21,480
-seconds: `SOAK_DASHBOARD_UNAVAILABLE`. Production-image, copy migration and
-provider checks were not reached. Duration trade count and stopped accounting are
-not established by this summary. Earlier entry-margin failures stay retained
-under their original identities; this output does not establish the same cause.
+The [bounded architecture decision and repair](PAPER_PUBLISHER_REPAIR_20261215.md)
+remove destination DDL/insertion work from the native half-second read transaction.
+Selected rows remain coherent and memory-bounded; private build, accounting and
+atomic publication retain their original checks and five-second bound. The short
+combined fixture also exposed a fresh-reader deadline. Its repair removes repeated
+validation, account construction and hashing within a single call; it does not add
+a cache or relax accounting, risk, canonical identities or deadlines. Python model
+instances still receive defensive nested revalidation.
 
-The [current investigation](PAPER_DASHBOARD_FAILURE_20261215.md) fixes a reproduced
-status omission: `dashboard_failure` was saved by the worker but hidden from the
-host/follow summary. All 238 affected local tests pass, with evidence immutability
-checked. This is diagnostic visibility, not an application repair. A prior local
-fixture fails the existing cold reader deadline but passes warm; that does not
-identify the cause of this five-hour host failure. App, dependency, worker, risk
-and deadline bytes are unchanged. The edited host helper has its own harness hash.
+Runtime repair `88eb887e3d1475a8a2e62986e20031ab30578323` has
+[726 distinct local passing checks and one UID-mapping skip](PAPER_PUBLISHER_REPAIR_VALIDATION_20261215.json).
+The final installed combined check completes six native round trips, 72/72 decision
+slots, flat accounting, three publications and fresh-reader/cold-checkpoint proof
+in 78.42 seconds. The padded source is 284,676,096 bytes; padding is synthetic
+capacity evidence, not dense market history. Three separate fresh readers preserve
+the complete original accounting view in 1.665–1.850 seconds. Local CPU affinity
+and pinned packages do not establish host Docker timing or 2-GiB capacity.
+Initial failures, including the fixture preparation and cold-reader failures,
+remain recorded. Review is by the implementing agent, not an independent audit.
 
-Next, use the [sole read-only host action](PAPER_NEXT_SESSION.md) to retrieve the
-saved dashboard distinction, component evidence and last successful report. Then
-reproduce the identified failure against the same publication/history boundary,
-repair it and prove the fix in a bounded regression before any replacement duration
-run. Do not replay six hours to obtain existing diagnostics, transfer passes to
-changed artifacts, edit old evidence or increase deadlines. If projection cost is
-confirmed, compare bounded verified state, removal of repeated work and measured
-capacity; do not default to another cache.
+Next, use the [sole operator action](PAPER_NEXT_SESSION.md) to build and check this
+new immutable application. Its early gate requires six trades plus publication
+and cold-reader acceptance before the existing dense CALL/PUT recovery, entry and
+entry-repeat stages. This moves the combined failure boundary into a short check.
+The old candidate's receipts remain valid only for their original scope/bytes;
+they cannot qualify the changed runtime. No unchanged endurance rerun, deadline
+increase or account reset is part of this repair.
 
-Complete the remaining image, copy-migration and authentic-provider gates only
-after continuous duration passes. A future provider check requires a current
-explicit session handoff; the failed run's December 15 schedule is not a pending
-pass. The stored Scope observer deadline remains open before Scope promotion.
+After the new bounded host gates pass, use the same pinned image for its reporting
+and continuous duration. Complete production-image, copied-account migration and
+authentic-provider checks only after their prerequisites pass. A provider check
+needs a current explicit session handoff; the failed December 15 schedule is not
+a pending pass. Scope observer capacity remains open before Scope promotion.
 Original account, enrollment, model budgets, timer, review hold and deployment
-remain. No deploy/resume or LIVE activation is authorized by qualification.
+remain. Qualification does not authorize deploy/resume or LIVE activation.
 
 The agreed execution order within the milestones below remains in force.
 
@@ -98,7 +102,7 @@ workload and host proof.
 That December 9 application change required a new immutable image and fresh step 2
 host qualification. The current replacement image has passed its bounded checks
 and short activity/reporting check as recorded above. Its duration attempt failed;
-complete the targeted dashboard investigation before another duration or
+qualify the targeted publisher/cold-reader repair before another duration or
 [release-gate attempt](PAPER_RELEASE_GATES_20261207.md).
 Retain older passes under their original identity; never transfer them to new
 application bytes. Do not retry the failed duration or release controller unchanged.

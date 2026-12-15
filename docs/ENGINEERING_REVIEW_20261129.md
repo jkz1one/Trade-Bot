@@ -1,5 +1,12 @@
 # Engineering review and decisions — November 29, 2026
 
+December 15 follow-up: [the publisher/cold-reader decision](PAPER_PUBLISHER_REPAIR_20261215.md)
+records the confirmed source-capture boundary, simpler alternatives, unchanged
+integrity/deadline rules and a combined early gate. [Local validation](PAPER_PUBLISHER_REPAIR_VALIDATION_20261215.json)
+includes failures and the implementing-agent review. The [current work order](DELIVERY_PLAN.md)
+and [sole operator procedure](PAPER_NEXT_SESSION.md) supersede older immediate actions.
+Host duration, production and authentic-provider acceptance remain open.
+
 December 5 follow-up: [the general hardening review](ENGINEERING_HARDENING_20261205.md)
 records new fixes and supersedes the immediate candidate-rerun recommendation.
 Financial-history scaling, unfinished release gates and provider acceptance

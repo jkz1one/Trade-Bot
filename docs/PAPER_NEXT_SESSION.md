@@ -1,52 +1,56 @@
 # Current PAPER operator procedure
 
-December 15, 2026, New York. Follow `ewgdqr88` failed during duration after
-5 hours 1 minute 36 seconds with `SOAK_DASHBOARD_UNAVAILABLE`. Its bounded candidate
-and separate two-round-trip reporting checks passed. The production-image,
-copy-migration and authentic-provider stages were not reached. The earlier launch
-and December 15 provider scheduling instructions are superseded.
+December 15, 2026, New York. Build one repaired candidate and complete its bounded
+checks. Runtime and harness: `88eb887e3d1475a8a2e62986e20031ab30578323`.
+The [repair](PAPER_PUBLISHER_REPAIR_20261215.md) releases the native read lock before
+private dashboard construction and removes repeated cold-reader validation work.
+[Local validation](PAPER_PUBLISHER_REPAIR_VALIDATION_20261215.json) passes; the new
+application still needs its own target-host image and results.
 
-Runtime: `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`.
-Image: `sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6`.
-Failed follow helper: `1a89c1ba99676a50da743157a9511c66d9a46c3a`.
-Duration evidence: `/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-fcklt6qs`.
+The failed `d2bbcb7` duration's last successful report shows six round trips, but
+the publisher timed out later. Its old image and results remain historical; do
+not reuse its image or launch the old follow again. This procedure supersedes the
+previous diagnostic-only command and any earlier provider-date handoff.
 
-The [investigation](PAPER_DASHBOARD_FAILURE_20261215.md) found that the worker saved
-a more specific dashboard error which the status helper omitted. Run this one
-read-only action on the server and return its output. It reads existing evidence;
-no Git fetch, install, restart or replacement run is needed.
+Run this single block in the existing root server terminal:
 
 ```bash
-python3 -I - <<'DIAGNOSTIC'
-import json
-from pathlib import Path
-p = Path('/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-fcklt6qs/data/run')
-checks = {
-    'progress.json': ('status', 'failure', 'dashboard_failure', 'failure_evidence', 'fixture_entry_failure', 'dashboard_reads', 'report_reads', 'entry_model_calls', 'cgroup_memory'),
-    'latest-report.json': ('window_end', 'run_execution', 'account_total_fills', 'runtime_evidence', 'runtime_failures', 'publication_failures', 'run_issues'),
-}
-for name, keys in checks.items():
-    f = p / name
-    print(name)
-    if f.exists():
-        r = json.loads(f.read_text())
-        print(json.dumps({k: r.get(k) for k in keys}, indent=2))
-    else:
-        print('MISSING')
-f = p / 'worker.log'
-print('WORKER LOG')
-print(f.read_text()[-8000:] if f.exists() else 'MISSING')
-DIAGNOSTIC
+(
+set -euo pipefail
+cd /opt/trade-bot-dashboard
+release=88eb887e3d1475a8a2e62986e20031ab30578323
+git fetch origin slice2/robinhood-read-shadow
+git merge-base --is-ancestor HEAD "$release"
+git merge-base --is-ancestor "$release" FETCH_HEAD
+test -z "$(git status --porcelain)" || { echo "Checkout has local changes."; exit 1; }
+work=$(mktemp -d)
+trap 'git worktree remove "$work"' EXIT
+git worktree add --detach "$work" "$release"
+python3 -I "$work/scripts/paper-candidate-check.py" start --checkout /opt/trade-bot-dashboard --storage-profile row-checkpoint-v1
+)
 ```
 
-Preserve the failed evidence and its original helper/image. Native snapshot success
-does not establish dashboard publication or reader success; tree RSS does not
-establish container memory pressure. The last successful report is not a stopped
-accounting audit. Inspect the saved failure before selecting a repair or another
-duration attempt. A future authentic-provider check needs a new explicit session
-handoff after the prerequisite gates pass.
+The detached service keeps its own pinned checkout and evidence, so disconnecting
+the terminal does not stop it. Save the returned `evidence_directory` and exact
+`check_command`. Check that command after about ten minutes for the early result;
+the full candidate also runs dense recovery and repeated-entry checks and takes
+longer. Return the final status from that same evidence directory.
+
+The first gate now requires six native round trips, original entry margins,
+publication from a source padded to at least 256 MiB, three unlocked-writer probes,
+a fresh verified dashboard reader and unchanged-file cold checkpoint verification.
+Padding is explicitly synthetic capacity data. The later CALL/PUT gate separately
+exercises dense retained market history and forced recovery. Missing or failed
+publication proof stops the candidate before another endurance attempt.
+
+Success is `BOUNDED_CHECKS_PASSED` with all verified stage receipts. A failure or
+`LAUNCH_UNCONFIRMED` requires inspection of the returned evidence, not another
+launch. Do not begin the six-hour follow until this new image passes. Then reuse
+that exact image for reporting/duration and the remaining release gates; provide
+a current provider-session date at that later handoff.
 
 The original account, enrollment, $1,000 PAPER bankroll, $1 daily/$5 total AI
 budgets, risk limits, daily timer and review hold remain. Last confirmed deployment
-is `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. This action does not deploy, resume
-daily PAPER or enable LIVE. Full-release and connected operation remain unverified.
+is `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`. This candidate does not deploy,
+resume daily PAPER or enable LIVE. Full-release and connected operation remain
+unverified.
