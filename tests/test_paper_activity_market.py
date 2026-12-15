@@ -180,6 +180,12 @@ def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, 
         # and native acceptance must consume their real original lease budget.
         now[0], anchor[0], measuring[0] = at, time.monotonic(), True
     initialize(owner, f.settings, clock=clock)
+    if getattr(f, 'publication_padding_mib', 0):
+        # Optional disposable capacity fixture, before the stopped migration.
+        # Never recreate the detached timing table inside a protected v4 writer.
+        with existing_runtime(owner, clock=clock) as (initial, _):
+            f.publication_padding_rows = worker.seed_capacity(
+                initial.c.engine.journal, f.publication_padding_mib)
     for migration in (telemetry_store, packet_history, incremental_restore):
         migration.migrate_stopped(owner / 'options.db', now=clock())
     target, entered, requested = [None], [], []

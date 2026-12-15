@@ -164,7 +164,41 @@ def financial_completed():
         'entries': [{'slot': 5977320 + 12*i, 'transport_status': 'COMPLETE',
                      'transport_seconds': .6, 'remaining_at_spawn_seconds': 2.1} for i in range(6)],
         'checkpoint_proof': {'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
-                            'files_sha256': {n: 'e'*64 for n in ('options.db', 'options.db.authority.db')}}}
+                            'files_sha256': {n: 'e'*64 for n in ('options.db', 'options.db.authority.db')}},
+        'publication_check': publication_completed()}
+
+
+def publication_completed():
+    return {'profile': 'financial-publication-v1', 'status': 'FINANCIAL_PUBLICATION_PASSED',
+        'source_unchanged': True, 'source_padding_kind': 'SYNTHETIC_DIAGNOSTIC_NOT_MARKET_HISTORY',
+        'source_padding_mib': 256, 'source_padding_rows': 70000, 'source_bytes': 280 * 1024**2,
+        'writer_probes': 3, 'injected_private_delay_seconds': .6,
+        'cold_reader': {'status': 'OK', 'accounting': 'VERIFIED', 'fill_count': 12},
+        'publications': [{'trial': index, 'status': 'PUBLISHED', 'fills': 12, 'held_plays': 0,
+            'elapsed_seconds': 1.2, 'display_bytes': 20 * 1024**2,
+            'source_capture': {'phase': 'COMPLETE', 'selected_bytes': 20 * 1024**2,
+                'selected_rows': 1000, 'read_seconds': .04, 'materialize_seconds': .7,
+                'attempts': 1, 'retries': 0}} for index in (1, 2, 3)]}
+
+
+@pytest.mark.parametrize('damage', ['none', 'missing', 'failed', 'source', 'cold', 'fills',
+    'writer', 'padding', 'trial', 'read_deadline', 'build_deadline', 'memory', 'nan'])
+def test_publication_is_required_before_retained_recovery_and_duration(damage):
+    financial = financial_completed()
+    value = financial['publication_check']
+    if damage == 'missing': del financial['publication_check']
+    elif damage == 'failed': value['status'] = 'FAILED'
+    elif damage == 'source': value['source_unchanged'] = False
+    elif damage == 'cold': value['cold_reader']['status'] = 'UNAVAILABLE'
+    elif damage == 'fills': value['publications'][0]['fills'] = 10
+    elif damage == 'writer': value['writer_probes'] = 2
+    elif damage == 'padding': value['source_bytes'] = 200 * 1024**2
+    elif damage == 'trial': value['publications'].pop()
+    elif damage == 'read_deadline': value['publications'][0]['source_capture']['read_seconds'] = .51
+    elif damage == 'build_deadline': value['publications'][0]['elapsed_seconds'] = 5.1
+    elif damage == 'memory': value['publications'][0]['source_capture']['selected_bytes'] = 65 * 1024**2
+    elif damage == 'nan': value['publications'][0]['source_capture']['read_seconds'] = float('nan')
+    assert probe.financial_passed(financial) is (damage == 'none')
 
 
 @pytest.mark.parametrize('damage', ['none', 'missing', 'profile', 'unknown', 'charges', 'slots', 'halt',

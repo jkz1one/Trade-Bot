@@ -12,6 +12,7 @@ import re
 import signal
 import sqlite3
 import stat
+import sys
 import tempfile
 import threading
 import time
@@ -35,6 +36,9 @@ BACKUP_SECONDS = 5
 MAX_CAPTURE_ATTEMPTS = 3
 # This bounds disposable diagnostic storage, never the native account journal.
 MAX_SOURCE_COPY_BYTES = 512 * 1024 * 1024
+# Disposable selected rows only, including Python object overhead. This is not
+# a retained cache and never carries authority between publications.
+MAX_CAPTURE_BYTES = MAX_DATABASE_BYTES
 PENDING = ".pending.db"
 PENDING_FAMILY = (PENDING + "-journal", PENDING + "-wal", PENDING + "-shm", PENDING)
 
@@ -92,18 +96,20 @@ def copy_source(source, destination, deadline):
 
 
 def project_source(source, target, binding, *, deadline, metrics=None):
-    """Pin only display rows, releasing the native reader before accounting.
+    """Read selected rows, release the native reader, then build the private DB.
 
     Each read uses the existing half-second allowance. A timed-out capture
     rolls back and releases its reader before bounded retry within the original
-    publication deadline. No partially captured rows are reused.
+    publication deadline. Destination DDL/index/insertion work never owns the
+    source read lock. No partially captured rows are reused.
     """
     from app.mixed.sqlite_copy import PINNED_COPY_SECONDS
 
     attempts = 0
     if metrics is None:
         metrics = {}
-    metrics.update(attempts=0, retries=0)
+    metrics.update(attempts=0, retries=0, phase='READ_SOURCE', read_seconds=0.0,
+                   materialize_seconds=0.0)
 
     def retry_capture(exc):
         target.set_progress_handler(None, 0)
@@ -126,6 +132,7 @@ def project_source(source, target, binding, *, deadline, metrics=None):
             time.sleep(min(.01, max(0, deadline - time.monotonic())))
     try:
         while True:
+            captured = None
             acquired = False
             limit = min(deadline, time.monotonic() + PINNED_COPY_SECONDS)
             target.set_progress_handler(lambda: int(time.monotonic() >= limit), 1000)
@@ -141,13 +148,15 @@ def project_source(source, target, binding, *, deadline, metrics=None):
                 page_size = target.execute("PRAGMA owner.page_size").fetchone()[0]
                 if pages * page_size > MAX_SOURCE_COPY_BYTES:
                     raise ValueError("Diagnostic source copy exceeds its storage bound")
-                _copy_selected_tables(target)
-                if checkpoint(target, binding) != original:
-                    raise ValueError("Snapshot differs from the native owner checkpoint")
+                reading = time.monotonic()
+                try:
+                    captured = _read_selected_tables(target, limit=limit, metrics=metrics)
+                finally:
+                    metrics['read_seconds'] = round(time.monotonic() - reading, 6)
                 if time.monotonic() >= limit:
                     raise TimeoutError("Snapshot projection exceeded its read-lock bound")
-                target.commit()
-                return original
+                target.rollback()
+                break
             except sqlite3.OperationalError as exc:
                 target.set_progress_handler(None, 0)
                 target.rollback()
@@ -174,6 +183,26 @@ def project_source(source, target, binding, *, deadline, metrics=None):
     finally:
         target.set_progress_handler(None, 0)
         target.execute("DETACH DATABASE owner")
+    # Source is detached before any destination pages or indexes are built.
+    metrics['phase'] = 'BUILD_CAPTURE'
+    target.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+    try:
+        building = time.monotonic()
+        target.execute("BEGIN")
+        _materialize_selected_tables(target, captured, deadline=deadline, metrics=metrics)
+        if checkpoint(target, binding) != original:
+            raise ValueError("Snapshot differs from the native owner checkpoint")
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Snapshot projection exceeded its bound")
+        target.commit()
+        metrics['phase'] = 'COMPLETE'
+        return original
+    except BaseException:
+        target.rollback()
+        raise
+    finally:
+        target.set_progress_handler(None, 0)
+        metrics['materialize_seconds'] = round(time.monotonic() - building, 6)
 
 
 def capture_source(source, destination, binding, *, deadline, metrics=None):
@@ -305,9 +334,8 @@ def copy_display_tables(db):
     _copy_selected_tables(db)
 
 
-def _copy_selected_tables(db):
-    """Shared row selection for the bounded capture and private final projection."""
-    from app.mixed.native_store import TRIGGERS
+def _selected_tables(db):
+    """One selection contract for capture and the private final projection."""
     from app.execution import packet_history
 
     if db.execute("SELECT 1 FROM owner.sqlite_schema WHERE name='dashboard_snapshot'").fetchone():
@@ -325,10 +353,7 @@ def _copy_selected_tables(db):
     ).fetchall():
         if not re.fullmatch(r"execution_[a-z0-9_]+", name) or not ddl.startswith("CREATE TABLE "):
             raise ValueError("Unsupported native display table")
-        db.execute(ddl)
-        if name == packet_history.PAYLOADS:
-            continue
-        columns = [r[1] for r in db.execute(f"PRAGMA main.table_info({name})")]
+        columns = [r[1] for r in db.execute(f"PRAGMA owner.table_info({name})")]
         names = ",".join('"' + column.replace('"', '""') + '"' for column in columns)
         selected = names
         if name == "execution_option_scope_runtime_inputs":
@@ -339,10 +364,87 @@ def _copy_selected_tables(db):
                 if column == "packet_json" else '"' + column.replace('"', '""') + '"'
                 for column in columns
             )
-        db.execute(
-            f"INSERT INTO main.{name}(rowid,{names}) SELECT rowid,{selected} FROM owner.{name}"
-            + windows.get(name, "")
-        )
+        query = f"SELECT rowid,{selected} FROM owner.{name}" + windows.get(name, "")
+        yield name, ddl, columns, names, query if name != packet_history.PAYLOADS else None
+
+
+def _read_selected_tables(db, *, limit, metrics):
+    from app.execution import packet_history
+    from app.mixed.native_store import TRIGGERS
+
+    size, count = 0, 0
+    tables, payload_keys = [], set()
+    payload_table = None
+
+    def bounded_rows(query, parameters=()):
+        nonlocal size, count
+        rows = []
+        try:
+            with closing(db.execute(query, parameters)) as cursor:
+                for row in cursor:
+                    # Include each tuple, value and a conservative list/pointer allowance.
+                    # Charge shared values repeatedly rather than undercounting them.
+                    size += sys.getsizeof(row) + sum(sys.getsizeof(v) for v in row) + 64
+                    count += 1
+                    if size > MAX_CAPTURE_BYTES:
+                        raise ValueError("Snapshot selected rows exceed their memory bound")
+                    if time.monotonic() >= limit:
+                        raise TimeoutError("Snapshot projection exceeded its read-lock bound")
+                    rows.append(row)
+        finally:
+            metrics.update(selected_bytes=size, selected_rows=count)
+        return rows
+
+    for name, ddl, columns, names, query in _selected_tables(db):
+        metrics['table'] = name
+        size += sys.getsizeof(ddl) + sys.getsizeof(names) + 1024
+        if size > MAX_CAPTURE_BYTES:
+            raise ValueError("Snapshot selected rows exceed their memory bound")
+        rows = bounded_rows(query) if query else []
+        tables.append((name, ddl, names, rows))
+        if name == packet_history.PAYLOADS:
+            payload_table = rows
+        if name in packet_history.TABLES:
+            index = columns.index('packet_json') + 1  # Captured rowid is first.
+            payload_keys.update(row[index] for row in rows
+                                if isinstance(row[index], str) and row[index].startswith(packet_history.PREFIX))
+    if payload_table is not None:
+        metrics['table'] = packet_history.PAYLOADS
+        for value in sorted(payload_keys):
+            payload_table.extend(bounded_rows(
+                f"SELECT rowid,* FROM owner.{packet_history.PAYLOADS} WHERE sha256=?",
+                (packet_history.reference_hash(value),)))
+    for name, ddl in TRIGGERS.items():
+        if db.execute("SELECT sql FROM owner.sqlite_schema WHERE type='trigger' AND name=?", (name,)).fetchone() != (ddl,):
+            raise ValueError("Native order lock changed")
+    metrics.update(selected_bytes=size, selected_rows=sum(len(t[3]) for t in tables))
+    return tables
+
+
+def _materialize_selected_tables(db, tables, *, deadline, metrics):
+    from app.mixed.native_store import TRIGGERS
+
+    for name, ddl, names, rows in tables:
+        metrics['table'] = name
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Snapshot projection exceeded its bound")
+        db.execute(ddl)
+        if rows:
+            placeholders = ','.join('?' for _ in rows[0])
+            db.executemany(f"INSERT INTO main.{name}(rowid,{names}) VALUES({placeholders})", rows)
+    for ddl in TRIGGERS.values():
+        db.execute(ddl)
+
+
+def _copy_selected_tables(db):
+    """Project the already-private capture; never called against the native owner."""
+    from app.execution import packet_history
+    from app.mixed.native_store import TRIGGERS
+
+    for name, ddl, _, names, query in _selected_tables(db):
+        db.execute(ddl)
+        if query:
+            db.execute(f"INSERT INTO main.{name}(rowid,{names}) " + query)
     packet_history.copy_display_payloads(db)
     # The accounting verifier checks the enrolled cross-asset lock definitions.
     for name, ddl in TRIGGERS.items():
@@ -408,6 +510,7 @@ class DashboardPublisher:
         return self._publish(self.directory / PENDING)
 
     def _publish(self, temporary):
+        self.capture_metrics = {}
         self.stage = "VERIFY_BINDING"
         binding, _ = binding_for(
             self.owner,
@@ -431,7 +534,7 @@ class DashboardPublisher:
             sqlite3.connect(temporary.as_uri() + "?mode=rw", uri=True, timeout=1)
         ) as target_db:
             copied = Path(scratch) / 'source.db'
-            capture_metrics = {}
+            capture_metrics = self.capture_metrics
             original = capture_source(source, copied, self.binding, deadline=deadline, metrics=capture_metrics)
             self.stage = "PROJECT_DISPLAY"
             target_db.execute("PRAGMA trusted_schema=OFF")

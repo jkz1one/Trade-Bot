@@ -31,7 +31,7 @@ STORED_FILES = {'check.py', 'runner.py', 'workload.py', 'paper-soak-host.py', 'p
 HISTORY_PROFILE = 'retained-flat-history-v1'
 STORAGE_PROFILE = 'row-checkpoint-v1'
 OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
-FINANCIAL_PROFILE = 'six-lifecycle-real-entry-clock-v1'
+FINANCIAL_PROFILE = 'six-lifecycle-published-history-v2'
 FINANCIAL_FILES = ('tests/accumulated_entry_check.py', 'tests/test_paper_activity_market.py')
 FINANCIAL_TIMEOUT_SECONDS = 600
 WORKER_TIMEOUT_SECONDS = 3900 + FINANCIAL_TIMEOUT_SECONDS  # Existing cases plus a separate short accumulation check.
@@ -225,11 +225,40 @@ def start(evidence, checkout, *, history_profile=None, storage_profile=None, run
             'scope': 'Continuous history/recovery diagnostic only; daily PAPER is not resumed', 'live_enabled': False}
 
 
+def publication_passed(value):
+    try:
+        trials = value['publications']
+        return (value['profile'] == 'financial-publication-v1'
+            and value['status'] == 'FINANCIAL_PUBLICATION_PASSED'
+            and value['source_unchanged'] is True
+            and value['source_padding_kind'] == 'SYNTHETIC_DIAGNOSTIC_NOT_MARKET_HISTORY'
+            and value['source_padding_mib'] == 256 and value['source_padding_rows'] > 0
+            and 256 * 1024**2 <= value['source_bytes'] <= 512 * 1024**2
+            and value['writer_probes'] == 3 and value['injected_private_delay_seconds'] == .6
+            and value['cold_reader']['status'] == 'OK'
+            and value['cold_reader']['accounting'] == 'VERIFIED'
+            and value['cold_reader']['fill_count'] == 12
+            and len(trials) == 3 and [t['trial'] for t in trials] == [1, 2, 3]
+            and all(t['status'] == 'PUBLISHED' and t['fills'] == 12 and t['held_plays'] == 0
+                and 0 < t['elapsed_seconds'] <= 5 and 0 < t['display_bytes'] <= 64 * 1024**2
+                and t['source_capture']['phase'] == 'COMPLETE'
+                and 0 < t['source_capture']['selected_bytes'] <= 64 * 1024**2
+                and t['source_capture']['selected_rows'] > 0
+                and 0 < t['source_capture']['read_seconds'] < .5
+                and .6 <= t['source_capture']['materialize_seconds'] < 5
+                and t['source_capture']['attempts'] in (1, 2, 3)
+                and t['source_capture']['retries'] == t['source_capture']['attempts'] - 1
+                for t in trials))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def financial_passed(financial):
     """Reject an incomplete short proof before spending time on retained history."""
     try:
         entries, proof, coverage = financial['entries'], financial['checkpoint_proof'], financial['decision_coverage']
         return not (financial['profile'] != FINANCIAL_PROFILE
+                    or not publication_passed(financial['publication_check'])
                     or financial['status'] != 'ACCUMULATED_HISTORY_PASSED'
                     or financial['clock'] != 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS'
                     or financial['continuous_duration_qualified'] is not False

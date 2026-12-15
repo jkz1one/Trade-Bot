@@ -722,6 +722,27 @@ def failure_detail(value):
         result.update(sqlite_errorcode=code, sqlite_errorname=name)
     if isinstance(value.get('stage'), str) and value['stage'] in {'STARTUP', 'RUNNING'}:
         result['stage'] = value['stage']
+    if isinstance(value.get('publication_stage'), str) and value['publication_stage'] in {
+        'VERIFY_BINDING', 'COPY_SOURCE', 'PROJECT_DISPLAY', 'VERIFY_ACCOUNTING',
+        'INSTALL_DISPLAY', 'OPEN_PUBLISHER', 'INSPECT_PENDING', 'RETAIN_PENDING', 'UNAVAILABLE',
+    }:
+        result['publication_stage'] = value['publication_stage']
+    capture = value.get('source_capture')
+    if isinstance(capture, dict):
+        public = {}
+        if isinstance(capture.get('phase'), str) and capture['phase'] in {'READ_SOURCE', 'BUILD_CAPTURE', 'COMPLETE'}:
+            public['phase'] = capture['phase']
+        table = capture.get('table')
+        if isinstance(table, str) and re.fullmatch(r'execution_[a-z0-9_]{1,100}', table):
+            public['table'] = table
+        for key, limit in {'attempts': 3, 'retries': 2, 'selected_bytes': 64 * 1024**2,
+                           'selected_rows': 10**7}.items():
+            if type(capture.get(key)) is int and 0 <= capture[key] <= limit:
+                public[key] = capture[key]
+        for key in ('read_seconds', 'materialize_seconds'):
+            if type(capture.get(key)) in (int, float) and math.isfinite(capture[key]) and 0 <= capture[key] <= 60:
+                public[key] = capture[key]
+        result['source_capture'] = public
     frames = value.get('frames')
     for frame in frames[-8:] if isinstance(frames, list) else []:
         if not isinstance(frame, dict):

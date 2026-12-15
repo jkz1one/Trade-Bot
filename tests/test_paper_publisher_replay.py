@@ -55,7 +55,7 @@ def test_real_single_publication_keeps_original_owner_files(tmp_path, monkeypatc
     assert json.loads((output / 'result.json').read_text()) == result
 
 
-def test_exact_display_cap_error_is_recorded_without_raising_limit(tmp_path):
+def test_capture_memory_cap_is_recorded_without_raising_display_limit(tmp_path):
     source = offline_owner(tmp_path)
     with sqlite3.connect(source / 'options.db') as db:
         # Deliberate isolated capacity probe; not invented account or trading evidence.
@@ -65,11 +65,10 @@ def test_exact_display_cap_error_is_recorded_without_raising_limit(tmp_path):
     before = probe.source_identity(source)
     result = probe.replay(source, tmp_path / 'replay')
     assert result['status'] == 'PUBLICATION_FAILED'
-    assert result['stage'] == 'PROJECT_DISPLAY'
-    assert result['last_projection_table'] == 'execution_capacity_probe'
-    assert result['failure']['error_class'] == 'OperationalError'
-    assert result['failure']['sqlite_errorname'] == 'SQLITE_FULL'
-    assert result['failure']['sqlite_errorcode'] == sqlite3.SQLITE_FULL
+    assert result['stage'] == 'COPY_SOURCE'
+    assert result['source_capture']['table'] == 'execution_capacity_probe'
+    assert result['source_capture']['phase'] == 'READ_SOURCE'
+    assert result['failure']['error_class'] == 'ValueError'
     assert result['display_limit_bytes'] == 64 * 1024**2
     assert probe.source_identity(source) == before and not result['source_modified']
 

@@ -61,11 +61,11 @@ def replay(source, output):
               'execution_authority': False, 'credentials_opened': False,
               'provider_calls': False, 'live_enabled': False, 'connected_health': 'UNVERIFIED',
               'scope': 'Single stopped-owner publication; no runtime/collector contention or trading qualification'}
-    original_copy, original_project = snapshot.copy_source, snapshot.copy_display_tables
-    def timed_copy(*args):
+    original_copy, original_project = snapshot.capture_source, snapshot.copy_display_tables
+    def timed_copy(*args, **kwargs):
         started = time.monotonic()
         try:
-            return original_copy(*args)
+            return original_copy(*args, **kwargs)
         finally:
             result['phases']['COPY_SOURCE'] = time.monotonic() - started
     def project(db):
@@ -83,7 +83,7 @@ def replay(source, output):
     publisher = None
     started = time.monotonic()
     try:
-        snapshot.copy_source, snapshot.copy_display_tables = timed_copy, project
+        snapshot.capture_source, snapshot.copy_display_tables = timed_copy, project
         publisher = snapshot.DashboardPublisher(source, output / 'display', os.getuid(), os.getgid(), create=True)
         result['calls'] = 1
         result['publication'] = publisher.publish()
@@ -96,7 +96,8 @@ def replay(source, output):
     finally:
         result['elapsed_seconds'] = time.monotonic() - started
         result['stage'] = publisher.stage if publisher is not None else 'OPEN_PUBLISHER'
-        snapshot.copy_source, snapshot.copy_display_tables = original_copy, original_project
+        snapshot.capture_source, snapshot.copy_display_tables = original_copy, original_project
+        result['source_capture'] = dict(getattr(publisher, 'capture_metrics', {}))
         if publisher is not None:
             publisher.close()
         result['source_modified'] = source_identity(source) != identity

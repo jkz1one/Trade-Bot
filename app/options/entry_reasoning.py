@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from decimal import Context, Decimal, localcontext
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationInfo, model_validator
 
 from app.mixed.entry import StockEntryEvidence
 from app.mixed.portfolio_accounting import PortfolioHistory
@@ -114,16 +114,24 @@ class EntryPacket(OptionRecord):
     scope: ScopeReasoningEvidence | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @model_validator(mode="after")
-    def preflight(self):
+    def preflight(self, info: ValidationInfo):
         if (self.version == "portfolio-entry-packet-v2") != (self.portfolio_history is not None):
             raise ValueError("Explicit portfolio entry packet and original history required")
         expected_key = "degen:" + str(int(self.as_of.timestamp()) // 300)
         if self.portfolio_history is not None:
-            from app.mixed.accounting import reconstruct
+            from app.mixed.accounting import _reconstruct, reconstruct
+            from app.mixed.governor import _account
 
             expected_key += ":portfolio:0"
             h = self.portfolio_history
-            projected = reconstruct(h)
+            # JSON validation just parsed every nested history field. Python
+            # inputs may contain unchecked model_copy instances, so still reparse
+            # those before replay. Neither path retains validation across calls.
+            with localcontext(Context(prec=192)):
+                projected = _reconstruct(h) if info.mode == "json" else reconstruct(h)
+                candidate_account = _account(
+                    h, projected, self.account.reconciled, self.account.entry_halted
+                ) if self.opportunities else None
             if (
                 (
                     h.account_id,
@@ -235,20 +243,19 @@ class EntryPacket(OptionRecord):
             ):
                 raise ValueError("Exact confirmed setup, candidate and evidence binding required")
             if self.portfolio_history is not None:
-                from app.mixed.portfolio_admission import _admit_projected_option
+                from app.mixed.portfolio_admission import _admit_with_account
 
                 # This validator already reconstructed this exact history above.
                 # Each candidate still uses its own contract, quote and exposure.
-                actual = _admit_projected_option(
+                actual = _admit_with_account(
                     c.proposal,
                     o.quote,
                     o.underlying,
                     h,
                     projected,
+                    candidate_account,
                     o.session,
                     now=self.as_of,
-                    reconciled=self.account.reconciled,
-                    entry_halted=self.account.entry_halted,
                 )
             else:
                 actual = admit_option(

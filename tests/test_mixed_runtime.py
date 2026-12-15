@@ -205,8 +205,14 @@ def test_mixed_management_wait_keeps_independent_protection(tmp_path, monkeypatc
                 from types import SimpleNamespace
                 from app.mixed.connected_runtime import publication_fault
                 recovery = SimpleNamespace(fenced=False)
-                publication_fault(r, recovery, OSError('isolated failed display'),
-                                  now=times[0], stage='RUNNING')
+                publisher = SimpleNamespace(stage='COPY_SOURCE', capture_metrics={
+                    'phase': 'READ_SOURCE', 'attempts': 3, 'retries': 2})
+                detail = publication_fault(r, recovery, OSError('isolated failed display'),
+                                  now=times[0], stage='RUNNING', publisher=publisher)
+                assert detail['publication_stage'] == 'COPY_SOURCE'
+                assert detail['source_capture'] == publisher.capture_metrics
+                publisher.capture_metrics['phase'] = 'CHANGED'
+                assert detail['source_capture']['phase'] == 'READ_SOURCE'
                 assert recovery.fenced and not r.task.done()
             times[0] += timedelta(seconds=1)
             send(

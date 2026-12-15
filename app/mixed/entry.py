@@ -150,6 +150,7 @@ def _validate_entry_sources(key, evidence, strategy, configuration, call, row, *
     owner = OptionExecutionPolicy.model_validate(json.loads(configuration)["policy"])
     # JSON parsing guarantees a fresh recursive validation before call-local reuse.
     request = j.EntryRequest.model_validate_json(json.dumps(evidence["entry_request"]))
+    packet_hash = fingerprint(request.packet)
     if (
         owner.mixed_owner is None
         or owner.mixed_owner.reasoning != "mixed-paid-entry-v1"
@@ -158,7 +159,7 @@ def _validate_entry_sources(key, evidence, strategy, configuration, call, row, *
         or request.configuration.costs != owner.cost_policy
         or request.packet.cycle_key != key
         or call is None
-        or call["packet_hash"] != fingerprint(j.request_content(request))
+        or call["packet_hash"] != fingerprint(j._request_content(request, packet_hash))
     ):
         raise ExecutionBlocked("MIXED_FULL_ENTRY_REQUEST_REQUIRED")
     from app.options.coordinator import DegenFrame
@@ -198,7 +199,6 @@ def _validate_entry_sources(key, evidence, strategy, configuration, call, row, *
         else None
     )
     if call["cost"] is not None:
-        packet_hash = fingerprint(request.packet)
         if (
             result is None
             or result.usage is None

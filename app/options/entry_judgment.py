@@ -315,6 +315,11 @@ def result_for(request, *, plan=None, usage=None, count=None, error=None, diagno
 
 
 def request_content(request):
+    return _request_content(request, fingerprint(request.packet))
+
+
+def _request_content(request, packet_hash):
+    """Encode with this call's freshly computed packet identity; retain no digest."""
     return {
         "model": request.configuration.costs.model,
         "instructions": instructions(request.packet.policy),
@@ -323,7 +328,7 @@ def request_content(request):
             {
                 "binding": {
                     "decision_id": request.packet.decision_id,
-                    "packet_hash": fingerprint(request.packet),
+                    "packet_hash": packet_hash,
                     **(
                         {
                             "stock_evidence_ids": {

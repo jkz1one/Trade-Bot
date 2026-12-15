@@ -97,6 +97,12 @@ def _admit_projected_option(
     """Price one candidate during this validation of its complete portfolio history."""
     with localcontext(Context(prec=192)):
         account = _account(history, result, reconciled, entry_halted, play_id=play_id)
+        return _admit_with_account(proposal, quote, underlying, history, result, account, session, now=now)
+
+
+def _admit_with_account(proposal, quote, underlying, history, result, account, session, *, now):
+    """Use this call's shared projection; each candidate still gets its own risk review."""
+    with localcontext(Context(prec=192)):
         if proposal.action == "OPEN_LONG":
             contract = proposal.contract
             budget = remaining_budget(history, result, contract.underlying)

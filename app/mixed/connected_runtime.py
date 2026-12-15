@@ -336,9 +336,12 @@ def dashboard_preflight(directory, destination, uid, gid, observer, settings, *,
         return result, exc
 
 
-def publication_fault(runtime, recovery, error, *, now, stage):
+def publication_fault(runtime, recovery, error, *, now, stage, publisher=None):
     """Latch entry authority off without clearing any native uncertainty or limits."""
     detail = {'component': 'PUBLISHER', 'stage': stage, **failure_details(error)}
+    if publisher is not None:
+        detail['publication_stage'] = getattr(publisher, 'stage', 'UNAVAILABLE')
+        detail['source_capture'] = dict(getattr(publisher, 'capture_metrics', {}))
     with runtime.c.engine.journal.write() as db:
         runtime._bound(db)
         runtime.c.engine._halt(db, 'CONNECTED_PUBLICATION_FAILED', now)
@@ -665,7 +668,7 @@ async def run(
                         # native protection owner. If durable fencing fails, let
                         # supervision stop everything with that failure explicit.
                         publication_failures.append(publication_fault(runtime, recovery, exc,
-                            now=clock_source(), stage='RUNNING'))
+                            now=clock_source(), stage='RUNNING', publisher=publisher))
                         # No automatic retry of a retained partial publication.
                         # Report/controller reads can see the native incident.
                         await stop.wait()

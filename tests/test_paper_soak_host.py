@@ -689,6 +689,8 @@ def retained_journal(evidence, tmp_path, rows=()):
 def test_terminal_publication_event_survives_missing_final_report(evidence, tmp_path, monkeypatch):
     at = '2026-10-28T18:48:00+00:00'
     payload = {'stage': 'RUNNING', 'error_class': 'TimeoutError',
+               'publication_stage': 'COPY_SOURCE',
+               'source_capture': {'phase': 'READ_SOURCE', 'attempts': 3, 'retries': 2},
                'frames': [{'file': 'app/mixed/dashboard_snapshot.py', 'line': 372}],
                'message': 'never print arbitrary exception messages'}
     path = retained_journal(evidence, tmp_path, [(at, 'CONNECTED_PUBLICATION_FAILED', json.dumps(payload))])
@@ -714,6 +716,7 @@ def test_terminal_publication_event_survives_missing_final_report(evidence, tmp_
     incidents = result['retained_incidents']
     assert incidents['status'] == 'STORED_EVENTS_READ' and not incidents['accounting_reverified']
     assert incidents['publication_failures'] == [{'at': at, 'stage': 'RUNNING',
+        'publication_stage': 'COPY_SOURCE', 'source_capture': payload['source_capture'],
         'error_class': 'TimeoutError', 'frames': payload['frames'], 'evidence_available': True}]
     assert 'never print' not in json.dumps(result)
     assert result['failure_evidence'] == progress['failure_evidence']
@@ -725,6 +728,15 @@ def test_terminal_publication_event_survives_missing_final_report(evidence, tmp_
     for p, value in ((run / 'summary.json', summary), (run / 'progress.json', progress)):
         p.write_text(json.dumps(value))
     assert host.status(tmp_path)['reason'] == 'RETAINED_PUBLICATION_FAILURE'
+
+
+def test_capture_failure_metadata_is_bounded_and_ignores_arbitrary_text():
+    result = host.failure_detail({'publication_stage': '/private/path', 'source_capture': {
+        'phase': 'READ_SOURCE', 'table': '/private/path', 'attempts': 100,
+        'retries': True, 'selected_bytes': -1, 'selected_rows': 10**20,
+        'read_seconds': float('nan'), 'materialize_seconds': float('inf'),
+        'message': 'private credential text'}})
+    assert result == {'evidence_available': True, 'frames': [], 'source_capture': {'phase': 'READ_SOURCE'}}
 
 
 def test_copied_reader_bundle_runs_without_candidate_or_application(evidence, tmp_path):
