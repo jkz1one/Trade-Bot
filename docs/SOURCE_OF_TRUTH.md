@@ -1,31 +1,38 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.300. December 16 New York, 2026. Acceptance is still unmet: a complete
+Version 1.301. December 16 New York, 2026. Acceptance remains unmet: a complete
 session with reconciled trades, adequate operating margin and demonstrated recovery
-from expected failures. The [combined reliability investigation](PAPER_INTEGRATED_RELIABILITY_20261215.md)
-adds a dedicated dashboard worker and signed accounting projection. Bounded native
-SQLite capture and removal of duplicate call-local admission work let the revised
-small workload complete six round trips, 72 slots and 90 publication/read checks.
-It still fails the 2x entry-margin gate: the final handoff takes 1.749 seconds with
-2.885 seconds remaining, mostly native child startup. The earlier full workload's
-capture failure is retained; its native journal ended flat with five round trips.
-Two model-worker timeouts are separately repaired by removing an unnecessary
-framework import, preserving all eleven output schemas. All 315 final model and
-recovery-gate regressions pass. Publication-worker exit/stall recovery passes with
-two held plays. These observations do not qualify target-host capacity or duration.
-The final publication selection passes 18 tests with one privilege skip. A separate
-cold-worker/private-build probe fails the publication deadline; isolated cold
-verification takes 4.150 seconds. Both cold publication and native entry margins
-remain mandatory in the bounded host check. [Exact validation record](PAPER_INTEGRATED_RELIABILITY_VALIDATION_20261216.json).
+from expected failures. The target-host run of runtime/harness
+`0126433ae39f4e960718caf771af5f3d63afe969` **failed in its recovery controller** after
+its inner combined workload reported six round trips, twelve fills, sixty-six
+model calls, all seventy-two decision slots and verified flat accounting. History
+preparation committed 2,500 input pairs and 10,000 snapshots. All six reported
+native entries exceeded the required 2x margin; the minimum budget ratio is 3.0904.
+[Supplied host evidence](PAPER_COMBINED_HOST_20261216.json).
 
-The old `88eb887` operator launch remains withdrawn. The [delivery plan](DELIVERY_PLAN.md)
-and [sole operator page](PAPER_NEXT_SESSION.md) govern the remaining work. A bounded
-target-host diagnostic is the next necessary capacity check after final review,
-because local affinity cannot establish the deployed CPU/cgroup/disk contract.
-Reviewed runtime/harness candidate: `0126433ae39f4e960718caf771af5f3d63afe969`; the operator
-page now contains its sole bounded launch command. No target-host result has been
-received for this candidate.
-No complete session, deployment or LIVE readiness is claimed.
+The stopped container reports exit 1 and no OOM kill/restart. The parent reports
+`ModuleNotFoundError`; no container-lifetime memory-headroom measurement was
+supplied. CALL/PUT recovery and later candidate stages did not complete. This is
+an inner functional pass, not bounded-candidate acceptance or continuous duration.
+
+The [controller import repair](PAPER_RECOVERY_IMPORT_20261216.md) reproduces the
+missing `soak_memory` import in a fresh isolated parent, removes the mock that hid
+it, and resolves the already explicit pinned-image sampler before expensive work.
+The 124 recovery-harness checks and 76 candidate/artifact-import checks pass. The
+application and workload stay unchanged. Pin the repaired harness and reuse the
+existing image `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`
+for a fresh bounded measurement; preserve the failed evidence. The full host
+traceback remains requested separately from the compact status.
+
+The [combined reliability investigation](PAPER_INTEGRATED_RELIABILITY_20261215.md)
+and [earlier validation](PAPER_INTEGRATED_RELIABILITY_VALIDATION_20261216.json) retain
+the local entry/cold-publication failures and application repairs. The host entry
+measurements now distinguish the target's capacity from local affinity-only
+results, but memory and subsequent recovery still need qualification.
+
+The [delivery plan](DELIVERY_PLAN.md) and [sole operator page](PAPER_NEXT_SESSION.md)
+govern the next bounded host action. No complete session, deployment or LIVE
+readiness is claimed. Earlier launch commands are withdrawn.
 
 The [entry-history validation](PAPER_ENTRY_HISTORY_VALIDATION_20261207.json) remains
 668 installed checks, 58 helper checks and two passing loaded local recovery cases.
@@ -45,7 +52,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Bounded target-host diagnostic](PAPER_NEXT_SESSION.md), after final regression review and pinning. The local combined margin remains failed. Require the full combined workload, recovery and entry gates on one image before duration; authentic-provider gates remain required. |
+| Current operator handoff | [Repaired controller procedure](PAPER_NEXT_SESSION.md): preserve the failed `0126433` candidate, pin the repaired harness and reuse its exact image for missing memory/recovery qualification. The inner combined workload passed; the overall candidate did not. |
 | Live reporting consumers | [Daily/soak repair](PAPER_LIVE_CONSUMERS_20261207.md): publication-only active reads, pinned worker/image identity and owner lease during full stopped audit. The [separate reporting harness](PAPER_HARNESS_REUSE_20261207.md) now passes its bound short host check: one round trip, both slots, flat accounting and zero runtime/publication failures. Earlier local failures remain recorded. Daily connected operation and sustained host reporting remain unverified. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. The host controller now reports BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
@@ -55,13 +62,13 @@ qualification below does not establish the remaining promotion requirements.
 | Retained-account migration | Repaired helper `445307a` produced `MIGRATION_REHEARSAL_PASSED` on the host: original source read-only/unchanged, copied financial history and configuration unchanged, migrated-copy dashboard published. [Observed evidence](PAPER_MIGRATION_HOST_20261203.json) includes 9,412 events, 7,577 snapshots and 2,520 archived timing rows. The original account remains v1. The prior startup failure remains historical evidence. |
 | Short offline lifecycle | Operator output now verifies `fa21f7a` single entry and three fresh repeated-entry trials in the same immutable image under 2 CPU/2 GiB. All three series trials completed one round trip, verified flat accounting and their terminal evidence, with 3.709–3.886 seconds of native handoff margin; series exit 0, no restarts/OOM. [Exact host evidence](PAPER_ENTRY_SERIES_HOST_20261203.json). The failed `40859aa` proof and its retained `SQLITE_BUSY` remain failed historical evidence. [Repair and limits](PAPER_REPORT_CONTENTION_20261203.md). |
 | Same-owner recovery | [Continuous December 3 checks](PAPER_CONTINUOUS_RECOVERY_20261203.md) complete three paid round trips per CALL/PUT account through the actual controller, normal five-minute slots, two abrupt restarts, unknown/held recovery and concurrent publication/reporting, with no clock jumps. Both finish verified flat with exactly six submits and three model charges. [Host evidence](PAPER_RECOVERY_HOST_20261203.json) now verifies the same cases in the qualified image at 2 CPU/2 GiB: exit 0, no restarts/OOM or memory-limit events, cumulative peak 1,546,031,104 bytes. Supported financial history and full-day checks remain open. The earlier manually driven checks remain historical evidence. |
-| Declared history workload | The combined gate requires 2,500 native input pairs, 10,000 snapshots, six round trips and concurrent publication/reader work on the same owner. The latest full run fails source capture after five round trips; the repaired small run completes six but fails native-entry operating margin. [All failures and repairs](PAPER_INTEGRATED_RELIABILITY_20261215.md). Earlier separate passes do not qualify this combined workload. |
+| Declared history workload | The host reports the full 2,500-input/10,000-snapshot combined workload, six round trips, 72 slots and verified flat accounting; all six entry margins pass. The parent then failed a memory-helper import, so lifetime memory and overall recovery remain unqualified. [Host evidence](PAPER_COMBINED_HOST_20261216.json). |
 | Duration qualification | [Declared workload](PAPER_DURATION_GATE_20261207.md): six hourly lifecycles on one continuous owner. The [d2bbcb7 attempt](PAPER_DURATION_FAILURE_HOST_20261215.json) fails after 5h 1m 36s. Its last successful report records six round trips and twelve fills; stopped accounting and complete duration are not established. The repaired application requires new-image bounded qualification before duration. |
 | Memory | Repaired single-entry peak was 1,108,168,704 bytes; series container-lifetime peak reached 1,601,036,288 of 2,147,483,648 bytes, with no limit/OOM events and 546,447,360 bytes peak headroom. These are bounded fixture results, not steady-state/history-growth evidence or independent per-trial memory peaks. Earlier long-run OOM/pressure findings remain relevant. |
 | Host capacity | Operator output confirms 2 CPUs, 3.8 GiB total/3.1 GiB available RAM, no swap and a larger root filesystem. Installed release, timer and review hold remain. [Resize observation](PAPER_HOST_RESIZE_20261130.json). Later [SHADOW health output](PAPER_SHADOW_HEALTH_20261130.json) shows a current heartbeat and retained HALTED `APITimeoutError` for an old synthetic slot, with no restarts/OOM; it does not establish a new resize fault. No PAPER worker was listed. Next worker allowance is 2 vCPU/2 GiB, not deployed. |
 | Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |
 | Provider and strategies | [Operator output](PAPER_PROVIDER_HOST_20261203.json) now verifies `CATALOG_CAPTURED` for December 4 and December 11 using the same repaired `b6c3b15` image, eight provider tool calls each. The [schema repair](PAPER_SCHEMA_IDENTITY_20261203.md) requires outer/nested equity identity agreement. Both captures explicitly report `all_fresh_at_capture=false`, `trading_ready=false`; sustained fresh feed, strategy inputs and connected lifecycle remain unverified. The original owner still reports FAILED/review required at revision 9,412. |
-| Current change | [Combined reliability work](PAPER_INTEGRATED_RELIABILITY_20261215.md): isolated display verification, authenticated materialized accounting, explicit worker-failure containment, combined history qualification and removal of duplicate current-account/request validation within synchronous entry boundaries. Original deadlines and financial controls remain. Qualification is in progress; the old operator launch is withdrawn. |
+| Current change | [Harness-only import repair](PAPER_RECOVERY_IMPORT_20261216.md), with a fresh isolated-process regression. The application, original deadlines, financial controls and target resource limits remain unchanged. Bounded qualification is still required before duration. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify

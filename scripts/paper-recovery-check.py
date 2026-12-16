@@ -452,7 +452,12 @@ def worker():
     spec = importlib.util.spec_from_file_location('recovery_runner', OVERLAYS['runner.py'])
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)
-    checked = runner.module('paper-soak').validate(Path('/evidence/validation'), 335, 112)
+    soak = runner.module('paper-soak')
+    # Resolve the sampler from the pinned image before doing expensive work.
+    # The isolated financial child exposes fixtures only in its own interpreter;
+    # its sys.path does not make soak_memory importable in this parent.
+    cgroup_memory = soak._memory.cgroup_memory
+    checked = soak.validate(Path('/evidence/validation'), 335, 112)
     if checked['application_manifest_sha256'] != manifest['application_manifest_sha256']:
         raise ValueError('QUALIFIED_APPLICATION_CHANGED')
     result = {'status': 'RUNNING', 'cases': [], 'image_id': manifest['image_id'],
@@ -478,8 +483,6 @@ def worker():
                     stdout=log, stderr=subprocess.STDOUT, check=True, timeout=FINANCIAL_TIMEOUT_SECONDS)
             financial = json.loads((output / 'financial-history/integrated-result.json').read_text())
             financial['checkpoint_proof'] = checkpoint_proof(output / 'financial-history')
-            from soak_memory import cgroup_memory
-
             financial['cgroup_memory'] = cgroup_memory()
             result['financial_history'] = financial
             save(output / 'result.json', result)
@@ -500,7 +503,6 @@ def worker():
             case['final_accounting'] = protected['final_accounting']
             if manifest.get('storage_profile'):
                 case['checkpoint_proof'] = checkpoint_proof(output / right.lower())
-            from soak_memory import cgroup_memory
             case['cgroup_memory'] = cgroup_memory()
             result['cases'].append(case)
             save(output / 'result.json', result)

@@ -6,57 +6,47 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: complete combined reliability qualification (December 16)
+## Current work: finish same-image bounded qualification (December 16)
 
 Acceptance remains a complete session with reconciled trades, adequate operating
 margin and demonstrated recovery from expected failures. Feature additions and
-strategy tuning remain frozen. The previous `d2bbcb7` image failed duration after
-18,096.41 of 21,480 seconds; six recorded round trips are not a duration or stopped
-accounting pass. Its evidence remains in
-[PAPER_DURATION_FAILURE_HOST_20261215.json](PAPER_DURATION_FAILURE_HOST_20261215.json).
+strategy tuning remain frozen. The previous `d2bbcb7` duration failure remains
+failed; its six recorded round trips did not qualify elapsed duration or stopped
+accounting. [Retained result](PAPER_DURATION_FAILURE_HOST_20261215.json).
 
-The [current bounded investigation](PAPER_INTEGRATED_RELIABILITY_20261215.md)
-combines retained native market history, accumulated trades, concurrent publication
-and cold reads. A dedicated process verifies the private display and signs its
-materialized accounting projection. Native execution/recovery retain their full
-original verification. Worker crash/stall recovery, tamper rejection and held-play
-protection pass focused tests. The earlier full-volume run completes five
-original-deadline round trips and ends flat, but source capture fails at observation
-65 of 90. The revised small run completes all six round trips, 72 decision slots
-and 90 publication/read checks, then fails the required 2x native-entry margin.
-Preserve those failed owners and all prior failed runs.
+The [new host evidence](PAPER_COMBINED_HOST_20261216.json) reports that `0126433`'s
+inner combined workload completed all 2,500 native input pairs, 10,000 snapshots,
+six round trips, twelve fills, sixty-six model calls and seventy-two decision
+slots, with verified flat accounting. All six native entry budget ratios exceed
+2x; the minimum is 3.0904. The overall candidate still failed: its parent recovery
+controller raised `ModuleNotFoundError` before recording container-lifetime memory
+and before completing CALL/PUT recovery. Do not promote the inner pass to a full
+candidate pass, or count absence of an OOM kill as measured memory headroom.
 
-The measured repairs remove duplicate call-local entry work and move bounded
-SQLite source capture to the existing dashboard worker. The separate real model
-worker also loses an unnecessary framework import, with unchanged output schemas.
-Original quote, plan, publication and reader deadlines remain unchanged. The last
-local handoff takes 1.749 seconds with 2.885 seconds remaining; 1.548 seconds is
-native child startup. A bounded comparison rejects Pydantic schema deferral as
-slower. This executor provides CPU affinity but cannot establish the target CPU
-quota, cgroup or disk contract. After affected regressions and artifact review,
-the next capacity discriminator is one bounded target-host candidate run. This
-evidence-supported diagnostic handoff replaces the earlier local-pass prerequisite;
-it does not waive the failed local margin or authorize duration. A new native
-worker lifecycle requires a measured target-host need before implementation.
-The retained private-build probe also fails locally during cold financial-proof
-verification; a standalone copy verifies in 4.150 seconds but does not pass the
-combined five-second publication boundary. This cold recovery risk is another
-mandatory target-host discriminator, not an exception to the gate.
+The [bounded import investigation](PAPER_RECOVERY_IMPORT_20261216.md) reproduces the
+parent's missing `soak_memory` import in isolated Python. Use the sampler already
+loaded by the pinned-image soak module; resolve it before expensive work. Remove
+the test's fake-module injection and retain a fresh-process regression. The 124
+recovery tests and 76 candidate/artifact-import tests pass after this harness-only
+repair. Application code, fixture work, pass predicates and resource limits stay
+unchanged. The original [combined reliability investigation](PAPER_INTEGRATED_RELIABILITY_20261215.md)
+retains the local failures and application repairs that preceded this host result.
 
-The target's first gate requires the combined 2,500-input/10,000-snapshot workload,
-six native round trips, 72 accounted slots, paid-call accounting, concurrent reads,
-cold verification, 2x native-entry margin and at least 20% observation-time margin.
-Every source capture must succeed on its first attempt. Require at least 20%
-cgroup memory headroom and no limit/OOM events. The current 2-CPU/2-GiB worker
-envelope remains a hypothesis to qualify, not a capacity guarantee. A failed gate
-stops the controller and changes the next engineering decision; no unchanged
-endurance rerun is authorized. The old operator launch remains withdrawn.
+The existing pinned-image candidate path permits reuse of
+`sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`
+with the clean `0126433` runtime and a separately pinned repaired harness. Preserve
+`trade-bot-candidate-wo6jkjco` and `trade-bot-recovery-check-8jhxpi2p`. A fresh combined
+measurement is necessary because the failed controller did not record the
+required lifetime memory evidence; this is a changed harness, not an unchanged
+endurance retry. Do not build a replacement application merely to repair imports.
+The [sole operator page](PAPER_NEXT_SESSION.md) owns the exact next host command.
 
-After bounded checks pass, pin one immutable image for reporting, continuous
-duration, copied-account migration and authentic-provider gates in their existing
-order. Provider/strategy qualifications stay distinct. The
-[sole operator page](PAPER_NEXT_SESSION.md) will provide one replacement action when
-host evidence is the next necessary step. Preserve the original account, enrollment,
+Require all combined operating-margin checks, at least 20% cgroup memory headroom
+with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated
+entry on that same image. The controller must stop at the first failure. Only then
+proceed through reporting, uninterrupted 21,480-second duration, copied-account
+migration and authentic-provider gates. Strategy/provider qualification stays
+separate from synthetic lifecycle proof. Preserve the original account, enrollment,
 $1,000 PAPER bankroll, $1 daily/$5 total AI budgets, timer, review hold and deployment.
 Qualification does not authorize deployment, daily PAPER resumption or LIVE.
 

@@ -383,20 +383,27 @@ def test_cold_checkpoint_proof_reads_real_stopped_pair_without_modifying_it(tmp_
 
 @pytest.mark.parametrize('financial', ['absent', 'passed', 'failed', 'changed', 'incomplete', 'memory'])
 def test_worker_passes_checkpoint_profile_to_both_cases(tmp_path, monkeypatch, financial):
-    import sys
-    from types import SimpleNamespace
     result, manifest = history_completed()
     manifest.update(storage_profile=probe.STORAGE_PROFILE, image_id='sha256:' + 'a' * 64)
     for case in result['cases']:
         case['storage_profile'] = probe.STORAGE_PROFILE
         case['final']['counts']['execution_model_calls'] = 3
     runner = tmp_path / 'runner.py'
-    runner.write_text('''import json
+    runner.write_text('''import importlib.util, json
 from pathlib import Path
-from types import SimpleNamespace
 CASES=json.loads(''' + repr(json.dumps(result['cases'])) + ''')
+SOAK=''' + repr(str(probe.ROOT / 'scripts/paper-soak.py')) + '''
+MEMORY=''' + repr({'status': 'OBSERVED', 'max_bytes': 2 * 1024**3,
+                  'peak_bytes': (1800 if financial == 'memory' else 1500) * 1024**2,
+                  'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}) + '''
 def module(name):
-    return SimpleNamespace(validate=lambda *a: {'application_manifest_sha256':'a'*64})
+    assert name=='paper-soak'
+    spec=importlib.util.spec_from_file_location('worker_soak', SOAK)
+    loaded=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    loaded.validate=lambda *a: {'application_manifest_sha256':'a'*64}
+    loaded._memory.cgroup_memory=lambda: MEMORY
+    return loaded
 def run(output, *, right, fault, continuous, history_profile, storage_profile):
     assert continuous and history_profile=='retained-flat-history-v1'
     assert storage_profile=='row-checkpoint-v1'
@@ -443,10 +450,6 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
     monkeypatch.setattr(probe, 'checkpoint_proof', lambda p: {
         'version': 'execution-row-checkpoint-v1', 'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
         'files_sha256': {n: 'e' * 64 for n in ('options.db', 'options.db.authority.db')}})
-    monkeypatch.setitem(sys.modules, 'soak_memory', SimpleNamespace(cgroup_memory=lambda: {
-        'status': 'OBSERVED', 'max_bytes': 2*1024**3,
-        'peak_bytes': (1800 if financial == 'memory' else 1500) * 1024**2,
-        'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}))
     (tmp_path / 'evidence').mkdir()
     if financial in ('failed', 'changed', 'incomplete', 'memory'):
         with pytest.raises((probe.subprocess.CalledProcessError, ValueError)):
@@ -462,6 +465,33 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
     assert len(launches) == int(financial == 'passed')
     assert finished['status'] == 'HISTORY_RECOVERY_PASSED'
     assert [case['storage_profile'] for case in finished['cases']] == [probe.STORAGE_PROFILE] * 2
+
+
+def test_financial_completion_keeps_memory_import_inside_isolated_worker(tmp_path):
+    """Exercise the actual parent worker without pytest's tests-directory imports.
+
+    The workload and cgroup values are bounded fixtures. Loading the memory
+    helper and completing the financial-to-recovery transition are real.
+    """
+    import subprocess
+    import sys
+
+    code = '''import importlib.util, runpy, sys
+from pathlib import Path
+import pytest
+assert sys.flags.isolated
+assert importlib.util.find_spec('soak_memory') is None
+namespace=runpy.run_path(sys.argv[1])
+with pytest.MonkeyPatch.context() as patch:
+    namespace['test_worker_passes_checkpoint_profile_to_both_cases'](Path(sys.argv[2]), patch, 'passed')
+assert importlib.util.find_spec('soak_memory') is None
+print('ISOLATED_FINANCIAL_TO_RECOVERY_PASSED')
+'''
+    completed = subprocess.run([sys.executable, '-I', '-W', 'error', '-c', code,
+                                str(Path(__file__).resolve()), str(tmp_path)],
+                               cwd=tmp_path, text=True, capture_output=True, timeout=20, check=False)
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout.strip() == 'ISOLATED_FINANCIAL_TO_RECOVERY_PASSED'
 
 
 def test_diagnostic_pin_is_explicit_and_cannot_substitute_a_series(tmp_path):
