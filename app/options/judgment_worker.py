@@ -6,7 +6,7 @@ import threading
 import time
 from contextlib import redirect_stderr, redirect_stdout
 
-from agents import AgentOutputSchema
+from app.execution.output_schema import StrictOutputSchema
 from openai import OpenAI
 
 from app.execution.economics import UsageEvidence
@@ -65,7 +65,7 @@ def perform(request, client):
             "limits": request.limits.model_dump(mode="json"),
             "prompt_version": version,
             "prompt_hash": fingerprint(instructions),
-            "schema_hash": fingerprint(AgentOutputSchema(CandidateChoice).json_schema()),
+            "schema_hash": fingerprint(StrictOutputSchema(CandidateChoice).json_schema()),
         }
         if any(request.configuration.get(k) != v for k, v in expected.items()):
             raise ValueError("Candidate configuration changed")
@@ -98,7 +98,7 @@ def perform(request, client):
         )
         if response.status != "completed" or response.error is not None:
             raise ValueError("Candidate response incomplete")
-        choice = AgentOutputSchema(CandidateChoice).validate_json(_decision_text(response))
+        choice = StrictOutputSchema(CandidateChoice).validate_json(_decision_text(response))
         if choice.action == "SELECT" and choice.candidate_id not in {
             c.candidate_id for c in request.packet.candidates
         }:

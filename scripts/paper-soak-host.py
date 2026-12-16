@@ -820,6 +820,9 @@ def memory_pressure(memory):
     return {'status': status, 'scope': 'container lifetime; not failure-phase attribution',
             'limit_bytes': limit, 'peak_bytes': peak,
             'peak_headroom_bytes': max(0, limit - peak),
+            'minimum_headroom_percent': 20,
+            'headroom_target_met': (status == 'NO_LIMIT_EVENT_RECORDED'
+                                    and 0 < peak * 5 <= limit * 4),
             'events': {k: events[k] for k in ('max', 'oom', 'oom_kill')},
             'failure_causality': 'UNDETERMINED'}
 
@@ -948,6 +951,7 @@ def completion(receipt, summary, progress, *, terminal_verified=False):
         valid = valid and receipt.get('activity_profile') == ACTIVITY_PROFILE and bool(receipt.get('prerequisites_sha256'))
         memory = memory_pressure(summary.get('cgroup_memory') or progress.get('cgroup_memory'))
         if valid and (memory['status'] != 'NO_LIMIT_EVENT_RECORDED'
+                      or memory.get('headroom_target_met') is not True
                       or memory.get('limit_bytes') != contract['memory_bytes']):
             return 'INCOMPLETE', 'MEMORY_HEADROOM_NOT_QUALIFIED'
     return (('PASSED' if profile == 'duration' else 'ENTRY_GATE_PASSED'), None) if valid else (
@@ -992,7 +996,8 @@ def repeat_status(output, item, receipt, *, terminal_verified=False):
         if phase == 'ENTRY_GATE_PASSED' and margin['status'] != 'MET':
             phase, reason = 'INCOMPLETE', 'ENTRY_MARGIN_NOT_QUALIFIED'
         memory = memory_pressure(summary.get('cgroup_memory') or progress.get('cgroup_memory'))
-        if phase == 'ENTRY_GATE_PASSED' and memory['status'] != 'NO_LIMIT_EVENT_RECORDED':
+        if phase == 'ENTRY_GATE_PASSED' and (memory['status'] != 'NO_LIMIT_EVENT_RECORDED'
+                                           or memory.get('headroom_target_met') is not True):
             phase, reason = 'INCOMPLETE', 'MEMORY_HEADROOM_NOT_QUALIFIED'
         if 'FAILED' in (summary.get('status'), progress.get('status')):
             phase, reason = 'FAILED', progress.get('failure') or 'TRIAL_FAILED'

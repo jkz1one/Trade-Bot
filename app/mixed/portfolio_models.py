@@ -13,12 +13,18 @@ from app.options.engine import exact
 
 
 def candidate_account(engine, db, underlying, now, *, exclude=None):
-    from app.mixed.governor import _account
     from app.mixed.portfolio_execution import fresh
 
     c, snap = fresh(engine, db, engine.portfolio_policy, now)
     h = history(engine, db, engine.portfolio_policy, now, exclude=exclude)
     projection = reconstruct(h)
+    return _candidate_account(c, snap, h, projection, underlying)
+
+
+def _candidate_account(c, snap, h, projection, underlying):
+    """Use a freshly reconstructed view within one synchronous caller."""
+    from app.mixed.governor import _account
+
     account = _account(h, projection, True, bool(c["halted"]))
     budget = remaining_budget(h, projection, underlying)
     return account.model_copy(

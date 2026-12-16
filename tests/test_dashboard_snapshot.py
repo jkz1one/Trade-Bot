@@ -73,6 +73,15 @@ def view(path, settings, at=AT + timedelta(seconds=2)):
     return MixedObserver(path, settings.limits.population_id, clock=lambda: at).report(limit=100)
 
 
+def local_capture_for_fault_injection(worker, path, deadline):
+    """Transaction-only faults; real worker transport is covered separately."""
+    metrics = {}
+    checkpoint = snapshot.capture_source(Path(worker.binding['source_journal']), path,
+        worker.binding, deadline=deadline, metrics=metrics)
+    return {'status': 'CAPTURED', 'pid': worker.process.pid,
+            'source_capture': metrics, 'checkpoint': checkpoint}
+
+
 @pytest.mark.parametrize("positions", [False, True])
 def test_consistent_snapshot_keeps_native_account_and_two_plays(tmp_path, monkeypatch, positions):
     source, settings = owner(tmp_path, positions=positions)
@@ -438,7 +447,13 @@ def test_failed_validation_preserves_last_good_snapshot_and_partial_evidence(tmp
     try:
         p.publish()
         before = (destination / "options.db").read_bytes()
-        monkeypatch.setattr(MixedObserver, "report", lambda *a, **k: {"status": "UNAVAILABLE"})
+        copy = snapshot.copy_display_tables
+
+        def damaged_copy(db):
+            copy(db)
+            db.execute("UPDATE main.execution_portfolio_control SET snapshot_json='{}'")
+
+        monkeypatch.setattr(snapshot, "copy_display_tables", damaged_copy)
         with pytest.raises(ValueError, match="accounting unavailable"):
             p.publish()
         assert (destination / "options.db").read_bytes() == before
@@ -709,11 +724,12 @@ def test_accounting_only_publication_still_rejects_damaged_account(tmp_path, mon
 
 
 def test_projection_never_copies_full_source_and_releases_owner_before_accounting(tmp_path, monkeypatch):
+    from app.mixed.dashboard_worker import DashboardWorker
     source, settings = owner(tmp_path, positions=True)
     before = digest(source)
     original_copy = snapshot._copy_selected_tables
-    original_read = snapshot._read_selected_tables
-    original_report = snapshot.PortfolioAccountingObserver.report
+    original_capture = DashboardWorker.capture
+    original_verify = DashboardWorker.verify
     stages = []
 
     def forbidden(*args, **kwargs):
@@ -729,22 +745,31 @@ def test_projection_never_copies_full_source_and_releases_owner_before_accountin
             else:
                 contender.execute('BEGIN EXCLUSIVE')
                 contender.rollback()
-        result = original_read(db, **kwargs) if native else original_copy(db)
-        stages.append('captured' if native else 'projected')
+        assert not native
+        result = original_copy(db, **kwargs)
+        stages.append('projected')
         return result
 
-    def report(self, **kwargs):
+    def capture(self, *args, **kwargs):
+        result = original_capture(self, *args, **kwargs)
+        with closing(sqlite3.connect(source / 'options.db', timeout=0)) as contender:
+            contender.execute('BEGIN EXCLUSIVE')
+            contender.rollback()
+        stages.append('captured')
+        return result
+
+    def verify(self, *args, **kwargs):
         # Expensive accounting must not retain a native read lock.
         with closing(sqlite3.connect(source / 'options.db', timeout=0)) as contender:
             contender.execute('BEGIN EXCLUSIVE')
             contender.rollback()
         stages.append('accounting')
-        return original_report(self, **kwargs)
+        return original_verify(self, *args, **kwargs)
 
     monkeypatch.setattr(snapshot, 'copy_source', forbidden)
     monkeypatch.setattr(snapshot, '_copy_selected_tables', project)
-    monkeypatch.setattr(snapshot, '_read_selected_tables', project)
-    monkeypatch.setattr(snapshot.PortfolioAccountingObserver, 'report', report)
+    monkeypatch.setattr(DashboardWorker, 'capture', capture)
+    monkeypatch.setattr(DashboardWorker, 'verify', verify)
     destination = tmp_path / 'dashboard'
     with closing(publisher(source, destination)) as p:
         assert p.publish()['status'] == 'PUBLISHED'
@@ -755,13 +780,14 @@ def test_projection_never_copies_full_source_and_releases_owner_before_accountin
 
 def test_projection_read_lock_deadline_releases_owner_and_preserves_display(tmp_path, monkeypatch):
     from types import SimpleNamespace
+    from app.mixed.dashboard_worker import DashboardWorker
     source, _ = owner(tmp_path)
     destination = tmp_path / 'dashboard'
     with closing(publisher(source, destination)) as p:
         p.publish()
         previous = (destination / 'options.db').read_bytes()
         before = digest(source)
-        original = snapshot._read_selected_tables
+        original = snapshot._capture_selected_tables
         real = snapshot.time.monotonic
         elapsed = [0.0]
 
@@ -772,7 +798,8 @@ def test_projection_read_lock_deadline_releases_owner_and_preserves_display(tmp_
 
         with monkeypatch.context() as patch:
             patch.setattr(snapshot, 'time', SimpleNamespace(monotonic=lambda: real() + elapsed[0], sleep=lambda _seconds: None))
-            patch.setattr(snapshot, '_read_selected_tables', expired)
+            patch.setattr(snapshot, '_capture_selected_tables', expired)
+            patch.setattr(DashboardWorker, 'capture', local_capture_for_fault_injection)
             with pytest.raises(TimeoutError, match='read-lock bound'):
                 p.publish()
         with closing(sqlite3.connect(source / 'options.db', timeout=0)) as contender:
@@ -817,9 +844,10 @@ def test_projection_retries_only_before_acquiring_snapshot(tmp_path, release):
 def test_timed_out_capture_retries_fresh_without_holding_native_reader(tmp_path, monkeypatch, failure):
     from types import SimpleNamespace
     import time
+    from app.mixed.dashboard_worker import DashboardWorker
     source, settings = owner(tmp_path, positions=True)
     before = digest(source)
-    original = snapshot._read_selected_tables
+    original = snapshot._capture_selected_tables
     elapsed, captures, pauses, interrupted = [0.0], [], [], []
     real = time.monotonic
 
@@ -848,7 +876,8 @@ def test_timed_out_capture_retries_fresh_without_holding_native_reader(tmp_path,
             writer.rollback()
         pauses.append(True)
 
-    monkeypatch.setattr(snapshot, '_read_selected_tables', delayed_once)
+    monkeypatch.setattr(snapshot, '_capture_selected_tables', delayed_once)
+    monkeypatch.setattr(DashboardWorker, 'capture', local_capture_for_fault_injection)
     monkeypatch.setattr(snapshot, 'time', SimpleNamespace(monotonic=lambda: real() + elapsed[0], sleep=pause))
     destination = tmp_path / 'dashboard'
     with closing(publisher(source, destination)) as p:
@@ -860,3 +889,55 @@ def test_timed_out_capture_retries_fresh_without_holding_native_reader(tmp_path,
     assert bool(interrupted) == (failure == 'sql_interrupt')
     assert digest(source) == before
     assert view(destination / 'options.db', settings) == view(source / 'options.db', settings)
+
+
+def test_memory_capture_is_read_only_consistent_and_detached_before_disk(tmp_path, monkeypatch):
+    import time
+    source, settings = owner(tmp_path, positions=True)
+    before = digest(source)
+    with closing(publisher(source, tmp_path / 'dashboard')) as p:
+        binding = p.binding
+    selected, materialize = snapshot._capture_selected_tables, snapshot._materialize_selected_tables
+    stages = []
+
+    def capture(db, **kwargs):
+        assert next(row[2] for row in db.execute('PRAGMA database_list') if row[1] == 'main') == ''
+        with pytest.raises(sqlite3.OperationalError, match='readonly'):
+            db.execute('UPDATE owner.execution_control SET halted=0')
+        with closing(sqlite3.connect(source / 'options.db', timeout=0)) as writer:
+            with pytest.raises(sqlite3.OperationalError, match='locked'):
+                writer.execute('BEGIN EXCLUSIVE')
+        stages.append('consistent_read_only_capture')
+        return selected(db, **kwargs)
+
+    def build(target, capture, **kwargs):
+        assert not any(row[1] == 'owner' for row in capture.execute('PRAGMA database_list'))
+        with closing(sqlite3.connect(source / 'options.db', timeout=0)) as writer:
+            writer.execute('BEGIN EXCLUSIVE')
+            writer.rollback()
+        stages.append('released_before_disk')
+        return materialize(target, capture, **kwargs)
+
+    monkeypatch.setattr(snapshot, '_capture_selected_tables', capture)
+    monkeypatch.setattr(snapshot, '_materialize_selected_tables', build)
+    metrics = {}
+    target = tmp_path / 'captured.db'
+    snapshot.capture_source(source / 'options.db', target, binding,
+                            deadline=time.monotonic() + 5, metrics=metrics)
+    assert stages == ['consistent_read_only_capture', 'released_before_disk']
+    assert metrics['phase'] == 'COMPLETE' and 0 < metrics['selected_bytes'] <= snapshot.MAX_CAPTURE_BYTES
+    assert view(target, settings) == view(source / 'options.db', settings)
+    assert digest(source) == before
+
+
+def test_memory_capture_page_limit_fails_without_changing_native_owner(tmp_path, monkeypatch):
+    import time
+    source, _ = owner(tmp_path)
+    before = digest(source)
+    with closing(publisher(source, tmp_path / 'dashboard')) as p:
+        binding = p.binding
+    monkeypatch.setattr(snapshot, 'MAX_CAPTURE_BYTES', 4096)
+    with pytest.raises(sqlite3.Error):
+        snapshot.capture_source(source / 'options.db', tmp_path / 'bounded.db', binding,
+                                deadline=time.monotonic() + 5)
+    assert digest(source) == before

@@ -76,7 +76,8 @@ def completed():
                       'execution': {'status': 'RECORDED', 'entry_fills': 3, 'exit_fills': 3,
                                     'completed_round_trips': 3, 'carry_in_exits': 0}},
             'phases': [{'phase': p, 'exit_code': c} for p, c in [('trade', 86), ('recover', 87), ('protect', 0)]],
-            'cgroup_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'events': {'oom': 0, 'oom_kill': 0}}}
+            'cgroup_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1500 * 1024**2,
+                              'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}}
     cases = [{**copy.deepcopy(case), 'right': r, 'fault': f}
              for r, f in [('CALL', 'CRASH_AFTER_ACCEPT'), ('PUT', 'LOST_ACK')]]
     return {'status': 'CONTINUOUS_RECOVERY_PASSED', 'cases': cases}, {'application_manifest_sha256': 'a' * 64}
@@ -156,7 +157,7 @@ def history_completed():
 
 
 def financial_completed():
-    return {'profile': probe.FINANCIAL_PROFILE, 'status': 'ACCUMULATED_HISTORY_PASSED',
+    return {'profile': probe.FINANCIAL_PROFILE, 'status': 'INTEGRATED_HISTORY_PASSED',
         'clock': 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS', 'continuous_duration_qualified': False,
         'provider_calls': False, 'live_enabled': False, 'orders': {'FILLED': 12}, 'model_calls': 66,
         'decision_slots': 72, 'entry_halted_after_reopen': 1, 'completed_round_trips': 6, 'final_accounting': 'VERIFIED_FLAT',
@@ -165,7 +166,42 @@ def financial_completed():
                      'transport_seconds': .6, 'remaining_at_spawn_seconds': 2.1} for i in range(6)],
         'checkpoint_proof': {'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
                             'files_sha256': {n: 'e'*64 for n in ('options.db', 'options.db.authority.db')}},
-        'publication_check': publication_completed()}
+        'publication_check': publication_completed(),
+        'cgroup_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1500 * 1024**2,
+                          'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
+        'history_inputs': 2500, 'history_snapshots': 10000, 'overlapping_steps': 90,
+        'reader_overlapping_steps': 80,
+        'reader_process': {'pid': 19, 'owner_pid': 1},
+        'counts': {'execution_snapshots': 10500, 'execution_mixed_runtime_inputs': 2600,
+                   'execution_option_scope_runtime_inputs': 2600},
+        'observations': [{'status': 'VERIFIED', 'dashboard_status': 'OK', 'reader_pid': 19,
+            'publication_seconds': 1.2, 'read_seconds': .4,
+            'source_capture': {'phase': 'COMPLETE', 'read_seconds': .04,
+                               'attempts': 1, 'retries': 0}} for _ in range(90)],
+        'cold_reader': {'status': 'OK', 'accounting': 'VERIFIED', 'fill_count': 12}}
+
+
+@pytest.mark.parametrize('damage', ['none', 'missing', 'overlap', 'volume', 'observation',
+    'publication_margin', 'read_margin', 'source_margin', 'failed', 'nan', 'cold',
+    'reader_missing', 'reader_same', 'reader_changed', 'reader_overlap', 'capture_retry'])
+def test_combined_history_requires_all_observations_and_twenty_percent_headroom(damage):
+    financial = financial_completed()
+    if damage == 'missing': del financial['observations']
+    elif damage == 'overlap': financial['overlapping_steps'] = 5
+    elif damage == 'volume': financial['counts']['execution_snapshots'] = 9999
+    elif damage == 'observation': financial['observations'].pop()
+    elif damage == 'publication_margin': financial['observations'][0]['publication_seconds'] = 4.01
+    elif damage == 'read_margin': financial['observations'][0]['read_seconds'] = 1.61
+    elif damage == 'source_margin': financial['observations'][0]['source_capture']['read_seconds'] = .401
+    elif damage == 'capture_retry': financial['observations'][0]['source_capture'].update(attempts=2, retries=1)
+    elif damage == 'failed': financial['observations'][0]['status'] = 'FAILED'
+    elif damage == 'nan': financial['observations'][0]['read_seconds'] = float('nan')
+    elif damage == 'cold': financial['cold_reader']['fill_count'] = 10
+    elif damage == 'reader_missing': del financial['reader_process']
+    elif damage == 'reader_same': financial['reader_process']['pid'] = 1
+    elif damage == 'reader_changed': financial['observations'][0]['reader_pid'] = 20
+    elif damage == 'reader_overlap': financial['reader_overlapping_steps'] = 5
+    assert probe.financial_passed(financial) is (damage == 'none')
 
 
 def publication_completed():
@@ -179,6 +215,27 @@ def publication_completed():
             'source_capture': {'phase': 'COMPLETE', 'selected_bytes': 20 * 1024**2,
                 'selected_rows': 1000, 'read_seconds': .04, 'materialize_seconds': .7,
                 'attempts': 1, 'retries': 0}} for index in (1, 2, 3)]}
+
+
+@pytest.mark.parametrize('damage', ['none', 'missing', 'limit_event', 'headroom', 'zero', 'wrong_limit'])
+def test_combined_financial_host_gate_requires_measured_memory_margin(damage):
+    value = financial_completed()
+    memory = value['cgroup_memory']
+    if damage == 'missing': del value['cgroup_memory']
+    elif damage == 'limit_event': memory['events']['max'] = 1
+    elif damage == 'headroom': memory['peak_bytes'] = 1800 * 1024**2
+    elif damage == 'zero': memory['peak_bytes'] = 0
+    elif damage == 'wrong_limit': memory['max_bytes'] = 3 * 1024**3
+    assert probe.financial_passed(value) is (damage == 'none')
+
+
+def test_new_candidate_recovery_cannot_discard_lifetime_memory_pressure():
+    result, manifest = history_completed()
+    manifest['financial_history_profile'] = probe.FINANCIAL_PROFILE
+    result['financial_history'] = financial_completed()
+    assert probe.passed(result, manifest)
+    result['cases'][1]['cgroup_memory']['peak_bytes'] = 1800 * 1024**2
+    assert not probe.passed(result, manifest)
 
 
 @pytest.mark.parametrize('damage', ['none', 'missing', 'failed', 'source', 'cold', 'fills',
@@ -324,7 +381,7 @@ def test_cold_checkpoint_proof_reads_real_stopped_pair_without_modifying_it(tmp_
     assert before == {p.name: p.read_bytes() for p in owner.iterdir()}
 
 
-@pytest.mark.parametrize('financial', ['absent', 'passed', 'failed', 'changed', 'incomplete'])
+@pytest.mark.parametrize('financial', ['absent', 'passed', 'failed', 'changed', 'incomplete', 'memory'])
 def test_worker_passes_checkpoint_profile_to_both_cases(tmp_path, monkeypatch, financial):
     import sys
     from types import SimpleNamespace
@@ -375,7 +432,7 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
         value = financial_completed()
         if financial == 'incomplete':
             value['decision_slots'] = 71
-        (folder / 'result.json').write_text(json.dumps(value))
+        (folder / 'integrated-result.json').write_text(json.dumps(value))
     monkeypatch.setattr(probe.subprocess, 'run', child)
     manifest_path = tmp_path / 'manifest.json'
     manifest_path.write_text(json.dumps(manifest))
@@ -387,9 +444,11 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
         'version': 'execution-row-checkpoint-v1', 'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
         'files_sha256': {n: 'e' * 64 for n in ('options.db', 'options.db.authority.db')}})
     monkeypatch.setitem(sys.modules, 'soak_memory', SimpleNamespace(cgroup_memory=lambda: {
-        'status': 'OBSERVED', 'max_bytes': 2*1024**3, 'events': {'oom': 0, 'oom_kill': 0}}))
+        'status': 'OBSERVED', 'max_bytes': 2*1024**3,
+        'peak_bytes': (1800 if financial == 'memory' else 1500) * 1024**2,
+        'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}))
     (tmp_path / 'evidence').mkdir()
-    if financial in ('failed', 'changed', 'incomplete'):
+    if financial in ('failed', 'changed', 'incomplete', 'memory'):
         with pytest.raises((probe.subprocess.CalledProcessError, ValueError)):
             probe.worker()
         saved = json.loads((tmp_path / 'evidence/result.json').read_text())

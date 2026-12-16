@@ -40,6 +40,11 @@ class MixedObserver(OptionObserver):
 
     accounting_only = False
 
+    def _portfolio_verification(self, owner, db, policy, now):
+        from app.mixed.portfolio_observer import verified_portfolio
+
+        return verified_portfolio(owner, db, policy, now)
+
     def report(self, **kwargs):
         value = super().report(**kwargs)
         return value | {

@@ -8,7 +8,7 @@ import time
 from decimal import Context, localcontext
 from typing import Literal
 
-from agents import AgentOutputSchema
+from app.execution.output_schema import StrictOutputSchema
 from pydantic import Field, model_validator
 
 from app.execution.economics import CostPolicy, UsageEvidence
@@ -123,7 +123,7 @@ class PositionModelConfiguration(OptionRecord):
         if (
             self.prompt_version != prompt_version(self.position_policy)
             or self.prompt_hash != fingerprint(instructions(self.position_policy))
-            or self.schema_hash != fingerprint(AgentOutputSchema(PositionPlan).json_schema())
+            or self.schema_hash != fingerprint(StrictOutputSchema(PositionPlan).json_schema())
         ):
             raise ValueError("Frozen position prompt/schema mismatch")
         with localcontext(Context(prec=192)):
@@ -145,7 +145,7 @@ def configuration(costs, limits, position_policy):
         ),
         prompt_version=prompt_version(position_policy),
         prompt_hash=fingerprint(instructions(position_policy)),
-        schema_hash=fingerprint(AgentOutputSchema(PositionPlan).json_schema()),
+        schema_hash=fingerprint(StrictOutputSchema(PositionPlan).json_schema()),
     )
 
 
@@ -266,7 +266,7 @@ def request_content(request):
                 "type": "json_schema",
                 "name": "PositionPlan",
                 "strict": True,
-                "schema": AgentOutputSchema(PositionPlan).json_schema(),
+                "schema": StrictOutputSchema(PositionPlan).json_schema(),
             }
         },
     }

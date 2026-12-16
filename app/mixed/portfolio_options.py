@@ -10,7 +10,6 @@ from app.execution.engine import ExecutionBlocked
 from app.mixed.accounting import reconstruct
 from app.mixed.portfolio_admission import admit_portfolio_option
 from app.mixed.portfolio_execution import fresh, policy
-from app.mixed.portfolio_protection import entry_guard
 from app.mixed.portfolio_store import history, reserve
 from app.options.engine import clock, exact, fingerprint
 from app.options.lifecycle import OptionIntent
@@ -141,14 +140,16 @@ def prepare(
         output = {"status": "REJECTED", "client_id": None}
         from app.mixed.portfolio_store import control
 
+        captured = loss_state = None
         if control(engine, db, p)["snapshot_json"]:
-            from app.mixed.portfolio_loss import refresh
+            from app.mixed.portfolio_loss import _refresh_history
 
-            refresh(engine, db, p, now)
+            captured = history(engine, db, p, now)
+            loss_state = _refresh_history(engine, db, p, now, captured)
         db.execute("SAVEPOINT portfolio_option_admission")
         try:
             c, snap = fresh(engine, db, p, now)
-            h = history(engine, db, p, now)
+            h = captured if captured is not None else history(engine, db, p, now)
             session = engine._session(proposal.contract, now) if proposal.contract else None
             result = admit_portfolio_option(
                 proposal,
@@ -167,7 +168,8 @@ def prepare(
             elif result.outcome != "APPROVED":
                 output["reason"] = ";".join(result.reasons)
             else:
-                held = reconstruct(h).ledger.positions.get(play_id)
+                projected = reconstruct(h)
+                held = projected.ledger.positions.get(play_id)
                 lineage = carry = None
                 scope_packet = None
                 protection = entry_review = None
@@ -181,7 +183,9 @@ def prepare(
                 if buying:
                     if target_exit_stage is not None:
                         raise ValueError("Target close stage requires an owned play")
-                    entry_guard(engine, db, p, now)
+                    from app.mixed.portfolio_protection import _verify_entry_guards
+
+                    _verify_entry_guards(engine, db, p, projected.ledger.positions, now)
                     from app.options.entry_lineage import selected_lineage
                     from app.options.shared_strategy import review_shared_entry
 
@@ -201,14 +205,17 @@ def prepare(
                     )
                     if lineage is None:
                         raise ExecutionBlocked("ORIGINAL_PORTFOLIO_OPTION_SELECTION_REQUIRED")
-                    from app.mixed.portfolio_loss import guard
+                    from app.mixed.portfolio_loss import _require_allowed
 
-                    guard(engine, db, p, now, lineage.family)
+                    # Before reserve(), only the loss-control rows have changed.
+                    # All membership/quote/receipt checks above are read-only;
+                    # reuse this call's refreshed state, never a later transaction.
+                    _require_allowed(loss_state, lineage.family)
                     if entry_request is not None:
-                        from app.options.entry_coordination import review_for_execution
+                        from app.options.entry_coordination import _review_for_execution
                         from app.options.lifecycle import EntryProtection
 
-                        entry_review = review_for_execution(
+                        entry_review = _review_for_execution(
                             engine,
                             db,
                             source_key,
@@ -217,6 +224,8 @@ def prepare(
                             quote,
                             underlying,
                             now,
+                            validated_packet=entry_request.packet,
+                            portfolio_view=(None, c, snap, h, projected),
                         )
                         if entry_review.outcome != "ELIGIBLE" or entry_review.proposal != proposal:
                             raise ExecutionBlocked("PORTFOLIO_ORIGINAL_MODEL_PLAN_REQUIRED")
@@ -452,7 +461,7 @@ def begin(engine, client_id, quote, underlying, now, *, _db=None):
             return row["status"]
         value = stored_intent(row)
         try:
-            c, _ = fresh(engine, db, p, now)
+            c, snap = fresh(engine, db, p, now)
             if not value.prepared_at <= now < value.approval_expires_at:
                 raise ExecutionBlocked("ORIGINAL_APPROVAL_EXPIRED")
             a = json.loads(row["approval_json"])
@@ -473,9 +482,13 @@ def begin(engine, client_id, quote, underlying, now, *, _db=None):
             h = history(engine, db, p, now, exclude=client_id)
             if value.side == "BUY":
                 from app.mixed.portfolio_loss import guard
+                from app.mixed.portfolio_protection import _verify_entry_guards
 
                 guard(engine, db, p, now, value.entry_lineage.family)
-                entry_guard(engine, db, p, now)
+                # Excluding this unfilled reservation leaves held positions
+                # unchanged. Loss attribution above still reads full history.
+                projected = reconstruct(h)
+                _verify_entry_guards(engine, db, p, projected.ledger.positions, now)
                 from app.options.entry_lineage import selected_lineage
                 from app.options.shared_strategy import review_shared_entry
 
@@ -492,12 +505,12 @@ def begin(engine, client_id, quote, underlying, now, *, _db=None):
 
                     verify_entry(db, value, a["inputs"])
                 if a["inputs"].get("entry_request") is not None:
-                    from app.options.entry_coordination import review_for_execution
+                    from app.options.entry_coordination import _review_for_execution
                     from app.options.entry_judgment import EntryRequest, EntryResult
 
                     request = EntryRequest.model_validate(a["inputs"]["entry_request"])
                     result = EntryResult.model_validate(a["inputs"]["entry_result"])
-                    review = review_for_execution(
+                    review = _review_for_execution(
                         engine,
                         db,
                         value.source_key,
@@ -506,7 +519,9 @@ def begin(engine, client_id, quote, underlying, now, *, _db=None):
                         quote,
                         underlying,
                         now,
+                        validated_packet=request.packet,
                         exclude=client_id,
+                        portfolio_view=(client_id, c, snap, h, projected),
                     )
                     if review.outcome != "ELIGIBLE" or review.proposal != proposal:
                         raise ExecutionBlocked("PORTFOLIO_ORIGINAL_MODEL_PLAN_REQUIRED")

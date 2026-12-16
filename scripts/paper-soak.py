@@ -237,7 +237,9 @@ def repeat(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, profile_openin
                 result.update(status='FAILED', reason='ENTRY_MARGIN_NOT_QUALIFIED')
                 return result
             memory = qualification.memory_pressure(value.get('cgroup_memory'))
-            if memory['status'] not in ('UNAVAILABLE', 'NO_LIMIT_EVENT_RECORDED'):
+            if (memory['status'] not in ('UNAVAILABLE', 'NO_LIMIT_EVENT_RECORDED')
+                    or (memory['status'] == 'NO_LIMIT_EVENT_RECORDED'
+                        and memory.get('headroom_target_met') is not True)):
                 result.update(status='FAILED', reason='MEMORY_HEADROOM_NOT_QUALIFIED')
                 return result
         result['status'] = 'PASSED'

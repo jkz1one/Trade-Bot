@@ -6,7 +6,7 @@ import threading
 import time
 from contextlib import redirect_stderr, redirect_stdout
 
-from agents import AgentOutputSchema
+from app.execution.output_schema import StrictOutputSchema
 from openai import OpenAI
 
 from app.execution.economics import UsageEvidence
@@ -88,7 +88,7 @@ def perform(request, client):
         timely()
         if response.status != "completed" or response.error is not None:
             raise ValueError("Position response incomplete")
-        plan = AgentOutputSchema(PositionPlan).validate_json(_decision_text(response))
+        plan = StrictOutputSchema(PositionPlan).validate_json(_decision_text(response))
         validated = validate_result(request, finish(plan))
         timely()
         return validated

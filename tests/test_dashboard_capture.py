@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from test_connected_runtime import digest
-from test_dashboard_snapshot import owner, publisher, view
+from test_dashboard_snapshot import local_capture_for_fault_injection, owner, publisher, view
 
 from app.mixed import dashboard_snapshot as snapshot
 
@@ -61,6 +61,7 @@ def test_private_copy_work_releases_native_owner_before_building_tables(tmp_path
 
 @pytest.mark.parametrize('failure', ['memory', 'build_deadline'])
 def test_capture_failure_preserves_previous_display_and_releases_owner(tmp_path, monkeypatch, failure):
+    from app.mixed.dashboard_worker import DashboardWorker
     source, _ = owner(tmp_path, positions=True)
     destination = tmp_path / 'dashboard'
     with closing(publisher(source, destination)) as p:
@@ -78,6 +79,7 @@ def test_capture_failure_preserves_previous_display_and_releases_owner(tmp_path,
             return building(db, tables, **kwargs)
 
         with monkeypatch.context() as patch:
+            patch.setattr(DashboardWorker, 'capture', local_capture_for_fault_injection)
             if failure == 'memory':
                 patch.setattr(snapshot, 'MAX_CAPTURE_BYTES', 1)
                 expected, reason = ValueError, 'memory bound'

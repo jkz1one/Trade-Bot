@@ -8,7 +8,7 @@ from datetime import datetime
 from decimal import Context, localcontext
 from typing import Literal
 
-from agents import AgentOutputSchema
+from app.execution.output_schema import StrictOutputSchema
 from pydantic import Field, model_validator
 
 from app.execution.economics import UsageEvidence
@@ -146,7 +146,7 @@ def configuration(costs, limits, *, shared=False):
         "cost_policy_hash": fingerprint(costs),
         "prompt_version": version,
         "prompt_hash": fingerprint(instructions),
-        "schema_hash": fingerprint(AgentOutputSchema(CandidateChoice).json_schema()),
+        "schema_hash": fingerprint(StrictOutputSchema(CandidateChoice).json_schema()),
     }
 
 
@@ -205,7 +205,7 @@ def request_content(request):
                 "type": "json_schema",
                 "name": "CandidateChoice",
                 "strict": True,
-                "schema": AgentOutputSchema(CandidateChoice).json_schema(),
+                "schema": StrictOutputSchema(CandidateChoice).json_schema(),
             }
         },
     }

@@ -342,6 +342,9 @@ def publication_fault(runtime, recovery, error, *, now, stage, publisher=None):
     if publisher is not None:
         detail['publication_stage'] = getattr(publisher, 'stage', 'UNAVAILABLE')
         detail['source_capture'] = dict(getattr(publisher, 'capture_metrics', {}))
+        worker_failure = getattr(getattr(publisher, 'worker', None), 'failure', None)
+        if worker_failure is not None:
+            detail['verification_worker'] = worker_failure
     with runtime.c.engine.journal.write() as db:
         runtime._bound(db)
         runtime.c.engine._halt(db, 'CONNECTED_PUBLICATION_FAILED', now)

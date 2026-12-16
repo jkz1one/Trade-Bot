@@ -68,10 +68,13 @@ def create_options_app(
     operator_key_file=None,
     stored_guard=None,
     stored_read=None,
+    snapshot_binding=None,
     paper_operation=None,
 ):
     if stored_read is not None and stored_guard is None:
         raise ValueError("Snapshot report reader requires a receipt guard")
+    if snapshot_binding is not None and (stored_read is None or stored_guard is None):
+        raise ValueError("Verified display requires its publication guard")
     if stored_guard is not None and (
         not mixed or review_at is not None or operator_key_file is not None
     ):
@@ -95,7 +98,12 @@ def create_options_app(
     from app.mixed.observer import MixedObserver
 
     observer_class = MixedObserver if mixed else OptionObserver
-    observer = observer_class(journal, population_id, clock=clock, comparison_file=comparison_file)
+    if snapshot_binding is None:
+        observer = observer_class(journal, population_id, clock=clock, comparison_file=comparison_file)
+    else:
+        from app.mixed.dashboard_projection import PublishedObserver
+
+        observer = PublishedObserver(journal, population_id, binding=snapshot_binding, clock=clock)
     app = FastAPI(title="Options PAPER observer", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")

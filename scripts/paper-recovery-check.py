@@ -31,9 +31,13 @@ STORED_FILES = {'check.py', 'runner.py', 'workload.py', 'paper-soak-host.py', 'p
 HISTORY_PROFILE = 'retained-flat-history-v1'
 STORAGE_PROFILE = 'row-checkpoint-v1'
 OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
-FINANCIAL_PROFILE = 'six-lifecycle-published-history-v2'
-FINANCIAL_FILES = ('tests/accumulated_entry_check.py', 'tests/test_paper_activity_market.py')
-FINANCIAL_TIMEOUT_SECONDS = 600
+FINANCIAL_PROFILE = 'six-lifecycle-integrated-history-v4'
+FINANCIAL_FILES = ('tests/accumulated_entry_check.py', 'tests/test_paper_activity_market.py',
+                   'tests/integrated_history_check.py', 'tests/continuous_lifecycle.py',
+                   'tests/published_reader_check.py')
+# The added 2,500 real packet pairs/10,000 snapshots require preparation time.
+# Publication, reader and all native entry/quote deadlines remain unchanged.
+FINANCIAL_TIMEOUT_SECONDS = 1200
 WORKER_TIMEOUT_SECONDS = 3900 + FINANCIAL_TIMEOUT_SECONDS  # Existing cases plus a separate short accumulation check.
 
 
@@ -253,13 +257,20 @@ def publication_passed(value):
         return False
 
 
+def memory_passed(memory):
+    measured = module('paper-soak-host').memory_pressure(memory)
+    return measured.get('limit_bytes') == 2 * 1024**3 and measured.get('headroom_target_met') is True
+
+
 def financial_passed(financial):
     """Reject an incomplete short proof before spending time on retained history."""
     try:
         entries, proof, coverage = financial['entries'], financial['checkpoint_proof'], financial['decision_coverage']
         return not (financial['profile'] != FINANCIAL_PROFILE
                     or not publication_passed(financial['publication_check'])
-                    or financial['status'] != 'ACCUMULATED_HISTORY_PASSED'
+                    or not integrated_passed(financial)
+                    or not memory_passed(financial.get('cgroup_memory'))
+                    or financial['status'] != 'INTEGRATED_HISTORY_PASSED'
                     or financial['clock'] != 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS'
                     or financial['continuous_duration_qualified'] is not False
                     or financial['provider_calls'] is not False or financial['live_enabled'] is not False
@@ -274,6 +285,36 @@ def financial_passed(financial):
                     or proof['restore']['status'] != 'VERIFIED' or proof['source_unchanged'] is not True
                     or set(proof['files_sha256']) != {'options.db', 'options.db.authority.db'}
                     or any(not re.fullmatch('[a-f0-9]{64}', h) for h in proof['files_sha256'].values()))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def integrated_passed(value):
+    """The combined workload must retain real overlap and operating headroom."""
+    try:
+        counts, observations = value['counts'], value['observations']
+        reader = value['reader_process']
+        return (value['history_inputs'] == 2500 and value['history_snapshots'] == 10000
+            and type(reader['pid']) is int and reader['pid'] > 0
+            and type(reader['owner_pid']) is int and reader['owner_pid'] > 0
+            and reader['pid'] != reader['owner_pid']
+            and counts['execution_snapshots'] >= 10000
+            and counts['execution_mixed_runtime_inputs'] >= 2500
+            and counts['execution_option_scope_runtime_inputs'] >= 2500
+            and len(observations) == 90 and value['overlapping_steps'] >= 6
+            and value['reader_overlapping_steps'] >= 6
+            and all(row['status'] == 'VERIFIED' and row['dashboard_status'] == 'OK'
+                and row['reader_pid'] == reader['pid']
+                and 0 < row['publication_seconds'] <= 4
+                and 0 < row['read_seconds'] <= 1.6
+                and row['source_capture']['phase'] == 'COMPLETE'
+                and row['source_capture']['attempts'] == 1
+                and row['source_capture']['retries'] == 0
+                and 0 < row['source_capture']['read_seconds'] <= .4
+                for row in observations)
+            and value['cold_reader']['status'] == 'OK'
+            and value['cold_reader']['accounting'] == 'VERIFIED'
+            and value['cold_reader']['fill_count'] == 12)
     except (KeyError, TypeError, ValueError):
         return False
 
@@ -312,6 +353,8 @@ def passed(result, manifest):
                     or [p['phase'] for p in case['phases']] != phases
                     or memory['status'] != 'OBSERVED' or memory['max_bytes'] != 2 * 1024**3
                     or memory['events']['oom'] != 0 or memory['events']['oom_kill'] != 0):
+                return False
+            if manifest.get('financial_history_profile') is not None and not memory_passed(memory):
                 return False
             if observation_profile:
                 audit, reads = case['terminal_audit'], case['live_reports']
@@ -366,8 +409,9 @@ def status(output):
     result = host.load_optional(output / 'data/result.json')
     active = result.get('active_case')
     folder = {'CALL': 'call', 'PUT': 'put', 'FINANCIAL_HISTORY': 'financial-history'}.get(active)
-    active_result = host.load_optional(output / 'data' / folder / 'result.json') if folder else None
-    history_progress = host.load_optional(output / 'data' / active.lower() / 'history-progress.json') if active in ('CALL', 'PUT') else None
+    result_name = 'integrated-result.json' if active == 'FINANCIAL_HISTORY' else 'result.json'
+    active_result = host.load_optional(output / 'data' / folder / result_name) if folder else None
+    history_progress = host.load_optional(output / 'data' / folder / 'history-progress.json') if folder else None
     outcome = 'RUNNING' if item['State']['Running'] else 'INCOMPLETE'
     if item['State']['Status'] == 'exited':
         complete = (item['State']['ExitCode'] == 0 and not item['State']['OOMKilled'] and item['RestartCount'] == 0
@@ -427,15 +471,20 @@ def worker():
                 "s=importlib.util.spec_from_file_location('proof','/opt/trade-bot/scripts/paper-soak-proof.py');"
                 "p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();"
                 "import os;os.sched_setaffinity(0,sorted(os.sched_getaffinity(0))[:2]);"
-                "from accumulated_entry_check import run;run(Path('/evidence/financial-history'))")
+                "from integrated_history_check import run;run(Path('/evidence/financial-history'))")
             with (output / 'financial-history.log').open('w') as log:
                 subprocess.run([sys.executable, '-I', '-W', 'error', '-c', bootstrap],
                     env={k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL') if k in os.environ},
                     stdout=log, stderr=subprocess.STDOUT, check=True, timeout=FINANCIAL_TIMEOUT_SECONDS)
-            financial = json.loads((output / 'financial-history/result.json').read_text())
+            financial = json.loads((output / 'financial-history/integrated-result.json').read_text())
             financial['checkpoint_proof'] = checkpoint_proof(output / 'financial-history')
+            from soak_memory import cgroup_memory
+
+            financial['cgroup_memory'] = cgroup_memory()
             result['financial_history'] = financial
             save(output / 'result.json', result)
+            if not memory_passed(financial['cgroup_memory']):
+                raise ValueError('FINANCIAL_HISTORY_MEMORY_MARGIN_REQUIRED')
             if not financial_passed(financial):
                 raise ValueError('FINANCIAL_HISTORY_COMPLETION_REQUIRED')
         for right, fault in [('CALL', 'CRASH_AFTER_ACCEPT'), ('PUT', 'LOST_ACK')]:

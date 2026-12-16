@@ -10,7 +10,7 @@ import threading
 import time
 from contextlib import redirect_stderr, redirect_stdout
 
-from agents import AgentOutputSchema
+from app.execution.output_schema import StrictOutputSchema
 from openai import OpenAI
 
 from app.agent.prompts import TRADER_INSTRUCTIONS, TRADER_PROMPT_VERSION
@@ -97,7 +97,7 @@ def perform(request, client):
             "limits": request.limits.model_dump(mode="json"),
             "prompt_version": TRADER_PROMPT_VERSION,
             "prompt_hash": digest(TRADER_INSTRUCTIONS),
-            "schema_hash": digest(AgentOutputSchema(TradeDecision).json_schema()),
+            "schema_hash": digest(StrictOutputSchema(TradeDecision).json_schema()),
         }
         if any(request.configuration.get(k) != v for k, v in expected.items()):
             raise ValueError("Judgment configuration changed")
@@ -130,7 +130,7 @@ def perform(request, client):
         )
         if response.status != "completed" or response.error is not None:
             raise ValueError("Response did not complete")
-        decision = AgentOutputSchema(TradeDecision).validate_json(_decision_text(response))
+        decision = StrictOutputSchema(TradeDecision).validate_json(_decision_text(response))
         return finish(decision)
     except Exception as exc:  # noqa: BLE001 -- preserve usage even when decision parsing fails
         return finish(fail_closed_agent_run(exc).decision, type(exc).__name__)

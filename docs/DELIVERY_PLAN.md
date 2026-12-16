@@ -6,54 +6,59 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: qualify the repaired publisher and cold reader (December 15)
+## Current work: complete combined reliability qualification (December 16)
 
-The user's priority remains one dependable end-to-end run. Freeze feature additions
-and tuning. The [original candidate](PAPER_CANDIDATE_HOST_20261215.json) passed its
-bounded gates for `d2bbcb729c19161062c1b6d0bc1da817c7bd2399`, image
-`sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6`.
-Its follow then passed reporting and failed duration after 18,096.41 of 21,480
-seconds. Supplied [retained diagnostics](PAPER_DURATION_FAILURE_HOST_20261215.json)
-now show a publisher source-capture timeout, dashboard HTTP 503 and
-`SNAPSHOT_GUARD_UNAVAILABLE`. Six round trips and twelve fills were recorded before
-the failure, with fresh heartbeat/feed and no cgroup limit/OOM events. That last
-report is not stopped accounting or a duration pass.
+Acceptance remains a complete session with reconciled trades, adequate operating
+margin and demonstrated recovery from expected failures. Feature additions and
+strategy tuning remain frozen. The previous `d2bbcb7` image failed duration after
+18,096.41 of 21,480 seconds; six recorded round trips are not a duration or stopped
+accounting pass. Its evidence remains in
+[PAPER_DURATION_FAILURE_HOST_20261215.json](PAPER_DURATION_FAILURE_HOST_20261215.json).
 
-The [bounded architecture decision and repair](PAPER_PUBLISHER_REPAIR_20261215.md)
-remove destination DDL/insertion work from the native half-second read transaction.
-Selected rows remain coherent and memory-bounded; private build, accounting and
-atomic publication retain their original checks and five-second bound. The short
-combined fixture also exposed a fresh-reader deadline. Its repair removes repeated
-validation, account construction and hashing within a single call; it does not add
-a cache or relax accounting, risk, canonical identities or deadlines. Python model
-instances still receive defensive nested revalidation.
+The [current bounded investigation](PAPER_INTEGRATED_RELIABILITY_20261215.md)
+combines retained native market history, accumulated trades, concurrent publication
+and cold reads. A dedicated process verifies the private display and signs its
+materialized accounting projection. Native execution/recovery retain their full
+original verification. Worker crash/stall recovery, tamper rejection and held-play
+protection pass focused tests. The earlier full-volume run completes five
+original-deadline round trips and ends flat, but source capture fails at observation
+65 of 90. The revised small run completes all six round trips, 72 decision slots
+and 90 publication/read checks, then fails the required 2x native-entry margin.
+Preserve those failed owners and all prior failed runs.
 
-Runtime repair `88eb887e3d1475a8a2e62986e20031ab30578323` has
-[726 distinct local passing checks and one UID-mapping skip](PAPER_PUBLISHER_REPAIR_VALIDATION_20261215.json).
-The final installed combined check completes six native round trips, 72/72 decision
-slots, flat accounting, three publications and fresh-reader/cold-checkpoint proof
-in 78.42 seconds. The padded source is 284,676,096 bytes; padding is synthetic
-capacity evidence, not dense market history. Three separate fresh readers preserve
-the complete original accounting view in 1.665–1.850 seconds. Local CPU affinity
-and pinned packages do not establish host Docker timing or 2-GiB capacity.
-Initial failures, including the fixture preparation and cold-reader failures,
-remain recorded. Review is by the implementing agent, not an independent audit.
+The measured repairs remove duplicate call-local entry work and move bounded
+SQLite source capture to the existing dashboard worker. The separate real model
+worker also loses an unnecessary framework import, with unchanged output schemas.
+Original quote, plan, publication and reader deadlines remain unchanged. The last
+local handoff takes 1.749 seconds with 2.885 seconds remaining; 1.548 seconds is
+native child startup. A bounded comparison rejects Pydantic schema deferral as
+slower. This executor provides CPU affinity but cannot establish the target CPU
+quota, cgroup or disk contract. After affected regressions and artifact review,
+the next capacity discriminator is one bounded target-host candidate run. This
+evidence-supported diagnostic handoff replaces the earlier local-pass prerequisite;
+it does not waive the failed local margin or authorize duration. A new native
+worker lifecycle requires a measured target-host need before implementation.
+The retained private-build probe also fails locally during cold financial-proof
+verification; a standalone copy verifies in 4.150 seconds but does not pass the
+combined five-second publication boundary. This cold recovery risk is another
+mandatory target-host discriminator, not an exception to the gate.
 
-Next, use the [sole operator action](PAPER_NEXT_SESSION.md) to build and check this
-new immutable application. Its early gate requires six trades plus publication
-and cold-reader acceptance before the existing dense CALL/PUT recovery, entry and
-entry-repeat stages. This moves the combined failure boundary into a short check.
-The old candidate's receipts remain valid only for their original scope/bytes;
-they cannot qualify the changed runtime. No unchanged endurance rerun, deadline
-increase or account reset is part of this repair.
+The target's first gate requires the combined 2,500-input/10,000-snapshot workload,
+six native round trips, 72 accounted slots, paid-call accounting, concurrent reads,
+cold verification, 2x native-entry margin and at least 20% observation-time margin.
+Every source capture must succeed on its first attempt. Require at least 20%
+cgroup memory headroom and no limit/OOM events. The current 2-CPU/2-GiB worker
+envelope remains a hypothesis to qualify, not a capacity guarantee. A failed gate
+stops the controller and changes the next engineering decision; no unchanged
+endurance rerun is authorized. The old operator launch remains withdrawn.
 
-After the new bounded host gates pass, use the same pinned image for its reporting
-and continuous duration. Complete production-image, copied-account migration and
-authentic-provider checks only after their prerequisites pass. A provider check
-needs a current explicit session handoff; the failed December 15 schedule is not
-a pending pass. Scope observer capacity remains open before Scope promotion.
-Original account, enrollment, model budgets, timer, review hold and deployment
-remain. Qualification does not authorize deploy/resume or LIVE activation.
+After bounded checks pass, pin one immutable image for reporting, continuous
+duration, copied-account migration and authentic-provider gates in their existing
+order. Provider/strategy qualifications stay distinct. The
+[sole operator page](PAPER_NEXT_SESSION.md) will provide one replacement action when
+host evidence is the next necessary step. Preserve the original account, enrollment,
+$1,000 PAPER bankroll, $1 daily/$5 total AI budgets, timer, review hold and deployment.
+Qualification does not authorize deployment, daily PAPER resumption or LIVE.
 
 The agreed execution order within the milestones below remains in force.
 

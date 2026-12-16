@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass
 from decimal import Decimal
 
-from agents import AgentOutputSchema
+from app.execution.output_schema import StrictOutputSchema
 from pydantic import Field, model_validator
 
 from app.agent.prompts import TRADER_INSTRUCTIONS, TRADER_PROMPT_VERSION
@@ -53,7 +53,7 @@ def request_content(model, packet):
                 "type": "json_schema",
                 "name": "TradeDecision",
                 "strict": True,
-                "schema": AgentOutputSchema(TradeDecision).json_schema(),
+                "schema": StrictOutputSchema(TradeDecision).json_schema(),
             }
         },
     }
@@ -69,7 +69,7 @@ def configuration(costs, limits):
         "cost_policy_hash": digest(costs.policy.model_dump(mode="json")),
         "prompt_version": TRADER_PROMPT_VERSION,
         "prompt_hash": digest(TRADER_INSTRUCTIONS),
-        "schema_hash": digest(AgentOutputSchema(TradeDecision).json_schema()),
+        "schema_hash": digest(StrictOutputSchema(TradeDecision).json_schema()),
     }
 
 

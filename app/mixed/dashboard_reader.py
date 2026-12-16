@@ -11,7 +11,7 @@ from pathlib import Path
 
 from app.domain.models import utc_now
 from app.mixed.dashboard_snapshot import VERSION, file_identity, published
-from app.mixed.observer import MixedObserver
+from app.mixed.dashboard_projection import PublishedObserver
 from app.mixed.paper_health import display
 from app.options.engine import clock, fingerprint
 from app.options.release_identity import inspect_release
@@ -95,7 +95,8 @@ def guard(directory, binding, *, clock_source=utc_now):
 
 
 def inspect(directory, binding, *, clock_source=utc_now):
-    observer = MixedObserver(Path(directory) / "options.db", binding["population_id"], clock=clock_source)
+    observer = PublishedObserver(Path(directory) / "options.db", binding["population_id"],
+                                 binding=binding, clock=clock_source)
     receipt, report = read_publication(directory, binding, clock_source, observer.report)
     if report.get("status") != "OK" or report.get("accounting") != "VERIFIED":
         raise ValueError("Native snapshot accounting unavailable")
@@ -137,6 +138,7 @@ def create_app(directory, binding, password_file, *, clock_source=utc_now, allow
         paper_operation=lambda: display(directory, fingerprint(binding), binding["publisher_uid"], clock_source()),
         stored_guard=lambda: guard(directory, binding, clock_source=clock_source),
         stored_read=lambda project: read_publication(directory, binding, clock_source, project)[1],
+        snapshot_binding=binding,
     )
 
 

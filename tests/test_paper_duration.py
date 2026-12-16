@@ -254,7 +254,8 @@ def test_activity_rejects_incomplete_or_substituted_evidence(activity_rows, dama
 
 
 @pytest.mark.parametrize('damage', [None, 'no-activity', 'one-trade', 'short', 'missing-independent',
-                                  'different-independent', 'memory-missing', 'memory-event', 'memory-limit'])
+                                  'different-independent', 'memory-missing', 'memory-event', 'memory-limit',
+                                  'memory-no-margin'])
 @pytest.mark.parametrize('v3', ['paper-soak-host-v4'], indirect=True)
 def test_duration_qualification_requires_independent_activity_and_unchanged_sources(v3, monkeypatch, damage):  # noqa: F811 -- pytest fixture injection
     """Exercise the retained host qualification orchestration with simulated Docker."""
@@ -286,6 +287,7 @@ def test_duration_qualification_requires_independent_activity_and_unchanged_sour
     elif damage == 'memory-missing': summary.pop('cgroup_memory')
     elif damage == 'memory-event': summary['cgroup_memory']['events']['max'] = 1
     elif damage == 'memory-limit': summary['cgroup_memory']['max_bytes'] = 1073741824
+    elif damage == 'memory-no-margin': summary['cgroup_memory']['peak_bytes'] = 2000000000
     for path, value in [('host.json', receipt), ('data/run/progress.json', progress), ('data/run/summary.json', summary)]:
         host.save(f.output / path, value)
     original = host.subprocess.run

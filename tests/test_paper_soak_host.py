@@ -835,6 +835,15 @@ def test_missing_memory_counters_do_not_claim_available_capacity(memory):
     assert host.memory_pressure(memory) == {'status': 'UNAVAILABLE'}
 
 
+@pytest.mark.parametrize('peak,expected', [(0, False), (700, True), (800, True),
+                                        (801, False), (999, False), (1000, False)])
+def test_event_free_memory_still_requires_twenty_percent_operating_margin(peak, expected):
+    value = host.memory_pressure({'status': 'OBSERVED', 'max_bytes': 1000, 'peak_bytes': peak,
+        'events': {'max': 0, 'oom': 0, 'oom_kill': 0}})
+    assert value['minimum_headroom_percent'] == 20
+    assert value['headroom_target_met'] is expected
+
+
 @pytest.fixture
 def launch_boundary(tmp_path, monkeypatch):
     root = tmp_path / 'source'

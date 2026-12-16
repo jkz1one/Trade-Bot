@@ -64,7 +64,7 @@ def snapshot(observer, db, now, limit, before, family, config, policy, limits, *
     )
     p = portfolio_policy(owner)
     owner.portfolio_policy = p
-    stored, snap, h, projected = verified_portfolio(owner, db, p, now)
+    stored, snap, h, projected = observer._portfolio_verification(owner, db, p, now)
     issues = json.loads(c["issues_json"])
     guards = json.loads(stored["protection_json"])
     orders, fills = [], []

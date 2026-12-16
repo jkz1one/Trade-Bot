@@ -57,7 +57,10 @@ def live_report(output, clock):
     if (binding['source_journal'] != str(output / 'owner/options.db')
             or binding['destination'] != str(directory)):
         raise ValueError('LIFECYCLE_DASHBOARD_BINDING_CHANGED')
-    observer = MixedObserver(directory / 'options.db', binding['population_id'], clock=clock)
+    from app.mixed.dashboard_projection import PublishedObserver
+
+    observer = PublishedObserver(directory / 'options.db', binding['population_id'],
+                                 binding=binding, clock=clock)
     receipt, report = dashboard_reader.read_publication(directory, binding, clock,
                                                        lambda: observer.report(limit=100))
     if receipt['publication_state'] != 'CURRENT':

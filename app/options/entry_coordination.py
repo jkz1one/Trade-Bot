@@ -22,6 +22,18 @@ def review_for_execution(engine, db, key, request, result, quote, underlying, no
     # One fresh original-packet preflight per review; no object is retained for
     # subsequent settlement/prepare/begin calls. Current financial reads stay below.
     packet = EntryPacket.model_validate(request.packet.model_dump(warnings=False))
+    return _review_for_execution(engine, db, key, request, result, quote, underlying, now,
+                                 validated_packet=packet, exclude=exclude)
+
+
+def _review_for_execution(engine, db, key, request, result, quote, underlying, now, *,
+                          validated_packet, exclude=None, portfolio_view=None):
+    """Internal call-local reuse after defensive request/current-account validation.
+
+    No proof survives the caller. Stored receipt, market, session and deadlines
+    are checked here even when the caller already parsed the original packet.
+    """
+    packet = validated_packet
     result = judgment._validate_result(request, result, validated_packet=packet)
     strategy = db.execute("SELECT policy_json FROM execution_option_strategy WHERE id=1").fetchone()
     row = db.execute(
@@ -63,11 +75,16 @@ def review_for_execution(engine, db, key, request, result, quote, underlying, no
         if o.session != engine._session(o.candidate.instrument.contract, now):
             raise ExecutionBlocked("ENTRY_SESSION_BINDING_CHANGED")
     if engine.portfolio_policy is not None:
-        from app.mixed.portfolio_models import candidate_account
+        from app.mixed.portfolio_models import _candidate_account, candidate_account
 
-        account = candidate_account(
-            engine, db, quote.instrument.contract.underlying, now, exclude=exclude
-        )
+        if portfolio_view is None:
+            account = candidate_account(
+                engine, db, quote.instrument.contract.underlying, now, exclude=exclude)
+        else:
+            excluded, *current = portfolio_view
+            if excluded != exclude:
+                raise ValueError('Dispatch requires its fresh excluded reservation view')
+            account = _candidate_account(*current, quote.instrument.contract.underlying)
     else:
         account = engine._account(db, now, exclude=exclude)
     return _review_validated_entry_plan(

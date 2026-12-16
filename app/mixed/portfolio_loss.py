@@ -129,7 +129,7 @@ def outcomes(h):
 
 
 @exact
-def _evaluate(engine, db, p, now):
+def _evaluate(engine, db, p, now, *, captured_history=None):
     """Validate retained outcomes and project loss state without consuming it."""
     saved = stored_state(db)
     if saved is None or saved["policy"] != engine.policy.loss_control.model_dump(mode="json"):
@@ -142,7 +142,7 @@ def _evaluate(engine, db, p, now):
     }
     if len(rows) != old.consumed_entries:
         raise ValueError("PORTFOLIO_LOSS_HISTORY_CHANGED")
-    completed = outcomes(history(engine, db, p, now))
+    completed = outcomes(history(engine, db, p, now) if captured_history is None else captured_history)
     records = {r["entry_client_id"]: r for r in completed}
     if set(rows) - set(records):
         raise ValueError("PORTFOLIO_LOSS_OUTCOME_DISAPPEARED")
@@ -241,7 +241,12 @@ def _evaluate(engine, db, p, now):
 
 @exact
 def refresh(engine, db, p, now):
-    state, pending = _evaluate(engine, db, p, now)
+    return _refresh_history(engine, db, p, now)
+
+
+def _refresh_history(engine, db, p, now, captured_history=None):
+    """Consume outcomes from this caller's unchanged transaction view only."""
+    state, pending = _evaluate(engine, db, p, now, captured_history=captured_history)
     for record in pending:
         db.execute(
             "INSERT INTO execution_option_loss_outcomes VALUES(?,?,?)",

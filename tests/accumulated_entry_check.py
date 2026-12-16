@@ -26,6 +26,7 @@ def publication_check(output, padding_rows):
     Real selected financial rows and all original deadlines remain in use.
     """
     from app.mixed import dashboard_snapshot as snapshot
+    from app.mixed import dashboard_worker
     from app.options.runtime_cli import load
 
     source, destination = output / 'owner', output / 'publication'
@@ -40,29 +41,46 @@ def publication_check(output, padding_rows):
         return files
 
     before = identity()
-    original = snapshot._materialize_selected_tables
+    probe = output / 'private-writer-probes.jsonl'
+    real_popen = subprocess.Popen
     result = {'status': 'RUNNING', 'profile': 'financial-publication-v1',
               'source_padding_mib': 256, 'source_padding_rows': padding_rows,
               'source_padding_kind': 'SYNTHETIC_DIAGNOSTIC_NOT_MARKET_HISTORY',
               'source_bytes': (source / 'options.db').stat().st_size,
               'writer_probes': 0, 'publications': [], 'injected_private_delay_seconds': .6}
 
-    def delayed(db, tables, **kwargs):
-        with closing(sqlite3.connect(source / 'options.db', timeout=0)) as writer:
-            writer.execute('BEGIN EXCLUSIVE')
-            writer.commit()
-        result['writer_probes'] += 1
-        time.sleep(.6)  # Private work exceeds .5s without consuming the source lease.
-        return original(db, tables, **kwargs)
+    # Inject the private-build delay in the actual installed capture worker.
+    # The production worker has no test/delay option or alternative execution path.
+    injected = (
+        "import sqlite3,time,sys;from pathlib import Path;from contextlib import closing\n"
+        "from app.mixed import dashboard_snapshot as s,dashboard_worker as w\n"
+        "original=s._materialize_selected_tables\n"
+        "def delayed(db,capture,**kw):\n"
+        " with closing(sqlite3.connect(sys.argv[1],timeout=0)) as writer:\n"
+        "  writer.execute('BEGIN EXCLUSIVE');writer.commit()\n"
+        " with Path(sys.argv[2]).open('a') as log: log.write('released\\n')\n"
+        " time.sleep(.6)\n"
+        " return original(db,capture,**kw)\n"
+        "s._materialize_selected_tables=delayed\n"
+        "raise SystemExit(w.main())\n")
 
+    def spawn(command, **kwargs):
+        if command != [sys.executable, '-I', '-m', 'app.mixed.dashboard_worker']:
+            raise ValueError('EXPECTED_CAPTURE_WORKER_REQUIRED')
+        return real_popen([sys.executable, '-I', '-c', injected,
+                           str(source / 'options.db'), str(probe)], **kwargs)
+
+    publisher = None
     try:
-        with closing(snapshot.DashboardPublisher(source, destination, os.getuid(), os.getgid(),
-                     create=True, clock_source=lambda: at)) as publisher:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(dashboard_worker.subprocess, 'Popen', spawn)
+            publisher = snapshot.DashboardPublisher(source, destination, os.getuid(), os.getgid(),
+                     create=True, clock_source=lambda: at)
+        with closing(publisher):
             for index in range(3):
                 started = time.monotonic()
-                with pytest.MonkeyPatch.context() as patch:
-                    patch.setattr(snapshot, '_materialize_selected_tables', delayed)
-                    receipt = publisher.publish()
+                receipt = publisher.publish()
+                result['writer_probes'] = len(probe.read_text().splitlines())
                 result['publications'].append({'trial': index + 1,
                     'elapsed_seconds': time.monotonic() - started,
                     'source_capture': receipt['source_capture'], 'status': receipt['status'],
@@ -70,8 +88,9 @@ def publication_check(output, padding_rows):
                     'display_bytes': receipt['display_database_bytes']})
         # A fresh process has no inherited accounting/model-validation cache.
         child = ("import json,sys;from datetime import datetime;from pathlib import Path;"
-                 "from app.mixed.observer import MixedObserver;"
-                 "v=MixedObserver(Path(sys.argv[1]),sys.argv[2],clock=lambda:datetime.fromisoformat(sys.argv[3])).report(limit=100);"
+                 "from app.mixed.dashboard_projection import PublishedObserver;"
+                 "b=json.loads(Path(sys.argv[1]).with_name('binding.json').read_text());"
+                 "v=PublishedObserver(Path(sys.argv[1]),sys.argv[2],binding=b,clock=lambda:datetime.fromisoformat(sys.argv[3])).report(limit=100);"
                  "print(json.dumps({k:v.get(k) for k in ('status','accounting','fill_count','reason')}))")
         cold = subprocess.run([sys.executable, '-I', '-W', 'error', '-c', child,
             str(destination / 'options.db'), settings.limits.population_id, at.isoformat()],
@@ -88,8 +107,13 @@ def publication_check(output, padding_rows):
         result['status'] = 'FINANCIAL_PUBLICATION_PASSED'
     except BaseException as exc:
         result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:240])
+        if publisher is not None:
+            result.update(failure_stage=publisher.stage,
+                          source_capture=publisher.capture_metrics,
+                          verification_worker=publisher.worker.failure)
         raise
     finally:
+        result['writer_probes'] = len(probe.read_text().splitlines()) if probe.exists() else 0
         result['source_unchanged'] = identity() == before
         (output / 'publication-check.json').write_text(json.dumps(result, indent=2) + '\n')
     if not result['source_unchanged']:

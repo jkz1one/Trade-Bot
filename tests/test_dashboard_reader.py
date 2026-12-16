@@ -216,7 +216,7 @@ def test_reader_requires_verified_native_account_and_installed_release(tmp_path,
         reader.create_app(
             directory, binding, str(secret), clock_source=lambda: AT + timedelta(seconds=3)
         )
-    monkeypatch.setattr(reader.MixedObserver, "report", lambda _self: {"status": "UNAVAILABLE"})
+    monkeypatch.setattr(reader.PublishedObserver, "report", lambda _self: {"status": "UNAVAILABLE"})
     with pytest.raises(ValueError, match="accounting"):
         reader.inspect(directory, binding, clock_source=lambda: AT + timedelta(seconds=3))
 

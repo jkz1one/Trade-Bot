@@ -548,3 +548,56 @@ def test_option_shortlist_reads_charge_history_once_per_selection_snapshot(tmp_p
         assert result["entries"][0]["reason"] == "ENTRY_MODEL_HOLD_OR_REJECTED"
         assert list(reads.values()) == [1]
         assert venue.submit_count == 0
+
+
+def test_paid_prepare_reads_fresh_account_before_and_after_reservation(tmp_path, monkeypatch):
+    from app.mixed import paid_costs, portfolio_options
+
+    with owner(tmp_path, monkeypatch, choice='OPTION', portfolio=True) as (c, venue, _, _):
+        prepare, records = portfolio_options.prepare, paid_costs.records
+        observed = []
+
+        def read(db, policy):
+            assert db.in_transaction
+            costs = records(db, policy)
+            observed.append(([r[0] for r in db.execute(
+                'SELECT status FROM execution_portfolio_orders ORDER BY rowid')], costs))
+            return costs
+
+        def measured(*args, **kwargs):
+            with monkeypatch.context() as patch:
+                patch.setattr(paid_costs, 'records', read)
+                return prepare(*args, **kwargs)
+
+        monkeypatch.setattr(portfolio_options, 'prepare', measured)
+        result = asyncio.run(c.cycle(stock_frame()))
+        assert result['entries'][0]['status'] == 'OPEN' and venue.submit_count == 1
+        assert [statuses for statuses, _ in observed] == [[], ['PREPARED']]
+        assert all(len(costs) == 1 and costs[0].amount > 0 for _, costs in observed)
+
+
+def test_paid_dispatch_keeps_full_loss_attribution_and_excludes_only_own_reservation(tmp_path, monkeypatch):
+    from app.mixed import paid_costs, portfolio_options
+
+    with owner(tmp_path, monkeypatch, choice='OPTION', portfolio=True) as (c, venue, _, _):
+        begin, records = portfolio_options.begin, paid_costs.records
+        observed = []
+
+        def read(db, policy):
+            assert db.in_transaction
+            observed.append([r[0] for r in db.execute(
+                'SELECT status FROM execution_portfolio_orders ORDER BY rowid')])
+            return records(db, policy)
+
+        def measured(*args, **kwargs):
+            with monkeypatch.context() as patch:
+                patch.setattr(paid_costs, 'records', read)
+                return begin(*args, **kwargs)
+
+        monkeypatch.setattr(portfolio_options, 'begin', measured)
+        result = asyncio.run(c.cycle(stock_frame()))
+        assert result['entries'][0]['status'] == 'OPEN' and venue.submit_count == 1
+        assert observed == [['PREPARED'], ['PREPARED']]
+        with c.engine.journal.read() as db:
+            costs = records(db, c.engine.policy)
+        assert len(costs) == 1 and costs[0].entry_client_id == result['entries'][0]['client_id']

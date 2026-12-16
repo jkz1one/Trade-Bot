@@ -1674,7 +1674,7 @@ def published_report(directory, binding, started, *, expected_source, expected_d
     """Use the installed reader's binding/replacement/freshness and financial checks."""
     from app.mixed.dashboard_reader import parse_binding, read_publication
     from app.mixed.dashboard_snapshot import connect_readonly
-    from app.mixed.observer import PortfolioAccountingObserver
+    from app.mixed.dashboard_projection import PublishedAccountingObserver
 
     binding = parse_binding(json.dumps(binding))
     if (binding['source_journal'] != expected_source or binding['destination'] != expected_destination):
@@ -1686,7 +1686,8 @@ def published_report(directory, binding, started, *, expected_source, expected_d
         # Use the installed financial projection without rendering a second
         # dashboard's charts/decision history. The separate dashboard consumer
         # is exercised by its own request; both retain their original deadlines.
-        observer = PortfolioAccountingObserver(directory / 'options.db', binding['population_id'], clock=lambda: now)
+        observer = PublishedAccountingObserver(directory / 'options.db', binding['population_id'],
+                                               binding=binding, clock=lambda: now)
         view = observer.report(limit=5)
         if view.get('status') != 'OK' or view.get('accounting') != 'VERIFIED':
             raise ValueError('LIVE_REPORT_ACCOUNTING_UNAVAILABLE')

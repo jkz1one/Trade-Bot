@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 import json
 import os
+import signal
 import time
 import threading
 
@@ -34,7 +35,10 @@ from app.options.entry_reasoning import plan_class
 from app.options.runtime_cli import initialize
 
 
-@pytest.mark.parametrize('read_failure,publication_failure,startup_failure', [(False, False, None), (True, False, None), (False, True, None), (False, False, 'missing'), (False, False, 'pending')])
+@pytest.mark.parametrize('read_failure,publication_failure,startup_failure', [
+    (False, False, None), (True, False, None), (False, True, None),
+    (False, False, 'missing'), (False, False, 'pending'),
+    (False, 'worker_exit', None), (False, 'worker_stall', None)])
 def test_coordinated_options_lifecycle_restart_publication_and_report(
     tmp_path, captures, schemas, monkeypatch, read_failure, publication_failure, startup_failure
 ):
@@ -80,10 +84,17 @@ def test_coordinated_options_lifecycle_restart_publication_and_report(
         publisher.close()
 
     inject_publication = threading.Event()
+    failed_children = []
     publish_native = DashboardPublisher.publish
     def broken_publish(self):
         if inject_publication.is_set():
-            raise OSError('private synthetic publication failure')
+            if publication_failure in ('worker_exit', 'worker_stall'):
+                if not failed_children:
+                    child = self.worker.process
+                    failed_children.append(child)
+                    os.kill(child.pid, signal.SIGKILL if publication_failure == 'worker_exit' else signal.SIGSTOP)
+            else:
+                raise OSError('private synthetic publication failure')
         return publish_native(self)
     monkeypatch.setattr(DashboardPublisher, 'publish', broken_publish)
     models, snapshots, native_times, deliveries = [], [], [], []
@@ -219,6 +230,17 @@ def test_coordinated_options_lifecycle_restart_publication_and_report(
         assert intermediate['publication_failures']
         assert 'private synthetic' not in json.dumps(intermediate)
         inject_publication.clear()  # Explicit repair in this disposable fixture only.
+        if failed_children:
+            assert failed_children[0].poll() is not None
+            assert any(d.get('verification_worker', {}).get('status') == 'FAILED'
+                       for d in caught.value.details)
+            repair = DashboardPublisher(owner, dashboard, os.getuid(), os.getgid(),
+                recover=True, clock_source=lambda: now[0])
+            try:
+                repaired = repair.publish()
+                assert repaired['held_plays'] == 1 and repaired['retained_directory']
+            finally:
+                repair.close()
     else:
         first = asyncio.run(session(revision))
         assert first['status'] == 'STOPPED'

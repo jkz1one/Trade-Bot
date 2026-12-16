@@ -19,6 +19,7 @@ dependencies = [
   "mcp>=2.0,<3.0",
   "exchange-calendars>=4.11,<5",
   "jsonschema>=4.20,<5",
+  "cryptography>=50,<51",
 ]
 
 [project.optional-dependencies]

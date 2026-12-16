@@ -10,7 +10,7 @@ from typing import Literal
 
 from functools import lru_cache
 
-from agents import AgentOutputSchema
+from app.execution.output_schema import StrictOutputSchema
 from pydantic import Field, model_validator
 
 from app.execution.economics import CostPolicy, UsageEvidence
@@ -62,7 +62,7 @@ fresh evidence and may reject any proposal. Never issue management or exit order
 def _plan_schema(plan):
     # Every request gets its own decoded object. Only the installed model
     # class's immutable schema encoding is shared between original receipts.
-    return json.dumps(AgentOutputSchema(plan).json_schema(), separators=(",", ":"))
+    return json.dumps(StrictOutputSchema(plan).json_schema(), separators=(",", ":"))
 
 
 def instructions(policy):

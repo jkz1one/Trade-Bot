@@ -179,7 +179,20 @@ def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, 
         # Jump only between fixture deliveries. Selection, payment, reservation
         # and native acceptance must consume their real original lease budget.
         now[0], anchor[0], measuring[0] = at, time.monotonic(), True
+    history_inputs = getattr(f, 'history_inputs', 0)
+    if history_inputs:
+        now[0] -= timedelta(minutes=5, seconds=history_inputs * f.policy.poll_seconds)
     initialize(owner, f.settings, clock=clock)
+    if history_inputs:
+        from continuous_lifecycle import seed_history
+        history_feed = ContinuousFeed(f.root / 'collector', f.policy, f.schema, create=True)
+        try:
+            with existing_runtime(owner, clock=clock) as (initial, _):
+                f.history_seed = asyncio.run(seed_history(initial, history_feed, f.settings,
+                    f.policy, now, right='CALL', inputs=history_inputs, snapshots=4 * history_inputs))
+        finally:
+            history_feed.close()
+        now[0] = worker.BASE
     if getattr(f, 'publication_padding_mib', 0):
         # Optional disposable capacity fixture, before the stopped migration.
         # Never recreate the detached timing table inside a protected v4 writer.
@@ -215,7 +228,7 @@ def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, 
         raise AssertionError('External model transport forbidden')
     monkeypatch.setattr('app.options.entry_judgment.run_entry_process', forbidden)
     monkeypatch.setattr('app.options.position_judgment.run_position_process', forbidden)
-    feed = ContinuousFeed(f.root / 'collector', f.policy, f.schema, create=True)
+    feed = ContinuousFeed(f.root / 'collector', f.policy, f.schema, create=not history_inputs)
     try:
         with existing_runtime(owner, clock=clock) as (runtime, _):
             monkeypatch.setattr(runtime.c, '_model_run', model)
@@ -228,7 +241,24 @@ def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, 
                     reader=worker.activity_reader(at, f.policy, target[0] if held else None))
                 assert result['status'] == 'DELIVERED', result
                 advance(max(clock(), at + timedelta(seconds=1)))
-                await step(runtime)
+                observer = getattr(f, 'step_observer', None)
+                if observer is None:
+                    await step(runtime)
+                else:
+                    # Drain both tasks before another synthetic clock jump or owner
+                    # close, including on failure. Each entry retains elapsed time.
+                    async def measured_step():
+                        record = {'cycle': cycle, 'started_monotonic': time.monotonic()}
+                        try:
+                            await step(runtime)
+                        finally:
+                            record['finished_monotonic'] = time.monotonic()
+                            f.native_steps.append(record)
+                    outcomes = await asyncio.gather(measured_step(), observer(clock),
+                                                    return_exceptions=True)
+                    for outcome in outcomes:
+                        if isinstance(outcome, BaseException):
+                            raise outcome
             for slot in range(72):
                 advance(worker.BASE + timedelta(seconds=slot * 300 + 1))
                 asyncio.run(deliver(cycle=True))
