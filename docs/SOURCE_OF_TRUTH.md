@@ -19,10 +19,10 @@ The [controller import repair](PAPER_RECOVERY_IMPORT_20261216.md) reproduces the
 missing `soak_memory` import in a fresh isolated parent, removes the mock that hid
 it, and resolves the already explicit pinned-image sampler before expensive work.
 The 124 recovery-harness checks and 76 candidate/artifact-import checks pass. The
-application and workload stay unchanged. Pin the repaired harness and reuse the
+application and workload stay unchanged. Pin repaired harness `898963b97912abdcc03bd6034d416e91347c7828` and reuse the
 existing image `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`
-for a fresh bounded measurement; preserve the failed evidence. The full host
-traceback remains requested separately from the compact status.
+for a fresh bounded measurement; preserve the failed evidence. The next operator command
+checks the retained host traceback for the exact missing module before launching.
 
 The [combined reliability investigation](PAPER_INTEGRATED_RELIABILITY_20261215.md)
 and [earlier validation](PAPER_INTEGRATED_RELIABILITY_VALIDATION_20261216.json) retain

@@ -36,8 +36,9 @@ The new regression starts a fresh `-I -W error` interpreter, verifies that
 completion and both recovery cases, and verifies that no fixture import path was
 added. Workload results, checkpoint results and cgroup values are fixtures; helper
 loading and the parent control flow are real. Before the repair it fails at line
-481 with `ModuleNotFoundError: No module named 'soak_memory'`. The operator traceback
-was requested separately; the compact host output alone does not name the module.
+481 with `ModuleNotFoundError: No module named 'soak_memory'`. The compact host output alone does not name the module. The next operator
+command must confirm the retained Docker traceback names `soak_memory` before
+launching with repaired harness `898963b97912abdcc03bd6034d416e91347c7828`.
 
 ## Change and alternatives
 
