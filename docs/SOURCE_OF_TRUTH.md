@@ -22,6 +22,9 @@ The old `88eb887` operator launch remains withdrawn. The [delivery plan](DELIVER
 and [sole operator page](PAPER_NEXT_SESSION.md) govern the remaining work. A bounded
 target-host diagnostic is the next necessary capacity check after final review,
 because local affinity cannot establish the deployed CPU/cgroup/disk contract.
+Reviewed runtime/harness candidate: `0126433ae39f4e960718caf771af5f3d63afe969`; the operator
+page now contains its sole bounded launch command. No target-host result has been
+received for this candidate.
 No complete session, deployment or LIVE readiness is claimed.
 
 The [entry-history validation](PAPER_ENTRY_HISTORY_VALIDATION_20261207.json) remains
