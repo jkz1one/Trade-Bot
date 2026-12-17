@@ -17,14 +17,16 @@ recovery case completed. Entry and the three-trial entry series did not run.
 
 ## Next decision
 
-The [revised observation check](PAPER_CALL_PUBLICATION_20261217.md) needs
-a separately authorized same-image bounded host run. Local evidence cannot
-qualify the server. Do not launch or remove anything from this page.
+The [revised observation check](PAPER_CALL_PUBLICATION_20261217.md) passed
+one full local CALL case and one full local PUT case. Each resolved the
+uncertain order, survived the second owner exit and reconciled flat.
+The server still needs a separately authorized bounded run. Do not launch
+or remove anything from this page.
 Keep the original runtime `0126433ae39f4e960718caf771af5f3d63afe969`,
 image `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`
-and `row-checkpoint-v1`. A new run requires an updated, separately pinned
-harness and fresh storage and resource checks. The original reader and
-failed receipts remain part of the record.
+and `row-checkpoint-v1`. The reviewed harness is
+`4555787eabd0a439fcf7e330afbea040f2e6c9dd`. Require fresh storage and
+resource checks. Keep the original reader and failed receipts.
 
 If authorized later, stop at the first failure. Require a verified current
 dashboard within the original 30-second startup window, all financial

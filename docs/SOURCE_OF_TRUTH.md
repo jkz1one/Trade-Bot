@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.313. December 17, 2026, New York. Acceptance still requires a
+Version 1.314. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -17,6 +17,13 @@ live read saw a stopped publication. The [controlled reproduction](PAPER_CALL_PU
 matched the counters and traceback. New diagnostics wait only for replacement
 of the prepared display and require a verified current read before 30 seconds
 on the original trade clock. Both delayed-publisher reads then verified locally.
+[Full local recovery](PAPER_CALL_PUBLICATION_20261217.md#full-continuous-recovery)
+with harness `4555787` passed once on each side. CALL and PUT verified at
+5.263 and 5.119 seconds respectively. Each recovered an uncertain order
+without a duplicate submission, reopened a held position and ended flat
+after three synthetic round trips. Ten stopped databases passed integrity
+checks with unchanged hashes. These local runs used sampled process memory.
+The ten ordinary acknowledgment timestamps still equal their attempt times.
 Host qualification remains open. The [operator procedure](PAPER_NEXT_SESSION.md)
 has no pending command. Keep all evidence and the hold. Do not relaunch.
 The [two offline startup samples](PAPER_SPLIT_RECOVERY_20261217.md#offline-call-startup-and-held-exit)
