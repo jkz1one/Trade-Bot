@@ -1,16 +1,20 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.317. December 17, 2026, New York. Acceptance still requires a
+Version 1.318. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
-[Operator launch](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json) confirms
-**STARTED** for `trade-bot-candidate-txlcy3pb` with runtime `0126433`,
-harness `4555787`, pinned image selection and `row-checkpoint-v1`.
-The response does not include image ID, elapsed time, current capacity
-or a stage result. The one authorization is used. Only the [status
-read](PAPER_NEXT_SESSION.md) is pending. Host qualification remains open.
-Keep the review hold, all evidence and the original financial settings.
+[Operator status at 16:27:42 New York](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
+shows **RUNNING** for `trade-bot-candidate-txlcy3pb` 38 minutes 28 seconds
+after creation. The [launch](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json)
+and read agree on runtime `0126433`, harness `4555787` and `row-checkpoint-v1`.
+The image ID matches the requested pin. Financial history passed with 12
+fills, six round trips and verified flat accounting. CALL recovery passed
+flat. Through CALL the cgroup peak was 1,477,935,104 of 2,147,483,648 bytes
+(31.18% headroom) with no limit event reported. PUT was ingesting its own
+history. Its 86.99 seconds describe preparation only. No PUT result, full
+stage verdict, single entry or repeat proof yet. Keep the [status-only
+procedure](PAPER_NEXT_SESSION.md), review hold and all original limits.
 
 Any apparent bounded pass requires a fresh read of those same receipts
 with [verifier `b05c57f`](PAPER_ENTRY_MARGINS_20261217.md) or its reviewed

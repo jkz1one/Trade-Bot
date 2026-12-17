@@ -55,9 +55,12 @@ qualify the image, host margin or concurrent reporting.
 
 The [fifth host launch](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json) for
 `trade-bot-candidate-txlcy3pb` returned STARTED with harness `4555787`,
-runtime `0126433`, pinned selection and `row-checkpoint-v1`. [Read status
-only](PAPER_NEXT_SESSION.md). Verify the image ID and actual measurements
-against the original requirements. No stage result has been supplied.
+runtime `0126433`, pinned selection and `row-checkpoint-v1`. The
+[16:27 New York read](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
+confirms the pinned image. Financial history and CALL passed flat, with
+31.18% headroom through CALL. PUT was preparing. History and recovery as
+a whole, single entry and repeat trials remain open. [Read status only](PAPER_NEXT_SESSION.md).
+Keep `trade-bot-recovery-check-o5urwb8_` and the candidate intact.
 No second start or promotion is authorized.
 [Recheck any future apparent pass](PAPER_ENTRY_MARGINS_20261217.md)
 with verifier `b05c57f` or its reviewed successor before reporting under load.

@@ -2,10 +2,12 @@
 
 December 17, 2026, New York. **Review hold. Read-only status only.**
 
-The [operator launch receipt](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json)
-confirms STARTED for `trade-bot-candidate-txlcy3pb`. This used the one
-authorized start. There is no stage or completion result yet. Do not start
-another candidate, restart a service or repeat the previous launch command.
+The [16:27:42 New York observation](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
+confirmed RUNNING for `trade-bot-candidate-txlcy3pb`. Financial history and
+CALL were verified flat. PUT was preparing at 371 of 2,500 inputs and
+1,484 of 10,000 snapshots. These counters belong to PUT. The [launch](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json)
+used the one authorized start. Do not start another candidate, restart
+a service or repeat the previous launch command.
 
 ## Read the existing candidate
 
@@ -25,8 +27,9 @@ Match the reported unit `trade-bot-candidate-txlcy3pb.service`, runtime
 `4555787eabd0a439fcf7e330afbea040f2e6c9dd`, selection `PINNED_IMAGE` and
 `row-checkpoint-v1`. The operator command specified
 `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`.
-The launch response omits the image ID, start time and current capacity.
-Check the next status for the actual identity and storage observation.
+The first status confirmed this image ID. The candidate was created
+at 15:49:15 New York. The disk sample at 15:49:16 belongs to the start of
+history and recovery. Use each forecast's own timestamp, stage and scope.
 
 ## Before progressing
 
