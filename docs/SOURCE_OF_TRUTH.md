@@ -1,34 +1,30 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.301. December 16 New York, 2026. Acceptance remains unmet: a complete
-session with reconciled trades, adequate operating margin and demonstrated recovery
-from expected failures. The target-host run of runtime/harness
-`0126433ae39f4e960718caf771af5f3d63afe969` **failed in its recovery controller** after
-its inner combined workload reported six round trips, twelve fills, sixty-six
-model calls, all seventy-two decision slots and verified flat accounting. History
-preparation committed 2,500 input pairs and 10,000 snapshots. All six reported
-native entries exceeded the required 2x margin; the minimum budget ratio is 3.0904.
-[Supplied host evidence](PAPER_COMBINED_HOST_20261216.json).
+Version 1.302. December 16, 2026, New York. Acceptance still requires a
+complete session with reconciled trades, adequate operating margin and
+demonstrated recovery from expected failures.
 
-The stopped container reports exit 1 and no OOM kill/restart. The parent reports
-`ModuleNotFoundError`; no container-lifetime memory-headroom measurement was
-supplied. CALL/PUT recovery and later candidate stages did not complete. This is
-an inner functional pass, not bounded-candidate acceptance or continuous duration.
+The [initial target run](PAPER_COMBINED_HOST_20261216.json) confirmed six
+round trips and verified flat accounting, then failed to import `soak_memory`.
+The operator confirmed that traceback. The [pinned retry](PAPER_RECOVERY_MEMORY_HOST_20261216.json)
+on runtime `0126433` with harness `898963b` again finished the inner financial
+check flat. Its parent failed to load `/workload/paper-soak-host.py` before
+CALL or PUT. It recorded only 11.21% memory headroom against the 20% minimum.
+Both host runs remain failed.
 
-The [controller import repair](PAPER_RECOVERY_IMPORT_20261216.md) reproduces the
-missing `soak_memory` import in a fresh isolated parent, removes the mock that hid
-it, and resolves the already explicit pinned-image sampler before expensive work.
-The 124 recovery-harness checks and 76 candidate/artifact-import checks pass. The
-application and workload stay unchanged. Pin repaired harness `898963b97912abdcc03bd6034d416e91347c7828` and reuse the
-existing image `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`
-for a fresh bounded measurement; preserve the failed evidence. The next operator command
-checks the retained host traceback for the exact missing module before launching.
+[Harness repair](PAPER_RECOVERY_MEMORY_20261216.md) `d5c1181d883c587dc31bce1f5a5d2da8241282a8`
+binds the evaluator and its dependencies, separates stopped setup from the
+trading owner and preserves the shared time and memory limits. The expanded
+local selection passed 443 checks. The [full-size local diagnostic](PAPER_RECOVERY_MEMORY_LOCAL_20261216.json)
+passed all six round trips, 12 fills, 72 decision slots, 90 observation pairs,
+cold accounting and stopped-file verification. It used accelerated interslot
+jumps and lacks target cgroup measurements. The target-host margin and both
+recovery cases remain open on image
+`sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`.
 
 The [combined reliability investigation](PAPER_INTEGRATED_RELIABILITY_20261215.md)
-and [earlier validation](PAPER_INTEGRATED_RELIABILITY_VALIDATION_20261216.json) retain
-the local entry/cold-publication failures and application repairs. The host entry
-measurements now distinguish the target's capacity from local affinity-only
-results, but memory and subsequent recovery still need qualification.
+and [earlier validation](PAPER_INTEGRATED_RELIABILITY_VALIDATION_20261216.json)
+retain the prior entry and publication work.
 
 The [delivery plan](DELIVERY_PLAN.md) and [sole operator page](PAPER_NEXT_SESSION.md)
 govern the next bounded host action. No complete session, deployment or LIVE
@@ -52,9 +48,9 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Repaired controller procedure](PAPER_NEXT_SESSION.md): preserve the failed `0126433` candidate, pin the repaired harness and reuse its exact image for missing memory/recovery qualification. The inner combined workload passed; the overall candidate did not. |
+| Current operator handoff | [Repaired controller procedure](PAPER_NEXT_SESSION.md) pins the original image and new harness for measured margin and recovery. Both earlier candidates failed. |
 | Live reporting consumers | [Daily/soak repair](PAPER_LIVE_CONSUMERS_20261207.md): publication-only active reads, pinned worker/image identity and owner lease during full stopped audit. The [separate reporting harness](PAPER_HARNESS_REUSE_20261207.md) now passes its bound short host check: one round trip, both slots, flat accounting and zero runtime/publication failures. Earlier local failures remain recorded. Daily connected operation and sustained host reporting remain unverified. |
-| Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. The host controller now reports BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
+| Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
 | First implementation slice under the approved plan | [Packet storage boundary](PAPER_PACKET_HISTORY_20261205.md) and [validation](PAPER_PACKET_HISTORY_VALIDATION_20261205.json). Exact payload/metadata preservation, native lifecycle/reader checks and finite generated-volume scan comparison. The later row-checkpoint protocol supersedes its repeated write scans only after explicit migration; no existing account is migrated automatically and no host deadline qualification is claimed. |
 | Current engineering review | [Approved work order](DELIVERY_PLAN.md) and [combined reliability decision](PAPER_INTEGRATED_RELIABILITY_20261215.md) record the private verifier, signed display, failed combined runs and measured duplicate entry work. Review is by the implementing agent; no independent audit or host qualification is claimed. |
@@ -62,7 +58,7 @@ qualification below does not establish the remaining promotion requirements.
 | Retained-account migration | Repaired helper `445307a` produced `MIGRATION_REHEARSAL_PASSED` on the host: original source read-only/unchanged, copied financial history and configuration unchanged, migrated-copy dashboard published. [Observed evidence](PAPER_MIGRATION_HOST_20261203.json) includes 9,412 events, 7,577 snapshots and 2,520 archived timing rows. The original account remains v1. The prior startup failure remains historical evidence. |
 | Short offline lifecycle | Operator output now verifies `fa21f7a` single entry and three fresh repeated-entry trials in the same immutable image under 2 CPU/2 GiB. All three series trials completed one round trip, verified flat accounting and their terminal evidence, with 3.709–3.886 seconds of native handoff margin; series exit 0, no restarts/OOM. [Exact host evidence](PAPER_ENTRY_SERIES_HOST_20261203.json). The failed `40859aa` proof and its retained `SQLITE_BUSY` remain failed historical evidence. [Repair and limits](PAPER_REPORT_CONTENTION_20261203.md). |
 | Same-owner recovery | [Continuous December 3 checks](PAPER_CONTINUOUS_RECOVERY_20261203.md) complete three paid round trips per CALL/PUT account through the actual controller, normal five-minute slots, two abrupt restarts, unknown/held recovery and concurrent publication/reporting, with no clock jumps. Both finish verified flat with exactly six submits and three model charges. [Host evidence](PAPER_RECOVERY_HOST_20261203.json) now verifies the same cases in the qualified image at 2 CPU/2 GiB: exit 0, no restarts/OOM or memory-limit events, cumulative peak 1,546,031,104 bytes. Supported financial history and full-day checks remain open. The earlier manually driven checks remain historical evidence. |
-| Declared history workload | The host reports the full 2,500-input/10,000-snapshot combined workload, six round trips, 72 slots and verified flat accounting; all six entry margins pass. The parent then failed a memory-helper import, so lifetime memory and overall recovery remain unqualified. [Host evidence](PAPER_COMBINED_HOST_20261216.json). |
+| Declared history workload | The [retry](PAPER_RECOVERY_MEMORY_HOST_20261216.json) verified flat financial history but recorded only 11.21% headroom and stopped before recovery. The [local repair test](PAPER_RECOVERY_MEMORY_LOCAL_20261216.json) passed the accelerated workload. Target qualification remains open. |
 | Duration qualification | [Declared workload](PAPER_DURATION_GATE_20261207.md): six hourly lifecycles on one continuous owner. The [d2bbcb7 attempt](PAPER_DURATION_FAILURE_HOST_20261215.json) fails after 5h 1m 36s. Its last successful report records six round trips and twelve fills; stopped accounting and complete duration are not established. The repaired application requires new-image bounded qualification before duration. |
 | Memory | Repaired single-entry peak was 1,108,168,704 bytes; series container-lifetime peak reached 1,601,036,288 of 2,147,483,648 bytes, with no limit/OOM events and 546,447,360 bytes peak headroom. These are bounded fixture results, not steady-state/history-growth evidence or independent per-trial memory peaks. Earlier long-run OOM/pressure findings remain relevant. |
 | Host capacity | Operator output confirms 2 CPUs, 3.8 GiB total/3.1 GiB available RAM, no swap and a larger root filesystem. Installed release, timer and review hold remain. [Resize observation](PAPER_HOST_RESIZE_20261130.json). Later [SHADOW health output](PAPER_SHADOW_HEALTH_20261130.json) shows a current heartbeat and retained HALTED `APITimeoutError` for an old synthetic slot, with no restarts/OOM; it does not establish a new resize fault. No PAPER worker was listed. Next worker allowance is 2 vCPU/2 GiB, not deployed. |

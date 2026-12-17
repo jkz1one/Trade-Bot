@@ -14,32 +14,25 @@ strategy tuning remain frozen. The previous `d2bbcb7` duration failure remains
 failed; its six recorded round trips did not qualify elapsed duration or stopped
 accounting. [Retained result](PAPER_DURATION_FAILURE_HOST_20261215.json).
 
-The [new host evidence](PAPER_COMBINED_HOST_20261216.json) reports that `0126433`'s
-inner combined workload completed all 2,500 native input pairs, 10,000 snapshots,
-six round trips, twelve fills, sixty-six model calls and seventy-two decision
-slots, with verified flat accounting. All six native entry budget ratios exceed
-2x; the minimum is 3.0904. The overall candidate still failed: its parent recovery
-controller raised `ModuleNotFoundError` before recording container-lifetime memory
-and before completing CALL/PUT recovery. Do not promote the inner pass to a full
-candidate pass, or count absence of an OOM kill as measured memory headroom.
+The [first attempt](PAPER_COMBINED_HOST_20261216.json) on `0126433` completed
+the accelerated financial workload, then the parent failed to import
+`soak_memory`. The server log confirmed that failure. The
+[pinned retry](PAPER_RECOVERY_MEMORY_HOST_20261216.json) with harness `898963b`
+reached verified flat accounting and recorded peak memory. The checker then
+failed to find `/workload/paper-soak-host.py` before either recovery case.
+The independent margin failure was 11.21% headroom against 20% required.
+Preserve `trade-bot-candidate-wo6jkjco`, `trade-bot-recovery-check-8jhxpi2p`,
+`trade-bot-candidate-fslrvcy6` and `trade-bot-recovery-check-t62go52u`.
 
-The [bounded import investigation](PAPER_RECOVERY_IMPORT_20261216.md) reproduces the
-parent's missing `soak_memory` import in isolated Python. Use the sampler already
-loaded by the pinned-image soak module; resolve it before expensive work. Remove
-the test's fake-module injection and retain a fresh-process regression. The 124
-recovery tests and 76 candidate/artifact-import tests pass after this harness-only
-repair. Application code, fixture work, pass predicates and resource limits stay
-unchanged. The original [combined reliability investigation](PAPER_INTEGRATED_RELIABILITY_20261215.md)
-retains the local failures and application repairs that preceded this host result.
-
-The existing pinned-image candidate path permits reuse of
-`sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`
-with the clean `0126433` runtime and a separately pinned repaired harness. Preserve
-`trade-bot-candidate-wo6jkjco` and `trade-bot-recovery-check-8jhxpi2p`. A fresh combined
-measurement is necessary because the failed controller did not record the
-required lifetime memory evidence; this is a changed harness, not an unchanged
-endurance retry. Do not build a replacement application merely to repair imports.
-The [sole operator page](PAPER_NEXT_SESSION.md) owns the exact next host command.
+Use [repaired harness](PAPER_RECOVERY_MEMORY_20261216.md)
+`d5c1181d883c587dc31bce1f5a5d2da8241282a8` with runtime `0126433ae39f4e960718caf771af5f3d63afe969`
+and image `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`.
+The new layout checks the shared evaluator before expensive work. Setup
+exits before trading, with a single 1,200-second budget and cumulative
+container memory accounting. The [local diagnostic](PAPER_RECOVERY_MEMORY_LOCAL_20261216.json)
+verified six round trips and stopped accounting. It cannot establish server
+memory or recovery. The [operator page](PAPER_NEXT_SESSION.md) owns the one
+new bounded action. Preserve the 2 CPU/2 GiB contract and all workload volumes.
 
 Require all combined operating-margin checks, at least 20% cgroup memory headroom
 with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated
