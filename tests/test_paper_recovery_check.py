@@ -198,7 +198,12 @@ def financial_completed():
         'publication_check': publication_completed(),
         'cgroup_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1500 * 1024**2,
                           'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
-        'preparation_pid': 11,
+        'preparation_pid': 11, 'migration_pid': 12,
+        'publication_padding_rows': 68584, 'archive_count': 68584,
+        'preflight_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 30 * 1024**2,
+                             'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
+        'seed_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1100 * 1024**2,
+                        'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
         'preparation_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1200 * 1024**2,
                                'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
         'history_inputs': 2500, 'history_snapshots': 10000, 'overlapping_steps': 90,
@@ -239,7 +244,7 @@ def test_combined_history_requires_all_observations_and_twenty_percent_headroom(
 def publication_completed():
     return {'profile': 'financial-publication-v1', 'status': 'FINANCIAL_PUBLICATION_PASSED',
         'source_unchanged': True, 'source_padding_kind': 'SYNTHETIC_DIAGNOSTIC_NOT_MARKET_HISTORY',
-        'source_padding_mib': 256, 'source_padding_rows': 70000, 'source_bytes': 280 * 1024**2,
+        'source_padding_mib': 256, 'source_padding_rows': 68584, 'source_bytes': 280 * 1024**2,
         'writer_probes': 3, 'injected_private_delay_seconds': .6,
         'cold_reader': {'status': 'OK', 'accounting': 'VERIFIED', 'fill_count': 12},
         'publications': [{'trial': index, 'status': 'PUBLISHED', 'fills': 12, 'held_plays': 0,
@@ -250,7 +255,9 @@ def publication_completed():
 
 
 @pytest.mark.parametrize('damage', ['none', 'missing', 'limit_event', 'headroom', 'zero', 'wrong_limit',
-                                    'setup_absent', 'same_owner', 'peak_reset', 'target_host'])
+                                    'setup_absent', 'same_owner', 'peak_reset', 'target_host', 'seed_reset',
+                                    'migration_peak', 'migration_reused', 'seed_absent', 'archive_short',
+                                    'preflight_reset', 'migration_absent', 'padding_short'])
 def test_combined_financial_host_gate_requires_measured_memory_margin(damage):
     value = financial_completed()
     memory = value['cgroup_memory']
@@ -260,6 +267,15 @@ def test_combined_financial_host_gate_requires_measured_memory_margin(damage):
     elif damage == 'zero': memory['peak_bytes'] = 0
     elif damage == 'wrong_limit': memory['max_bytes'] = 3 * 1024**3
     elif damage == 'setup_absent': del value['preparation_memory']
+    elif damage == 'seed_absent': del value['seed_memory']
+    elif damage == 'preflight_reset': value['seed_memory']['peak_bytes'] = 1
+    elif damage == 'seed_reset': value['preparation_memory']['peak_bytes'] = 50 * 1024**2
+    elif damage == 'migration_peak': value['preparation_memory']['peak_bytes'] = 1810714624
+    elif damage == 'migration_absent': del value['migration_pid']
+    elif damage == 'migration_reused': value['migration_pid'] = value['preparation_pid']
+    elif damage == 'archive_short': value['archive_count'] -= 1
+    elif damage == 'padding_short':
+        value['archive_count'] = value['publication_padding_rows'] = value['publication_check']['source_padding_rows'] = 1
     elif damage == 'same_owner': value['preparation_pid'] = value['reader_process']['owner_pid']
     elif damage == 'peak_reset': memory['peak_bytes'] = 1100 * 1024**2
     elif damage == 'target_host': memory['peak_bytes'] = 1906663424
@@ -421,14 +437,16 @@ def test_cold_checkpoint_proof_reads_real_stopped_pair_without_modifying_it(tmp_
 
 
 @pytest.mark.parametrize('financial', ['absent', 'passed', 'failed', 'changed', 'incomplete', 'memory',
-                                      'setup_memory', 'active_memory', 'call_memory', 'expired'])
+                                      'seed_memory', 'setup_memory', 'active_memory', 'call_memory',
+                                      'expired', 'expired_migration', 'migration_failure', 'reset'])
 def test_worker_passes_checkpoint_profile_to_both_cases(tmp_path, monkeypatch, financial):
     result, manifest = history_completed()
     manifest.update(storage_profile=probe.STORAGE_PROFILE, image_id='sha256:' + 'a' * 64)
     for case in result['cases']:
         case['storage_profile'] = probe.STORAGE_PROFILE
         case['final']['counts']['execution_model_calls'] = 3
-    fail_sample = {'memory': 1, 'setup_memory': 2, 'active_memory': 3, 'call_memory': 4}.get(financial)
+    fail_sample = {'memory': 1, 'seed_memory': 2, 'setup_memory': 3, 'active_memory': 4,
+                   'call_memory': 5, 'reset': 3}.get(financial)
     runner = tmp_path / 'runner.py'
     runner.write_text('''import importlib.util, json
 from pathlib import Path
@@ -446,7 +464,7 @@ def module(name):
     samples=iter(range(1,10))
     def sample():
         if next(samples) == ''' + repr(fail_sample) + ''':
-            MEMORY['peak_bytes']=1906663424
+            MEMORY['peak_bytes']=''' + repr(1400 * 1024**2 if financial == 'reset' else 1810714624) + '''
         return dict(MEMORY)
     loaded._memory.cgroup_memory=sample
     return loaded
@@ -487,19 +505,22 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
             (helper / probe.FINANCIAL_FILES[0]).write_text('changed child workload')
     launches = []
     from types import SimpleNamespace
-    times = iter([10, 10, 1211 if financial == 'expired' else 610])
+    times = iter([10, 10, 1211 if financial == 'expired' else 410,
+                  1210 if financial == 'expired_migration' else 810])
     monkeypatch.setattr(probe, 'time', SimpleNamespace(monotonic=lambda: next(times)))
     def child(args, **kwargs):
         launches.append(args)
-        action = 'prepare' if len(launches) == 1 else 'run_prepared'
+        action = ('seed', 'migrate_seeded', 'run_prepared')[len(launches) - 1]
         assert f'from integrated_history_check import {action};{action}(' in args[-1]
-        assert kwargs['timeout'] == probe.FINANCIAL_TIMEOUT_SECONDS - 600 * (len(launches) - 1)
+        assert kwargs['timeout'] == probe.FINANCIAL_TIMEOUT_SECONDS - 400 * (len(launches) - 1)
         assert kwargs['check'] is True and args[1:4] == ['-I', '-W', 'error']
-        if financial == 'failed':
+        if financial == 'failed' or (financial == 'migration_failure' and action == 'migrate_seeded'):
             raise probe.subprocess.CalledProcessError(1, args)
         folder = tmp_path / 'evidence/financial-history'
-        if action == 'prepare':
+        if action == 'seed':
             folder.mkdir()
+            return
+        if action == 'migrate_seeded':
             return
         value = financial_completed()
         if financial == 'incomplete':
@@ -523,21 +544,26 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
         saved = json.loads((tmp_path / 'evidence/result.json').read_text())
         assert saved['status'] == 'FAILED'
         assert len(saved['cases']) == int(financial == 'call_memory')
-        assert len(launches) == {'changed': 0, 'memory': 0, 'setup_memory': 1, 'failed': 1, 'expired': 1}.get(financial, 2)
+        assert len(launches) == {'changed': 0, 'memory': 0, 'seed_memory': 1, 'failed': 1, 'expired': 1,
+                                 'setup_memory': 2, 'expired_migration': 2, 'migration_failure': 2,
+                                 'reset': 2}.get(financial, 3)
+        if financial == 'reset':
+            assert saved['reason'] == 'LIFETIME_MEMORY_PEAK_DECREASED'
         assert not (tmp_path / 'evidence/put').exists()
         assert (tmp_path / 'evidence/call').exists() == (financial == 'call_memory')
         if 'memory' in financial:
             assert saved['reason'] == {'memory': 'PREFLIGHT_MEMORY_MARGIN_REQUIRED',
+                                       'seed_memory': 'SEED_MEMORY_MARGIN_REQUIRED',
                                        'setup_memory': 'PREPARATION_MEMORY_MARGIN_REQUIRED',
                                        'active_memory': 'FINANCIAL_HISTORY_MEMORY_MARGIN_REQUIRED',
                                        'call_memory': 'RECOVERY_MEMORY_MARGIN_REQUIRED'}[financial]
-        if financial == 'expired':
+        if financial in ('expired', 'expired_migration'):
             assert saved['reason'] == 'FINANCIAL_HISTORY_DEADLINE'
         if financial == 'incomplete':
             assert saved['financial_history']['decision_slots'] == 71
         return
     finished = probe.worker()
-    assert len(launches) == (2 if financial == 'passed' else 0)
+    assert len(launches) == (3 if financial == 'passed' else 0)
     assert finished['status'] == 'HISTORY_RECOVERY_PASSED'
     assert [case['storage_profile'] for case in finished['cases']] == [probe.STORAGE_PROFILE] * 2
 
@@ -714,7 +740,7 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
 def test_reused_or_incomplete_setup_rejected_before_native_execution(tmp_path, damage):
     from integrated_history_check import run_prepared
 
-    state = {'phase': 'PREPARED', 'status': 'RUNNING', 'history_inputs': 2500, 'history_snapshots': 10000,
+    state = {'profile': probe.FINANCIAL_PROFILE, 'archive_count': 68584, 'phase': 'PREPARED', 'status': 'RUNNING', 'history_inputs': 2500, 'history_snapshots': 10000,
              'publication_padding_rows': 68584, 'history_seed': {'collector_attempts': 2500}, 'observations': []}
     if damage == 'already_started':
         state['phase'] = 'LIFECYCLE'
@@ -731,3 +757,71 @@ def test_reused_or_incomplete_setup_rejected_before_native_execution(tmp_path, d
     with pytest.raises(ValueError, match='FRESH_PREPARED_HISTORY_REQUIRED'):
         run_prepared(tmp_path)
     assert json.loads(path.read_text()) == state and not (tmp_path / 'owner').exists()
+
+
+def test_stopped_migration_import_does_not_retain_the_market_fixture():
+    """An isolated migration must work without importing the trader or test frameworks."""
+    command = """
+import runpy, sys
+runpy.run_path('scripts/paper-soak-proof.py')['fixture_imports']()
+import integrated_history_check as check
+assert not {'pytest', 'soak_worker', 'test_paper_activity_market', 'app.options.runtime',
+            'app.mixed.dashboard_snapshot', 'pandas', 'numpy'}.intersection(sys.modules)
+assert callable(check.migrate_seeded)
+"""
+    probe.subprocess.run([probe.sys.executable, '-I', '-W', 'error', '-c', command],
+                         cwd=probe.ROOT, timeout=25, check=True)
+
+
+@pytest.mark.parametrize('damage', ['none', 'interrupted', 'wrong_count', 'wrong_profile', 'wrong_phase'])
+def test_seeded_marker_consumed_once_and_migration_failure_blocks_trading(tmp_path, monkeypatch, damage):
+    import integrated_history_check as check
+    import time
+    from datetime import datetime, timedelta, timezone
+    at = datetime(2026, 12, 16, 15, tzinfo=timezone.utc)
+    state = {'profile': probe.FINANCIAL_PROFILE, 'history_inputs': 2500, 'history_snapshots': 10000,
+             'history_seed': {'collector_attempts': 2500}, 'publication_padding_rows': 68584,
+             'phase': 'SEEDED', 'status': 'RUNNING', 'observations': [], 'seeded_at': at.isoformat(),
+             'started_monotonic': time.monotonic()}
+    if damage == 'wrong_profile':
+        state['profile'] = 'six-lifecycle-integrated-history-v4'
+    if damage == 'wrong_phase':
+        state['phase'] = 'MIGRATING'
+    marker = tmp_path / 'integrated-result.json'
+    marker.write_text(json.dumps(state))
+    calls = []
+
+    def migrate(path, now):
+        calls.append(now)
+        assert path == tmp_path and now == at
+        assert json.loads(marker.read_text())['phase'] == 'MIGRATING'
+        if damage == 'interrupted':
+            raise OSError('interrupted')
+        return at + timedelta(microseconds=3), 68583 if damage == 'wrong_count' else 68584
+
+    monkeypatch.setattr(check, 'migrate_market', migrate)
+    if damage == 'none':
+        check.migrate_seeded(tmp_path)
+        record = json.loads(marker.read_text())
+        assert record['phase'] == 'PREPARED' and record['archive_count'] == 68584
+        assert record['prepared_at'] == (at + timedelta(microseconds=3)).isoformat()
+        assert record['migration_pid'] > 0 and record['migration_peak_rss_kib'] > 0
+    else:
+        with pytest.raises((OSError, ValueError)):
+            check.migrate_seeded(tmp_path)
+        if damage in ('interrupted', 'wrong_count'):
+            assert json.loads(marker.read_text())['status'] == 'FAILED'
+        with pytest.raises(ValueError, match='FRESH_PREPARED_HISTORY_REQUIRED'):
+            check.run_prepared(tmp_path)
+    with pytest.raises(ValueError, match='FRESH_PREPARED_HISTORY_REQUIRED'):
+        check.migrate_seeded(tmp_path)
+    assert calls == ([] if damage in ('wrong_profile', 'wrong_phase') else [at])
+
+
+def test_seed_advice_does_not_touch_owner_before_migration(tmp_path):
+    for name in ('collector/collector.db', 'owner/options.db'):
+        path = tmp_path / name
+        path.parent.mkdir()
+        path.write_bytes(b'stopped')
+    assert probe.advise_closed_files(tmp_path, collector_only=True) == {
+        'collector/collector.db': {'advised_bytes': 7}}

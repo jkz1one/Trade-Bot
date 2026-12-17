@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.304. December 17, 2026, New York. Acceptance still requires a
+Version 1.305. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -10,6 +10,9 @@ Setup committed 2,500 input pairs and 10,000 snapshots. The lifetime peak was
 1,810,714,624 bytes, 15.68% headroom with zero limit/OOM events. The parent
 exited 1 before trading or recovery. The inner PREPARED marker is stale.
 Keep this run and all earlier failures. No retry or later gate is active.
+[Local measurements and harness repair](PAPER_PREPARATION_20261217.md)
+separate market fixture creation from the three stopped migrations.
+Host memory, recovery and subsequent gates remain unverified.
 
 The [readiness review](TRADING_SYSTEM_REVIEW_20261217.md)
 records the remaining evidence by delivery step. A separate [offline probe](PAPER_FILL_TIMING_20261217.md)
@@ -77,7 +80,7 @@ qualification below does not establish the remaining promotion requirements.
 | Host capacity | Operator output confirms 2 CPUs, 3.8 GiB total/3.1 GiB available RAM, no swap and a larger root filesystem. Installed release, timer and review hold remain. [Resize observation](PAPER_HOST_RESIZE_20261130.json). Later [SHADOW health output](PAPER_SHADOW_HEALTH_20261130.json) shows a current heartbeat and retained HALTED `APITimeoutError` for an old synthetic slot, with no restarts/OOM; it does not establish a new resize fault. No PAPER worker was listed. Next worker allowance is 2 vCPU/2 GiB, not deployed. |
 | Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |
 | Provider and strategies | [Operator output](PAPER_PROVIDER_HOST_20261203.json) now verifies `CATALOG_CAPTURED` for December 4 and December 11 using the same repaired `b6c3b15` image, eight provider tool calls each. The [schema repair](PAPER_SCHEMA_IDENTITY_20261203.md) requires outer/nested equity identity agreement. Both captures explicitly report `all_fresh_at_capture=false`, `trading_ready=false`; sustained fresh feed, strategy inputs and connected lifecycle remain unverified. The original owner still reports FAILED/review required at revision 9,412. |
-| Current change | Isolate and measure stopped preparation cost. Keep all deadlines, financial controls, resource limits and the original runtime image. |
+| Current change | The [v5 preparation harness](PAPER_PREPARATION_20261217.md) isolates migration and retains a cumulative peak. No change to the pinned runtime, financial controls or trading deadlines. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify

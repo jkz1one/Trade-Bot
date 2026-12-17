@@ -16,7 +16,6 @@ from loaded_lifecycle import proof_module, targeted_reader
 from test_option_runtime import enable, step
 from test_robinhood_read_mapping import schemas
 
-from app.execution import incremental_restore, packet_history, telemetry_store
 from app.execution.economics import UsageEvidence
 from app.mixed.continuous_feed import ContinuousFeed
 from app.options import entry_judgment
@@ -161,7 +160,7 @@ def test_stock_candidates_reject_entry_cutoff_without_invalid_proposal(fixture_m
         feed.close()
 
 
-def prepare_market(f):
+def seed_market(f):
     """Close every setup handle before the first measured owner starts."""
     key = f.root / 'synthetic-key'
     key.write_text('offline-never-transmitted')
@@ -193,9 +192,14 @@ def prepare_market(f):
         with existing_runtime(owner, clock=clock) as (initial, _):
             f.publication_padding_rows = worker.seed_capacity(
                 initial.c.engine.journal, f.publication_padding_mib)
-    for migration in (telemetry_store, packet_history, incremental_restore):
-        migration.migrate_stopped(owner / 'options.db', now=clock())
     return now[0]
+
+
+def prepare_market(f):
+    from integrated_history_check import migrate_market
+
+    prepared_at, _ = migrate_market(f.root, seed_market(f))
+    return prepared_at
 
 
 def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, monkeypatch):

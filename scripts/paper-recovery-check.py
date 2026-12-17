@@ -36,7 +36,7 @@ STORED_FILES = set(CHECK_FILES).union(OVERLAYS)
 HISTORY_PROFILE = 'retained-flat-history-v1'
 STORAGE_PROFILE = 'row-checkpoint-v1'
 OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
-FINANCIAL_PROFILE = 'six-lifecycle-integrated-history-v4'
+FINANCIAL_PROFILE = 'six-lifecycle-integrated-history-v5'
 FINANCIAL_FILES = ('tests/accumulated_entry_check.py', 'tests/test_paper_activity_market.py',
                    'tests/integrated_history_check.py', 'tests/continuous_lifecycle.py',
                    'tests/published_reader_check.py')
@@ -266,6 +266,17 @@ def memory_passed(memory):
     return measured.get('limit_bytes') == 2 * 1024**3 and measured.get('headroom_target_met') is True
 
 
+def preparation_passed(financial):
+    reader = financial['reader_process']
+    pids = (financial['preparation_pid'], financial['migration_pid'], reader['pid'], reader['owner_pid'])
+    samples = [financial[key] for key in ('preflight_memory', 'seed_memory', 'preparation_memory', 'cgroup_memory')]
+    return (all(type(pid) is int and pid > 0 for pid in pids) and len(set(pids)) == 4
+            and financial['archive_count'] == financial['publication_padding_rows']
+            == financial['publication_check']['source_padding_rows'] == 68584
+            and all(memory_passed(sample) for sample in samples)
+            and all(a['peak_bytes'] <= b['peak_bytes'] for a, b in zip(samples, samples[1:])))
+
+
 def financial_passed(financial):
     """Reject an incomplete short proof before spending time on retained history."""
     try:
@@ -273,11 +284,7 @@ def financial_passed(financial):
         return not (financial['profile'] != FINANCIAL_PROFILE
                     or not publication_passed(financial['publication_check'])
                     or not integrated_passed(financial)
-                    or type(financial['preparation_pid']) is not int or financial['preparation_pid'] <= 0
-                    or financial['preparation_pid'] in (financial['reader_process']['pid'], financial['reader_process']['owner_pid'])
-                    or not memory_passed(financial.get('preparation_memory'))
-                    or not memory_passed(financial.get('cgroup_memory'))
-                    or financial['preparation_memory']['peak_bytes'] > financial['cgroup_memory']['peak_bytes']
+                    or not preparation_passed(financial)
                     or financial['status'] != 'INTEGRATED_HISTORY_PASSED'
                     or financial['clock'] != 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS'
                     or financial['continuous_duration_qualified'] is not False
@@ -455,11 +462,14 @@ def status(output):
             'connected_health': 'UNVERIFIED', 'qualification_ready': False}
 
 
-def advise_closed_files(directory):
+def advise_closed_files(directory, *, collector_only=False):
     """Hint only for stopped, disposable fixture files. Never reset cgroup counters."""
     advised = {}
-    for name in ('owner/options.db', 'owner/options.db.timings.db', 'owner/options.db.authority.db',
-                 'collector/collector.db', 'dashboard/options.db', 'publication/options.db'):
+    names = ('collector/collector.db',)
+    if not collector_only:
+        names += ('owner/options.db', 'owner/options.db.timings.db', 'owner/options.db.authority.db',
+                  'dashboard/options.db', 'publication/options.db')
+    for name in names:
         try:
             fd = os.open(directory / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             try:
@@ -513,7 +523,7 @@ def worker():
             # peak and one deadline. No fixture builder survives into trading.
             deadline = time.monotonic() + FINANCIAL_TIMEOUT_SECONDS
             with (output / 'financial-history.log').open('x') as log:
-                for action in ('prepare', 'run_prepared'):
+                for action in ('seed', 'migrate_seeded', 'run_prepared'):
                     result['financial_phase'] = action
                     save(output / 'result.json', result)
                     bootstrap = ("import importlib.util;from pathlib import Path;"
@@ -527,14 +537,26 @@ def worker():
                     subprocess.run([sys.executable, '-I', '-W', 'error', '-c', bootstrap],
                         env={k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL') if k in os.environ},
                         stdout=log, stderr=subprocess.STDOUT, check=True, timeout=remaining)
-                    if action == 'prepare':
+                    if action == 'seed':
+                        result['seed_memory'] = cgroup_memory()
+                        if not memory_passed(result['seed_memory']):
+                            raise ValueError('SEED_MEMORY_MARGIN_REQUIRED')
+                        if result['seed_memory']['peak_bytes'] < result['preflight_memory']['peak_bytes']:
+                            raise ValueError('LIFETIME_MEMORY_PEAK_DECREASED')
+                        # Only the collector stays closed for all three migrations.
+                        result['seed_file_advice'] = advise_closed_files(
+                            output / 'financial-history', collector_only=True)
+                    elif action == 'migrate_seeded':
                         result['preparation_memory'] = cgroup_memory()
                         if not memory_passed(result['preparation_memory']):
                             raise ValueError('PREPARATION_MEMORY_MARGIN_REQUIRED')
+                        if result['preparation_memory']['peak_bytes'] < result['seed_memory']['peak_bytes']:
+                            raise ValueError('LIFETIME_MEMORY_PEAK_DECREASED')
                         result['preparation_file_advice'] = advise_closed_files(output / 'financial-history')
             result['financial_phase'] = 'verify'
             financial = json.loads((output / 'financial-history/integrated-result.json').read_text())
-            financial['preparation_memory'] = result['preparation_memory']
+            for key in ('preflight_memory', 'seed_memory', 'preparation_memory'):
+                financial[key] = result[key]
             financial['checkpoint_proof'] = checkpoint_proof(output / 'financial-history')
             financial['cgroup_memory'] = cgroup_memory()
             result['financial_history'] = financial

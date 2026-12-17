@@ -9,7 +9,8 @@ rejected the peak. Trading, CALL, PUT and entry trials did not run.
 Retain that candidate and `trade-bot-recovery-check-_6xuy8vn`, their worktrees,
 image, containers and databases, and all earlier evidence. Do not rerun the
 failed harness or start another candidate. The operator already supplied the
-saved phase counters and disk sample. The next check is offline.
+saved phase counters and disk sample. [The offline repair](PAPER_PREPARATION_20261217.md)
+requires separate server verification before any claim of improved margin.
 
 The pinned runtime is `0126433ae39f4e960718caf771af5f3d63afe969`, image
 `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`

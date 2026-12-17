@@ -7,6 +7,7 @@ deadlines remain unchanged. This is not continuous-duration qualification.
 import asyncio
 import json
 import os
+import resource
 import sqlite3
 import subprocess
 import sys
@@ -14,17 +15,9 @@ import time
 from contextlib import closing
 from datetime import datetime, timedelta
 
-import pytest
-import soak_worker
-from accumulated_entry_check import observation, publication_check
-from test_paper_activity_market import (
-    fixture_market,
-    prepare_market,
-    test_native_same_owner_completes_all_six_hourly_round_trips,
-)
-from published_reader_check import PublishedReadProcess
-
-from app.mixed.dashboard_snapshot import DashboardPublisher
+# Keep this module light. The migration interpreter needs only the installed
+# storage modules, without the market fixture, trader or dashboard imports.
+PROFILE = 'six-lifecycle-integrated-history-v5'
 
 
 def save(path, value):
@@ -33,12 +26,14 @@ def save(path, value):
     temporary.replace(path)
 
 
-def prepare(output, *, inputs=2500):
+def seed(output, *, inputs=2500):
+    from test_paper_activity_market import fixture_market, seed_market
+
     if inputs not in (250, 2500) or output.exists():
         raise ValueError('NEW_DECLARED_INTEGRATED_FIXTURE_REQUIRED')
     output.mkdir(mode=0o700)
     started = time.monotonic()
-    result = {'profile': 'six-lifecycle-integrated-history-v4', 'status': 'RUNNING',
+    result = {'profile': PROFILE, 'status': 'RUNNING',
               'history_inputs': inputs, 'history_snapshots': 4 * inputs,
               'clock': 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS',
               'provider_calls': False, 'live_enabled': False,
@@ -49,9 +44,10 @@ def prepare(output, *, inputs=2500):
         fixture.history_inputs = inputs
         if inputs == 2500:
             fixture.publication_padding_mib = 256
-        prepared_at = prepare_market(fixture)
-        result.update(phase='PREPARED', preparation_pid=os.getpid(), started_monotonic=started,
-                      prepared_at=prepared_at.isoformat(), history_seed=fixture.history_seed,
+        seeded_at = seed_market(fixture)
+        result.update(phase='SEEDED', preparation_pid=os.getpid(), started_monotonic=started,
+                      seed_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                      seeded_at=seeded_at.isoformat(), history_seed=fixture.history_seed,
                       publication_padding_rows=getattr(fixture, 'publication_padding_rows', 0))
     except BaseException as exc:
         result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:240])
@@ -61,22 +57,82 @@ def prepare(output, *, inputs=2500):
         save(output / 'integrated-result.json', result)
 
 
+def migrate_market(output, at):
+    from app.execution import incremental_restore, packet_history, telemetry_store
+
+    receipts = []
+    for migration in (telemetry_store, packet_history, incremental_restore):
+        at += timedelta(microseconds=1)
+        receipt = migration.migrate_stopped(output / 'owner/options.db', now=at)
+        if receipt['status'] != 'MIGRATED':
+            raise ValueError('FRESH_STOPPED_MIGRATION_REQUIRED')
+        receipts.append(receipt)
+    return at, receipts[0]['archive_count']
+
+
+def _claim(output, inputs, expected, phase):
+    # One controller, fresh private directory, sequential checked children.
+    # Consume the marker before any migration or trade. Never resume a partial phase.
+    path = output / 'integrated-result.json'
+    result = json.loads(path.read_text())
+    if (inputs not in (250, 2500) or result.get('profile') != PROFILE
+            or result['status'] != 'RUNNING' or result.get('phase') != expected
+            or result['history_inputs'] != inputs or result['history_snapshots'] != 4 * inputs
+            or result['history_seed']['collector_attempts'] != inputs or result['observations']
+            or (inputs == 2500 and result['publication_padding_rows'] != 68584)
+            or (expected == 'PREPARED' and result.get('archive_count') != result['publication_padding_rows'])):
+        raise ValueError('FRESH_PREPARED_HISTORY_REQUIRED')
+    result['phase'] = phase
+    save(path, result)
+    return result
+
+
+def migrate_seeded(output, *, inputs=2500):
+    result = _claim(output, inputs, 'SEEDED', 'MIGRATING')
+    try:
+        result['migration_pid'] = os.getpid()
+        result['sqlite_version'] = sqlite3.sqlite_version
+        with closing(sqlite3.connect(':memory:')) as db:
+            result['sqlite_default_secure_delete'] = db.execute('PRAGMA secure_delete').fetchone()[0]
+        at, count = migrate_market(output, datetime.fromisoformat(result['seeded_at']))
+        if count != result['publication_padding_rows']:
+            raise ValueError('MIGRATED_PADDING_COUNT_MISMATCH')
+        result.update(phase='PREPARED', prepared_at=at.isoformat(), archive_count=count)
+    except BaseException as exc:
+        result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:240])
+        raise
+    finally:
+        result['migration_peak_rss_kib'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        result['elapsed_seconds'] = time.monotonic() - result['started_monotonic']
+        save(output / 'integrated-result.json', result)
+
+
+def prepare(output, *, inputs=2500):
+    seed(output, inputs=inputs)
+    migrate_seeded(output, inputs=inputs)
+
+
 def run(output, *, inputs=2500):
-    """Standalone diagnostic. The container launches the two phases separately."""
+    """Standalone logic diagnostic. Only the controller isolates all three phases."""
     prepare(output, inputs=inputs)
     return run_prepared(output, inputs=inputs)
 
 
 def run_prepared(output, *, inputs=2500):
-    result = json.loads((output / 'integrated-result.json').read_text())
-    if (inputs not in (250, 2500) or result['status'] != 'RUNNING' or result.get('phase') != 'PREPARED'
-            or result['history_inputs'] != inputs or result['history_snapshots'] != 4 * inputs
-            or result['history_seed']['collector_attempts'] != inputs or result['observations']
-            or (inputs == 2500 and result['publication_padding_rows'] <= 0)):
-        raise ValueError('FRESH_PREPARED_HISTORY_REQUIRED')
+    result = _claim(output, inputs, 'PREPARED', 'LIFECYCLE')
     started = result['started_monotonic']
-    result['phase'] = 'LIFECYCLE'
-    save(output / 'integrated-result.json', result)
+
+    import pytest
+    import soak_worker
+    from accumulated_entry_check import observation, publication_check
+    from published_reader_check import PublishedReadProcess
+    from test_paper_activity_market import (
+        fixture_market,
+        test_native_same_owner_completes_all_six_hourly_round_trips,
+    )
+
+    from app.mixed.dashboard_snapshot import DashboardPublisher
+
     fixture = fixture_market.__wrapped__(output)
     fixture.history_inputs = inputs
     fixture.history_seed = result['history_seed']

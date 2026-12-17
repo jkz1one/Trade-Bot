@@ -448,7 +448,19 @@ def summary(record):
         financial = result.get('financial_history') or {}
         view['financial'] = pick(financial, 'status orders model_calls decision_slots completed_round_trips final_accounting')
         view['cases'] = [pick(case, 'right status final_accounting') for case in result.get('cases', [])]
-        samples = [('setup', result.get('preparation_memory')), ('financial', financial.get('cgroup_memory'))]
+        samples = [('seed', result.get('seed_memory')), ('setup', result.get('preparation_memory')),
+                   ('financial', financial.get('cgroup_memory'))]
+        source = financial or active
+        preparation = {k: v for k, v in pick(source,
+            'seed_peak_rss_kib migration_peak_rss_kib sqlite_default_secure_delete').items()
+            if type(v) is int and v >= 0}
+        version = source.get('sqlite_version')
+        if isinstance(version, str) and re.fullmatch(r'[0-9]{1,3}(?:[.][0-9]{1,3}){2}', version):
+            preparation['sqlite_version'] = version
+        if preparation:
+            view['preparation'] = preparation
+        if view['worker'].get('Status') == 'exited' and view['active'].get('status') == 'RUNNING':
+            view['last_inner_record'] = view.pop('active')
         samples.extend((case['right'], case.get('cgroup_memory')) for case in result.get('cases', []))
         samples.append(('failure', result.get('failure_memory')))
         view['lifetime_memory'] = {phase: pick(host.memory_pressure(sample),

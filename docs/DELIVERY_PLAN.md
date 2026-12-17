@@ -30,7 +30,8 @@ The [third host attempt](PAPER_PREPARATION_HOST_20261217.json) used
 `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`.
 It stopped at the 20% margin check before trading, with 15.68% headroom.
 Preserve `trade-bot-candidate-7g8es9kl` and `trade-bot-recovery-check-_6xuy8vn`.
-Distinguish seeding from stopped migration on matching offline inputs.
+The [matched offline check](PAPER_PREPARATION_20261217.md) supports separating
+seeding from stopped migration. It cannot qualify the target.
 Keep one cumulative cgroup peak, the 1,200-second aggregate financial budget,
 2 CPU/2 GiB and the full workload. No unchanged retry or duration launch.
 

@@ -644,3 +644,31 @@ def test_compact_status_keeps_entry_trial_verdict():
               'trials': [{'trial': 1, 'status': 'ENTRY_GATE_PASSED', 'detail': 'omitted'}]}}
     stage = check.summary(record)['last_stage_result']
     assert stage['active_trial'] == 2 and stage['trials'] == [{'trial': 1, 'status': 'ENTRY_GATE_PASSED'}]
+
+
+def test_compact_status_distinguishes_seed_and_stopped_migration():
+    sample = {'status': 'OBSERVED', 'max_bytes': 2147483648, 'peak_bytes': 1200000000,
+              'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}
+    stage = check.summary({'status': 'FAILED', 'last_stage_result': {
+        'status': 'FAILED', 'worker': {'Status': 'exited'},
+        'result': {'status': 'FAILED', 'financial_phase': 'migrate_seeded',
+            'seed_memory': sample, 'preparation_memory': dict(sample, peak_bytes=1810714624)},
+        'active_case_result': {'status': 'RUNNING', 'phase': 'PREPARED', 'seed_peak_rss_kib': 600000,
+                               'migration_peak_rss_kib': 400000, 'sqlite_default_secure_delete': 1,
+                               'sqlite_version': '3.40.1', 'error': 'private data'}}})['last_stage_result']
+    assert stage['status'] == 'FAILED' and stage['workload']['financial_phase'] == 'migrate_seeded'
+    assert 'active' not in stage and stage['last_inner_record']['phase'] == 'PREPARED'
+    assert stage['lifetime_memory']['seed']['headroom_target_met'] is True
+    assert stage['lifetime_memory']['setup']['headroom_target_met'] is False
+    assert stage['preparation'] == {'seed_peak_rss_kib': 600000, 'migration_peak_rss_kib': 400000,
+                                    'sqlite_default_secure_delete': 1, 'sqlite_version': '3.40.1'}
+
+
+def test_compact_recovery_keeps_only_safe_setup_fields_from_earlier_phase():
+    stage = check.summary({'last_stage_result': {'status': 'RUNNING',
+        'result': {'active_case': 'CALL', 'financial_history': {
+            'seed_peak_rss_kib': 602003, 'migration_peak_rss_kib': 'private',
+            'sqlite_version': 'unexpected text', 'sqlite_default_secure_delete': False}},
+        'active_case_result': {'status': 'RUNNING'}}})['last_stage_result']
+    assert stage['preparation'] == {'seed_peak_rss_kib': 602003}
+    assert stage['active']['status'] == 'RUNNING'
