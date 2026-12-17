@@ -1,8 +1,15 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.302. December 16, 2026, New York. Acceptance still requires a
+Version 1.303. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
+
+The operator confirmed `STARTED` for `trade-bot-candidate-7g8es9kl`.
+Its outcome is pending. The [readiness review](TRADING_SYSTEM_REVIEW_20261217.md)
+records the remaining evidence by delivery step. A separate [offline probe](PAPER_FILL_TIMING_20261217.md)
+shows that the current attempt-time rule can use a quote originating before
+native handoff. Distinguish simulated fill economics from reconciliation.
+The pinned build, enrolled rules and acceptance gates are unchanged.
 
 The [initial target run](PAPER_COMBINED_HOST_20261216.json) confirmed six
 round trips and verified flat accounting, then failed to import `soak_memory`.
