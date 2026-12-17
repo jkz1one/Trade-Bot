@@ -71,6 +71,10 @@ The short local reporting fixture lacked cgroup evidence. Its final sale
 used the last delivered input. Preserve the 335-second window and inspect
 the last input and actual fill clocks if the target misses that cutoff.
 Keep the reporting harness identical through the later duration gate.
+Check [available bytes and inodes](PAPER_STORAGE_20261217.md#before-reporting-and-duration)
+again before committing to that work. The revised reader and follow
+controller at `e702795` leave the pinned workload and all trading rules
+unchanged. The storage preview grants no authorization to proceed.
 
 Require all combined operating-margin checks, at least 20% cgroup memory headroom
 with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated

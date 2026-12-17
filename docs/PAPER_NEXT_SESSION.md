@@ -1,6 +1,6 @@
 # Current PAPER operator procedure
 
-December 17, 2026, New York. **Review hold. Read-only status only.**
+December 17, 2026, New York. **Review hold. Check the existing candidate only.**
 
 The [16:27:42 New York observation](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
 confirmed RUNNING for `trade-bot-candidate-txlcy3pb`. Financial history and
@@ -11,15 +11,22 @@ a service or repeat the previous launch command.
 
 ## Read the existing candidate
 
-Use the retained checker from its own evidence directory. This is the
-launch receipt's status command with relative paths.
+For one combined result, check around 17:25 New York or later. Completion
+time can vary. The command fetches the branch
+and uses a temporary detached Git worktree at `e702795`, which includes
+the [stronger verifier](PAPER_ENTRY_MARGINS_20261217.md). It removes only
+its own temporary worktree on exit. Git metadata changes. The installed
+files, active candidate, original helper and evidence stay in place.
 
 ```bash
-(cd /var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb && python3 -IB source/scripts/paper-candidate-check.py status --summary --evidence .)
+(set -euo pipefail; cd /opt/trade-bot-dashboard; h=e702795e887399b10729e00cd12b578172de4273; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; python3 -IB "$w/scripts/paper-candidate-check.py" status --summary --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb; python3 -IB "$w/scripts/paper-storage.py" --forecast reporting)
 ```
 
-Return the JSON even if the checker exits nonzero. Keep the original error
-if the read fails. Do not infer a pass or a safe retry from missing output.
+Return all output even if the command exits nonzero. A failed, interrupted
+or incomplete candidate stops the command after the first JSON. Otherwise
+the second JSON previews [reporting space](PAPER_STORAGE_20261217.md#before-reporting-and-duration).
+While the candidate is running, more evidence can still accumulate.
+A space shortfall is separate from the candidate verdict. Keep any errors.
 The controller has a 9,000-second outer limit and stops at the first failure.
 
 Match the reported unit `trade-bot-candidate-txlcy3pb.service`, runtime
@@ -41,18 +48,16 @@ do not qualify the host. A fresh BOUNDED_CHECKS_PASSED read must include
 three matching `verified_stages` and [history measurements](PAPER_RECEIPT_VALIDATION_20261217.md#operator-measurements)
 including startup times for both sides.
 
-**Treat a pass from the retained checker as provisional.** Return its JSON
-and stop. Before advancing, recheck the same stopped receipts externally
-with [verifier `b05c57f`](PAPER_ENTRY_MARGINS_20261217.md) or a reviewed
-successor. Require `entry_measurements` for one entry and all three
-repeat trials in addition to the history checks. This needs no new run
-or change to the retained source. Missing or inconsistent evidence keeps
-the gate closed. Reporting under load, uninterrupted duration and the
-release gates remain separate.
+Require `entry_measurements` for one entry and all three repeat trials.
+The command above rechecks the same stopped receipts on an apparent
+pass. A pass from the launch helper alone remains provisional. Missing
+or inconsistent evidence keeps the gate closed. Stop after the read
+even if both results are positive. Reporting under load, uninterrupted
+duration and the release gates remain separate.
 
 Preserve the new evidence, the [previous failure](PAPER_SPLIT_RECOVERY_HOST_20261217.json),
 [CALL child evidence](PAPER_CALL_PUBLICATION_HOST_20261217.json), all earlier
 runs, logs, images and worktrees. Keep the $1,000 PAPER account, $1 daily
 and $5 total AI budgets, risk limits, enrollment, scheduler pause, review
 hold and deployment unchanged. No daily PAPER resumption, broker writes,
-LIVE activation or cleanup.
+LIVE activation or removal of retained evidence.

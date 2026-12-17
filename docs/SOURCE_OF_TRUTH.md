@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.318. December 17, 2026, New York. Acceptance still requires a
+Version 1.319. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -24,6 +24,14 @@ measurements. A local 335-second reporting fixture reconciled two round
 trips flat, with the final sale 1.351 seconds before cutoff. Cgroup
 measurements were unavailable, so the revised check withheld qualification.
 Host reporting and the uninterrupted 21,480-second run remain outstanding.
+
+The [combined status read](PAPER_NEXT_SESSION.md) uses `e702795`,
+which preserves the stronger verifier. Its separate storage preview uses
+the evidence filesystem. The 13.79 GiB sample at launch could leave
+7.79 GiB if all planned candidate growth occurs. Actual space at handoff
+is unknown. [Follow storage checks](PAPER_STORAGE_20261217.md#before-reporting-and-duration)
+cover the next controller's claim and subsequent handoffs. No follow,
+retirement, deployment or provider action is authorized by these checks.
 
 [Prior operator status](PAPER_SPLIT_RECOVERY_HOST_20261217.json) for
 `trade-bot-candidate-7ujqcjsv` confirms **FAILED** in CALL with
