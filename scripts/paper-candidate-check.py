@@ -563,6 +563,49 @@ def financial_detail(active):
     return detail
 
 
+def lifecycle_detail(active):
+    """Show the last failed case's child without attributing the worker exit to it."""
+    phases = active.get('phases')
+    if not isinstance(phases, list) or not phases or not isinstance(phases[-1], dict):
+        return {}
+    last = phases[-1]
+    phase = last.get('phase')
+    if phase not in ('prepare', 'trade', 'recover', 'protect'):
+        return {}
+    child = {'phase': phase}
+    for key in ('expected_exit_code', 'exit_code'):
+        code = last.get(key)
+        if type(code) is int and (-127 if key == 'exit_code' else 0) <= code <= 255:
+            child[key] = code
+    for key in ('timeout_seconds', 'elapsed_seconds'):
+        seconds = last.get(key)
+        if type(seconds) in (int, float) and 0 <= seconds <= CONTROLLER_TIMEOUT_SECONDS:
+            child[key] = seconds
+    if type(last.get('timed_out')) is bool:
+        child['timed_out'] = last['timed_out']
+    view = {'lifecycle_child': child}
+    # The runner may have no detail after a signal or a preparation failure.
+    # Never borrow a different phase's failure or print an unrestricted receipt.
+    failure = active.get('phase_failure')
+    if not isinstance(failure, dict) or failure.get('phase') != phase:
+        return view
+    detail = {'phase': phase, **host.failure_detail(failure)}
+    if failure.get('operation') in ('CONTROLLER', 'LIVE_REPORT', 'FINAL_ACCOUNTING', 'TERMINAL_AUDIT'):
+        detail['operation'] = failure['operation']
+    if failure.get('reason') in ('REPORT_SOURCE_COPY_DEADLINE', 'REPORT_SOURCE_COPY_CAPACITY',
+                                 'TERMINAL_REPORT_REQUIRES_STOPPED_OWNER', 'LIFECYCLE_DASHBOARD_BINDING_CHANGED',
+                                 'LIFECYCLE_LIVE_ACCOUNTING_UNAVAILABLE', 'LIFECYCLE_CURRENT_PUBLICATION_REQUIRED'):
+        detail['reason'] = failure['reason']
+    for key in ('component_failures', 'shutdown_component_failures'):
+        rows = failure.get(key)
+        if isinstance(rows, list):
+            detail[key] = [{'component': row['component'], **host.failure_detail(row)} for row in rows[:8]
+                           if isinstance(row, dict) and row.get('component') in
+                           ('RUNTIME', 'COLLECTOR', 'PUBLISHER', 'TERMINAL_PUBLISHER')]
+    view['phase_failure'] = detail
+    return view
+
+
 def summary(record):
     """Compact operator view of a fully checked status, never an alternate verdict."""
     if record.get('storage_forecasts'):
@@ -586,6 +629,9 @@ def summary(record):
             view['active']['observations'] = len(active['observations'])
         if result.get('active_case') == 'FINANCIAL_HISTORY' and active.get('status') == 'FAILED':
             view['failure_detail'] = financial_detail(active)
+        if (result.get('active_case') in ('CALL', 'PUT') and active.get('right') == result['active_case']
+                and active.get('status') == 'FAILED'):
+            view.update(lifecycle_detail(active))
         financial = result.get('financial_history') or {}
         view['financial'] = pick(financial, 'status orders model_calls decision_slots completed_round_trips final_accounting')
         view['cases'] = [pick(case, 'right status final_accounting') for case in result.get('cases', [])]

@@ -1,16 +1,20 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.311. December 17, 2026, New York. Acceptance still requires a
+Version 1.312. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
-[Operator launch receipt](PAPER_SPLIT_LAUNCH_HOST_20261217.json) confirms
-`trade-bot-candidate-7ujqcjsv` **STARTED** with runtime `0126433`,
-harness `65cebcf`, PINNED_IMAGE and `row-checkpoint-v1`. The reply contains
-no image digest, server timestamp, worker state, measurements or stage outcome.
-The same image was requested. Confirm its digest from the next status.
-The [operator procedure](PAPER_NEXT_SESSION.md) is now read-only.
-Do not relaunch, change the active source or start a later check.
+[Operator status](PAPER_SPLIT_RECOVERY_HOST_20261217.json) for
+`trade-bot-candidate-7ujqcjsv` confirms **FAILED** in CALL with
+`UNEXPECTED_LIFECYCLE_PROCESS_EXIT`. The [launch](PAPER_SPLIT_LAUNCH_HOST_20261217.json)
+and status agree on runtime `0126433`, harness `65cebcf` and `row-checkpoint-v1`.
+Status confirms the same pinned image. The financial fixture reconciled six
+round trips flat. Peak memory left 30.91% headroom through failure. Neither
+recovery case completed. Entry and entry-repeat were never reached.
+[Failure analysis](PAPER_SPLIT_RECOVERY_20261217.md) separates the worker
+exit from the child failure. Read the retained CALL phase once using the
+[operator procedure](PAPER_NEXT_SESSION.md). Keep all evidence and the hold.
+Do not relaunch, edit retained sources or start a later check.
 The retained checker has a [status race](PAPER_CANDIDATE_STATUS_20261217.md)
 when a controller exits during a read. The current branch rechecks the
 receipt after the service query. No such race has been observed on this host.
@@ -23,7 +27,7 @@ exited 1 before trading or recovery. The inner PREPARED marker is stale.
 Keep this run and all earlier failures.
 [Local measurements and harness repair](PAPER_PREPARATION_20261217.md)
 separate market fixture creation from the three stopped migrations.
-Host memory, recovery and subsequent gates remain unverified.
+The new peak clears the memory target only through the observed partial run.
 [Storage monitoring](PAPER_STORAGE_20261217.md) now checks bytes and inodes
 before pinned diagnostics and each stage. Inventory is dry-run only.
 The [full local workload](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed)
@@ -91,7 +95,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Split preparation candidate `7ujqcjsv` last reported STARTED. Await the saved phase counters and terminal status. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `7ujqcjsv` failed. Inspect only the stopped CALL child in `trade-bot-recovery-check-evm004a1`. |
 | Live reporting consumers | [Daily/soak repair](PAPER_LIVE_CONSUMERS_20261207.md): publication-only active reads, pinned worker/image identity and owner lease during full stopped audit. The [separate reporting harness](PAPER_HARNESS_REUSE_20261207.md) now passes its bound short host check: one round trip, both slots, flat accounting and zero runtime/publication failures. Earlier local failures remain recorded. Daily connected operation and sustained host reporting remain unverified. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |

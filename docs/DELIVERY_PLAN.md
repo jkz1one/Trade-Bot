@@ -39,10 +39,14 @@ work before each stage. Do not count any cleanup savings. The
 [local lifecycle](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed)
 missed read and entry margins and preserved an uncertain reservation across
 restart. Retain those failures alongside the earlier successful local case.
-The operator [started the same-image diagnostic](PAPER_SPLIT_LAUNCH_HOST_20261217.json)
-`trade-bot-candidate-7ujqcjsv` on harness `65cebcf`. Inspect this candidate
-only. Verify the image digest, phase peaks and original deadlines before
-changing runtime design. [Recheck the retained results](PAPER_RECEIPT_VALIDATION_20261217.md)
+The [fourth host attempt](PAPER_SPLIT_RECOVERY_HOST_20261217.json) confirms
+the same image on harness `65cebcf`. The financial fixture completed six
+round trips with verified flat accounting. Peak headroom was 30.91% through
+the stop. CALL failed with `UNEXPECTED_LIFECYCLE_PROCESS_EXIT`. Preserve
+`trade-bot-candidate-7ujqcjsv` and `trade-bot-recovery-check-evm004a1`.
+Use the [retained phase evidence](PAPER_SPLIT_RECOVERY_20261217.md) to
+isolate the first failed operation before changing execution or capacity.
+No retry or promotion. [Recheck any future apparent pass](PAPER_RECEIPT_VALIDATION_20261217.md)
 with verifier `d8cd701` or its reviewed successor before reporting under load.
 This uses the existing evidence without replaying any order. Missing, partial
 or contradictory evidence leaves the gate closed.

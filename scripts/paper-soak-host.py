@@ -740,7 +740,7 @@ def failure_detail(value):
             if type(capture.get(key)) is int and 0 <= capture[key] <= limit:
                 public[key] = capture[key]
         for key in ('read_seconds', 'materialize_seconds'):
-            if type(capture.get(key)) in (int, float) and math.isfinite(capture[key]) and 0 <= capture[key] <= 60:
+            if type(capture.get(key)) in (int, float) and 0 <= capture[key] <= 60:
                 public[key] = capture[key]
         result['source_capture'] = public
     frames = value.get('frames')

@@ -911,6 +911,75 @@ def test_failure_summary_shows_unknown_attempt_and_elapsed_margins_without_priva
     assert 'hidden' not in json.dumps(detail, allow_nan=False)
 
 
+def call_summary(active, right='CALL'):
+    stage = {'status': 'FAILED', 'worker': {'Status': 'exited', 'ExitCode': 1},
+             'result': {'status': 'FAILED', 'active_case': right, 'financial_phase': 'complete',
+                        'reason': 'UNEXPECTED_LIFECYCLE_PROCESS_EXIT',
+                        'financial_history': {'status': 'INTEGRATED_HISTORY_PASSED'}},
+             'active_case_result': {'right': right, **active}}
+    return check.summary({'status': 'FAILED', 'last_stage_result': stage})['last_stage_result']
+
+
+@pytest.mark.parametrize('phase,bound,expected,actual', [
+    ('prepare', 900, 0, 1), ('trade', 720, 86, 1), ('recover', 75, 87, -9), ('protect', 90, 0, 86)])
+def test_failed_recovery_reports_last_child_separately_from_worker(phase, bound, expected, actual):
+    child = {'phase': phase, 'exit_code': actual, 'expected_exit_code': expected,
+             'timeout_seconds': bound, 'elapsed_seconds': 4.25}
+    earlier = [] if phase == 'prepare' else [{'phase': 'prepare', 'exit_code': 0}]
+    active = {'status': 'FAILED', 'phases': [*earlier, dict(child, pid=123, log='private')],
+              'phase_failure': {'phase': phase, 'operation': 'LIVE_REPORT', 'error_class': 'ValueError',
+                                'reason': 'LIFECYCLE_CURRENT_PUBLICATION_REQUIRED', 'message': 'private',
+                                'shutdown_component_failures': [
+                                    {'component': 'PUBLISHER', 'error_class': 'TimeoutError',
+                                     'frames': [{'file': 'app/mixed/dashboard_reader.py', 'line': 51},
+                                                {'file': '/private/data', 'line': 1}], 'error': 'private'}]}}
+    view = call_summary(active, 'PUT' if phase == 'recover' else 'CALL')
+    assert view['worker']['ExitCode'] == 1 and view['status'] == 'FAILED'
+    assert view['financial']['status'] == 'INTEGRATED_HISTORY_PASSED'
+    assert view['lifecycle_child'] == child
+    failure = view['phase_failure']
+    assert failure['operation'] == 'LIVE_REPORT' and failure['reason'] == 'LIFECYCLE_CURRENT_PUBLICATION_REQUIRED'
+    assert failure['shutdown_component_failures'][0]['frames'] == [
+        {'file': 'app/mixed/dashboard_reader.py', 'line': 51}]
+    assert 'private' not in json.dumps(view)
+
+
+@pytest.mark.parametrize('phases', [None, [], [None], [{'phase': 'private'}], 'private'])
+def test_missing_child_does_not_displace_lifecycle_failure(phases):
+    view = call_summary({'status': 'FAILED', 'phases': phases, 'phase_failure': {'phase': 'private'}})
+    assert view['workload']['reason'] == 'UNEXPECTED_LIFECYCLE_PROCESS_EXIT'
+    assert 'lifecycle_child' not in view and 'phase_failure' not in view
+
+
+def test_recovery_without_phase_detail_preserves_exit_and_rejects_contamination():
+    child = {'phase': 'trade', 'expected_exit_code': 86, 'exit_code': -15, 'timed_out': True}
+    active = {'status': 'FAILED', 'phases': [child | {'timeout_seconds': True, 'elapsed_seconds': float('nan')}]}
+    for value in (None, {'phase': 'prepare', 'reason': 'private'}):
+        view = call_summary(dict(active, phase_failure=value))
+        assert view['lifecycle_child'] == child and 'phase_failure' not in view
+    active['phase_failure'] = {'phase': 'trade', 'operation': 'private', 'reason': 'private',
+                               'component_failures': [None, {'component': 'private'}]}
+    view = call_summary(active)
+    assert 'private' not in json.dumps(view, allow_nan=False)
+
+
+@pytest.mark.parametrize('right', ['PUT', None])
+def test_failed_call_does_not_attribute_an_unmatched_child_to_it(right):
+    view = call_summary({'status': 'FAILED', 'right': right, 'phases': [{'phase': 'trade', 'exit_code': 1}],
+                         'phase_failure': {'phase': 'trade', 'error_class': 'RuntimeError'}})
+    assert 'lifecycle_child' not in view and 'phase_failure' not in view
+    assert view['status'] == 'FAILED' and view['workload']['active_case'] == 'CALL'
+
+
+def test_oversized_capture_timer_does_not_mask_child_exit():
+    child = {'phase': 'trade', 'exit_code': 1}
+    view = call_summary({'status': 'FAILED', 'phases': [child], 'phase_failure': {
+        'phase': 'trade', 'component_failures': [
+            {'component': 'PUBLISHER', 'source_capture': {'read_seconds': 10**400, 'attempts': 1}}]}})
+    assert view['lifecycle_child'] == child
+    assert view['phase_failure']['component_failures'][0]['source_capture'] == {'attempts': 1}
+
+
 def test_failure_detail_keeps_zero_budget_and_does_not_round_a_subthreshold_ratio_up():
     detail = check.financial_detail({'orders': {'CANCELED': 1}, 'entries': [
         {'slot': 1, 'remaining_at_spawn_seconds': 1.999999, 'transport_seconds': 1,
