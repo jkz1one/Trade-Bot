@@ -51,8 +51,11 @@ The revised diagnostic requires a verified first current report before 30
 seconds and rejects any stopped replacement. With harness `4555787`,
 [both full local recovery cases](PAPER_CALL_PUBLICATION_20261217.md#full-continuous-recovery)
 passed once with verified flat accounting. These isolated runs cannot
-qualify the image, host margin or concurrent reporting. No retry or
-promotion is authorized.
+qualify the image, host margin or concurrent reporting. The operator
+authorized one [bounded offline run](PAPER_NEXT_SESSION.md) with this
+harness, runtime `0126433`, the same image and `row-checkpoint-v1`.
+Await the launch receipt. Stop on the first failure. No second start
+or promotion is authorized.
 [Recheck any future apparent pass](PAPER_RECEIPT_VALIDATION_20261217.md)
 with verifier `d8cd701` or its reviewed successor before reporting under load.
 This uses the existing evidence without replaying any order. Missing, partial

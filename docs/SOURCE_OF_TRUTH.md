@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.314. December 17, 2026, New York. Acceptance still requires a
+Version 1.315. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -24,8 +24,10 @@ without a duplicate submission, reopened a held position and ended flat
 after three synthetic round trips. Ten stopped databases passed integrity
 checks with unchanged hashes. These local runs used sampled process memory.
 The ten ordinary acknowledgment timestamps still equal their attempt times.
-Host qualification remains open. The [operator procedure](PAPER_NEXT_SESSION.md)
-has no pending command. Keep all evidence and the hold. Do not relaunch.
+Host qualification remains open. The operator authorized **one** bounded
+offline candidate with harness `4555787`, the retained runtime and the same
+image. [Operator procedure](PAPER_NEXT_SESSION.md). No launch receipt yet.
+Keep all evidence and the review hold. No further attempts are authorized.
 The [two offline startup samples](PAPER_SPLIT_RECOVERY_20261217.md#offline-call-startup-and-held-exit)
 reached two dashboard reads each. At their deliberate stops both held one
 position with a sell working. One full-size copy reopened, excluded a second
