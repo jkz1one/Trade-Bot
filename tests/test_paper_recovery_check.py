@@ -61,6 +61,8 @@ def test_create_command_mounts_only_disposable_data_and_fixed_readonly_test_file
     assert args[args.index(receipt['image_id']) + 1:] == probe.COMMAND
     assert args[args.index('--entrypoint') + 1] == 'python'
     assert args[args.index('--network') + 1] == 'none'
+    assert args[args.index('--log-driver') + 1] == 'local'
+    assert [args[i + 1] for i, arg in enumerate(args) if arg == '--log-opt'] == ['max-size=10m', 'max-file=2']
     assert args[args.index('--memory') + 1] == args[args.index('--memory-swap') + 1] == str(2 * 1024**3)
     mounts = [args[i + 1] for i, arg in enumerate(args) if arg == '--mount']
     assert mounts == [f'type=bind,src={source},dst={target}' + ('' if writable else ',readonly')

@@ -34,6 +34,9 @@ The [matched offline check](PAPER_PREPARATION_20261217.md) supports separating
 seeding from stopped migration. It cannot qualify the target.
 Keep one cumulative cgroup peak, the 1,200-second aggregate financial budget,
 2 CPU/2 GiB and the full workload. No unchanged retry or duration launch.
+[Storage preflight](PAPER_STORAGE_20261217.md) checks the remaining bounded
+work before each stage. Do not count any cleanup savings. The local
+post-repair lifecycle missed timing margins and requires review.
 
 Require all combined operating-margin checks, at least 20% cgroup memory headroom
 with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated

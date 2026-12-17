@@ -25,6 +25,7 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setattr(check, 'ROOT', source)
     monkeypatch.setattr(check, 'source_identity', lambda _: RELEASE)
     monkeypatch.setattr(check.host, 'LOCK', tmp_path / 'host.lock')
+    monkeypatch.setattr(check.host, 'EVIDENCE', tmp_path)
     monkeypatch.setattr(check.host, 'idle', lambda _: None)
     monkeypatch.setattr(check.host.resources, 'require_capacity', lambda _: {})
     calls = []
@@ -385,7 +386,8 @@ def test_evidence_changed_during_final_read_cannot_pass(completed_candidate, mon
     assert check.status(output)['status'] == 'INCOMPLETE'
 
 
-@pytest.mark.parametrize('damage', ['none', 'missing_image', 'changed_image', 'changed_runtime', 'foreign_runtime'])
+@pytest.mark.parametrize('damage', ['none', 'missing_image', 'changed_image', 'changed_runtime', 'foreign_runtime',
+                                    'relocated_root', *check.STAGES])
 def test_pinned_pipeline_uses_retained_runtime_for_every_stage_and_never_rebuilds(pipeline, monkeypatch, damage):
     output, calls = pipeline
     runtime = output / 'runtime'
@@ -393,6 +395,8 @@ def test_pinned_pipeline_uses_retained_runtime_for_every_stage_and_never_rebuild
     record = json.loads((output / 'candidate.json').read_text())
     record.update(harness_release='c' * 40, artifact_selection='PINNED_IMAGE',
                   runtime_checkout=str(runtime), image_id=IMAGE)
+    if damage == 'relocated_root':
+        monkeypatch.setattr(check.host, 'EVIDENCE', output)
     if damage == 'foreign_runtime':
         record['runtime_checkout'] = str(output / 'source')
     check.host.save(output / 'candidate.json', record)
@@ -419,24 +423,43 @@ def test_pinned_pipeline_uses_retained_runtime_for_every_stage_and_never_rebuild
         check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE})
         return {'evidence_directory': str(folder)}
 
+    def sample(root, stage):
+        assert root == output.parent
+        assert calls == ['inspect-image', *check.STAGES[:check.STAGES.index(stage)]]
+        return {'stage': stage, 'status': 'INSUFFICIENT_SPACE' if stage == damage else 'SCENARIO_FITS'}
+
+    monkeypatch.setattr(check, 'pinned_storage', sample)
     monkeypatch.setattr(check.recovery, 'pinned_runtime', pin)
     monkeypatch.setattr(check.recovery, 'start', lambda evidence, checkout, **kw: launch('history-recovery', kw))
     monkeypatch.setattr(check.host, 'start', lambda checkout, *, profile, **kw: launch(profile, kw))
-    if damage != 'none':
+    if damage in check.STAGES:
+        with pytest.raises(ValueError, match='PINNED_CANDIDATE_STORAGE_REQUIRED'):
+            check.worker(output)
+        saved = json.loads((output / 'candidate.json').read_text())
+        assert saved['status'] == 'FAILED' and saved['active_stage'] == damage
+        assert saved['reason'] == 'PINNED_CANDIDATE_STORAGE_REQUIRED'
+        assert saved['storage_forecasts'][-1] == {'stage': damage, 'status': 'INSUFFICIENT_SPACE'}
+        assert calls == ['inspect-image', *check.STAGES[:check.STAGES.index(damage)]]
+        assert [step['status'] for step in saved['stages']] == list(check.PASSED[:check.STAGES.index(damage)])
+    elif damage != 'none':
         with pytest.raises(ValueError):
             check.worker(output)
-        assert calls == (['inspect-image'] if damage in ('missing_image', 'changed_image') else [])
+        assert calls == (['inspect-image'] if damage in ('missing_image', 'changed_image', 'relocated_root') else [])
         assert json.loads((output / 'candidate.json').read_text())['status'] == 'FAILED'
     else:
         result = check.worker(output)
         assert result['status'] == 'BOUNDED_CHECKS_PASSED'
         assert calls == ['inspect-image', *check.STAGES]
+        assert [s['stage'] for s in result['storage_forecasts']] == list(check.STAGES)
+        assert check.summary(result)['storage_forecast'] == result['storage_forecasts'][-1]
+        assert 'storage_forecasts' in result and 'storage_forecasts' not in check.summary(result)
         assert result['release'] == RELEASE and result['harness_release'] == 'c' * 40
         assert not result['daily_paper_resumed'] and not result['live_enabled']
         assert not (output / 'build').exists()
 
 
-def test_pinned_launcher_preserves_helper_and_runtime_before_detaching(tmp_path, monkeypatch):
+@pytest.mark.parametrize('space', ['INSUFFICIENT_SPACE', 'SCENARIO_FITS', 'UNKNOWN'])
+def test_pinned_launcher_preserves_helper_and_runtime_before_detaching(tmp_path, monkeypatch, space):
     runtime = tmp_path / 'original-runtime'
     runtime.mkdir()
     calls = []
@@ -450,6 +473,18 @@ def test_pinned_launcher_preserves_helper_and_runtime_before_detaching(tmp_path,
         assert root == runtime and image == IMAGE
         return {'release': RELEASE, 'image_id': IMAGE}
     monkeypatch.setattr(check.recovery, 'pinned_runtime', pin)
+
+    def sample(root, stage):
+        assert root == check.host.EVIDENCE and stage == 'history-recovery'
+        return {'status': space, 'stage': stage}
+
+    monkeypatch.setattr(check, 'pinned_storage', sample)
+    if space != 'SCENARIO_FITS':
+        with pytest.raises(ValueError, match='PINNED_CANDIDATE_STORAGE_REQUIRED'):
+            check.start(tmp_path, runtime_checkout=runtime, image_id=IMAGE)
+        assert not list(check.host.EVIDENCE.iterdir())
+        assert not any('worktree' in args or 'systemd-run' in args for args in calls)
+        return
     result = check.start(tmp_path, runtime_checkout=runtime, image_id=IMAGE)
     output = Path(result['evidence_directory'])
     assert calls[-3][-4:] == ['add', '--detach', str(output / 'source'), 'c' * 40]
@@ -459,6 +494,7 @@ def test_pinned_launcher_preserves_helper_and_runtime_before_detaching(tmp_path,
     assert saved['release'] == RELEASE and saved['harness_release'] == 'c' * 40
     assert saved['image_id'] == IMAGE and saved['artifact_selection'] == 'PINNED_IMAGE'
     assert saved['runtime_checkout'] == str(output / 'runtime')
+    assert saved['storage_forecasts'] == [{'status': 'SCENARIO_FITS', 'stage': 'history-recovery'}]
 
 
 @pytest.mark.parametrize('source,image', [(None, IMAGE), ('runtime', None), ('runtime', 'latest')])
@@ -672,3 +708,13 @@ def test_compact_recovery_keeps_only_safe_setup_fields_from_earlier_phase():
         'active_case_result': {'status': 'RUNNING'}}})['last_stage_result']
     assert stage['preparation'] == {'seed_peak_rss_kib': 602003}
     assert stage['active']['status'] == 'RUNNING'
+
+
+def test_storage_module_covers_pinned_stages_without_tree_scan(tmp_path, monkeypatch):
+    def unexpected_scan(*args, **kwargs):
+        pytest.fail('no scan at launch')
+    monkeypatch.setattr(check.os, 'scandir', unexpected_scan)
+    samples = [check.pinned_storage(tmp_path, name) for name in check.STAGES]
+    assert [sample['stage'] for sample in samples] == list(check.STAGES)
+    assert [sample['planned_growth_bytes'] // 1024**2 for sample in samples] == [6144, 2560, 2048]
+    assert all(sample['status'] in ('INSUFFICIENT_SPACE', 'SCENARIO_FITS') for sample in samples)

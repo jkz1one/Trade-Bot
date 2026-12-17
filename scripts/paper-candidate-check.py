@@ -93,6 +93,11 @@ def source_identity(root):
     return release
 
 
+def pinned_storage(root, stage):
+    # The standalone inventory is never on the launch or trading path.
+    return module('paper-storage').forecast(root, stage)
+
+
 def start(checkout, *, runtime_checkout=None, image_id=None, storage_profile=None):
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
@@ -109,6 +114,10 @@ def start(checkout, *, runtime_checkout=None, image_id=None, storage_profile=Non
     host.EVIDENCE.mkdir(mode=0o700, parents=True, exist_ok=True)
     if host.EVIDENCE.resolve() != host.EVIDENCE:
         raise ValueError('CANONICAL_EVIDENCE_DIRECTORY_REQUIRED')
+    if pinned:
+        initial = pinned_storage(host.EVIDENCE, STAGES[0])
+        if initial.get('status') != 'SCENARIO_FITS':
+            raise ValueError('PINNED_CANDIDATE_STORAGE_REQUIRED')
     output = Path(tempfile.mkdtemp(prefix='trade-bot-candidate-', dir=host.EVIDENCE))
     source = output / 'source'
     # The caller can remove its temporary checkout after start returns. Keep
@@ -127,6 +136,7 @@ def start(checkout, *, runtime_checkout=None, image_id=None, storage_profile=Non
               'created_at': datetime.now(UTC).isoformat(),
               'live_enabled': False, 'daily_paper_resumed': False, 'full_release_qualified': False}
     if pinned:
+        record['storage_forecasts'] = [initial]
         record['image_id'] = image_id
     host.save(output / 'candidate.json', record)
     # A lost launcher response can hide an executing service. Leave the receipt
@@ -287,6 +297,13 @@ def worker(output):
                 if source_identity(ROOT) != harness_release or source_identity(runtime) != record['release']:
                     raise ValueError('CANDIDATE_SOURCE_CHANGED')
                 record['active_stage'] = name
+                if selection == 'PINNED_IMAGE':
+                    if output.parent != host.EVIDENCE or host.EVIDENCE.resolve(strict=True) != host.EVIDENCE:
+                        raise ValueError('CANONICAL_EVIDENCE_DIRECTORY_REQUIRED')
+                    sample = pinned_storage(host.EVIDENCE, name)
+                    record.setdefault('storage_forecasts', []).append(sample)
+                    if sample.get('status') != 'SCENARIO_FITS':
+                        raise ValueError('PINNED_CANDIDATE_STORAGE_REQUIRED')
                 persist()
                 if name == 'history-recovery':
                     result = recovery.start(None, checkout, history_profile=recovery.HISTORY_PROFILE,
@@ -429,6 +446,9 @@ def status(output):
 
 def summary(record):
     """Compact operator view of a fully checked status, never an alternate verdict."""
+    if record.get('storage_forecasts'):
+        record = dict(record)
+        record['storage_forecast'] = record.pop('storage_forecasts')[-1]
     stage = record.get('last_stage_result')
     if not stage:
         return record

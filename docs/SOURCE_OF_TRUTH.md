@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.305. December 17, 2026, New York. Acceptance still requires a
+Version 1.306. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -13,6 +13,10 @@ Keep this run and all earlier failures. No retry or later gate is active.
 [Local measurements and harness repair](PAPER_PREPARATION_20261217.md)
 separate market fixture creation from the three stopped migrations.
 Host memory, recovery and subsequent gates remain unverified.
+[Storage monitoring](PAPER_STORAGE_20261217.md) now checks bytes and inodes
+before pinned diagnostics and each stage. Inventory is dry-run only.
+The new local full-size workload stopped on an uncertain sixth entry.
+Keep the hold while its timing and recovery evidence is reviewed.
 
 The [readiness review](TRADING_SYSTEM_REVIEW_20261217.md)
 records the remaining evidence by delivery step. A separate [offline probe](PAPER_FILL_TIMING_20261217.md)
