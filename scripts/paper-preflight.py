@@ -262,8 +262,7 @@ def verify(output, record):
     path = Path(record['recovery'])
     receipt = json.loads((path / 'host.json').read_text())
     if (receipt['image_id'] != record['image_id'] or receipt['release'] != record['release']
-            or receipt.get('storage_profile') != recovery.STORAGE_PROFILE
-            or receipt.get('history_profile') != recovery.HISTORY_PROFILE
+            or not recovery.full_history_contract(receipt, record['release'], recovery.STORAGE_PROFILE)
             or any(receipt[k] != record['artifact'][k] for k in
                    ('application_manifest_sha256', 'artifact_inputs_sha256', 'resources'))
             or recovery.status(path)['status'] != OUTCOMES[-1]):

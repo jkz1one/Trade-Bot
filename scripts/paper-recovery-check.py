@@ -12,6 +12,7 @@ import fcntl
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import re
 import signal
@@ -37,6 +38,7 @@ HISTORY_PROFILE = 'retained-flat-history-v1'
 STORAGE_PROFILE = 'row-checkpoint-v1'
 OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
 FINANCIAL_PROFILE = 'six-lifecycle-integrated-history-v5'
+SETUP_SAMPLES = ('preflight_memory', 'seed_memory', 'preparation_memory')
 FINANCIAL_FILES = ('tests/accumulated_entry_check.py', 'tests/test_paper_activity_market.py',
                    'tests/integrated_history_check.py', 'tests/continuous_lifecycle.py',
                    'tests/published_reader_check.py')
@@ -131,6 +133,16 @@ def profiles(history_profile, storage_profile):
         raise ValueError('KNOWN_HISTORY_PROFILE_REQUIRED')
     if storage_profile not in (None, STORAGE_PROFILE) or (storage_profile and not history_profile):
         raise ValueError('HISTORY_STORAGE_PROFILE_REQUIRED')
+
+
+def full_history_contract(receipt, harness_release, storage_profile):
+    """Standalone probes may omit workloads. Candidate and preflight require both."""
+    return (receipt.get('version') == 'paper-continuous-host-v1'
+            and receipt.get('harness_release') == harness_release
+            and receipt.get('history_profile') == HISTORY_PROFILE
+            and receipt.get('financial_history_profile') == FINANCIAL_PROFILE
+            and receipt.get('observation_profile') == OBSERVATION_PROFILE
+            and receipt.get('storage_profile') == storage_profile)
 
 
 def checkpoint_proof(output):
@@ -269,7 +281,7 @@ def memory_passed(memory):
 def preparation_passed(financial):
     reader = financial['reader_process']
     pids = (financial['preparation_pid'], financial['migration_pid'], reader['pid'], reader['owner_pid'])
-    samples = [financial[key] for key in ('preflight_memory', 'seed_memory', 'preparation_memory', 'cgroup_memory')]
+    samples = [financial[key] for key in (*SETUP_SAMPLES, 'cgroup_memory')]
     return (all(type(pid) is int and pid > 0 for pid in pids) and len(set(pids)) == 4
             and financial['archive_count'] == financial['publication_padding_rows']
             == financial['publication_check']['source_padding_rows'] == 68584
@@ -284,6 +296,7 @@ def financial_passed(financial):
         return not (financial['profile'] != FINANCIAL_PROFILE
                     or not publication_passed(financial['publication_check'])
                     or not integrated_passed(financial)
+                    or not measured_overlap(financial)
                     or not preparation_passed(financial)
                     or financial['status'] != 'INTEGRATED_HISTORY_PASSED'
                     or financial['clock'] != 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS'
@@ -297,11 +310,43 @@ def financial_passed(financial):
                     or len(entries) != 6 or [e['slot'] for e in entries] != [5977320 + 12*i for i in range(6)]
                     or any(e['transport_status'] != 'COMPLETE' or not (0 < e['transport_seconds']
                            <= e['remaining_at_spawn_seconds'] / 2 < 5) for e in entries)
+                    or proof['version'] != 'execution-row-checkpoint-v1'
                     or proof['restore']['status'] != 'VERIFIED' or proof['source_unchanged'] is not True
                     or set(proof['files_sha256']) != {'options.db', 'options.db.authority.db'}
                     or any(not re.fullmatch('[a-f0-9]{64}', h) for h in proof['files_sha256'].values()))
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return False
+
+
+def measured_overlap(value):
+    """Recompute both counters after the child has flushed the final native trace."""
+    started, elapsed = value['started_monotonic'], value['elapsed_seconds']
+    if (value['phase'] != 'COMPLETE' or type(started) not in (int, float)
+            or not math.isfinite(started) or type(elapsed) not in (int, float)
+            or not 0 < elapsed <= FINANCIAL_TIMEOUT_SECONDS):
+        return False
+    previous = started
+    overlap = reader_overlap = 0
+    for index, (step, row) in enumerate(zip(value['native_steps'], value['observations'], strict=True)):
+        # Each of six groups contains one entry cycle, three follow-ups and eleven cycles.
+        cycle = index % 15 not in (1, 2, 3)
+        if step['cycle'] is not cycle:
+            return False
+        native_start, native_end = step['started_monotonic'], step['finished_monotonic']
+        begin, end = row['started_monotonic'], row['finished_monotonic']
+        read, done = row['reader_started_monotonic'], row['reader_finished_monotonic']
+        publish, duration = row['publication_seconds'], row['read_seconds']
+        if (any(type(n) not in (int, float) or not math.isfinite(n)
+                for n in (native_start, native_end, begin, end, read, done, publish, duration))
+                or not previous <= native_start < native_end or not previous <= begin <= read < done <= end
+                or publish > read - begin or done - read > duration or publish + duration > end - begin):
+            return False
+        # Both tasks drain before the next delivery. Touching endpoints don't overlap.
+        previous = max(native_end, end)
+        overlap += max(native_start, begin) < min(native_end, end)
+        reader_overlap += max(native_start, read) < min(native_end, done)
+    return (previous - started <= elapsed and overlap == value['overlapping_steps']
+            and reader_overlap == value['reader_overlapping_steps'])
 
 
 def integrated_passed(value):
@@ -336,10 +381,14 @@ def integrated_passed(value):
 
 def passed(result, manifest):
     try:
-        if (manifest.get('financial_history_profile') is not None
-                and (manifest['financial_history_profile'] != FINANCIAL_PROFILE
-                     or not financial_passed(result['financial_history']))):
-            return False
+        if manifest.get('financial_history_profile') is not None:
+            financial = result['financial_history']
+            if (manifest['financial_history_profile'] != FINANCIAL_PROFILE
+                    or result['financial_phase'] != 'complete' or result['active_case'] is not None
+                    or any(result[key] is not False for key in ('qualification_ready', 'provider_calls', 'live_enabled'))
+                    or any(result[key] != financial[key] for key in SETUP_SAMPLES)
+                    or not financial_passed(financial)):
+                return False
         history_profile = manifest.get('history_profile')
         storage_profile = manifest.get('storage_profile')
         observation_profile = manifest.get('observation_profile')
@@ -412,6 +461,22 @@ def passed(result, manifest):
         return False
 
 
+def financial_files_match(manifest):
+    """The declared test inputs must include the exact read-only overlay contents."""
+    if manifest.get('financial_history_profile') is None:
+        return True
+    inputs = manifest.get('financial_history_files')
+    if not isinstance(inputs, dict) or set(inputs) != set(FINANCIAL_FILES):
+        return False
+    if not all(isinstance(v, str) and re.fullmatch('[0-9a-f]{64}', v) for v in inputs.values()):
+        return False
+    for alias, target in OVERLAYS.items():
+        name = target.removeprefix('/opt/trade-bot/')
+        if name in inputs and inputs[name] != manifest['files'][alias]:
+            return False
+    return True
+
+
 def status(output):
     host = module('paper-soak-host')
     output = output.resolve(strict=True)
@@ -419,7 +484,11 @@ def status(output):
     manifest = json.loads((output / 'manifest.json').read_text())
     if (receipt['version'] != 'paper-continuous-host-v1' or set(receipt['files']) != STORED_FILES
             or receipt['harness_overlay'] != OVERLAYS or sha(output / 'manifest.json') != receipt['manifest_sha256']
+            or any(receipt.get(key) != manifest.get(key) for key in (
+                'harness_release', 'history_profile', 'storage_profile', 'observation_profile',
+                'financial_history_profile', 'financial_history_files'))
             or any(receipt.get(key) != value for key, value in manifest.items())
+            or not financial_files_match(manifest)
             or any(sha(output / name) != value for name, value in receipt['files'].items())):
         raise ValueError('RECOVERY_HARNESS_CHANGED')
     item, = json.loads(host.command(['docker', 'container', 'inspect', receipt['container_id']]))
@@ -450,9 +519,17 @@ def status(output):
                 complete = False
         if complete and receipt.get('financial_history_profile'):
             try:
-                complete = all(sha(output / 'data/financial-history/owner' / name) == digest
-                               for name, digest in result['financial_history']['checkpoint_proof']['files_sha256'].items())
-            except OSError:
+                directory = output / 'data/financial-history'
+                financial = result['financial_history']
+                # Only the parent can supply the cross-process lifetime samples.
+                child = host.load_optional(directory / 'integrated-result.json')
+                publication = host.load_optional(directory / 'publication-check.json')
+                expected = {k: v for k, v in financial.items() if k not in (*SETUP_SAMPLES, 'cgroup_memory')}
+                complete = (host.digest(child) == host.digest(expected)
+                            and host.digest(publication) == host.digest(financial['publication_check'])
+                            and all(sha(directory / 'owner' / name) == digest
+                                    for name, digest in financial['checkpoint_proof']['files_sha256'].items()))
+            except (OSError, ValueError):
                 complete = False
         outcome = ('HISTORY_RECOVERY_PASSED' if receipt.get('history_profile') else 'CONTINUOUS_RECOVERY_PASSED') if complete else 'FAILED'
     return {'status': outcome, 'image_id': receipt['image_id'], 'worker': item['State'],
@@ -553,11 +630,15 @@ def worker():
                         if result['preparation_memory']['peak_bytes'] < result['seed_memory']['peak_bytes']:
                             raise ValueError('LIFETIME_MEMORY_PEAK_DECREASED')
                         result['preparation_file_advice'] = advise_closed_files(output / 'financial-history')
+            # Process creation can consume time outside subprocess.run's timeout.
+            if time.monotonic() >= deadline:
+                raise TimeoutError('FINANCIAL_HISTORY_DEADLINE')
             result['financial_phase'] = 'verify'
             financial = json.loads((output / 'financial-history/integrated-result.json').read_text())
-            for key in ('preflight_memory', 'seed_memory', 'preparation_memory'):
+            for key in SETUP_SAMPLES:
                 financial[key] = result[key]
-            financial['checkpoint_proof'] = checkpoint_proof(output / 'financial-history')
+            if financial.get('checkpoint_proof') != checkpoint_proof(output / 'financial-history'):
+                raise ValueError('FINANCIAL_CHECKPOINT_CHANGED')
             financial['cgroup_memory'] = cgroup_memory()
             result['financial_history'] = financial
             save(output / 'result.json', result)

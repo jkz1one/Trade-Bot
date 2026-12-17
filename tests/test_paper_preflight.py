@@ -48,6 +48,9 @@ def handoff(tmp_path, monkeypatch):
         (catalog / name).write_text('{}')
     (inputs / 'report.json').write_text('{}')
     (recovery / 'host.json').write_text(json.dumps(artifact | {
+        'version': 'paper-continuous-host-v1', 'harness_release': RELEASE,
+        'observation_profile': probe.recovery.OBSERVATION_PROFILE,
+        'financial_history_profile': probe.recovery.FINANCIAL_PROFILE,
         'storage_profile': probe.recovery.STORAGE_PROFILE, 'history_profile': probe.recovery.HISTORY_PROFILE}))
     values = {'window': {'status': 'WINDOW_OPEN', 'target_session': '2026-12-07'},
               'catalog': {'status': 'CATALOG_CAPTURED', 'evidence_directory': str(catalog)},
@@ -108,7 +111,8 @@ def test_explicit_image_reuse_does_not_rebuild_or_replay(handoff):
         probe.worker(output)
 
 
-@pytest.mark.parametrize('damage', ['source', 'config', 'input', 'catalog', 'image', 'storage', 'history', 'failed_recovery', 'stage', 'flags'])
+@pytest.mark.parametrize('damage', ['source', 'config', 'input', 'catalog', 'image', 'storage', 'history',
+                                    'failed_recovery', 'stage', 'flags', 'financial', 'observation', 'helper'])
 def test_old_success_cannot_mask_changed_or_incomplete_evidence(handoff, monkeypatch, damage):
     output, values, _, _, _ = handoff
     record = probe.worker(output)
@@ -119,10 +123,12 @@ def test_old_success_cannot_mask_changed_or_incomplete_evidence(handoff, monkeyp
     elif damage in ('input', 'catalog'):
         path = Path(record['inputs' if damage == 'input' else 'catalog']) / 'report.json'
         path.write_text('{"changed":true}')
-    elif damage in ('image', 'storage', 'history'):
+    elif damage in ('image', 'storage', 'history', 'financial', 'observation', 'helper'):
         path = Path(record['recovery']) / 'host.json'
         receipt = json.loads(path.read_text())
-        receipt[{'image': 'image_id', 'storage': 'storage_profile', 'history': 'history_profile'}[damage]] = None
+        receipt[{'image': 'image_id', 'storage': 'storage_profile', 'history': 'history_profile',
+                 'financial': 'financial_history_profile', 'observation': 'observation_profile',
+                 'helper': 'harness_release'}[damage]] = None
         path.write_text(json.dumps(receipt))
     elif damage == 'failed_recovery':
         values['history-recovery']['status'] = 'FAILED'

@@ -17,6 +17,16 @@ IMAGE = 'sha256:' + 'b' * 64
 RELEASE = 'a' * 40
 
 
+def stage_receipt(name, helper):
+    if name == 'history-recovery':
+        return {'version': 'paper-continuous-host-v1', 'harness_release': helper,
+                'history_profile': check.recovery.HISTORY_PROFILE,
+                'financial_history_profile': check.recovery.FINANCIAL_PROFILE,
+                'observation_profile': check.recovery.OBSERVATION_PROFILE}
+    return {'version': 'paper-soak-host-v4', 'helper_release': helper,
+            'profile': name, 'artifact_kind': check.host.artifact.KIND}
+
+
 @pytest.fixture
 def pipeline(tmp_path, monkeypatch):
     output = tmp_path / 'candidate'
@@ -31,7 +41,7 @@ def pipeline(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(check.host.artifact, 'build', lambda *a, **k: calls.append('build') or IMAGE)
     record = {'version': 'paper-candidate-check-v1', 'status': 'CREATED', 'stages': [],
-              'release': RELEASE, 'checkout': '/installed', 'unit': 'candidate.service',
+              'release': RELEASE, 'harness_release': RELEASE, 'checkout': '/installed', 'unit': 'candidate.service',
               'live_enabled': False, 'daily_paper_resumed': False, 'full_release_qualified': False}
     check.host.save(output / 'candidate.json', record)
 
@@ -39,7 +49,8 @@ def pipeline(tmp_path, monkeypatch):
         calls.append(name)
         folder = tmp_path / name
         folder.mkdir()
-        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE, **fields})
+        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE,
+                                              **stage_receipt(name, RELEASE), **fields})
         return {'status': 'STARTED', 'evidence_directory': str(folder)}
 
     def recovery(evidence, checkout, **kwargs):
@@ -263,22 +274,19 @@ def completed_candidate(tmp_path, monkeypatch):
     output = tmp_path / 'candidate'
     output.mkdir()
     record = {'version': 'paper-candidate-check-v1', 'status': 'BOUNDED_CHECKS_PASSED',
-              'release': RELEASE, 'image_id': IMAGE, 'unit': 'candidate.service',
+              'release': RELEASE, 'image_id': IMAGE, 'unit': 'candidate.service', 'harness_release': 'f' * 40,
               'stages': [], 'live_enabled': False, 'daily_paper_resumed': False,
               'full_release_qualified': False}
     receipts, observed, calls = {}, {}, []
     for index, name in enumerate(check.STAGES):
         folder = tmp_path / name
         folder.mkdir()
-        receipt = {'version': 'paper-continuous-host-v1' if index == 0 else 'paper-soak-host-v4',
+        receipt = {**stage_receipt(name, record['harness_release']),
                    'release': RELEASE, 'image_id': IMAGE,
                    'application_manifest_sha256': 'c' * 64, 'artifact_inputs_sha256': 'd' * 64,
                    'resources': check.host.resources.limits(check.host.resources.PAPER)}
-        if index == 0:
-            receipt['history_profile'] = check.recovery.HISTORY_PROFILE
-        else:
-            receipt.update(profile=name, artifact_kind=check.host.artifact.KIND,
-                           artifact_source=str(tmp_path / 'entry') if index == 2 else None)
+        if index == 2:
+            receipt['artifact_source'] = str(tmp_path / 'entry')
         check.host.save(folder / 'host.json', receipt)
         receipts[name] = folder / 'host.json'
         observed[name] = {'status': check.PASSED[index], 'image_id': IMAGE, 'live_enabled': False}
@@ -327,6 +335,12 @@ def test_completed_status_rechecks_all_stages_without_rewriting_evidence(complet
     ('entry', 'artifact_inputs_sha256', 'e' * 64),
     ('history-recovery', 'resources', check.host.resources.limits(check.host.resources.BASELINE)),
     ('history-recovery', 'history_profile', None),
+    ('history-recovery', 'financial_history_profile', None),
+    ('history-recovery', 'financial_history_profile', 'six-lifecycle-integrated-history-v4'),
+    ('history-recovery', 'observation_profile', None),
+    ('history-recovery', 'harness_release', RELEASE),
+    ('entry', 'helper_release', RELEASE),
+    ('entry-repeat', 'helper_release', None),
     ('entry', 'profile', 'duration'),
     ('entry', 'version', 'paper-soak-host-v3'),
     ('entry-repeat', 'artifact_kind', 'different-image-kind'),
@@ -420,7 +434,8 @@ def test_pinned_pipeline_uses_retained_runtime_for_every_stage_and_never_rebuild
         calls.append(name)
         folder = output / name
         folder.mkdir()
-        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE})
+        check.host.save(folder / 'host.json', {'release': RELEASE, 'image_id': IMAGE,
+                                              **stage_receipt(name, record['harness_release'])})
         return {'evidence_directory': str(folder)}
 
     def sample(root, stage):
@@ -544,14 +559,17 @@ def test_completed_recovery_cannot_substitute_a_different_storage_mode(
     assert check.status(output)['status'] == ('BOUNDED_CHECKS_PASSED' if passes else 'INCOMPLETE')
 
 
-def test_wrong_storage_mode_stops_pipeline_before_entry(pipeline, monkeypatch):
+@pytest.mark.parametrize(('field', 'value'), [
+    ('storage_profile', check.recovery.STORAGE_PROFILE), ('financial_history_profile', None),
+    ('observation_profile', None), ('harness_release', 'b' * 40)])
+def test_wrong_recovery_contract_stops_pipeline_before_entry(pipeline, monkeypatch, field, value):
     output, calls = pipeline
     original = check.recovery.start
 
     def wrong_mode(*args, **kwargs):
         result = original(*args, **kwargs)
         path = Path(result['evidence_directory']) / 'host.json'
-        check.host.save(path, json.loads(path.read_text()) | {'storage_profile': check.recovery.STORAGE_PROFILE})
+        check.host.save(path, json.loads(path.read_text()) | {field: value})
         return result
 
     monkeypatch.setattr(check.recovery, 'start', wrong_mode)

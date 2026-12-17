@@ -243,6 +243,20 @@ def stop_owned(output, expected_image):
         host.command(['docker', 'stop', '--time', '10', receipt['container_id']])
 
 
+def require_stage(receipt, record, index):
+    """Check the same contract on launch and when re-reading stopped evidence."""
+    helper = record.get('harness_release')
+    if index == 0:
+        valid = recovery.full_history_contract(receipt, helper, record.get('storage_profile'))
+    else:
+        valid = (receipt.get('version') == 'paper-soak-host-v4'
+                 and receipt.get('helper_release') == helper
+                 and receipt.get('artifact_kind') == host.artifact.KIND
+                 and receipt.get('profile') == STAGES[index])
+    if not valid or not isinstance(helper, str) or not re.fullmatch('[0-9a-f]{40}', helper):
+        raise ValueError('CANDIDATE_STAGE_CONTRACT_CHANGED')
+
+
 def worker(output):
     output = output.resolve(strict=True)
     if ROOT != output / 'source':
@@ -320,8 +334,7 @@ def worker(output):
                 if (receipt['release'] != record['release']
                         or (image_id is not None and receipt['image_id'] != image_id)):
                     raise ValueError('CANDIDATE_ARTIFACT_CHANGED')
-                if name == 'history-recovery' and receipt.get('storage_profile') != storage_profile:
-                    raise ValueError('CANDIDATE_STAGE_CONTRACT_CHANGED')
+                require_stage(receipt, record, index)
                 image_id = receipt['image_id']
                 record['image_id'] = image_id
                 stage = {'stage': name, 'status': 'RUNNING', 'evidence_directory': str(current)}
@@ -390,16 +403,7 @@ def verified_stages(output, record):
                 or (identity is not None and actual != identity)):
             raise ValueError('CANDIDATE_ARTIFACT_CHANGED')
         identity = actual
-        if index == 0:
-            valid = (receipt['version'] == 'paper-continuous-host-v1'
-                     and receipt.get('history_profile') == recovery.HISTORY_PROFILE
-                     and receipt.get('storage_profile') == record.get('storage_profile'))
-        else:
-            valid = (receipt['version'] == 'paper-soak-host-v4'
-                     and receipt.get('artifact_kind') == host.artifact.KIND
-                     and receipt.get('profile') == STAGES[index])
-        if not valid:
-            raise ValueError('CANDIDATE_STAGE_CONTRACT_CHANGED')
+        require_stage(receipt, record, index)
         if index == 2 and receipt.get('artifact_source') != str(folders[1]):
             raise ValueError('CANDIDATE_ENTRY_SERIES_LINK_CHANGED')
         fresh = recovery.status(folder) if index == 0 else host.status(folder)

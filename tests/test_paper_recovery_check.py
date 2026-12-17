@@ -195,7 +195,8 @@ def financial_completed():
         'decision_coverage': {'expected': 72, 'evaluated': 72, 'unmeasured_slots': [], 'target_met': True},
         'entries': [{'slot': 5977320 + 12*i, 'transport_status': 'COMPLETE',
                      'transport_seconds': .6, 'remaining_at_spawn_seconds': 2.1} for i in range(6)],
-        'checkpoint_proof': {'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
+        'checkpoint_proof': {'version': 'execution-row-checkpoint-v1',
+                            'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
                             'files_sha256': {n: 'e'*64 for n in ('options.db', 'options.db.authority.db')}},
         'publication_check': publication_completed(),
         'cgroup_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1500 * 1024**2,
@@ -208,16 +209,46 @@ def financial_completed():
                         'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
         'preparation_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1200 * 1024**2,
                                'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
+        'phase': 'COMPLETE', 'started_monotonic': 10., 'elapsed_seconds': 780.,
         'history_inputs': 2500, 'history_snapshots': 10000, 'overlapping_steps': 90,
+        'native_steps': [{'cycle': i % 15 not in (1, 2, 3), 'started_monotonic': 500. + 3*i,
+                          'finished_monotonic': (501.25 if i < 10 else 502.) + 3*i}
+                         for i in range(90)],
         'reader_overlapping_steps': 80,
         'reader_process': {'pid': 19, 'owner_pid': 1},
         'counts': {'execution_snapshots': 10500, 'execution_mixed_runtime_inputs': 2600,
                    'execution_option_scope_runtime_inputs': 2600},
         'observations': [{'status': 'VERIFIED', 'dashboard_status': 'OK', 'reader_pid': 19,
+            'started_monotonic': 500. + 3*i, 'finished_monotonic': 502. + 3*i,
+            'reader_started_monotonic': 501.5 + 3*i, 'reader_finished_monotonic': 501.75 + 3*i,
             'publication_seconds': 1.2, 'read_seconds': .4,
             'source_capture': {'phase': 'COMPLETE', 'read_seconds': .04,
-                               'attempts': 1, 'retries': 0}} for _ in range(90)],
+                               'attempts': 1, 'retries': 0}} for i in range(90)],
         'cold_reader': {'status': 'OK', 'accounting': 'VERIFIED', 'fill_count': 12}}
+
+
+@pytest.mark.parametrize('damage', ['missing', 'short', 'cycle', 'claimed_overlap', 'no_overlap',
+    'claimed_reader', 'reader_outside', 'underreported', 'reordered', 'negative', 'nan', 'bool',
+    'elapsed', 'late', 'unfinished'])
+def test_saved_overlap_requires_ordered_measured_pairs(damage):
+    value = financial_completed()
+    steps, rows = value['native_steps'], value['observations']
+    if damage == 'missing': del value['native_steps']
+    elif damage == 'short': steps.pop()
+    elif damage == 'cycle': steps[1]['cycle'] = True
+    elif damage == 'claimed_overlap': value['overlapping_steps'] -= 1
+    elif damage == 'no_overlap': steps[0].update(started_monotonic=502., finished_monotonic=502.25)
+    elif damage == 'claimed_reader': value['reader_overlapping_steps'] += 1
+    elif damage == 'reader_outside': rows[1]['reader_finished_monotonic'] = 505.01
+    elif damage == 'underreported': rows[0]['read_seconds'] = .1
+    elif damage == 'reordered': rows[2], rows[3] = rows[3], rows[2]
+    elif damage == 'negative': steps[0]['finished_monotonic'] = 499.
+    elif damage == 'nan': steps[0]['finished_monotonic'] = float('nan')
+    elif damage == 'bool': rows[0]['publication_seconds'] = True
+    elif damage == 'elapsed': value['elapsed_seconds'] = 759. - .01
+    elif damage == 'late': value['elapsed_seconds'] = probe.FINANCIAL_TIMEOUT_SECONDS + .01
+    elif damage == 'unfinished': value['phase'] = 'LIFECYCLE'
+    assert not probe.financial_passed(value)
 
 
 @pytest.mark.parametrize('damage', ['none', 'missing', 'overlap', 'volume', 'observation',
@@ -284,10 +315,34 @@ def test_combined_financial_host_gate_requires_measured_memory_margin(damage):
     assert probe.financial_passed(value) is (damage == 'none')
 
 
+def attach_financial(result):
+    financial = result['financial_history'] = financial_completed()
+    result.update(financial_phase='complete', active_case=None, provider_calls=False,
+                  qualification_ready=False, live_enabled=False)
+    for key in ('preflight_memory', 'seed_memory', 'preparation_memory'):
+        result[key] = copy.deepcopy(financial[key])
+    return financial
+
+
+@pytest.mark.parametrize('damage', ['phase', 'memory', 'absent', 'active', 'live', 'provider', 'qualified'])
+def test_financial_parent_must_agree_with_its_stopped_results(damage):
+    result, manifest = history_completed()
+    manifest['financial_history_profile'] = probe.FINANCIAL_PROFILE
+    attach_financial(result)
+    if damage == 'phase': result['financial_phase'] = 'verify'
+    elif damage == 'memory': result['preparation_memory']['peak_bytes'] = 1810714624
+    elif damage == 'absent': del result['seed_memory']
+    elif damage == 'active': result['active_case'] = 'PUT'
+    elif damage == 'live': result['live_enabled'] = True
+    elif damage == 'provider': result['provider_calls'] = True
+    elif damage == 'qualified': result['qualification_ready'] = True
+    assert not probe.passed(result, manifest)
+
+
 def test_new_candidate_recovery_cannot_discard_lifetime_memory_pressure():
     result, manifest = history_completed()
     manifest['financial_history_profile'] = probe.FINANCIAL_PROFILE
-    result['financial_history'] = financial_completed()
+    attach_financial(result)
     assert probe.passed(result, manifest)
     result['cases'][1]['cgroup_memory']['peak_bytes'] = 1300 * 1024**2
     assert not probe.passed(result, manifest)
@@ -321,7 +376,7 @@ def test_publication_is_required_before_retained_recovery_and_duration(damage):
 def test_financial_history_check_is_required_and_cannot_replace_duration(damage):
     result, manifest = history_completed()
     manifest['financial_history_profile'] = probe.FINANCIAL_PROFILE
-    financial = result['financial_history'] = financial_completed()
+    financial = attach_financial(result)
     if damage == 'missing': del result['financial_history']
     elif damage == 'profile': manifest['financial_history_profile'] = 'other'
     elif damage == 'unknown': financial['orders']['UNKNOWN'] = 1
@@ -440,7 +495,8 @@ def test_cold_checkpoint_proof_reads_real_stopped_pair_without_modifying_it(tmp_
 
 @pytest.mark.parametrize('financial', ['absent', 'passed', 'failed', 'changed', 'incomplete', 'memory',
                                       'seed_memory', 'setup_memory', 'active_memory', 'call_memory',
-                                      'expired', 'expired_migration', 'migration_failure', 'reset'])
+                                      'expired', 'expired_migration', 'late_return', 'migration_failure', 'reset',
+                                      'changed_pair'])
 def test_worker_passes_checkpoint_profile_to_both_cases(tmp_path, monkeypatch, financial):
     result, manifest = history_completed()
     manifest.update(storage_profile=probe.STORAGE_PROFILE, image_id='sha256:' + 'a' * 64)
@@ -508,7 +564,7 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
     launches = []
     from types import SimpleNamespace
     times = iter([10, 10, 1211 if financial == 'expired' else 410,
-                  1210 if financial == 'expired_migration' else 810])
+                  1210 if financial == 'expired_migration' else 810, 1210.01 if financial == 'late_return' else 1200])
     monkeypatch.setattr(probe, 'time', SimpleNamespace(monotonic=lambda: next(times)))
     def child(args, **kwargs):
         launches.append(args)
@@ -527,6 +583,8 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
         value = financial_completed()
         if financial == 'incomplete':
             value['decision_slots'] = 71
+        if financial == 'changed_pair':
+            value['checkpoint_proof']['files_sha256']['options.db'] = 'f' * 64
         (folder / 'integrated-result.json').write_text(json.dumps(value))
     monkeypatch.setattr(probe.subprocess, 'run', child)
     manifest_path = tmp_path / 'manifest.json'
@@ -551,6 +609,8 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
                                  'reset': 2}.get(financial, 3)
         if financial == 'reset':
             assert saved['reason'] == 'LIFETIME_MEMORY_PEAK_DECREASED'
+        if financial == 'changed_pair':
+            assert saved['reason'] == 'FINANCIAL_CHECKPOINT_CHANGED'
         assert not (tmp_path / 'evidence/put').exists()
         assert (tmp_path / 'evidence/call').exists() == (financial == 'call_memory')
         if 'memory' in financial:
@@ -559,7 +619,7 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
                                        'setup_memory': 'PREPARATION_MEMORY_MARGIN_REQUIRED',
                                        'active_memory': 'FINANCIAL_HISTORY_MEMORY_MARGIN_REQUIRED',
                                        'call_memory': 'RECOVERY_MEMORY_MARGIN_REQUIRED'}[financial]
-        if financial in ('expired', 'expired_migration'):
+        if financial in ('expired', 'expired_migration', 'late_return'):
             assert saved['reason'] == 'FINANCIAL_HISTORY_DEADLINE'
         if financial == 'incomplete':
             assert saved['financial_history']['decision_slots'] == 71
@@ -699,6 +759,23 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
     observed_status = probe.status(output)
     assert observed_status['status'] == 'RUNNING'
     assert observed_status['active_case_result']['phases'] == ['prepare']
+    if not storage_profile:
+        # Recomputing the manifest digest cannot make a missing or mismatched workload valid.
+        receipt = json.loads((output / 'host.json').read_text())
+        for damage in ('missing', 'overlay', 'malformed'):
+            changed = copy.deepcopy(manifest)
+            files = changed['financial_history_files']
+            if damage == 'missing':
+                del files['tests/accumulated_entry_check.py']
+            elif damage == 'overlay':
+                files['tests/integrated_history_check.py'] = 'e' * 64
+            else:
+                files['tests/published_reader_check.py'] = 'bad'
+            probe.save(output / 'manifest.json', changed)
+            probe.save(output / 'host.json', receipt | changed | {
+                'manifest_sha256': probe.sha(output / 'manifest.json')})
+            with pytest.raises(ValueError, match='RECOVERY_HARNESS_CHANGED'):
+                probe.status(output)
     if storage_profile:
         completed_result, _ = with_observation(*history_completed())
         for case in completed_result['cases']:
@@ -713,12 +790,17 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
             case['checkpoint_proof'] = {'version': 'execution-row-checkpoint-v1',
                 'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
                 'files_sha256': {p.name: probe.sha(p) for p in owner.iterdir()}}
-        financial = completed_result['financial_history'] = financial_completed()
+        financial = attach_financial(completed_result)
         owner = output / 'data/financial-history/owner'
         owner.mkdir(parents=True)
         for name in financial['checkpoint_proof']['files_sha256']:
             (owner / name).write_bytes(b'controlled accumulation source')
         financial['checkpoint_proof']['files_sha256'] = {p.name: probe.sha(p) for p in owner.iterdir()}
+        child_path = owner.parent / 'integrated-result.json'
+        child = {k: v for k, v in financial.items() if not k.endswith('_memory')}
+        child_path.write_text(json.dumps(child))
+        publication = owner.parent / 'publication-check.json'
+        publication.write_text(json.dumps(child['publication_check']))
         (output / 'data/result.json').write_text(json.dumps(completed_result))
         def stopped(args):
             result = command(args)
@@ -729,6 +811,12 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
             return result
         monkeypatch.setattr(host, 'command', stopped)
         assert probe.status(output)['status'] == 'HISTORY_RECOVERY_PASSED'
+        child_path.write_text(json.dumps(child | {'status': 'FAILED'}))
+        assert probe.status(output)['status'] == 'FAILED'
+        child_path.write_text(json.dumps(child))
+        publication.write_text(json.dumps(child['publication_check'] | {'writer_probes': 0}))
+        assert probe.status(output)['status'] == 'FAILED'
+        publication.write_text(json.dumps(child['publication_check']))
         report = output / 'data/call/terminal-report.json'
         report.write_text('{"changed":true}')
         assert probe.status(output)['status'] == 'FAILED'
