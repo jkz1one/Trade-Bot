@@ -20,7 +20,15 @@ The recovery helper supports smaller standalone probes. Consumers treated their 
 | Publication record | 1 of 1 | Compare the saved publication check with the one in the financial record. |
 | Preflight and file list | 4 of 14 | Use the same full history contract and require all five input digests, including agreement with the mounted copies. |
 
-The selections overlap. Counts describe failing tests, not incidents or a failure rate. The final installed selection passed **820 of 820** in 14 modules with warnings as errors and no skips. The record retains the intermediate results, module counts and final JUnit digest. This does not supersede the [full-volume timing failure](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed) or the earlier suite failures.
+The selections overlap. The counts describe controlled regression tests. The installed selection at `d8cd701` passed **820 of 820** in 14 modules with warnings as errors and no skips. The record retains the intermediate results, module counts and JUnit digest. This does not supersede the [full-volume timing failure](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed) or the earlier suite failures.
+
+## Operator measurements
+
+At `239920d`, a completed status showed the stage hashes without the measured margins. In a copied receipt, a failed fresh recheck could also leave saved derived fields visible next to INCOMPLETE. Three of four focused tests failed before repair. All four passed afterward. The expanded installed selection passed 822 of 822. After clarifying the cumulative peak field and adding the observation count, all 448 affected checks passed. The selections overlap.
+
+The current status reader drops saved derived fields. Only a successful fresh check of all three stages exposes `history_measurements` from the existing recovery read. It includes maximum read, publication and capture time, the one-based slowest read number, the tightest completed entry ratio and slot, overlap counts, flat accounting and the memory limit. Each peak is the lifetime high water **as of** that phase. The report does not attribute a peak to a single process. The stage descriptors used by duration are unchanged.
+
+Replaying the retained [full-size failure](PAPER_PREPARATION_VALIDATION_20261217.json) reproduced the minimum completed ratio of 1.858524 at slot 5977356 and separately identified the last failed transport at slot 5977380. The reduced fixture's slowest read was observation 75 at 0.441721 seconds. These measurements describe different workloads. The implementing agent checked that the new view adds no Docker or database reads, emits no raw traces or requests, and never changes a failed verdict into a pass.
 
 The shared check is smaller than introducing another persisted receipt. Increasing CPU or RAM cannot fix an accepted contradiction between two saved results. The application, model, strategy, scheduler and trading deadlines have no changes in this correction.
 

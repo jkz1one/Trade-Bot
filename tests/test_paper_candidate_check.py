@@ -271,6 +271,8 @@ def test_timeout_cleanup_refuses_a_different_image(tmp_path, monkeypatch, change
 
 @pytest.fixture
 def completed_candidate(tmp_path, monkeypatch):
+    from test_paper_recovery_check import attach_financial, history_completed
+
     output = tmp_path / 'candidate'
     output.mkdir()
     record = {'version': 'paper-candidate-check-v1', 'status': 'BOUNDED_CHECKS_PASSED',
@@ -292,6 +294,9 @@ def completed_candidate(tmp_path, monkeypatch):
         observed[name] = {'status': check.PASSED[index], 'image_id': IMAGE, 'live_enabled': False}
         record['stages'].append({'stage': name, 'status': check.PASSED[index],
                                  'evidence_directory': str(folder)})
+    result, _ = history_completed()
+    attach_financial(result)
+    observed['history-recovery']['result'] = result
     check.host.save(output / 'candidate.json', record)
 
     def status(folder):
@@ -326,6 +331,44 @@ def test_completed_status_rechecks_all_stages_without_rewriting_evidence(complet
     assert result['observed_at']
     assert not result['full_release_qualified'] and not result['daily_paper_resumed']
     assert {p: p.read_bytes() for p in paths} == before
+
+
+def test_completed_status_shows_measured_margins_without_changing_prerequisites(completed_candidate):
+    output, _receipts, observed, calls = completed_candidate
+    record = json.loads((output / 'candidate.json').read_text())
+    descriptor = check.verified_stages(output, record)
+    assert all(set(s) == {'stage', 'status', 'evidence_directory', 'receipt_sha256'} for s in descriptor)
+    calls.clear()
+    history = observed['history-recovery']['result']
+    financial = history['financial_history']
+    financial['observations'][38].update(read_seconds=.73, publication_seconds=1.25, secret='private')
+    financial['observations'][62]['source_capture']['read_seconds'] = .35
+    financial['entries'][3].update(remaining_at_spawn_seconds=1.200001, request='private')
+    history['cases'][-1]['cgroup_memory']['peak_bytes'] = 1717986918
+    view = check.summary(check.status(output))
+    assert calls == list(check.STAGES) and view['verified_stages'] == descriptor
+    detail = view['history_measurements']
+    assert detail['max_read_seconds'] == .73 and detail['max_read_observation'] == 39
+    assert detail['max_publication_seconds'] == 1.25 and detail['max_capture_seconds'] == .35
+    assert detail['min_completed_budget_ratio'] == 1.200001 / .6 and detail['min_completed_budget_slot'] == 5977356
+    assert detail['reader_overlapping_steps'] == 80 and detail['completed_round_trips'] == 6
+    assert detail['observation_count'] == 90 and detail['final_accounting'] == 'VERIFIED_FLAT'
+    assert detail['lifetime_peak_bytes_at_phase']['seed'] == 1100 * 1024**2
+    assert detail['lifetime_peak_bytes_at_phase']['PUT'] == 1717986918
+    assert detail['memory_limit_bytes'] == 2147483648
+    assert 'private' not in json.dumps(view) and 'native_steps' not in json.dumps(view)
+
+
+def test_stale_computed_fields_never_survive_a_failed_recheck(completed_candidate):
+    output, _receipts, observed, _calls = completed_candidate
+    path = output / 'candidate.json'
+    saved = json.loads(path.read_text()) | {'verified_stages': ['stale'], 'history_measurements': {'stale': True}}
+    check.host.save(path, saved)
+    observed['entry-repeat']['status'] = 'FAILED'
+    result = check.status(output)
+    assert result['status'] == 'INCOMPLETE'
+    assert 'history_measurements' not in result and 'verified_stages' not in result
+    assert json.loads(path.read_text()) == saved
 
 
 @pytest.mark.parametrize(('stage', 'field', 'value'), [
@@ -754,7 +797,8 @@ def test_failure_summary_shows_unknown_attempt_and_elapsed_margins_without_priva
     assert view['active']['status'] == 'FAILED' and view['active']['observations'] == 2
     assert 'hidden' not in json.dumps(view)
     assert view['failure_detail'] == {'entry_halted_at_stop': 1, 'decision_slots': 61, 'model_calls': 61,
-        'orders': {'UNKNOWN': 1, 'FILLED': 10}, 'max_read_seconds': 1.68321,
+        'orders': {'UNKNOWN': 1, 'FILLED': 10}, 'max_read_seconds': 1.68321, 'max_read_observation': 1,
+        'min_completed_budget_slot': 5977356,
         'entry_attempts': 2, 'min_completed_budget_ratio': 1.561643 / .84026,
         'last_entry': {'slot': 5977380, 'remaining_at_spawn_seconds': .042443, 'transport_seconds': .055378,
                        'transport_status': 'FAILED'}}
@@ -767,7 +811,7 @@ def test_failure_summary_shows_unknown_attempt_and_elapsed_margins_without_priva
 
 
 def test_failure_detail_keeps_zero_budget_and_does_not_round_a_subthreshold_ratio_up():
-    detail = check.failure_detail({'orders': {'CANCELED': 1}, 'entries': [
+    detail = check.financial_detail({'orders': {'CANCELED': 1}, 'entries': [
         {'slot': 1, 'remaining_at_spawn_seconds': 1.999999, 'transport_seconds': 1,
          'transport_status': 'COMPLETE'},
         {'slot': 2, 'remaining_at_spawn_seconds': 0, 'transport_seconds': .05, 'transport_status': 'FAILED'}]})

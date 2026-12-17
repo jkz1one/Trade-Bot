@@ -47,9 +47,10 @@ start again. The job has a 9,000-second outer limit and stops on failure.
 
 ## Before progressing
 
-Even on a reported pass, hold for [reverification](PAPER_RECEIPT_VALIDATION_20261217.md)
-using `d8cd701` or a reviewed successor against the saved evidence. The
-launcher retains its original checker. No further run is authorized here.
+Even on a reported pass, hold for [reverification](PAPER_RECEIPT_VALIDATION_20261217.md#operator-measurements)
+using the current branch verifier against the saved evidence. The launcher
+retains its original checker. Only a fresh recheck provides
+`history_measurements`. No further run is authorized here.
 
 Require the full history and all six round trips, the original entry, dashboard
 and publication margins, at least 20% cgroup headroom and zero max/OOM events,

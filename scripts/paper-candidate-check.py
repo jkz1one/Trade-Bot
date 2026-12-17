@@ -369,6 +369,12 @@ def worker(output):
 
 
 def verified_stages(output, record):
+    """Keep the exact receipt descriptors used in existing duration prerequisites."""
+    stages, _ = _verified_candidate(output, record)
+    return stages
+
+
+def _verified_candidate(output, record):
     """Recheck completed prerequisites; an old controller flag grants no pass.
 
     Existing readers verify the recovery harness and stopped entry proof. This
@@ -385,7 +391,7 @@ def verified_stages(output, record):
             or [s['status'] for s in record['stages']] != list(PASSED)):
         raise ValueError('COMPLETE_BOUNDED_CANDIDATE_REQUIRED')
     checked, sources, folders = [], {}, []
-    identity = None
+    identity, history = None, None
     for index, stage in enumerate(record['stages']):
         folder = Path(stage['evidence_directory'])
         if not folder.is_absolute() or folder.resolve(strict=True) != folder or folder in folders:
@@ -410,12 +416,14 @@ def verified_stages(output, record):
         if (fresh['status'] != PASSED[index] or fresh.get('image_id') != record['image_id']
                 or fresh.get('live_enabled') is not False):
             raise ValueError('CANDIDATE_STAGE_NO_LONGER_PASSES:' + STAGES[index])
+        if index == 0:
+            history = fresh['result']
         checked.append({'stage': STAGES[index], 'status': fresh['status'],
                         'evidence_directory': str(folder), 'receipt_sha256': host.digest(receipt)})
     if (json.loads((output / 'candidate.json').read_bytes()) != record
             or any(path.read_bytes() != contents for path, contents in sources.items())):
         raise ValueError('CANDIDATE_EVIDENCE_CHANGED_DURING_READ')
-    return checked
+    return checked, history
 
 
 def status(output):
@@ -424,9 +432,13 @@ def status(output):
     if record['version'] != 'paper-candidate-check-v1' or record['unit'] != output.name + '.service':
         raise ValueError('CANDIDATE_RECEIPT_REQUIRED')
     result = dict(record, observed_at=datetime.now(UTC).isoformat())
+    # Derived fields belong only to this read, even if someone saved an old response.
+    result.pop('verified_stages', None)
+    result.pop('history_measurements', None)
     if record['status'] == 'BOUNDED_CHECKS_PASSED':
         try:
-            result['verified_stages'] = verified_stages(output, record)
+            stages, history = _verified_candidate(output, record)
+            result.update(verified_stages=stages, history_measurements=history_measurements(history))
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
             result.update(status='INCOMPLETE', reason='CANDIDATE_PREREQUISITES_UNVERIFIED',
                           verification_error_class=type(exc).__name__)
@@ -448,7 +460,19 @@ def status(output):
     return result
 
 
-def failure_detail(active):
+def history_measurements(history):
+    """Summarize the same reverified history, without another Docker or database read."""
+    financial = history['financial_history']
+    samples = {'seed': history['seed_memory'], 'setup': history['preparation_memory'],
+               'financial': financial['cgroup_memory']}
+    samples.update((case['right'], case['cgroup_memory']) for case in history['cases'])
+    return dict(financial_detail(financial), final_accounting=financial['final_accounting'],
+                observation_count=len(financial['observations']),
+                memory_limit_bytes=financial['cgroup_memory']['max_bytes'],
+                lifetime_peak_bytes_at_phase={name: sample['peak_bytes'] for name, sample in samples.items()})
+
+
+def financial_detail(active):
     """Summarize retained counters only. Never decide a gate from a partial run."""
     def counters(row, keys):
         return {k: row[k] for k in keys if isinstance(row, dict) and type(row.get(k)) is int
@@ -458,16 +482,24 @@ def failure_detail(active):
         value = row.get(key) if isinstance(row, dict) else None
         return value if type(value) in (int, float) and minimum < value <= CONTROLLER_TIMEOUT_SECONDS else None
 
-    detail = counters(active, ('entry_halted_at_stop', 'decision_slots', 'model_calls'))
+    detail = counters(active, ('entry_halted_at_stop', 'decision_slots', 'model_calls',
+                               'completed_round_trips', 'overlapping_steps', 'reader_overlapping_steps'))
     orders = counters(active.get('orders'), ('SUBMITTING', 'UNKNOWN', 'PREPARED', 'OPEN', 'PARTIAL',
                                             'FILLED', 'REJECTED', 'CANCELED', 'EXPIRED'))
     if orders:
         detail['orders'] = orders
     rows = active.get('observations')
     if isinstance(rows, list):
-        reads = [v for row in rows if (v := seconds(row, 'read_seconds')) is not None]
-        if reads:
-            detail['max_read_seconds'] = max(reads)
+        for number, row in enumerate(rows, 1):
+            if not isinstance(row, dict):
+                continue
+            for name, duration in (('max_read_seconds', seconds(row, 'read_seconds')),
+                                   ('max_publication_seconds', seconds(row, 'publication_seconds')),
+                                   ('max_capture_seconds', seconds(row.get('source_capture'), 'read_seconds'))):
+                if duration is not None and duration > detail.get(name, 0):
+                    detail[name] = duration
+                    if name == 'max_read_seconds':
+                        detail['max_read_observation'] = number
     entries = active.get('entries')
     if isinstance(entries, list) and entries:
         detail['entry_attempts'] = len(entries)
@@ -479,12 +511,16 @@ def failure_detail(active):
                 continue
             status = entry.get('transport_status')
             if status == 'COMPLETE':
-                ratios.append(remaining / transport)
+                ratios.append((remaining / transport, index))
             if index == len(entries) - 1 and status in ('COMPLETE', 'FAILED', 'INTERRUPTED'):
                 detail['last_entry'] = dict(counters(entry, ('slot',)), transport_status=status,
                     remaining_at_spawn_seconds=remaining, transport_seconds=transport)
         if ratios:
-            detail['min_completed_budget_ratio'] = min(ratios)
+            ratio, index = min(ratios)
+            detail['min_completed_budget_ratio'] = ratio
+            slot = counters(entries[index], ('slot',))
+            if slot:
+                detail['min_completed_budget_slot'] = slot['slot']
     return detail
 
 
@@ -510,7 +546,7 @@ def summary(record):
         if isinstance(active.get('observations'), list):
             view['active']['observations'] = len(active['observations'])
         if result.get('active_case') == 'FINANCIAL_HISTORY' and active.get('status') == 'FAILED':
-            view['failure_detail'] = failure_detail(active)
+            view['failure_detail'] = financial_detail(active)
         financial = result.get('financial_history') or {}
         view['financial'] = pick(financial, 'status orders model_calls decision_slots completed_round_trips final_accounting')
         view['cases'] = [pick(case, 'right status final_accounting') for case in result.get('cases', [])]

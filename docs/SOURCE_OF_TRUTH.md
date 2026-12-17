@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.308. December 17, 2026, New York. Acceptance still requires a
+Version 1.309. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -25,7 +25,9 @@ one isolated diagnostic with pinned harness `65cebcf` using the
 [Evidence checks](PAPER_RECEIPT_VALIDATION_20261217.md) at `d8cd701` require
 the full workload, consistent stage identities, raw execution and reader times,
 matching memory samples and stopped financial, publication and checkpoint results.
-Recheck any apparent success with the updated verifier before progression.
+Recheck any apparent success with the current branch verifier before progression.
+It now [reports the measurements](PAPER_RECEIPT_VALIDATION_20261217.md#operator-measurements)
+from the same three verified receipts without changing their identity.
 The [reduced local fixture](PAPER_RECEIPT_VALIDATION_20261217.json) verified
 90 timing pairs and reopened flat. It used 250 input pairs and lacks target
 memory measurements. The full financial gate correctly stayed closed.
