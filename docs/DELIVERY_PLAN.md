@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: finish same-image bounded qualification (December 16)
+## Current work: finish same-image bounded qualification (December 17)
 
 Acceptance remains a complete session with reconciled trades, adequate operating
 margin and demonstrated recovery from expected failures. Feature additions and
@@ -24,15 +24,15 @@ The independent margin failure was 11.21% headroom against 20% required.
 Preserve `trade-bot-candidate-wo6jkjco`, `trade-bot-recovery-check-8jhxpi2p`,
 `trade-bot-candidate-fslrvcy6` and `trade-bot-recovery-check-t62go52u`.
 
-Use [repaired harness](PAPER_RECOVERY_MEMORY_20261216.md)
-`d5c1181d883c587dc31bce1f5a5d2da8241282a8` with runtime `0126433ae39f4e960718caf771af5f3d63afe969`
-and image `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`.
-The new layout checks the shared evaluator before expensive work. Setup
-exits before trading, with a single 1,200-second budget and cumulative
-container memory accounting. The [local diagnostic](PAPER_RECOVERY_MEMORY_LOCAL_20261216.json)
-verified six round trips and stopped accounting. It cannot establish server
-memory or recovery. The [operator page](PAPER_NEXT_SESSION.md) owns the one
-new bounded action. Preserve the 2 CPU/2 GiB contract and all workload volumes.
+The [third host attempt](PAPER_PREPARATION_HOST_20261217.json) used
+[harness](PAPER_RECOVERY_MEMORY_20261216.md) `d5c1181` with runtime
+`0126433ae39f4e960718caf771af5f3d63afe969` and image
+`sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`.
+It stopped at the 20% margin check before trading, with 15.68% headroom.
+Preserve `trade-bot-candidate-7g8es9kl` and `trade-bot-recovery-check-_6xuy8vn`.
+Distinguish seeding from stopped migration on matching offline inputs.
+Keep one cumulative cgroup peak, the 1,200-second aggregate financial budget,
+2 CPU/2 GiB and the full workload. No unchanged retry or duration launch.
 
 Require all combined operating-margin checks, at least 20% cgroup memory headroom
 with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated

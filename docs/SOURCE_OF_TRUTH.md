@@ -1,11 +1,17 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.303. December 17, 2026, New York. Acceptance still requires a
+Version 1.304. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
-The operator confirmed `STARTED` for `trade-bot-candidate-7g8es9kl`.
-Its outcome is pending. The [readiness review](TRADING_SYSTEM_REVIEW_20261217.md)
+[Operator evidence](PAPER_PREPARATION_HOST_20261217.json) confirms
+`trade-bot-candidate-7g8es9kl` **failed** at `PREPARATION_MEMORY_MARGIN_REQUIRED`.
+Setup committed 2,500 input pairs and 10,000 snapshots. The lifetime peak was
+1,810,714,624 bytes, 15.68% headroom with zero limit/OOM events. The parent
+exited 1 before trading or recovery. The inner PREPARED marker is stale.
+Keep this run and all earlier failures. No retry or later gate is active.
+
+The [readiness review](TRADING_SYSTEM_REVIEW_20261217.md)
 records the remaining evidence by delivery step. A separate [offline probe](PAPER_FILL_TIMING_20261217.md)
 shows that the current attempt-time rule can use a quote originating before
 native handoff. Distinguish simulated fill economics from reconciliation.
@@ -55,7 +61,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Repaired controller procedure](PAPER_NEXT_SESSION.md) pins the original image and new harness for measured margin and recovery. Both earlier candidates failed. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). The third attempt stopped at the preparation margin. No further candidate is running on the supplied evidence. |
 | Live reporting consumers | [Daily/soak repair](PAPER_LIVE_CONSUMERS_20261207.md): publication-only active reads, pinned worker/image identity and owner lease during full stopped audit. The [separate reporting harness](PAPER_HARNESS_REUSE_20261207.md) now passes its bound short host check: one round trip, both slots, flat accounting and zero runtime/publication failures. Earlier local failures remain recorded. Daily connected operation and sustained host reporting remain unverified. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
@@ -65,13 +71,13 @@ qualification below does not establish the remaining promotion requirements.
 | Retained-account migration | Repaired helper `445307a` produced `MIGRATION_REHEARSAL_PASSED` on the host: original source read-only/unchanged, copied financial history and configuration unchanged, migrated-copy dashboard published. [Observed evidence](PAPER_MIGRATION_HOST_20261203.json) includes 9,412 events, 7,577 snapshots and 2,520 archived timing rows. The original account remains v1. The prior startup failure remains historical evidence. |
 | Short offline lifecycle | Operator output now verifies `fa21f7a` single entry and three fresh repeated-entry trials in the same immutable image under 2 CPU/2 GiB. All three series trials completed one round trip, verified flat accounting and their terminal evidence, with 3.709–3.886 seconds of native handoff margin; series exit 0, no restarts/OOM. [Exact host evidence](PAPER_ENTRY_SERIES_HOST_20261203.json). The failed `40859aa` proof and its retained `SQLITE_BUSY` remain failed historical evidence. [Repair and limits](PAPER_REPORT_CONTENTION_20261203.md). |
 | Same-owner recovery | [Continuous December 3 checks](PAPER_CONTINUOUS_RECOVERY_20261203.md) complete three paid round trips per CALL/PUT account through the actual controller, normal five-minute slots, two abrupt restarts, unknown/held recovery and concurrent publication/reporting, with no clock jumps. Both finish verified flat with exactly six submits and three model charges. [Host evidence](PAPER_RECOVERY_HOST_20261203.json) now verifies the same cases in the qualified image at 2 CPU/2 GiB: exit 0, no restarts/OOM or memory-limit events, cumulative peak 1,546,031,104 bytes. Supported financial history and full-day checks remain open. The earlier manually driven checks remain historical evidence. |
-| Declared history workload | The [retry](PAPER_RECOVERY_MEMORY_HOST_20261216.json) verified flat financial history but recorded only 11.21% headroom and stopped before recovery. The [local repair test](PAPER_RECOVERY_MEMORY_LOCAL_20261216.json) passed the accelerated workload. Target qualification remains open. |
+| Declared history workload | [Latest failure](PAPER_PREPARATION_HOST_20261217.json) measured 15.68% headroom during setup alone. The [prior 11.21% result](PAPER_RECOVERY_MEMORY_HOST_20261216.json) includes trading, so the two peaks cover different workloads. |
 | Duration qualification | [Declared workload](PAPER_DURATION_GATE_20261207.md): six hourly lifecycles on one continuous owner. The [d2bbcb7 attempt](PAPER_DURATION_FAILURE_HOST_20261215.json) fails after 5h 1m 36s. Its last successful report records six round trips and twelve fills; stopped accounting and complete duration are not established. The repaired application requires new-image bounded qualification before duration. |
 | Memory | Repaired single-entry peak was 1,108,168,704 bytes; series container-lifetime peak reached 1,601,036,288 of 2,147,483,648 bytes, with no limit/OOM events and 546,447,360 bytes peak headroom. These are bounded fixture results, not steady-state/history-growth evidence or independent per-trial memory peaks. Earlier long-run OOM/pressure findings remain relevant. |
 | Host capacity | Operator output confirms 2 CPUs, 3.8 GiB total/3.1 GiB available RAM, no swap and a larger root filesystem. Installed release, timer and review hold remain. [Resize observation](PAPER_HOST_RESIZE_20261130.json). Later [SHADOW health output](PAPER_SHADOW_HEALTH_20261130.json) shows a current heartbeat and retained HALTED `APITimeoutError` for an old synthetic slot, with no restarts/OOM; it does not establish a new resize fault. No PAPER worker was listed. Next worker allowance is 2 vCPU/2 GiB, not deployed. |
 | Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |
 | Provider and strategies | [Operator output](PAPER_PROVIDER_HOST_20261203.json) now verifies `CATALOG_CAPTURED` for December 4 and December 11 using the same repaired `b6c3b15` image, eight provider tool calls each. The [schema repair](PAPER_SCHEMA_IDENTITY_20261203.md) requires outer/nested equity identity agreement. Both captures explicitly report `all_fresh_at_capture=false`, `trading_ready=false`; sustained fresh feed, strategy inputs and connected lifecycle remain unverified. The original owner still reports FAILED/review required at revision 9,412. |
-| Current change | [Harness-only import repair](PAPER_RECOVERY_IMPORT_20261216.md), with a fresh isolated-process regression. The application, original deadlines, financial controls and target resource limits remain unchanged. Bounded qualification is still required before duration. |
+| Current change | Isolate and measure stopped preparation cost. Keep all deadlines, financial controls, resource limits and the original runtime image. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify
