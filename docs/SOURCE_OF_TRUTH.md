@@ -1,10 +1,18 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.315. December 17, 2026, New York. Acceptance still requires a
+Version 1.316. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
-[Operator status](PAPER_SPLIT_RECOVERY_HOST_20261217.json) for
+[Operator launch](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json) confirms
+**STARTED** for `trade-bot-candidate-txlcy3pb` with runtime `0126433`,
+harness `4555787`, pinned image selection and `row-checkpoint-v1`.
+The response does not include image ID, elapsed time, current capacity
+or a stage result. The one authorization is used. Only the [status
+read](PAPER_NEXT_SESSION.md) is pending. Host qualification remains open.
+Keep the review hold, all evidence and the original financial settings.
+
+[Prior operator status](PAPER_SPLIT_RECOVERY_HOST_20261217.json) for
 `trade-bot-candidate-7ujqcjsv` confirms **FAILED** in CALL with
 `UNEXPECTED_LIFECYCLE_PROCESS_EXIT`. The [launch](PAPER_SPLIT_LAUNCH_HOST_20261217.json)
 and status agree on runtime `0126433`, harness `65cebcf` and `row-checkpoint-v1`.
@@ -24,10 +32,7 @@ without a duplicate submission, reopened a held position and ended flat
 after three synthetic round trips. Ten stopped databases passed integrity
 checks with unchanged hashes. These local runs used sampled process memory.
 The ten ordinary acknowledgment timestamps still equal their attempt times.
-Host qualification remains open. The operator authorized **one** bounded
-offline candidate with harness `4555787`, the retained runtime and the same
-image. [Operator procedure](PAPER_NEXT_SESSION.md). No launch receipt yet.
-Keep all evidence and the review hold. No further attempts are authorized.
+
 The [two offline startup samples](PAPER_SPLIT_RECOVERY_20261217.md#offline-call-startup-and-held-exit)
 reached two dashboard reads each. At their deliberate stops both held one
 position with a sell working. One full-size copy reopened, excluded a second
