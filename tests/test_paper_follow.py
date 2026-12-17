@@ -57,6 +57,8 @@ def flow(tmp_path, monkeypatch):
     def start(path, *, profile, **kwargs):
         step('start-' + profile)
         assert path == checkout
+        stage = 'reporting' if profile == 'entry' else 'duration'
+        assert json.loads(receipt.read_bytes())['storage_forecasts'][-1]['stage'] == stage
         expected = dict(pinned, resource_profile=m.host.resources.PAPER, use_harness=True,
                         activity_profile=m.host.ACTIVITY_PROFILE)
         if profile == 'duration':
@@ -76,6 +78,7 @@ def flow(tmp_path, monkeypatch):
 
     def release(path, target, **kwargs):
         step('release')
+        assert json.loads(receipt.read_bytes())['storage_forecasts'][-1]['stage'] == 'release'
         assert path == checkout and target == '2026-12-11'  # Still Friday evening in New York.
         assert kwargs == dict(pinned, duration=tmp_path / 'duration')
         folder = tmp_path / 'release'
@@ -83,6 +86,9 @@ def flow(tmp_path, monkeypatch):
         return {'status': state.ack, 'evidence_directory': str(folder), 'check_command': 'inspect-release'}
 
     monkeypatch.setattr(m, 'ROOT', source)
+    monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(m.candidate, 'pinned_storage',
+                        lambda root, stage: {'stage': stage, 'status': 'SCENARIO_FITS'})
     monkeypatch.setattr(m, 'datetime', Clock)
     monkeypatch.setattr(m, 'await_candidate', observe)
     monkeypatch.setattr(m.candidate, 'source_identity', state.identities.__getitem__)
@@ -100,6 +106,60 @@ def assert_no_replay(flow):
     with pytest.raises(ValueError, match='NO_REPLAY'):
         m.worker(flow.output)
     assert flow.receipt.read_bytes() == before and flow.calls == calls
+
+
+@pytest.mark.parametrize('stage,stop', [('reporting', 'start-entry'), ('duration', 'start-duration'),
+                                       ('release', 'release')])
+def test_storage_loss_before_each_handoff_preserves_completed_work(flow, monkeypatch, stage, stop):
+    def sample(root, name):
+        assert root == flow.output.parent
+        return {'stage': name, 'status': 'INSUFFICIENT_SPACE' if name == stage else 'SCENARIO_FITS'}
+
+    monkeypatch.setattr(m.candidate, 'pinned_storage', sample)
+    result = m.worker(flow.output)
+    assert flow.calls == ORDER[:ORDER.index(stop)] and not flow.stops
+    assert result['status'] == 'FAILED' and result['reason'] == 'FOLLOW_STORAGE_REQUIRED'
+    assert result['active_stage'] == stage and stage + '_evidence' not in result
+    assert result['storage_forecasts'][-1] == sample(flow.output.parent, stage)
+    count = len(result['storage_forecasts'])
+    assert [s['stage'] for s in result['stages']] == ['candidate', 'reporting', 'duration'][:count]
+    assert result == json.loads(flow.receipt.read_bytes())
+    assert_no_replay(flow)
+
+
+@pytest.mark.parametrize('error', [OSError, ValueError])
+def test_unreadable_storage_at_handoff_stays_unavailable(flow, monkeypatch, error):
+    def unavailable(root, name):
+        raise error('private')
+
+    monkeypatch.setattr(m.candidate, 'pinned_storage', unavailable)
+    result = m.worker(flow.output)
+    assert result['status'] == 'FAILED' and result['reason'] == 'FOLLOW_STORAGE_REQUIRED'
+    sample, = result['storage_forecasts']
+    assert sample['stage'] == 'reporting' and sample['status'] == 'UNAVAILABLE'
+    assert sample['error_class'] == error.__name__ and 'private' not in flow.receipt.read_text()
+    assert flow.calls == ['candidate'] and not flow.stops
+    assert_no_replay(flow)
+
+
+def test_storage_rechecks_are_persisted_before_each_launch(flow, monkeypatch):
+    saved = json.loads(flow.receipt.read_text())
+    saved['storage_forecasts'] = [{'stage': 'reporting', 'status': 'SCENARIO_FITS', 'available_bytes': 1 << 34}]
+    m.host.save(flow.receipt, saved)
+    calls = []
+
+    def sample(root, name):
+        receipt = json.loads(flow.receipt.read_text())
+        assert receipt['active_stage'] == name and len(receipt['storage_forecasts']) == 1 + len(calls)
+        calls.append(name)
+        return {'stage': name, 'status': 'SCENARIO_FITS', 'available_bytes': (1 << 34) - len(calls)}
+
+    monkeypatch.setattr(m.candidate, 'pinned_storage', sample)
+    result = m.worker(flow.output)
+    assert calls == ['reporting', 'duration', 'release']
+    assert [s['available_bytes'] for s in result['storage_forecasts']] == [(1 << 34) - i for i in range(4)]
+    assert flow.calls == ORDER and not flow.stops
+    assert_no_replay(flow)
 
 
 @pytest.mark.parametrize('ack,expected', [('STARTED', 'RELEASE_GATE_STARTED'),

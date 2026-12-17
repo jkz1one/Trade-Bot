@@ -97,6 +97,20 @@ def launch_service(output, unit, action, limit, *options):
     return True
 
 
+def require_storage(output, stage, forecasts):
+    """Measure the evidence volume before a new claim or handoff, never during trading."""
+    if output.parent != host.EVIDENCE or host.EVIDENCE.resolve(strict=True) != host.EVIDENCE:
+        raise ValueError('CANONICAL_EVIDENCE_DIRECTORY_REQUIRED')
+    try:
+        sample = candidate.pinned_storage(host.EVIDENCE, stage)
+    except (OSError, ValueError) as exc:
+        sample = {'stage': stage, 'observed_at': datetime.now(UTC).isoformat(),
+                  'status': 'UNAVAILABLE', 'error_class': type(exc).__name__}
+    forecasts.append(sample)
+    if sample.get('stage') != stage or sample.get('status') != 'SCENARIO_FITS':
+        raise ValueError('FOLLOW_STORAGE_REQUIRED')
+
+
 def start(checkout, run, image_id, provider_session=None):
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
@@ -137,9 +151,12 @@ def start(checkout, run, image_id, provider_session=None):
             raise ValueError('VALID_PROVIDER_SESSION_REQUIRED')
     host.command(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
                   candidate.source_identity(checkout), artifact['release']])
+    forecasts = []
+    require_storage(output, 'reporting', forecasts)
     output.mkdir(mode=0o700)
     host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(source), helper])
     host.save(output / 'follow.json', dict(binding, status='CREATED', stages=[], active_stage=None,
+                                          storage_forecasts=forecasts,
                                           controller_timeout_seconds=TIMEOUT, created_at=datetime.now(UTC).isoformat()))
     started = launch_service(output, unit, 'worker', TIMEOUT)
     return dict(result, status='STARTED' if started else 'LAUNCH_UNCONFIRMED', provider_session=provider_session)
@@ -211,6 +228,8 @@ def provider(output):
         try:
             if offline_binding(record) != record['offline_binding']:
                 raise ValueError('OFFLINE_EVIDENCE_CHANGED')
+            require_storage(output, 'provider', record.setdefault('storage_forecasts', []))
+            host.save(path, record)
             launch = gate.start(Path(record['checkout']), record['provider_session'],
                                 duration=Path(record['duration_evidence']), runtime_checkout=Path(record['runtime_checkout']),
                                 image_id=record['image_id'], reuse=Path(record['offline_evidence']))
@@ -248,6 +267,9 @@ def worker(output):
             if (candidate.source_identity(ROOT) != record['helper_release']
                     or candidate.source_identity(runtime) != record['release']):
                 raise ValueError('FOLLOW_SOURCE_CHANGED')
+            if stage != 'candidate':
+                require_storage(output, stage, record.setdefault('storage_forecasts', []))
+                persist()
 
         owned = None
         previous = candidate.install_signal_handlers()

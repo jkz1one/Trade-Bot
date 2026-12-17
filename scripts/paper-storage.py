@@ -16,6 +16,9 @@ MIB = 1024**2
 # Planning allowances for the pinned offline candidate, independent of capital,
 # not reservations or observed upper bounds. See PAPER_STORAGE_20261217.md.
 GROWTH_MIB = {'history-recovery': 3584, 'entry': 512, 'entry-repeat': 1536}
+# The separate follow controller can retain a report, full soak, copied
+# migration and deferred provider evidence. Never add these to a candidate.
+FOLLOW_MIB = {'reporting': 512, 'duration': 3072, 'release': 1536, 'provider': 512}
 OVERHEAD_MIB = 512
 RESERVE_MIB = 2048
 JOB_INODES = 8192
@@ -24,9 +27,10 @@ RESERVE_INODES = 16384
 
 def forecast(directory, stage='history-recovery'):
     """Assume no reclaimed space. Exclude root-reserved blocks and inodes."""
-    stages = list(GROWTH_MIB)
+    plan = FOLLOW_MIB if stage in FOLLOW_MIB else GROWTH_MIB
+    stages = list(plan)
     remaining = stages[stages.index(stage):]
-    growth = (sum(GROWTH_MIB[name] for name in remaining) + OVERHEAD_MIB) * MIB
+    growth = (sum(plan[name] for name in remaining) + OVERHEAD_MIB) * MIB
     reserve = RESERVE_MIB * MIB
     fs = os.statvfs(directory)
     if (fs.f_frsize <= 0 or fs.f_blocks <= 0 or fs.f_files <= 0
@@ -220,8 +224,19 @@ def inventory(root, *, details=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--details', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--details', action='store_true')
+    mode.add_argument('--forecast', choices=(*GROWTH_MIB, *FOLLOW_MIB),
+                      help='Only sample available space and inodes for this stage and remaining work')
     args = parser.parse_args()
+    if args.forecast:
+        try:
+            value = forecast(EVIDENCE, args.forecast)
+        except (OSError, ValueError) as exc:
+            value = {'stage': args.forecast, 'observed_at': datetime.now(UTC).isoformat(),
+                     'status': 'UNAVAILABLE', 'error_class': type(exc).__name__}
+        print(json.dumps(value, sort_keys=True))
+        return 0 if value['status'] == 'SCENARIO_FITS' else 1
     try:
         os.nice(10)
         value = inventory(EVIDENCE, details=args.details)

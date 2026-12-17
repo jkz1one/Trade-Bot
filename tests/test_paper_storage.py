@@ -117,6 +117,51 @@ def test_capacity_never_counts_privileged_reserve_or_reclamation(tmp_path, monke
         storage.forecast(tmp_path, 'unknown')
 
 
+@pytest.mark.parametrize('stage,mib', [('reporting', 6144), ('duration', 5632),
+                                       ('release', 2560), ('provider', 1024)])
+def test_follow_forecast_only_counts_remaining_follow_stages(tmp_path, monkeypatch, stage, mib):
+    blocks = (mib + 2048) * 1024**2 // 4096
+    sample = SimpleNamespace(f_frsize=4096, f_blocks=blocks * 2, f_bfree=blocks + 12, f_bavail=blocks,
+                             f_files=100000, f_ffree=50000, f_favail=24576)
+    monkeypatch.setattr(storage.os, 'statvfs', lambda path: sample)
+    value = storage.forecast(tmp_path, stage)
+    assert value['status'] == 'SCENARIO_FITS' and value['stage'] == stage
+    assert value['planned_growth_bytes'] == mib * 1024**2
+    assert value['projected_available_bytes'] == value['reserve_bytes'] == 2 * 1024**3
+    assert value['projected_available_inodes'] == value['reserve_inodes'] == 16384
+    sample.f_bavail -= 1
+    assert storage.forecast(tmp_path, stage)['status'] == 'INSUFFICIENT_SPACE'
+    sample.f_bavail += 1
+    sample.f_favail -= 1
+    assert storage.forecast(tmp_path, stage)['status'] == 'INSUFFICIENT_SPACE'
+
+
+@pytest.mark.parametrize('case,verdict', [('fits', 'SCENARIO_FITS'), ('short', 'INSUFFICIENT_SPACE'),
+                                          ('missing', 'UNAVAILABLE')])
+def test_forecast_only_never_scans_or_opens_evidence(tmp_path, monkeypatch, capsys, case, verdict):
+    import sys
+
+    def read(path):
+        assert path == tmp_path
+        if case == 'missing':
+            raise OSError('private')
+        return SimpleNamespace(f_frsize=4096, f_blocks=3000000, f_bfree=3000000, f_bavail=2**21,
+                               f_files=100000, f_ffree=50000, f_favail=24575 if case == 'short' else 24576)
+
+    monkeypatch.setattr(storage, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(storage.os, 'statvfs', read)
+    monkeypatch.setattr(storage.os, 'nice', lambda n: pytest.fail('no inventory work'))
+    monkeypatch.setattr(sys, 'argv', ['paper-storage.py', '--forecast', 'reporting'])
+    assert storage.main() == (0 if case == 'fits' else 1)
+    result = json.loads(capsys.readouterr().out)
+    assert result['status'] == verdict and result['stage'] == 'reporting'
+    assert 'private' not in str(result) and not list(tmp_path.iterdir())
+    monkeypatch.setattr(sys, 'argv', ['paper-storage.py', '--forecast', 'reporting', '--details'])
+    with pytest.raises(SystemExit) as exc:
+        storage.main()
+    assert exc.value.code == 2
+
+
 def test_cli_is_read_only_and_reports_deferred_work(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(storage, 'EVIDENCE', tmp_path)
     monkeypatch.setattr(storage.os, 'nice', lambda _: 10)

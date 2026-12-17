@@ -46,6 +46,8 @@ def queued(tmp_path, monkeypatch):
 
     monkeypatch.setattr(m.os, 'geteuid', lambda: 0)
     monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(m.candidate, 'pinned_storage',
+                        lambda root, stage: {'stage': stage, 'status': 'SCENARIO_FITS'})
     monkeypatch.setattr(m.host, 'command', command)
     monkeypatch.setattr(m.candidate, 'source_identity', lambda p: 'c' * 40 if p == run / 'source' else 'd' * 40)
     monkeypatch.setattr(m.gate.recovery, 'pinned_runtime', lambda h, path, image: {'release': 'a' * 40})
@@ -53,6 +55,25 @@ def queued(tmp_path, monkeypatch):
     state.record = lambda: m.gate.read(output / 'follow.json')
     state.save = lambda **changes: m.host.save(run / 'candidate.json', dict(record, **changes))
     return state
+
+
+def test_shortfall_before_follow_leaves_no_claim_or_service(queued, monkeypatch):
+    before = (queued.run / 'candidate.json').read_bytes()
+    monkeypatch.setattr(m.candidate, 'pinned_storage',
+                        lambda root, stage: {'stage': stage, 'status': 'INSUFFICIENT_SPACE'})
+    with pytest.raises(ValueError, match='FOLLOW_STORAGE_REQUIRED'):
+        queued.start()
+    assert not queued.output.exists() and not queued.launches
+    assert (queued.run / 'candidate.json').read_bytes() == before
+
+
+def test_claim_survives_later_storage_loss_without_launch_or_resampling(queued, monkeypatch):
+    assert queued.start()['status'] == 'STARTED'
+    before = (queued.output / 'follow.json').read_bytes()
+    assert queued.record()['storage_forecasts'] == [{'stage': 'reporting', 'status': 'SCENARIO_FITS'}]
+    monkeypatch.setattr(m.candidate, 'pinned_storage', lambda *a: pytest.fail('existing claim'))
+    assert queued.start()['status'] == 'ALREADY_QUEUED'
+    assert len(queued.launches) == 1 and (queued.output / 'follow.json').read_bytes() == before
 
 
 @pytest.mark.parametrize('lost', [True, False])
@@ -374,6 +395,23 @@ def test_calendar_handoff_only_once_after_offline_passes(closed, monkeypatch, lo
     with pytest.raises(ValueError, match='NO_REPLAY'):
         m.provider(closed.output)
     assert len(called) == 1
+
+
+def test_deferred_provider_rechecks_space_after_calendar_wait(closed, monkeypatch):
+    closed.reserve()
+    closed.persist()
+    closed.clock.now_local = '2026-12-14T10:05:01'
+    monkeypatch.setattr(m.candidate, 'pinned_storage',
+                        lambda root, stage: {'stage': stage, 'status': 'INSUFFICIENT_SPACE'})
+    attempts = []
+    monkeypatch.setattr(m.gate, 'start', lambda *a, **kw: attempts.append('launch'))
+    result = m.provider(closed.output)
+    assert not attempts
+    assert result['status'] == 'FAILED' and result['reason'] == 'FOLLOW_STORAGE_REQUIRED'
+    assert result['storage_forecasts'][-1]['stage'] == 'provider'
+    assert result['release_evidence'] == result['offline_evidence']
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        m.provider(closed.output)
 
 
 @pytest.mark.parametrize('damage', ['early', 'image', 'missing', 'different', 'attempted', 'changed', 'foreign', 'unconfirmed'])
