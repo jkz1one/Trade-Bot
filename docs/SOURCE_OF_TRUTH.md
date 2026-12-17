@@ -15,6 +15,11 @@ recovery case completed. Entry and entry-repeat were never reached.
 exit from the child failure. Read the retained CALL phase once using the
 [operator procedure](PAPER_NEXT_SESSION.md). Keep all evidence and the hold.
 Do not relaunch, edit retained sources or start a later check.
+The [two offline startup samples](PAPER_SPLIT_RECOVERY_20261217.md#offline-call-startup-and-held-exit)
+reached two dashboard reads each. At their deliberate stops both held one
+position with a sell working. One full-size copy reopened, excluded a second
+writer and reconciled with two submissions and entry still halted. The exit
+remained open. Neither probe establishes the server cause or crash recovery.
 The retained checker has a [status race](PAPER_CANDIDATE_STATUS_20261217.md)
 when a controller exits during a read. The current branch rechecks the
 receipt after the service query. No such race has been observed on this host.
