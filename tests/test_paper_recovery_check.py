@@ -68,6 +68,35 @@ def test_create_command_mounts_only_disposable_data_and_fixed_readonly_test_file
     assert '/source' not in str(mounts) and '/auth' not in str(mounts)
 
 
+def test_stopped_file_advice_is_narrow_read_only_and_optional(tmp_path, monkeypatch):
+    owner = tmp_path / 'owner'
+    owner.mkdir()
+    journal = owner / 'options.db'
+    journal.write_bytes(b'stopped source')
+    other = owner / 'unrelated.db'
+    other.write_bytes(b'retained')
+    (owner / 'options.db.authority.db').symlink_to(other)
+    seen = []
+    def advise(fd, offset, length, kind):
+        assert (offset, length, kind) == (0, 0, probe.os.POSIX_FADV_DONTNEED)
+        assert probe.fcntl.fcntl(fd, probe.fcntl.F_GETFL) & probe.os.O_ACCMODE == probe.os.O_RDONLY
+        seen.append(probe.os.read(fd, 100))
+        raise OSError(95, 'unsupported')
+    monkeypatch.setattr(probe.os, 'posix_fadvise', advise)
+    result = probe.advise_closed_files(tmp_path)
+    assert result['owner/options.db'] == {'advice_errno': 95}
+    assert seen == [b'stopped source']
+    assert journal.read_bytes() == b'stopped source' and other.read_bytes() == b'retained'
+
+
+def test_actual_file_advice_preserves_stopped_journal(tmp_path):
+    (tmp_path / 'owner').mkdir()
+    path = tmp_path / 'owner/options.db'
+    path.write_bytes(b'x' * 16384)
+    assert probe.advise_closed_files(tmp_path) == {'owner/options.db': {'advised_bytes': 16384}}
+    assert path.read_bytes() == b'x' * 16384
+
+
 def completed():
     case = {'controller': 'CONTINUOUS', 'status': 'LOCAL_CONTINUOUS_RECOVERY_PASSED',
             'application_manifest_sha256': 'a' * 64, 'final_accounting': 'VERIFIED_FLAT',
@@ -169,6 +198,9 @@ def financial_completed():
         'publication_check': publication_completed(),
         'cgroup_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1500 * 1024**2,
                           'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
+        'preparation_pid': 11,
+        'preparation_memory': {'status': 'OBSERVED', 'max_bytes': 2 * 1024**3, 'peak_bytes': 1200 * 1024**2,
+                               'events': {'max': 0, 'oom': 0, 'oom_kill': 0}},
         'history_inputs': 2500, 'history_snapshots': 10000, 'overlapping_steps': 90,
         'reader_overlapping_steps': 80,
         'reader_process': {'pid': 19, 'owner_pid': 1},
@@ -217,7 +249,8 @@ def publication_completed():
                 'attempts': 1, 'retries': 0}} for index in (1, 2, 3)]}
 
 
-@pytest.mark.parametrize('damage', ['none', 'missing', 'limit_event', 'headroom', 'zero', 'wrong_limit'])
+@pytest.mark.parametrize('damage', ['none', 'missing', 'limit_event', 'headroom', 'zero', 'wrong_limit',
+                                    'setup_absent', 'same_owner', 'peak_reset', 'target_host'])
 def test_combined_financial_host_gate_requires_measured_memory_margin(damage):
     value = financial_completed()
     memory = value['cgroup_memory']
@@ -226,6 +259,10 @@ def test_combined_financial_host_gate_requires_measured_memory_margin(damage):
     elif damage == 'headroom': memory['peak_bytes'] = 1800 * 1024**2
     elif damage == 'zero': memory['peak_bytes'] = 0
     elif damage == 'wrong_limit': memory['max_bytes'] = 3 * 1024**3
+    elif damage == 'setup_absent': del value['preparation_memory']
+    elif damage == 'same_owner': value['preparation_pid'] = value['reader_process']['owner_pid']
+    elif damage == 'peak_reset': memory['peak_bytes'] = 1100 * 1024**2
+    elif damage == 'target_host': memory['peak_bytes'] = 1906663424
     assert probe.financial_passed(value) is (damage == 'none')
 
 
@@ -234,6 +271,8 @@ def test_new_candidate_recovery_cannot_discard_lifetime_memory_pressure():
     manifest['financial_history_profile'] = probe.FINANCIAL_PROFILE
     result['financial_history'] = financial_completed()
     assert probe.passed(result, manifest)
+    result['cases'][1]['cgroup_memory']['peak_bytes'] = 1300 * 1024**2
+    assert not probe.passed(result, manifest)
     result['cases'][1]['cgroup_memory']['peak_bytes'] = 1800 * 1024**2
     assert not probe.passed(result, manifest)
 
@@ -381,20 +420,22 @@ def test_cold_checkpoint_proof_reads_real_stopped_pair_without_modifying_it(tmp_
     assert before == {p.name: p.read_bytes() for p in owner.iterdir()}
 
 
-@pytest.mark.parametrize('financial', ['absent', 'passed', 'failed', 'changed', 'incomplete', 'memory'])
+@pytest.mark.parametrize('financial', ['absent', 'passed', 'failed', 'changed', 'incomplete', 'memory',
+                                      'setup_memory', 'active_memory', 'call_memory', 'expired'])
 def test_worker_passes_checkpoint_profile_to_both_cases(tmp_path, monkeypatch, financial):
     result, manifest = history_completed()
     manifest.update(storage_profile=probe.STORAGE_PROFILE, image_id='sha256:' + 'a' * 64)
     for case in result['cases']:
         case['storage_profile'] = probe.STORAGE_PROFILE
         case['final']['counts']['execution_model_calls'] = 3
+    fail_sample = {'memory': 1, 'setup_memory': 2, 'active_memory': 3, 'call_memory': 4}.get(financial)
     runner = tmp_path / 'runner.py'
     runner.write_text('''import importlib.util, json
 from pathlib import Path
 CASES=json.loads(''' + repr(json.dumps(result['cases'])) + ''')
 SOAK=''' + repr(str(probe.ROOT / 'scripts/paper-soak.py')) + '''
 MEMORY=''' + repr({'status': 'OBSERVED', 'max_bytes': 2 * 1024**3,
-                  'peak_bytes': (1800 if financial == 'memory' else 1500) * 1024**2,
+                  'peak_bytes': 1500 * 1024**2,
                   'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}) + '''
 def module(name):
     assert name=='paper-soak'
@@ -402,7 +443,12 @@ def module(name):
     loaded=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(loaded)
     loaded.validate=lambda *a: {'application_manifest_sha256':'a'*64}
-    loaded._memory.cgroup_memory=lambda: MEMORY
+    samples=iter(range(1,10))
+    def sample():
+        if next(samples) == ''' + repr(fail_sample) + ''':
+            MEMORY['peak_bytes']=1906663424
+        return dict(MEMORY)
+    loaded._memory.cgroup_memory=sample
     return loaded
 def run(output, *, right, fault, continuous, history_profile, storage_profile):
     assert continuous and history_profile=='retained-flat-history-v1'
@@ -414,9 +460,21 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
     return case
 ''')
     workload, checker = tmp_path / 'workload.py', tmp_path / 'check.py'
-    workload.write_text('fixture'); checker.write_text('fixture')
+    workload.write_text('fixture')
+    source = Path(probe.__file__)
+    checker.write_bytes(source.read_bytes())
+    # Recreate only the read-only /workload Python mounts. A helper present
+    # in the checkout must not hide a missing worker bind mount.
+    for src, (target, writable) in probe.mounts(tmp_path).items():
+        if target.startswith('/workload/') and target.endswith('.py'):
+            assert not writable
+            path = Path(target)
+            assert Path(src).name == path.name
+            if path.name != 'check.py':
+                Path(src).write_bytes(source.with_name(path.name).read_bytes())
+    monkeypatch.setattr(probe, '__file__', str(checker))
     monkeypatch.setattr(probe, 'OVERLAYS', {'runner.py': str(runner), 'workload.py': str(workload)})
-    manifest['files'] = {p.name: probe.sha(p) for p in (runner, workload, checker)}
+    manifest['files'] = {p.name: probe.sha(p) for p in tmp_path.glob('*.py')}
     helper = tmp_path / 'helper'
     if financial != 'absent':
         for name in probe.FINANCIAL_FILES:
@@ -428,14 +486,21 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
         if financial == 'changed':
             (helper / probe.FINANCIAL_FILES[0]).write_text('changed child workload')
     launches = []
+    from types import SimpleNamespace
+    times = iter([10, 10, 1211 if financial == 'expired' else 610])
+    monkeypatch.setattr(probe, 'time', SimpleNamespace(monotonic=lambda: next(times)))
     def child(args, **kwargs):
         launches.append(args)
-        assert kwargs['timeout'] == probe.FINANCIAL_TIMEOUT_SECONDS
+        action = 'prepare' if len(launches) == 1 else 'run_prepared'
+        assert f'from integrated_history_check import {action};{action}(' in args[-1]
+        assert kwargs['timeout'] == probe.FINANCIAL_TIMEOUT_SECONDS - 600 * (len(launches) - 1)
         assert kwargs['check'] is True and args[1:4] == ['-I', '-W', 'error']
         if financial == 'failed':
             raise probe.subprocess.CalledProcessError(1, args)
         folder = tmp_path / 'evidence/financial-history'
-        folder.mkdir()
+        if action == 'prepare':
+            folder.mkdir()
+            return
         value = financial_completed()
         if financial == 'incomplete':
             value['decision_slots'] = 71
@@ -444,25 +509,35 @@ def run(output, *, right, fault, continuous, history_profile, storage_profile):
     manifest_path = tmp_path / 'manifest.json'
     manifest_path.write_text(json.dumps(manifest))
     def mapped(path):
-        return {'/workload/manifest.json': manifest_path, '/workload/check.py': checker,
-                '/evidence': tmp_path / 'evidence', '/opt/trade-bot': helper}.get(str(path), Path(path))
+        if str(path).startswith('/workload/'):
+            return tmp_path / Path(path).name
+        return {'/evidence': tmp_path / 'evidence', '/opt/trade-bot': helper}.get(str(path), Path(path))
     monkeypatch.setattr(probe, 'Path', mapped)
     monkeypatch.setattr(probe, 'checkpoint_proof', lambda p: {
         'version': 'execution-row-checkpoint-v1', 'restore': {'status': 'VERIFIED'}, 'source_unchanged': True,
         'files_sha256': {n: 'e' * 64 for n in ('options.db', 'options.db.authority.db')}})
     (tmp_path / 'evidence').mkdir()
-    if financial in ('failed', 'changed', 'incomplete', 'memory'):
-        with pytest.raises((probe.subprocess.CalledProcessError, ValueError)):
+    if financial not in ('absent', 'passed'):
+        with pytest.raises((probe.subprocess.CalledProcessError, ValueError, TimeoutError)):
             probe.worker()
         saved = json.loads((tmp_path / 'evidence/result.json').read_text())
-        assert saved['status'] == 'FAILED' and saved['cases'] == []
-        assert len(launches) == int(financial != 'changed')
-        assert not (tmp_path / 'evidence/call').exists()
+        assert saved['status'] == 'FAILED'
+        assert len(saved['cases']) == int(financial == 'call_memory')
+        assert len(launches) == {'changed': 0, 'memory': 0, 'setup_memory': 1, 'failed': 1, 'expired': 1}.get(financial, 2)
+        assert not (tmp_path / 'evidence/put').exists()
+        assert (tmp_path / 'evidence/call').exists() == (financial == 'call_memory')
+        if 'memory' in financial:
+            assert saved['reason'] == {'memory': 'PREFLIGHT_MEMORY_MARGIN_REQUIRED',
+                                       'setup_memory': 'PREPARATION_MEMORY_MARGIN_REQUIRED',
+                                       'active_memory': 'FINANCIAL_HISTORY_MEMORY_MARGIN_REQUIRED',
+                                       'call_memory': 'RECOVERY_MEMORY_MARGIN_REQUIRED'}[financial]
+        if financial == 'expired':
+            assert saved['reason'] == 'FINANCIAL_HISTORY_DEADLINE'
         if financial == 'incomplete':
             assert saved['financial_history']['decision_slots'] == 71
         return
     finished = probe.worker()
-    assert len(launches) == int(financial == 'passed')
+    assert len(launches) == (2 if financial == 'passed' else 0)
     assert finished['status'] == 'HISTORY_RECOVERY_PASSED'
     assert [case['storage_profile'] for case in finished['cases']] == [probe.STORAGE_PROFILE] * 2
 
@@ -583,6 +658,9 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
     assert manifest['storage_profile'] == storage_profile
     assert manifest['observation_profile'] == probe.OBSERVATION_PROFILE
     assert set(manifest['files']) == probe.STORED_FILES
+    for name in ('tests/integrated_history_check.py', 'tests/test_paper_activity_market.py'):
+        alias, = [key for key, path in manifest['harness_overlay'].items() if path == '/opt/trade-bot/' + name]
+        assert manifest['files'][alias] == manifest['financial_history_files'][name] == probe.sha(probe.ROOT / name)
     assert all(probe.sha(output / name) == digest for name, digest in manifest['files'].items())
     assert (installed / 'account').read_bytes() == b'original retained account'
     assert not any('build' in c or 'archive' in c or 'resume' in c for c in commands)
@@ -630,3 +708,26 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
         assert probe.status(output)['status'] == 'HISTORY_RECOVERY_PASSED'
         (output / 'data/call/owner/options.db').write_bytes(b'changed after verification')
         assert probe.status(output)['status'] == 'FAILED'
+
+
+@pytest.mark.parametrize('damage', ['already_started', 'failed', 'short_history', 'no_padding', 'prior_reads'])
+def test_reused_or_incomplete_setup_rejected_before_native_execution(tmp_path, damage):
+    from integrated_history_check import run_prepared
+
+    state = {'phase': 'PREPARED', 'status': 'RUNNING', 'history_inputs': 2500, 'history_snapshots': 10000,
+             'publication_padding_rows': 68584, 'history_seed': {'collector_attempts': 2500}, 'observations': []}
+    if damage == 'already_started':
+        state['phase'] = 'LIFECYCLE'
+    elif damage == 'failed':
+        state['status'] = 'FAILED'
+    elif damage == 'short_history':
+        state['history_seed']['collector_attempts'] -= 1
+    elif damage == 'no_padding':
+        state['publication_padding_rows'] = 0
+    elif damage == 'prior_reads':
+        state['observations'].append({})
+    path = tmp_path / 'integrated-result.json'
+    path.write_text(json.dumps(state))
+    with pytest.raises(ValueError, match='FRESH_PREPARED_HISTORY_REQUIRED'):
+        run_prepared(tmp_path)
+    assert json.loads(path.read_text()) == state and not (tmp_path / 'owner').exists()

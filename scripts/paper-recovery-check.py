@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run continuous CALL/PUT recovery checks against an explicitly pinned image.
 
-Two explicitly hashed, read-only test files extend the diagnostic harness only.
+Explicitly hashed, read-only test files extend the diagnostic harness only.
 Application code, dependencies, image, original accounts and entry proofs remain
 unchanged. This is a bounded recovery check, not endurance or release approval.
 History diagnostics may pin an unqualified image; they never inherit entry proof.
@@ -16,18 +16,23 @@ import os
 import re
 import signal
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import closing
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OVERLAYS = {'runner.py': '/opt/trade-bot/scripts/paper-lifecycle-check.py',
-            'workload.py': '/opt/trade-bot/tests/continuous_lifecycle.py'}
+            'workload.py': '/opt/trade-bot/tests/continuous_lifecycle.py',
+            'integrated.py': '/opt/trade-bot/tests/integrated_history_check.py',
+            'activity.py': '/opt/trade-bot/tests/test_paper_activity_market.py'}
+CHECK_FILES = ('check.py', 'paper-soak-host.py', 'paper-resources.py', 'paper-artifact.py')
 COMMAND = ['-I', '-W', 'error', '/workload/check.py', 'worker']
-STORED_FILES = {'check.py', 'runner.py', 'workload.py', 'paper-soak-host.py', 'paper-resources.py', 'paper-artifact.py'}
+STORED_FILES = set(CHECK_FILES).union(OVERLAYS)
 HISTORY_PROFILE = 'retained-flat-history-v1'
 STORAGE_PROFILE = 'row-checkpoint-v1'
 OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
@@ -61,7 +66,7 @@ def save(path, value):
 
 def mounts(output):
     return {str(output / 'data'): ('/evidence', True),
-            str(output / 'check.py'): ('/workload/check.py', False),
+            **{str(output / name): ('/workload/' + name, False) for name in CHECK_FILES},
             str(output / 'manifest.json'): ('/workload/manifest.json', False),
             **{str(output / name): (target, False) for name, target in OVERLAYS.items()}}
 
@@ -183,10 +188,9 @@ def start(evidence, checkout, *, history_profile=None, storage_profile=None, run
         capacity = host.resources.require_capacity(host.resources.PAPER)
         output = Path(tempfile.mkdtemp(prefix='trade-bot-recovery-check-', dir=host.EVIDENCE))
         (output / 'data').mkdir(mode=0o700)
-        files = {'check.py': Path(__file__), 'runner.py': ROOT / 'scripts/paper-lifecycle-check.py',
-                 'workload.py': ROOT / 'tests/continuous_lifecycle.py'}
-        files.update({name + '.py': Path(__file__).with_name(name + '.py')
-                      for name in ('paper-soak-host', 'paper-resources', 'paper-artifact')})
+        files = {name: Path(__file__) if name == 'check.py' else Path(__file__).with_name(name)
+                 for name in CHECK_FILES}
+        files.update({name: ROOT / Path(path).relative_to('/opt/trade-bot') for name, path in OVERLAYS.items()})
         for name, source in files.items():
             (output / name).write_bytes(source.read_bytes())
         manifest = {'version': 'paper-continuous-host-v1', 'image_id': prior['image_id'],
@@ -269,7 +273,11 @@ def financial_passed(financial):
         return not (financial['profile'] != FINANCIAL_PROFILE
                     or not publication_passed(financial['publication_check'])
                     or not integrated_passed(financial)
+                    or type(financial['preparation_pid']) is not int or financial['preparation_pid'] <= 0
+                    or financial['preparation_pid'] in (financial['reader_process']['pid'], financial['reader_process']['owner_pid'])
+                    or not memory_passed(financial.get('preparation_memory'))
                     or not memory_passed(financial.get('cgroup_memory'))
+                    or financial['preparation_memory']['peak_bytes'] > financial['cgroup_memory']['peak_bytes']
                     or financial['status'] != 'INTEGRATED_HISTORY_PASSED'
                     or financial['clock'] != 'REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS'
                     or financial['continuous_duration_qualified'] is not False
@@ -336,6 +344,8 @@ def passed(result, manifest):
         cases = result['cases']
         if result['status'] != ('HISTORY_RECOVERY_PASSED' if history_profile else 'CONTINUOUS_RECOVERY_PASSED') or len(cases) != 2:
             return False
+        previous_peak = (result['financial_history']['cgroup_memory']['peak_bytes']
+                         if manifest.get('financial_history_profile') is not None else None)
         for case, right, fault in zip(cases, ('CALL', 'PUT'), ('CRASH_AFTER_ACCEPT', 'LOST_ACK'), strict=True):
             final, memory = case['final'], case['cgroup_memory']
             if (case['right'] != right or case['fault'] != fault or case['controller'] != 'CONTINUOUS'
@@ -354,8 +364,10 @@ def passed(result, manifest):
                     or memory['status'] != 'OBSERVED' or memory['max_bytes'] != 2 * 1024**3
                     or memory['events']['oom'] != 0 or memory['events']['oom_kill'] != 0):
                 return False
-            if manifest.get('financial_history_profile') is not None and not memory_passed(memory):
-                return False
+            if previous_peak is not None:
+                if not memory_passed(memory) or memory['peak_bytes'] < previous_peak:
+                    return False
+                previous_peak = memory['peak_bytes']
             if observation_profile:
                 audit, reads = case['terminal_audit'], case['live_reports']
                 if (set(reads) != {'trade', 'recover', 'protect'}
@@ -443,10 +455,33 @@ def status(output):
             'connected_health': 'UNVERIFIED', 'qualification_ready': False}
 
 
+def advise_closed_files(directory):
+    """Hint only for stopped, disposable fixture files. Never reset cgroup counters."""
+    advised = {}
+    for name in ('owner/options.db', 'owner/options.db.timings.db', 'owner/options.db.authority.db',
+                 'collector/collector.db', 'dashboard/options.db', 'publication/options.db'):
+        try:
+            fd = os.open(directory / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            try:
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                    raise ValueError('REGULAR_FIXTURE_FILE_REQUIRED')
+                os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+                advised[name] = {'advised_bytes': info.st_size}
+            finally:
+                os.close(fd)
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            advised[name] = {'advice_errno': exc.errno}
+    return advised
+
+
 def worker():
     manifest = json.loads(Path('/workload/manifest.json').read_text())
     profiles(manifest.get('history_profile'), manifest.get('storage_profile'))
-    for name, path in {'check.py': '/workload/check.py', **OVERLAYS}.items():
+    siblings = {name: '/workload/' + name for name in CHECK_FILES}
+    for name, path in {**siblings, **OVERLAYS}.items():
         if sha(Path(path)) != manifest['files'][name]:
             raise ValueError('RECOVERY_HARNESS_CHANGED')
     spec = importlib.util.spec_from_file_location('recovery_runner', OVERLAYS['runner.py'])
@@ -471,17 +506,35 @@ def worker():
                            for name, digest in manifest['financial_history_files'].items())):
                 raise ValueError('FINANCIAL_HISTORY_HARNESS_CHANGED')
             result['active_case'] = 'FINANCIAL_HISTORY'
-            save(output / 'result.json', result)
-            bootstrap = ("import importlib.util;from pathlib import Path;"
-                "s=importlib.util.spec_from_file_location('proof','/opt/trade-bot/scripts/paper-soak-proof.py');"
-                "p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();"
-                "import os;os.sched_setaffinity(0,sorted(os.sched_getaffinity(0))[:2]);"
-                "from integrated_history_check import run;run(Path('/evidence/financial-history'))")
-            with (output / 'financial-history.log').open('w') as log:
-                subprocess.run([sys.executable, '-I', '-W', 'error', '-c', bootstrap],
-                    env={k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL') if k in os.environ},
-                    stdout=log, stderr=subprocess.STDOUT, check=True, timeout=FINANCIAL_TIMEOUT_SECONDS)
+            result['preflight_memory'] = cgroup_memory()
+            if not memory_passed(result['preflight_memory']):
+                raise ValueError('PREFLIGHT_MEMORY_MARGIN_REQUIRED')
+            # All setup and native activity share one container, one lifetime
+            # peak and one deadline. No fixture builder survives into trading.
+            deadline = time.monotonic() + FINANCIAL_TIMEOUT_SECONDS
+            with (output / 'financial-history.log').open('x') as log:
+                for action in ('prepare', 'run_prepared'):
+                    result['financial_phase'] = action
+                    save(output / 'result.json', result)
+                    bootstrap = ("import importlib.util;from pathlib import Path;"
+                        "s=importlib.util.spec_from_file_location('proof','/opt/trade-bot/scripts/paper-soak-proof.py');"
+                        "p=importlib.util.module_from_spec(s);s.loader.exec_module(p);p.fixture_imports();"
+                        "import os;os.sched_setaffinity(0,sorted(os.sched_getaffinity(0))[:2]);"
+                        f"from integrated_history_check import {action};{action}(Path('/evidence/financial-history'))")
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError('FINANCIAL_HISTORY_DEADLINE')
+                    subprocess.run([sys.executable, '-I', '-W', 'error', '-c', bootstrap],
+                        env={k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL') if k in os.environ},
+                        stdout=log, stderr=subprocess.STDOUT, check=True, timeout=remaining)
+                    if action == 'prepare':
+                        result['preparation_memory'] = cgroup_memory()
+                        if not memory_passed(result['preparation_memory']):
+                            raise ValueError('PREPARATION_MEMORY_MARGIN_REQUIRED')
+                        result['preparation_file_advice'] = advise_closed_files(output / 'financial-history')
+            result['financial_phase'] = 'verify'
             financial = json.loads((output / 'financial-history/integrated-result.json').read_text())
+            financial['preparation_memory'] = result['preparation_memory']
             financial['checkpoint_proof'] = checkpoint_proof(output / 'financial-history')
             financial['cgroup_memory'] = cgroup_memory()
             result['financial_history'] = financial
@@ -490,6 +543,8 @@ def worker():
                 raise ValueError('FINANCIAL_HISTORY_MEMORY_MARGIN_REQUIRED')
             if not financial_passed(financial):
                 raise ValueError('FINANCIAL_HISTORY_COMPLETION_REQUIRED')
+            result['financial_file_advice'] = advise_closed_files(output / 'financial-history')
+            result['financial_phase'] = 'complete'
         for right, fault in [('CALL', 'CRASH_AFTER_ACCEPT'), ('PUT', 'LOST_ACK')]:
             result['active_case'] = right
             save(output / 'result.json', result)
@@ -506,11 +561,18 @@ def worker():
             case['cgroup_memory'] = cgroup_memory()
             result['cases'].append(case)
             save(output / 'result.json', result)
+            if manifest.get('financial_history_profile') is not None and not memory_passed(case['cgroup_memory']):
+                raise ValueError('RECOVERY_MEMORY_MARGIN_REQUIRED')
+            if right == 'CALL':
+                case['file_advice'] = advise_closed_files(output / 'call')
         result.update(status='HISTORY_RECOVERY_PASSED' if manifest.get('history_profile') else 'CONTINUOUS_RECOVERY_PASSED', active_case=None)
         if not passed(result, manifest):
             raise ValueError('RECOVERY_COMPLETION_EVIDENCE_REQUIRED')
     except BaseException as exc:
         result.update(status='FAILED', error_class=type(exc).__name__)
+        if isinstance(exc, (ValueError, TimeoutError)) and re.fullmatch('[A-Z_]{1,80}', str(exc)):
+            result['reason'] = str(exc)
+        result['failure_memory'] = cgroup_memory()
         raise
     finally:
         save(output / 'result.json', result)

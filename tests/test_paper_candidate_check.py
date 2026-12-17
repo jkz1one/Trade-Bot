@@ -227,7 +227,7 @@ def test_lost_launch_response_preserves_worker_checkpoint_and_returns_inspection
     output = Path(result['evidence_directory'])
     record = json.loads((output / 'candidate.json').read_text())
     assert record['status'] == 'RUNNING' and record['image_id'] == IMAGE
-    assert str(output) in result['check_command']
+    assert str(output) in result['check_command'] and '--summary' in result['check_command']
 
 
 @pytest.mark.parametrize('changed', [False, True])
@@ -617,3 +617,30 @@ def test_qualification_is_never_retried_and_must_fit_original_stage_budget(
     with pytest.raises(TimeoutError, match='CANDIDATE_STAGE_DEADLINE'):
         check.wait_stage(tmp_path, index=1)
     assert calls == ['qualify']
+
+
+def test_compact_status_preserves_failure_and_margin_without_trace_arrays():
+    memory = {'status': 'OBSERVED', 'max_bytes': 2147483648, 'peak_bytes': 1906663424,
+              'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}
+    record = {'status': 'FAILED', 'reason': 'CONTROLLER_FAILED', 'last_stage_result': {
+        'status': 'FAILED', 'worker': {'ExitCode': 1, 'OOMKilled': False},
+        'result': {'status': 'FAILED', 'financial_phase': 'verify', 'error_class': 'ValueError',
+                   'reason': 'FINANCIAL_HISTORY_MEMORY_MARGIN_REQUIRED', 'cases': [],
+                   'financial_history': {'cgroup_memory': memory, 'final_accounting': 'VERIFIED_FLAT'}},
+        'active_case_result': {'observations': [{'trace': True}] * 90, 'native_steps': [1] * 90}}}
+    compact = check.summary(record)
+    assert compact['status'] == 'FAILED' and compact['reason'] == 'CONTROLLER_FAILED'
+    stage = compact['last_stage_result']
+    assert stage['workload']['reason'] == 'FINANCIAL_HISTORY_MEMORY_MARGIN_REQUIRED'
+    assert stage['financial']['final_accounting'] == 'VERIFIED_FLAT'
+    assert stage['lifetime_memory']['financial']['headroom_target_met'] is False
+    assert stage['active'] == {'observations': 90}
+    assert len(record['last_stage_result']['active_case_result']['native_steps']) == 90
+    assert check.summary({'status': 'INCOMPLETE'}) == {'status': 'INCOMPLETE'}
+
+
+def test_compact_status_keeps_entry_trial_verdict():
+    record = {'status': 'RUNNING', 'last_stage_result': {'status': 'RUNNING', 'active_trial': 2,
+              'trials': [{'trial': 1, 'status': 'ENTRY_GATE_PASSED', 'detail': 'omitted'}]}}
+    stage = check.summary(record)['last_stage_result']
+    assert stage['active_trial'] == 2 and stage['trials'] == [{'trial': 1, 'status': 'ENTRY_GATE_PASSED'}]

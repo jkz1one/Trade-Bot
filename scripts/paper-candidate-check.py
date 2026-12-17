@@ -146,7 +146,7 @@ def start(checkout, *, runtime_checkout=None, image_id=None, storage_profile=Non
     return {'status': launch_status, 'release': release, 'harness_release': harness_release,
             'artifact_selection': record['artifact_selection'], 'evidence_directory': str(output),
             'storage_profile': storage_profile,
-            'check_command': f'python3 {source}/scripts/paper-candidate-check.py status --evidence {output}',
+            'check_command': f'python3 {source}/scripts/paper-candidate-check.py status --summary --evidence {output}',
             'scope': 'Entry, entry-series and history/recovery only; no deployment or daily resume',
             'live_enabled': False}
 
@@ -427,6 +427,39 @@ def status(output):
     return result
 
 
+def summary(record):
+    """Compact operator view of a fully checked status, never an alternate verdict."""
+    stage = record.get('last_stage_result')
+    if not stage:
+        return record
+
+    def pick(data, keys):
+        return {k: data[k] for k in keys.split() if isinstance(data, dict) and k in data}
+
+    view = pick(stage, 'status reason error_class restart_count active_trial progress_age_seconds history_progress')
+    view['worker'] = pick(stage.get('worker'), 'Status ExitCode OOMKilled')
+    if 'result' in stage:
+        result = stage.get('result') or {}
+        view['workload'] = pick(result, 'status active_case financial_phase reason error_class')
+        active = stage.get('active_case_result') or {}
+        view['active'] = pick(active, 'status phase error_class diagnostic_error_class elapsed_seconds final_accounting')
+        if isinstance(active.get('observations'), list):
+            view['active']['observations'] = len(active['observations'])
+        financial = result.get('financial_history') or {}
+        view['financial'] = pick(financial, 'status orders model_calls decision_slots completed_round_trips final_accounting')
+        view['cases'] = [pick(case, 'right status final_accounting') for case in result.get('cases', [])]
+        samples = [('setup', result.get('preparation_memory')), ('financial', financial.get('cgroup_memory'))]
+        samples.extend((case['right'], case.get('cgroup_memory')) for case in result.get('cases', []))
+        samples.append(('failure', result.get('failure_memory')))
+        view['lifetime_memory'] = {phase: pick(host.memory_pressure(sample),
+            'status peak_bytes limit_bytes headroom_target_met') for phase, sample in samples if sample is not None}
+    else:
+        view['memory'] = pick(stage.get('memory_pressure'), 'status peak_bytes limit_bytes headroom_target_met')
+        view['progress'] = pick(stage.get('progress'), 'status failure elapsed_seconds')
+        view['trials'] = [pick(trial, 'trial status reason') for trial in stage.get('trials', [])]
+    return dict(record, last_stage_result=view)
+
+
 if __name__ == '__main__':
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -437,10 +470,14 @@ if __name__ == '__main__':
     launch.add_argument('--image-id')
     launch.add_argument('--storage-profile', choices=(recovery.STORAGE_PROFILE,))
     for operation in ('worker', 'status'):
-        sub.add_parser(operation).add_argument('--evidence', type=Path, required=True)
+        command = sub.add_parser(operation)
+        command.add_argument('--evidence', type=Path, required=True)
+        if operation == 'status':
+            command.add_argument('--summary', action='store_true')
     args = parser.parse_args()
     result = start(args.checkout, runtime_checkout=args.runtime_checkout,
                    image_id=args.image_id, storage_profile=args.storage_profile) if args.operation == 'start' else (
         worker(args.evidence) if args.operation == 'worker' else status(args.evidence))
-    print(json.dumps(result, indent=2))
+    compact = args.operation == 'status' and args.summary
+    print(json.dumps(summary(result) if compact else result, indent=2))
     raise SystemExit(0 if result['status'] in ('STARTED', 'RUNNING', 'CREATED', 'BOUNDED_CHECKS_PASSED') else 1)

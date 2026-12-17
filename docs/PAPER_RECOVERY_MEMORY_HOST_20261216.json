@@ -1,0 +1,118 @@
+{
+  "evidence_kind": "OPERATOR_SUPPLIED_COMPACT_STATUS_AND_DOCKER_TRACEBACK",
+  "observed_at": "2026-12-17T04:03:22.773713+00:00",
+  "earlier_candidate_confirmation": {
+    "candidate": "trade-bot-candidate-wo6jkjco",
+    "stage": "trade-bot-recovery-check-8jhxpi2p",
+    "guard_output": "CONFIRMED_SOAK_MEMORY_IMPORT_FAILURE"
+  },
+  "candidate": {
+    "status": "FAILED",
+    "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+    "harness_release": "898963b97912abdcc03bd6034d416e91347c7828",
+    "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+    "artifact_selection": "PINNED_IMAGE",
+    "storage_profile": "row-checkpoint-v1",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-fslrvcy6",
+    "stage_evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-t62go52u",
+    "active_stage": "history-recovery",
+    "error_class": "ValueError",
+    "reason": "CONTROLLER_FAILED",
+    "created_at": "2026-12-16T21:57:59.402548+00:00",
+    "updated_at": "2026-12-16T22:11:56.113284+00:00",
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "full_release_qualified": false
+  },
+  "worker": {
+    "Status": "exited",
+    "Running": false,
+    "OOMKilled": false,
+    "ExitCode": 1,
+    "restart_count": 0,
+    "StartedAt": "2026-12-16T21:58:01.356889534Z",
+    "FinishedAt": "2026-12-16T22:11:54.738167758Z"
+  },
+  "workload": {
+    "status": "FAILED",
+    "active_case": "FINANCIAL_HISTORY",
+    "error_class": "FileNotFoundError",
+    "traceback_locations": [
+      "/workload/check.py:536",
+      "/workload/check.py:489",
+      "/workload/check.py:261",
+      "/workload/check.py:47"
+    ],
+    "exception": "FileNotFoundError: [Errno 2] No such file or directory: '/workload/paper-soak-host.py'",
+    "recovery_cases": []
+  },
+  "history_progress": {
+    "status": "PREPARED",
+    "stage": "COMPLETE",
+    "planned_inputs": 2500,
+    "planned_snapshots": 10000,
+    "completed_inputs": 2500,
+    "completed_snapshots": 10000,
+    "history_committed": true,
+    "elapsed_seconds": 585.8630538592115
+  },
+  "financial_workload": {
+    "status": "INTEGRATED_HISTORY_PASSED",
+    "elapsed_seconds": 823.7364092019852,
+    "final_accounting": "VERIFIED_FLAT"
+  },
+  "financial_memory": {
+    "status": "OBSERVED",
+    "scope": "mounted cgroup v2, including file/tmpfs charges",
+    "current_bytes": 884469760,
+    "peak_bytes": 1906663424,
+    "max_bytes": 2147483648,
+    "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0
+    },
+    "stat": {
+      "anon": 19632128,
+      "file": 833929216,
+      "kernel": 30654464,
+      "pagetables": 143360,
+      "sock": 0,
+      "shmem": 0,
+      "slab": 30436064
+    }
+  },
+  "computed": {
+    "peak_headroom_bytes": 240820224,
+    "peak_headroom_percent": 11.214065551757812,
+    "required_headroom_percent": 20,
+    "maximum_acceptable_peak_bytes": 1717986918,
+    "peak_reduction_required_bytes": 188676506,
+    "headroom_target_met": false
+  },
+  "host_capacity": {
+    "available_logical_cpus": 2,
+    "total_memory_bytes": 4106072064,
+    "available_memory_bytes": 3106299904
+  },
+  "later_host_snapshot": {
+    "available_memory_mib": 2948,
+    "swap_mib": 0,
+    "disk_available_reported": "17G",
+    "disk_used_percent": 80,
+    "largest_files_mib": {
+      "data/financial-history/owner/options.db": 401.6,
+      "data/financial-history/owner/options.db.timings.db": 271.5,
+      "data/financial-history/collector/collector.db": 150.3,
+      "data/financial-history/publication/options.db": 21.1,
+      "data/financial-history/dashboard/options.db": 21.1,
+      "data/financial-history/owner/options.db.authority.db": 3,
+      "data/result.json": 0.1,
+      "data/financial-history/owner/venue.db": 0.1
+    }
+  },
+  "acceptance": "NOT_MET"
+}

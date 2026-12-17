@@ -161,24 +161,18 @@ def test_stock_candidates_reject_entry_cutoff_without_invalid_proposal(fixture_m
         feed.close()
 
 
-def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, monkeypatch):
-    f = fixture_market
-    slots = f.proof.module('paper-soak-host').activity_slots('duration')
+def prepare_market(f):
+    """Close every setup handle before the first measured owner starts."""
     key = f.root / 'synthetic-key'
     key.write_text('offline-never-transmitted')
     key.chmod(0o600)
     owner = f.root / 'owner'
     now = [worker.BASE]
-    anchor, measuring = [time.monotonic()], [False]
+
     def clock():
-        if measuring[0]:
-            return now[0] + timedelta(seconds=time.monotonic() - anchor[0])
         now[0] += timedelta(microseconds=1)
         return now[0]
-    def advance(at):
-        # Jump only between fixture deliveries. Selection, payment, reservation
-        # and native acceptance must consume their real original lease budget.
-        now[0], anchor[0], measuring[0] = at, time.monotonic(), True
+
     history_inputs = getattr(f, 'history_inputs', 0)
     if history_inputs:
         now[0] -= timedelta(minutes=5, seconds=history_inputs * f.policy.poll_seconds)
@@ -201,6 +195,25 @@ def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, 
                 initial.c.engine.journal, f.publication_padding_mib)
     for migration in (telemetry_store, packet_history, incremental_restore):
         migration.migrate_stopped(owner / 'options.db', now=clock())
+    return now[0]
+
+
+def test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, monkeypatch):
+    f = fixture_market
+    slots = f.proof.module('paper-soak-host').activity_slots('duration')
+    owner = f.root / 'owner'
+    history_inputs = getattr(f, 'history_inputs', 0)
+    now = [f.prepared_at if hasattr(f, 'prepared_at') else prepare_market(f)]
+    anchor, measuring = [time.monotonic()], [False]
+    def clock():
+        if measuring[0]:
+            return now[0] + timedelta(seconds=time.monotonic() - anchor[0])
+        now[0] += timedelta(microseconds=1)
+        return now[0]
+    def advance(at):
+        # Jump only between fixture deliveries. Selection, payment, reservation
+        # and native acceptance must consume their real original lease budget.
+        now[0], anchor[0], measuring[0] = at, time.monotonic(), True
     target, entered, requested = [None], [], []
 
     async def model(request, _secret, *, broad):

@@ -12,13 +12,14 @@ import subprocess
 import sys
 import time
 from contextlib import closing
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 import soak_worker
 from accumulated_entry_check import observation, publication_check
 from test_paper_activity_market import (
     fixture_market,
+    prepare_market,
     test_native_same_owner_completes_all_six_hourly_round_trips,
 )
 from published_reader_check import PublishedReadProcess
@@ -32,7 +33,7 @@ def save(path, value):
     temporary.replace(path)
 
 
-def run(output, *, inputs=2500):
+def prepare(output, *, inputs=2500):
     if inputs not in (250, 2500) or output.exists():
         raise ValueError('NEW_DECLARED_INTEGRATED_FIXTURE_REQUIRED')
     output.mkdir(mode=0o700)
@@ -43,10 +44,44 @@ def run(output, *, inputs=2500):
               'provider_calls': False, 'live_enabled': False,
               'continuous_duration_qualified': False, 'observations': []}
     save(output / 'integrated-result.json', result)
+    try:
+        fixture = fixture_market.__wrapped__(output)
+        fixture.history_inputs = inputs
+        if inputs == 2500:
+            fixture.publication_padding_mib = 256
+        prepared_at = prepare_market(fixture)
+        result.update(phase='PREPARED', preparation_pid=os.getpid(), started_monotonic=started,
+                      prepared_at=prepared_at.isoformat(), history_seed=fixture.history_seed,
+                      publication_padding_rows=getattr(fixture, 'publication_padding_rows', 0))
+    except BaseException as exc:
+        result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:240])
+        raise
+    finally:
+        result['elapsed_seconds'] = time.monotonic() - started
+        save(output / 'integrated-result.json', result)
+
+
+def run(output, *, inputs=2500):
+    """Standalone diagnostic. The container launches the two phases separately."""
+    prepare(output, inputs=inputs)
+    return run_prepared(output, inputs=inputs)
+
+
+def run_prepared(output, *, inputs=2500):
+    result = json.loads((output / 'integrated-result.json').read_text())
+    if (inputs not in (250, 2500) or result['status'] != 'RUNNING' or result.get('phase') != 'PREPARED'
+            or result['history_inputs'] != inputs or result['history_snapshots'] != 4 * inputs
+            or result['history_seed']['collector_attempts'] != inputs or result['observations']
+            or (inputs == 2500 and result['publication_padding_rows'] <= 0)):
+        raise ValueError('FRESH_PREPARED_HISTORY_REQUIRED')
+    started = result['started_monotonic']
+    result['phase'] = 'LIFECYCLE'
+    save(output / 'integrated-result.json', result)
     fixture = fixture_market.__wrapped__(output)
     fixture.history_inputs = inputs
-    if inputs == 2500:
-        fixture.publication_padding_mib = 256
+    fixture.history_seed = result['history_seed']
+    fixture.prepared_at = datetime.fromisoformat(result['prepared_at'])
+    fixture.publication_padding_rows = result['publication_padding_rows']
     fixture.native_steps = []
     publisher = None
     reader = None
@@ -103,6 +138,8 @@ def run(output, *, inputs=2500):
             test_native_same_owner_completes_all_six_hourly_round_trips(fixture, patch)
         publisher.close()
         publisher = None
+        reader.close()
+        reader = None
         result.update(observation(output), history_seed=fixture.history_seed)
         result['entry_halted_after_reopen'] = result.pop('entry_halted_at_stop')
         result['overlapping_steps'] = sum(
@@ -151,7 +188,7 @@ def run(output, *, inputs=2500):
             if not fixture.proof.module('paper-recovery-check').integrated_passed(result):
                 raise ValueError('INTEGRATED_OPERATING_MARGIN_REQUIRED')
             result['publication_check'] = publication_check(output, fixture.publication_padding_rows)
-        result.update(status='INTEGRATED_HISTORY_PASSED', completed_round_trips=6,
+        result.update(status='INTEGRATED_HISTORY_PASSED', phase='COMPLETE', completed_round_trips=6,
                       final_accounting='VERIFIED_FLAT')
     except BaseException as exc:
         result.update(status='FAILED', error_class=type(exc).__name__, error=str(exc)[:240])
