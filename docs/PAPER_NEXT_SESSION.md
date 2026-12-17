@@ -21,7 +21,9 @@ controller limit is 9,000 seconds. The launcher did not report the start time.
 Send the returned JSON, including failures. This calls the retained checker
 in isolated mode without writing Python bytecode. If the command fails,
 preserve the error. An unreadable result or missing controller does not
-authorize a retry. A RUNNING result or a nested PREPARED marker cannot
+authorize a retry. The pinned reader can [miss a final update](PAPER_CANDIDATE_STATUS_20261217.md)
+if the controller exits during the query. Report any conflicting output
+without restarting. A RUNNING result or a nested PREPARED marker cannot
 establish a pass.
 
 Confirm runtime `0126433ae39f4e960718caf771af5f3d63afe969`, harness

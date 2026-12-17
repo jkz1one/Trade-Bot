@@ -175,6 +175,106 @@ def test_interrupted_controller_is_reported_without_restart(pipeline, monkeypatc
     assert calls == []
 
 
+@pytest.mark.parametrize('manager', ['inactive', 'active', 'unavailable'])
+def test_poll_keeps_failure_published_while_reading_service_state(pipeline, monkeypatch, manager):
+    output, calls = pipeline
+    path = output / 'candidate.json'
+    saved = json.loads(path.read_text())
+    check.host.save(path, dict(saved, status='RUNNING'))
+    failed = dict(saved, status='FAILED', reason='CONTROLLER_FAILED', error_class='ValueError')
+    def state(args):
+        assert args == ['systemctl', 'show', '--property=ActiveState', '--value', saved['unit']]
+        calls.append('show')
+        check.host.save(path, failed)
+        if manager == 'unavailable':
+            raise ValueError('COMMAND_FAILED:systemctl:show')
+        return manager
+    monkeypatch.setattr(check.host, 'command', state)
+    result = check.summary(check.status(output))
+    assert result['status'] == 'FAILED' and result['reason'] == 'CONTROLLER_FAILED'
+    assert 'controller_state' not in result and calls == ['show']
+    assert json.loads(path.read_text()) == failed
+
+
+@pytest.mark.parametrize('failure', [FileNotFoundError('private'), ValueError('private'),
+    subprocess.TimeoutExpired(['systemctl', 'show'], 30, stderr=b'private'), 'deactivating', ''])
+def test_unavailable_manager_never_invents_an_interruption_or_loses_the_stage(pipeline, monkeypatch, failure):
+    output, calls = pipeline
+    path = output / 'candidate.json'
+    saved = json.loads(path.read_text())
+    saved.update(status='RUNNING', stages=[{'stage': 'history-recovery', 'status': 'RUNNING',
+                                            'evidence_directory': str(output / 'history')}])
+    check.host.save(path, saved)
+    before = path.read_bytes()
+    def state(_):
+        calls.append('show')
+        if isinstance(failure, Exception):
+            raise failure
+        return failure
+    monkeypatch.setattr(check.host, 'command', state)
+    monkeypatch.setattr(check.recovery, 'status', lambda _: {'status': 'RUNNING', 'result': {}})
+    result = check.summary(check.status(output))
+    assert result['status'] == 'INCOMPLETE' and result['reason'] == 'CONTROLLER_STATE_UNAVAILABLE'
+    assert result['last_stage_result']['status'] == 'RUNNING'
+    assert calls == ['show'] and path.read_bytes() == before and 'private' not in json.dumps(result)
+
+
+@pytest.mark.parametrize('change', ['none', 'failed_stage', 'changed_harness', 'changed_image', 'unreadable'])
+def test_completion_during_poll_still_requires_same_identity_and_fresh_evidence(
+    completed_candidate, monkeypatch, change,
+):
+    output, _, observed, calls = completed_candidate
+    path = output / 'candidate.json'
+    finished = json.loads(path.read_text())
+    check.host.save(path, dict(finished, status='RUNNING'))
+    if change == 'failed_stage':
+        observed['entry-repeat']['status'] = 'FAILED'
+    def finish(_):
+        calls.append('show')
+        if change == 'unreadable':
+            path.write_text('{')
+        elif change == 'changed_harness':
+            check.host.save(path, dict(finished, harness_release='d' * 40))
+        elif change == 'changed_image':
+            check.host.save(path, dict(finished, image_id='sha256:' + 'e' * 64))
+        else:
+            check.host.save(path, finished)
+        return 'inactive'
+    monkeypatch.setattr(check.host, 'command', finish)
+    result = check.status(output)
+    assert result['status'] == ('BOUNDED_CHECKS_PASSED' if change == 'none' else 'INCOMPLETE')
+    assert ('verified_stages' in result) == ('history_measurements' in result) == (change == 'none')
+    assert calls == (['show', *check.STAGES] if change in ('none', 'failed_stage') else ['show'])
+
+
+@pytest.mark.parametrize('change', ['next_stage', 'replaced_path', 'dropped_stage'])
+def test_poll_allows_append_but_never_redirects_existing_stage_evidence(pipeline, monkeypatch, change):
+    output, calls = pipeline
+    path = output / 'candidate.json'
+    saved = json.loads(path.read_text())
+    history = {'stage': 'history-recovery', 'evidence_directory': str(output / 'history')}
+    check.host.save(path, dict(saved, status='RUNNING', stages=[dict(history, status='RUNNING')]))
+    def state(_):
+        stages = [dict(history, status=check.PASSED[0])]
+        if change == 'next_stage':
+            stages.append({'stage': 'entry', 'status': 'RUNNING', 'evidence_directory': str(output / 'entry')})
+        elif change == 'dropped_stage':
+            stages.clear()
+        else:
+            stages[0]['evidence_directory'] = str(output / 'different')
+        check.host.save(path, dict(saved, status='RUNNING', stages=stages))
+        return 'active'
+    monkeypatch.setattr(check.host, 'command', state)
+    def observe(folder):
+        calls.append(folder)
+        return {'status': 'RUNNING'}
+    monkeypatch.setattr(check.recovery, 'status', observe)
+    monkeypatch.setattr(check.host, 'status', observe)
+    result = check.status(output)
+    assert result['status'] == ('RUNNING' if change == 'next_stage' else 'INCOMPLETE')
+    assert calls == ([output / 'entry'] if change == 'next_stage' else [])
+
+
 @pytest.mark.parametrize('number', [signal.SIGTERM, signal.SIGINT])
 @pytest.mark.parametrize('cleanup_fails', [False, True])
 def test_os_signal_retains_cause_before_cleanup_and_cannot_replay(pipeline, monkeypatch, number, cleanup_fails):
@@ -239,7 +339,8 @@ def test_lost_launch_response_preserves_worker_checkpoint_and_returns_inspection
     output = Path(result['evidence_directory'])
     record = json.loads((output / 'candidate.json').read_text())
     assert record['status'] == 'RUNNING' and record['image_id'] == IMAGE
-    assert str(output) in result['check_command'] and '--summary' in result['check_command']
+    assert result['check_command'] == (
+        f'python3 -IB {output}/source/scripts/paper-candidate-check.py status --summary --evidence {output}')
 
 
 @pytest.mark.parametrize('changed', [False, True])

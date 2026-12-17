@@ -156,7 +156,7 @@ def start(checkout, *, runtime_checkout=None, image_id=None, storage_profile=Non
     return {'status': launch_status, 'release': release, 'harness_release': harness_release,
             'artifact_selection': record['artifact_selection'], 'evidence_directory': str(output),
             'storage_profile': storage_profile,
-            'check_command': f'python3 {source}/scripts/paper-candidate-check.py status --summary --evidence {output}',
+            'check_command': f'python3 -IB {source}/scripts/paper-candidate-check.py status --summary --evidence {output}',
             'scope': 'Entry, entry-series and history/recovery only; no deployment or daily resume',
             'live_enabled': False}
 
@@ -426,11 +426,49 @@ def _verified_candidate(output, record):
     return checked, history
 
 
+def same_launch(before, after):
+    """A build can acquire an image ID and the controller can append stages."""
+    keys = ('version', 'unit', 'created_at', 'release', 'harness_release', 'checkout', 'runtime_checkout',
+            'storage_profile', 'artifact_selection', 'controller_timeout_seconds',
+            'live_enabled', 'daily_paper_resumed', 'full_release_qualified')
+    if 'image_id' in before or before.get('artifact_selection') == 'PINNED_IMAGE':
+        keys += ('image_id',)
+    if any(before.get(k) != after.get(k) for k in keys):
+        return False
+    old, new = before.get('stages'), after.get('stages')
+    if not isinstance(old, list) or not isinstance(new, list) or not len(old) <= len(new) <= len(STAGES):
+        return False
+    for index, stage in enumerate(new):
+        if (not isinstance(stage, dict) or stage.get('stage') != STAGES[index]
+                or not isinstance(stage.get('evidence_directory'), str)):
+            return False
+        if index < len(old) and (not isinstance(old[index], dict) or any(
+                old[index].get(k) != stage[k] for k in ('stage', 'evidence_directory'))):
+            return False
+    return True
+
+
 def status(output):
     output = output.resolve(strict=True)
-    record = json.loads((output / 'candidate.json').read_text())
+    path = output / 'candidate.json'
+    record = json.loads(path.read_text())
     if record['version'] != 'paper-candidate-check-v1' or record['unit'] != output.name + '.service':
         raise ValueError('CANDIDATE_RECEIPT_REQUIRED')
+    pending = ('CREATED', 'RUNNING')
+    state = None
+    if record['status'] in pending:
+        try:
+            state = host.command(['systemctl', 'show', '--property=ActiveState', '--value', record['unit']])
+        except (OSError, ValueError, subprocess.SubprocessError):
+            state = None
+        # The controller atomically saves its terminal receipt before systemd
+        # can collect the service. Sample once more, even if show failed.
+        latest = host.load_optional(path)
+        if (not same_launch(record, latest)
+                or latest.get('status') not in (*pending, 'INTERRUPTED', 'FAILED', 'BOUNDED_CHECKS_PASSED')):
+            return {'status': 'INCOMPLETE', 'reason': 'CANDIDATE_RECEIPT_UNVERIFIED',
+                    'unit': record['unit'], 'observed_at': datetime.now(UTC).isoformat()}
+        record = latest
     result = dict(record, observed_at=datetime.now(UTC).isoformat())
     # Derived fields belong only to this read, even if someone saved an old response.
     result.pop('verified_stages', None)
@@ -443,10 +481,11 @@ def status(output):
             result.update(status='INCOMPLETE', reason='CANDIDATE_PREREQUISITES_UNVERIFIED',
                           verification_error_class=type(exc).__name__)
         return result
-    if record['status'] in ('CREATED', 'RUNNING'):
-        state = host.command(['systemctl', 'show', '--property=ActiveState', '--value', record['unit']])
-        if state not in ('active', 'activating'):
+    if record['status'] in pending:
+        if state in ('inactive', 'failed'):
             result.update(status='INTERRUPTED', controller_state=state)
+        elif state not in ('active', 'activating'):
+            result.update(status='INCOMPLETE', reason='CONTROLLER_STATE_UNAVAILABLE')
     if record['stages']:
         stage = record['stages'][-1]
         source = Path(stage['evidence_directory'])

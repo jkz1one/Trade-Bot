@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.310. December 17, 2026, New York. Acceptance still requires a
+Version 1.311. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -11,6 +11,9 @@ no image digest, server timestamp, worker state, measurements or stage outcome.
 The same image was requested. Confirm its digest from the next status.
 The [operator procedure](PAPER_NEXT_SESSION.md) is now read-only.
 Do not relaunch, change the active source or start a later check.
+The retained checker has a [status race](PAPER_CANDIDATE_STATUS_20261217.md)
+when a controller exits during a read. The current branch rechecks the
+receipt after the service query. No such race has been observed on this host.
 
 [Prior operator evidence](PAPER_PREPARATION_HOST_20261217.json) confirms
 `trade-bot-candidate-7g8es9kl` **failed** at `PREPARATION_MEMORY_MARGIN_REQUIRED`.
