@@ -1,43 +1,39 @@
 # Current PAPER operator procedure
 
-December 17, 2026, New York. **Review hold. Read the stopped CALL evidence only.**
+December 17, 2026, New York. **Review hold. No server command pending.**
 
-[Candidate `7ujqcjsv` failed](PAPER_SPLIT_RECOVERY_HOST_20261217.json).
-The pinned image is confirmed. The financial fixture reconciled six round trips
-flat and peak memory left 30.91% headroom through the stop. The first recovery
-case failed with `UNEXPECTED_LIFECYCLE_PROCESS_EXIT`. The worker's code 1
-does not identify the child, its expected exit or the reason it stopped.
+The [candidate summary](PAPER_SPLIT_RECOVERY_HOST_20261217.json) and
+[CALL child evidence](PAPER_CALL_PUBLICATION_HOST_20261217.json) have been
+received. Keep `trade-bot-candidate-7ujqcjsv` and
+`trade-bot-recovery-check-evm004a1` stopped. Preserve both checkouts,
+the image, worker, original log, receipts, databases and all earlier
+evidence. Do not repeat the launch or the phase inspection.
 
-## Read the failed phase once
+The accelerated fixture completed six round trips with verified flat
+accounting. Memory headroom was 30.91% through the failure. In the separate
+CALL case, preparation passed. The first live report saw a stopped display.
+Trading exited 1 after 18.60 seconds before the intended crash. Neither
+recovery case completed. Entry and the three-trial entry series did not run.
 
-Use this one line on the server if the phase output has not already been sent.
-It reads the existing case receipt, selected child fields when present and the
-last 12,000 bytes of the matching log. It prints file names, line numbers and
-code-like labels from the traceback. No checkout, database or service action.
+## Next decision
 
-```bash
-(cd /var/lib/trade-bot-paper-soak/trade-bot-recovery-check-evm004a1/data/call && python3 -IB -c 'import json,re;from pathlib import Path as P;r=json.loads(P("result.json").read_text());print(r["phases"],r.get("phase_failure"),sep="\n");p=r["phases"][-1]["phase"];assert p in ("prepare","trade","recover","protect");f=P(p+".json");v=json.loads(f.read_text()) if f.exists() else {};print({k:v[k] for k in ("status","active_operation","error_class","capture_attempts","report_reads","publications") if k in v});f=P(p+".log");s=f.open("rb");s.seek(max(0,f.stat().st_size-12000));t=s.read(12000).decode(errors="replace");print(re.findall(r"([\w-]+\.py)\x22, line (\d+)",t)[-12:],re.findall(r"\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b",str(v.get("error",""))+t[-300:])[:10])')
-```
+The [revised observation check](PAPER_CALL_PUBLICATION_20261217.md) needs
+a separately authorized same-image bounded host run. Local evidence cannot
+qualify the server. Do not launch or remove anything from this page.
+Keep the original runtime `0126433ae39f4e960718caf771af5f3d63afe969`,
+image `sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`
+and `row-checkpoint-v1`. A new run requires an updated, separately pinned
+harness and fresh storage and resource checks. The original reader and
+failed receipts remain part of the record.
 
-Send the short output or any read error. Keep the full log and all databases
-on the server. Preserve `trade-bot-candidate-7ujqcjsv`,
-`trade-bot-recovery-check-evm004a1` and all earlier evidence including
-`trade-bot-candidate-7g8es9kl` and `trade-bot-recovery-check-_6xuy8vn`.
-Do not edit a retained checkout, repeat the launch, restart the service or
-remove any files. The [updated summary](PAPER_SPLIT_RECOVERY_20261217.md)
-does not replace the pinned reader.
-
-## Before progressing
-
-Isolate and reproduce the child failure before selecting a correction.
-No new host run is authorized here. Any later apparent pass requires
+If authorized later, stop at the first failure. Require a verified current
+dashboard within the original 30-second startup window, all financial
+and timing checks, full history, at least 20% cgroup headroom with zero
+limit/OOM events, both recoveries and both entry gates. Require fresh
 [reverification](PAPER_RECEIPT_VALIDATION_20261217.md#operator-measurements)
-of all three receipts against the same immutable image, including the full
-workload, original entry, dashboard and publication margins, at least 20%
-cgroup headroom, zero max/OOM events, both CALL/PUT recoveries, single
-entry and the three-trial entry series. Reporting, uninterrupted 21,480-second
-duration and the remaining release gates follow in order.
+of the same three receipts before reporting under load, the uninterrupted
+21,480-second test and the remaining release gates.
 
-Preserve the original account, $1,000 PAPER bankroll, $1 daily/$5 total AI
-budgets, risk limits, enrollment, paused scheduler, review hold and deployment.
-No daily PAPER resumption, broker writes or LIVE operation is authorized.
+Keep the $1,000 PAPER account, $1 daily and $5 total AI budgets, risk
+limits, enrollment, scheduler pause, review hold and deployment unchanged.
+No daily PAPER resumption, broker writes, LIVE activation or cleanup.

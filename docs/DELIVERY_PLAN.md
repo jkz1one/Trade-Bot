@@ -44,9 +44,12 @@ the same image on harness `65cebcf`. The financial fixture completed six
 round trips with verified flat accounting. Peak headroom was 30.91% through
 the stop. CALL failed with `UNEXPECTED_LIFECYCLE_PROCESS_EXIT`. Preserve
 `trade-bot-candidate-7ujqcjsv` and `trade-bot-recovery-check-evm004a1`.
-Use the [retained phase evidence](PAPER_SPLIT_RECOVERY_20261217.md) to
-isolate the first failed operation before changing execution or capacity.
-No retry or promotion. [Recheck any future apparent pass](PAPER_RECEIPT_VALIDATION_20261217.md)
+The [trade child](PAPER_CALL_PUBLICATION_HOST_20261217.json) exited 1 on
+the first live report. A [controlled delay](PAPER_CALL_PUBLICATION_20261217.md)
+reproduced the prepared display race. Keep the original runtime and image.
+The revised diagnostic requires a verified first current report before 30
+seconds and rejects any stopped replacement. No retry or promotion is
+authorized. [Recheck any future apparent pass](PAPER_RECEIPT_VALIDATION_20261217.md)
 with verifier `d8cd701` or its reviewed successor before reporting under load.
 This uses the existing evidence without replaying any order. Missing, partial
 or contradictory evidence leaves the gate closed.

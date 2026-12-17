@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.312. December 17, 2026, New York. Acceptance still requires a
+Version 1.313. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -11,10 +11,14 @@ and status agree on runtime `0126433`, harness `65cebcf` and `row-checkpoint-v1`
 Status confirms the same pinned image. The financial fixture reconciled six
 round trips flat. Peak memory left 30.91% headroom through failure. Neither
 recovery case completed. Entry and entry-repeat were never reached.
-[Failure analysis](PAPER_SPLIT_RECOVERY_20261217.md) separates the worker
-exit from the child failure. Read the retained CALL phase once using the
-[operator procedure](PAPER_NEXT_SESSION.md). Keep all evidence and the hold.
-Do not relaunch, edit retained sources or start a later check.
+[Child evidence](PAPER_CALL_PUBLICATION_HOST_20261217.json) confirms preparation
+passed in 692.52 seconds. Trading exited 1 after 18.60 seconds when the first
+live read saw a stopped publication. The [controlled reproduction](PAPER_CALL_PUBLICATION_20261217.md)
+matched the counters and traceback. New diagnostics wait only for replacement
+of the prepared display and require a verified current read before 30 seconds
+on the original trade clock. Both delayed-publisher reads then verified locally.
+Host qualification remains open. The [operator procedure](PAPER_NEXT_SESSION.md)
+has no pending command. Keep all evidence and the hold. Do not relaunch.
 The [two offline startup samples](PAPER_SPLIT_RECOVERY_20261217.md#offline-call-startup-and-held-exit)
 reached two dashboard reads each. At their deliberate stops both held one
 position with a sell working. One full-size copy reopened, excluded a second
@@ -100,7 +104,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `7ujqcjsv` failed. Inspect only the stopped CALL child in `trade-bot-recovery-check-evm004a1`. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Both status and child evidence received for failed candidate `7ujqcjsv`. No new host run authorized. |
 | Live reporting consumers | [Daily/soak repair](PAPER_LIVE_CONSUMERS_20261207.md): publication-only active reads, pinned worker/image identity and owner lease during full stopped audit. The [separate reporting harness](PAPER_HARNESS_REUSE_20261207.md) now passes its bound short host check: one round trip, both slots, flat accounting and zero runtime/publication failures. Earlier local failures remain recorded. Daily connected operation and sustained host reporting remain unverified. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |

@@ -1,0 +1,83 @@
+{
+  "evidence_source": "Operator-supplied read-only diagnostic from the stopped CALL directory, December 17, 2026. Python output transcribed to JSON in order.",
+  "candidate": "trade-bot-candidate-7ujqcjsv",
+  "directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-evm004a1/data/call",
+  "candidate_summary": "PAPER_SPLIT_RECOVERY_HOST_20261217.json",
+  "phases": [
+    {
+      "phase": "prepare",
+      "timeout_seconds": 900,
+      "expected_exit_code": 0,
+      "pid": 323,
+      "exit_code": 0,
+      "elapsed_seconds": 692.523546082899
+    },
+    {
+      "phase": "trade",
+      "timeout_seconds": 720,
+      "expected_exit_code": 86,
+      "pid": 333,
+      "exit_code": 1,
+      "elapsed_seconds": 18.601851782063022
+    }
+  ],
+  "phase_failure": {
+    "phase": "trade",
+    "evidence_available": true,
+    "frames": [],
+    "error_class": "ValueError",
+    "operation": "LIVE_REPORT",
+    "reason": "LIFECYCLE_CURRENT_PUBLICATION_REQUIRED"
+  },
+  "child": {
+    "status": "FAILED",
+    "active_operation": "LIVE_REPORT",
+    "error_class": "ValueError",
+    "capture_attempts": 1,
+    "report_reads": 0,
+    "publications": 2
+  },
+  "traceback_file_lines": [
+    [
+      "continuous_lifecycle.py",
+      "500"
+    ],
+    [
+      "runners.py",
+      "195"
+    ],
+    [
+      "runners.py",
+      "118"
+    ],
+    [
+      "base_events.py",
+      "691"
+    ],
+    [
+      "continuous_lifecycle.py",
+      "425"
+    ],
+    [
+      "continuous_lifecycle.py",
+      "466"
+    ],
+    [
+      "threads.py",
+      "25"
+    ],
+    [
+      "thread.py",
+      "59"
+    ],
+    [
+      "continuous_lifecycle.py",
+      "67"
+    ]
+  ],
+  "extracted_labels": [
+    "LIFECYCLE_CURRENT_PUBLICATION_REQUIRED59",
+    "LIFECYCLE_CURRENT_PUBLICATION_REQUIRED",
+    "LIFECYCLE_CURRENT_PUBLICATION_REQUIRED"
+  ]
+}

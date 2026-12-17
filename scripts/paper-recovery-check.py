@@ -37,6 +37,7 @@ STORED_FILES = set(CHECK_FILES).union(OVERLAYS)
 HISTORY_PROFILE = 'retained-flat-history-v1'
 STORAGE_PROFILE = 'row-checkpoint-v1'
 OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
+FIRST_PUBLICATION_DEADLINE_SECONDS = 30
 FINANCIAL_PROFILE = 'six-lifecycle-integrated-history-v5'
 SETUP_SAMPLES = ('preflight_memory', 'seed_memory', 'preparation_memory')
 FINANCIAL_FILES = ('tests/accumulated_entry_check.py', 'tests/test_paper_activity_market.py',
@@ -212,6 +213,7 @@ def start(evidence, checkout, *, history_profile=None, storage_profile=None, run
                     'history_profile': history_profile,
                     'storage_profile': storage_profile,
                     'observation_profile': OBSERVATION_PROFILE,
+                    'first_publication_deadline_seconds': FIRST_PUBLICATION_DEADLINE_SECONDS,
                     'financial_history_profile': FINANCIAL_PROFILE,
                     'financial_history_files': {name: sha(ROOT / name) for name in FINANCIAL_FILES},
                     'artifact_inputs_sha256': prior['artifact_inputs_sha256'],
@@ -379,6 +381,34 @@ def integrated_passed(value):
         return False
 
 
+def startup_measured(case):
+    first = case.get('first_current_report_seconds')
+    waits = case.get('startup_publication_waits')
+    return (type(first) in (int, float) and 5 <= first < FIRST_PUBLICATION_DEADLINE_SECONDS
+            and type(waits) is int and 0 <= waits <= 100)
+
+
+def trade_matches(directory, case):
+    if directory.is_symlink() or directory.parent.is_symlink():
+        return False
+    fd = os.open(directory / 'trade.json', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            return False
+        raw = stream.read(512 * 1024 + 1)
+    if len(raw) > 512 * 1024:
+        return False
+    trade = json.loads(raw)
+    expected = {'phase': 'trade', 'status': 'EXPECTED_OWNER_CRASH_READY',
+                'right': case['right'], 'fault': case['fault'],
+                'report_reads': case['live_reports']['trade'],
+                'startup_publication_waits': case['startup_publication_waits'],
+                'first_current_report_seconds': case['first_current_report_seconds']}
+    return isinstance(trade, dict) and all(type(trade.get(k)) is type(v) and trade[k] == v
+                                           for k, v in expected.items())
+
+
 def passed(result, manifest):
     try:
         if manifest.get('financial_history_profile') is not None:
@@ -393,6 +423,11 @@ def passed(result, manifest):
         storage_profile = manifest.get('storage_profile')
         observation_profile = manifest.get('observation_profile')
         if observation_profile not in (None, OBSERVATION_PROFILE):
+            return False
+        # Old manifests predate first-publication measurements. Keep their original scope.
+        measured = 'first_publication_deadline_seconds' in manifest
+        if measured and (observation_profile != OBSERVATION_PROFILE
+                         or manifest['first_publication_deadline_seconds'] != FIRST_PUBLICATION_DEADLINE_SECONDS):
             return False
         profiles(history_profile, storage_profile)
         phases = ['prepare', 'trade', 'recover', 'protect'] if history_profile else ['trade', 'recover', 'protect']
@@ -426,6 +461,8 @@ def passed(result, manifest):
                 previous_peak = memory['peak_bytes']
             if observation_profile:
                 audit, reads = case['terminal_audit'], case['live_reports']
+                if measured and not startup_measured(case):
+                    return False
                 if (set(reads) != {'trade', 'recover', 'protect'}
                         or any(type(v) is not int or v < 0 for v in reads.values()) or reads['trade'] < 2
                         or audit['status'] != 'TERMINAL_AUDIT_PASSED'
@@ -486,7 +523,7 @@ def status(output):
             or receipt['harness_overlay'] != OVERLAYS or sha(output / 'manifest.json') != receipt['manifest_sha256']
             or any(receipt.get(key) != manifest.get(key) for key in (
                 'harness_release', 'history_profile', 'storage_profile', 'observation_profile',
-                'financial_history_profile', 'financial_history_files'))
+                'financial_history_profile', 'financial_history_files', 'first_publication_deadline_seconds'))
             or any(receipt.get(key) != value for key, value in manifest.items())
             or not financial_files_match(manifest)
             or any(sha(output / name) != value for name, value in receipt['files'].items())):
@@ -515,7 +552,10 @@ def status(output):
             try:
                 complete = all(sha(output / 'data' / case['right'].lower() / 'terminal-report.json')
                                == case['terminal_audit']['report_sha256'] for case in result['cases'])
-            except OSError:
+                if complete and 'first_publication_deadline_seconds' in manifest:
+                    complete = all(trade_matches(output / 'data' / case['right'].lower(), case)
+                                   for case in result['cases'])
+            except (OSError, ValueError, RecursionError):
                 complete = False
         if complete and receipt.get('financial_history_profile'):
             try:

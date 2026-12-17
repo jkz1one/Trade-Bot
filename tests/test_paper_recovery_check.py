@@ -128,6 +128,23 @@ def with_observation(result, manifest):
     return result, manifest
 
 
+@pytest.mark.parametrize('damage', ['none', 'missing', 'early', 'late', 'extended', 'boolean', 'nan', 'put'])
+def test_startup_measurement_recheck_for_new_manifests(damage):
+    result, manifest = with_observation(*history_completed())
+    manifest['first_publication_deadline_seconds'] = 30
+    for case in result['cases']:
+        case.update(first_current_report_seconds=5.25, startup_publication_waits=1)
+    case = result['cases'][0]
+    if damage == 'missing': del case['first_current_report_seconds']
+    if damage == 'early': case['first_current_report_seconds'] = 4.99
+    if damage == 'late': case['first_current_report_seconds'] = 30
+    if damage == 'extended': manifest['first_publication_deadline_seconds'] = 31
+    if damage == 'boolean': case['startup_publication_waits'] = False
+    if damage == 'nan': case['first_current_report_seconds'] = float('nan')
+    if damage == 'put': del result['cases'][1]['startup_publication_waits']
+    assert probe.passed(result, manifest) is (damage == 'none')
+
+
 @pytest.mark.parametrize('damage', ['none', 'profile', 'live_reads', 'report', 'fills', 'archive', 'dropped'])
 def test_live_observation_requires_full_terminal_audit(damage):
     result, manifest = with_observation(*completed())
@@ -745,6 +762,7 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
     assert manifest['artifact_selection'] == 'PINNED_IMAGE_DIAGNOSTIC'
     assert manifest['storage_profile'] == storage_profile
     assert manifest['observation_profile'] == probe.OBSERVATION_PROFILE
+    assert manifest['first_publication_deadline_seconds'] == 30
     assert set(manifest['files']) == probe.STORED_FILES
     for name in ('tests/integrated_history_check.py', 'tests/test_paper_activity_market.py'):
         alias, = [key for key, path in manifest['harness_overlay'].items() if path == '/opt/trade-bot/' + name]
@@ -785,6 +803,11 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
             owner = output / 'data' / case['right'].lower() / 'owner'
             owner.mkdir(parents=True)
             (owner.parent / 'terminal-report.json').write_text('{}')
+            case.update(first_current_report_seconds=8.25, startup_publication_waits=12)
+            probe.save(owner.parent / 'trade.json', {
+                'status': 'EXPECTED_OWNER_CRASH_READY', 'phase': 'trade',
+                'right': case['right'], 'fault': case['fault'], 'report_reads': case['live_reports']['trade'],
+                'first_current_report_seconds': 8.25, 'startup_publication_waits': 12})
             for name in ('options.db', 'options.db.authority.db'):
                 (owner / name).write_bytes(b'controlled verification source')
             case['checkpoint_proof'] = {'version': 'execution-row-checkpoint-v1',
@@ -810,6 +833,25 @@ def test_history_diagnostic_launch_retains_bound_checker_and_original_account(tm
                 return json.dumps([item])
             return result
         monkeypatch.setattr(host, 'command', stopped)
+        assert probe.status(output)['status'] == 'HISTORY_RECOVERY_PASSED'
+        trade = output / 'data/put/trade.json'
+        original = json.loads(trade.read_text())
+        for change in ({'first_current_report_seconds': 9}, {'startup_publication_waits': 1},
+                       {'status': 'FAILED'}, {'right': 'CALL'}, {'report_reads': 2}):
+            probe.save(trade, original | change)
+            assert probe.status(output)['status'] == 'FAILED'
+        for broken in (b'{', b'[]', b'[' * 1500, b'x' * (512 * 1024 + 1)):
+            trade.write_bytes(broken)
+            assert probe.status(output)['status'] == 'FAILED'
+        other = trade.with_name('other.json')
+        probe.save(other, original)
+        trade.rename(trade.with_name('malformed.json'))
+        trade.symlink_to(other)
+        assert probe.status(output)['status'] == 'FAILED'
+        trade.rename(trade.with_name('linked.json'))
+        trade.hardlink_to(other)
+        assert probe.status(output)['status'] == 'FAILED'
+        probe.save(trade, original)
         assert probe.status(output)['status'] == 'HISTORY_RECOVERY_PASSED'
         child_path.write_text(json.dumps(child | {'status': 'FAILED'}))
         assert probe.status(output)['status'] == 'FAILED'

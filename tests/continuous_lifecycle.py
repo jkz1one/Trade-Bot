@@ -26,7 +26,7 @@ from loaded_lifecycle import (
     targeted_reader,
     unknown_checkpoint,
 )
-from soak_worker import BASE, save, seed_capacity
+from soak_worker import BASE, awaiting_initial_publication, save, seed_capacity
 from test_paper_session_report import module as reports
 from test_robinhood_read_mapping import schemas
 
@@ -50,15 +50,21 @@ HISTORY_SNAPSHOTS = 10000
 OBSERVATION_PROFILE = 'published-live-terminal-audit-v1'
 
 
-def live_report(output, clock):
-    """Use the production dashboard reader, with no read of the live owner."""
+def dashboard_binding(output):
     directory = output / 'dashboard'
     binding = dashboard_reader.parse_binding((directory / 'binding.json').read_text())
     if (binding['source_journal'] != str(output / 'owner/options.db')
             or binding['destination'] != str(directory)):
         raise ValueError('LIFECYCLE_DASHBOARD_BINDING_CHANGED')
+    return binding
+
+
+def live_report(output, clock):
+    """Use the production dashboard reader, with no read of the live owner."""
     from app.mixed.dashboard_projection import PublishedObserver
 
+    directory = output / 'dashboard'
+    binding = dashboard_binding(output)
     observer = PublishedObserver(directory / 'options.db', binding['population_id'],
                                  binding=binding, clock=clock)
     receipt, report = dashboard_reader.read_publication(directory, binding, clock,
@@ -250,9 +256,12 @@ def prepare(output, *, right='CALL', history_profile=None, storage_profile=None)
                                    create=True, clock_source=lambda: BASE)
     try:
         publisher.publish()
+        initial = dashboard_reader.file_identity(output / 'dashboard/options.db', os.getuid(), os.getgid())
     finally:
         publisher.close()
     (output / 'report-copies').mkdir(mode=0o700)
+    save(output / 'prepare.json', {'status': 'HISTORY_PREPARED' if history_profile else 'PREPARED',
+                                   'dashboard_identity': initial})
 
 
 def same_account(before, after, keys):
@@ -297,6 +306,9 @@ async def exercise(output, phase, right, fault):
               'observation_profile': OBSERVATION_PROFILE, 'report_source': 'PUBLISHED_DASHBOARD',
               'active_operation': 'CONTROLLER',
               'entry_cycles': [], 'native_children': []}
+    if phase == 'trade':
+        prepared = json.loads((output / 'prepare.json').read_bytes())
+        result.update(prepared_dashboard_identity=prepared['dashboard_identity'], startup_publication_waits=0)
     save(output / (phase + '.json'), result)
     original_open, original_feed = connected.existing_runtime, ContinuousFeed.run
     original_publish, original_spawn = DashboardPublisher.publish, asyncio.create_subprocess_exec
@@ -453,6 +465,15 @@ async def exercise(output, phase, right, fault):
     return result
 
 
+def first_report_elapsed(clock):
+    # The trade clock starts at BASE before the owner checks. Never restart
+    # this allowance when the observer wakes or the first file is replaced.
+    elapsed = (clock() - BASE).total_seconds()
+    if not 0 <= elapsed < dashboard_reader.MAX_PUBLICATION_AGE:
+        raise ValueError('SOAK_FIRST_PUBLICATION_DEADLINE')
+    return elapsed
+
+
 async def observe_controller(task, result, output, phase, clock, active, checkpoint):
     next_report = clock() + timedelta(seconds=5)
     while True:
@@ -463,7 +484,22 @@ async def observe_controller(task, result, output, phase, clock, active, checkpo
             raise AssertionError('CONTROLLER_ENTRY_FAILED', active[0].entry_fault)
         if clock() >= next_report:
             result['active_operation'] = 'LIVE_REPORT'
+            first = phase == 'trade' and not result['report_reads']
+            if first:
+                elapsed = first_report_elapsed(clock)
+                # Only the stopped file installed by prepare may still be pending.
+                # A replacement must pass the reader, even if publish has not returned.
+                if not result['publications'] and awaiting_initial_publication(
+                        output / 'dashboard', dashboard_binding(output),
+                        tuple(result['prepared_dashboard_identity']), elapsed):
+                    result['startup_publication_waits'] += 1
+                    if result['startup_publication_waits'] == 1:
+                        save(output / 'trade.json', result)
+                    await asyncio.sleep(.25)
+                    continue
             report = await asyncio.to_thread(live_report, output, clock)
+            if first:
+                result['first_current_report_seconds'] = first_report_elapsed(clock)
             save(output / 'latest-live-report.json', report)
             result['report_reads'] += 1
             result['active_operation'] = 'CONTROLLER'
@@ -489,7 +525,6 @@ def run(output, phase, *, right, fault, history_profile=None, storage_profile=No
         if history_profile is None:
             raise ValueError('HISTORY_PROFILE_REQUIRED')
         prepare(output, right=right, history_profile=history_profile, storage_profile=storage_profile)
-        save(output / 'prepare.json', {'status': 'HISTORY_PREPARED'})
         return
     if phase == 'trade' and history_profile is None:
         prepare(output, right=right)

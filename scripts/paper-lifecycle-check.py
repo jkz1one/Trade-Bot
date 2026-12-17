@@ -46,13 +46,16 @@ def phase_failure(output, phase):
         return None
     project = module('paper-soak-host').failure_detail
     result = {'phase': phase, **project(value)}
-    if value.get('active_operation') in {'CONTROLLER', 'LIVE_REPORT', 'FINAL_ACCOUNTING', 'TERMINAL_AUDIT'}:
+    if value.get('active_operation') in ('CONTROLLER', 'LIVE_REPORT', 'FINAL_ACCOUNTING', 'TERMINAL_AUDIT'):
         result['operation'] = value['active_operation']
-    if value.get('error') in {'REPORT_SOURCE_COPY_DEADLINE', 'REPORT_SOURCE_COPY_CAPACITY',
+    if value.get('error') in ('REPORT_SOURCE_COPY_DEADLINE', 'REPORT_SOURCE_COPY_CAPACITY',
                              'TERMINAL_REPORT_REQUIRES_STOPPED_OWNER',
                              'LIFECYCLE_DASHBOARD_BINDING_CHANGED', 'LIFECYCLE_LIVE_ACCOUNTING_UNAVAILABLE',
-                             'LIFECYCLE_CURRENT_PUBLICATION_REQUIRED'}:
+                             'LIFECYCLE_CURRENT_PUBLICATION_REQUIRED', 'SOAK_FIRST_PUBLICATION_DEADLINE'):
         result['reason'] = value['error']
+    for key in ('startup_publication_waits', 'publications', 'capture_attempts', 'report_reads'):
+        if type(value.get(key)) is int and 0 <= value[key] <= 2**63 - 1:
+            result[key] = value[key]
     for key in ('component_failures', 'shutdown_component_failures'):
         rows = value.get(key)
         if not isinstance(rows, list):
@@ -154,6 +157,14 @@ def run(output, *, right, fault, continuous=False, history_profile=None, storage
                         or type(observed.get('report_reads')) is not int or observed['report_reads'] < 0):
                     raise ValueError('LIVE_OBSERVATION_EVIDENCE_REQUIRED')
                 result['live_reports'][phase] = observed['report_reads']
+                if phase == 'trade':
+                    first = observed.get('first_current_report_seconds')
+                    waits = observed.get('startup_publication_waits')
+                    # At most 100 quarter-second waits from the first check at 5s to the 30s limit.
+                    if (observed['report_reads'] < 2 or type(first) not in (int, float) or not 5 <= first < 30
+                            or type(waits) is not int or not 0 <= waits <= 100):
+                        raise ValueError('FIRST_PUBLICATION_EVIDENCE_REQUIRED')
+                    result.update(first_current_report_seconds=first, startup_publication_waits=waits)
                 if phase == 'protect':
                     audit = observed.get('terminal_audit') or {}
                     if audit.get('status') != 'TERMINAL_AUDIT_PASSED' or result['live_reports']['trade'] < 2:

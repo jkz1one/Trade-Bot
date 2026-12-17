@@ -43,6 +43,8 @@ def lifecycle(tmp_path, monkeypatch):
             # Records alone cannot bypass the process exit/deadline check.
             value = {'status': evidence[self.phase], 'observation_profile': runner.OBSERVATION_PROFILE,
                      'report_source': 'PUBLISHED_DASHBOARD', 'report_reads': 3}
+            if self.phase == 'trade':
+                value.update(first_current_report_seconds=8.5, startup_publication_waits=12)
             if self.phase == 'protect':
                 report = output / 'terminal-report.json'
                 report.write_text('{}')
@@ -89,21 +91,29 @@ def test_checkpoint_profile_keeps_original_active_phase_budgets(lifecycle):
     result = runner.run(output, right='CALL', fault='CRASH_AFTER_ACCEPT', continuous=True,
                         history_profile='retained-flat-history-v1', storage_profile='row-checkpoint-v1')
     assert result['storage_profile'] == 'row-checkpoint-v1'
+    assert result['first_current_report_seconds'] == 8.5 and result['startup_publication_waits'] == 12
     assert [p['timeout_seconds'] for p in result['phases']] == [900, 720, 75, 90]
 
 
-@pytest.mark.parametrize('damage', ['live', 'audit', 'changed_report'])
+@pytest.mark.parametrize('damage', ['live', 'audit', 'changed_report', 'missing_first', 'late_first', 'bad_waits'])
 def test_phase_exits_alone_cannot_bypass_live_and_terminal_evidence(lifecycle, monkeypatch, damage):
     runner, output, *_ = lifecycle
     launch = runner.subprocess.Popen
     def corrupt(*args, **kwargs):
         child = launch(*args, **kwargs)
+        if child.phase == 'trade':
+            path = output / 'trade.json'
+            value = json.loads(path.read_text())
+            if damage == 'missing_first': value.pop('first_current_report_seconds')
+            if damage == 'late_first': value['first_current_report_seconds'] = 30
+            if damage == 'bad_waits': value['startup_publication_waits'] = True
+            path.write_text(json.dumps(value))
         if child.phase == 'protect':
             path = output / 'protect.json'
             value = json.loads(path.read_text())
             if damage == 'live': value.pop('observation_profile')
             elif damage == 'audit': value.pop('terminal_audit')
-            else: (output / 'terminal-report.json').write_text('{"changed":true}')
+            elif damage == 'changed_report': (output / 'terminal-report.json').write_text('{"changed":true}')
             path.write_text(json.dumps(value))
         return child
     monkeypatch.setattr(runner.subprocess, 'Popen', corrupt)
@@ -123,6 +133,25 @@ def test_audit_failure_status_keeps_fixed_operation_and_reason(lifecycle):
     detail = runner.phase_failure(output, 'protect')
     assert detail['operation'] == 'TERMINAL_AUDIT' and detail['reason'] == 'REPORT_SOURCE_COPY_DEADLINE'
     assert 'DO_NOT_PUBLISH' not in json.dumps(detail)
+
+
+def test_first_publication_failure_reaches_candidate_without_messages(lifecycle):
+    from test_paper_candidate_check import call_summary
+    from test_paper_soak_host import host
+    runner, output, *_ = lifecycle
+    runner.module('paper-soak-host').failure_detail = host.failure_detail
+    output.mkdir()
+    (output / 'trade.json').write_text(json.dumps({
+        'status': 'FAILED', 'error': 'SOAK_FIRST_PUBLICATION_DEADLINE', 'active_operation': 'LIVE_REPORT',
+        'startup_publication_waits': 98, 'report_reads': 0, 'publications': 2, 'capture_attempts': 1,
+        'private': 'DO_NOT_PUBLISH'}))
+    detail = runner.phase_failure(output, 'trade')
+    view = call_summary({'status': 'FAILED', 'phases': [{'phase': 'trade', 'exit_code': 1}],
+                         'phase_failure': {**detail, 'private': 'DO_NOT_PUBLISH'}})
+    assert view['phase_failure'] == detail
+    assert detail['reason'] == 'SOAK_FIRST_PUBLICATION_DEADLINE' and detail['startup_publication_waits'] == 98
+    assert (detail['report_reads'], detail['publications'], detail['capture_attempts']) == (0, 2, 1)
+    assert 'DO_NOT_PUBLISH' not in json.dumps(view)
 
 
 @pytest.mark.parametrize('phase,ceiling', [('prepare', 900), ('trade', 720), ('recover', 75), ('protect', 90)])

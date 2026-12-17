@@ -505,7 +505,12 @@ def history_measurements(history):
     samples = {'seed': history['seed_memory'], 'setup': history['preparation_memory'],
                'financial': financial['cgroup_memory']}
     samples.update((case['right'], case['cgroup_memory']) for case in history['cases'])
+    startup = {}
+    if all(recovery.startup_measured(case) for case in history['cases']):
+        for key in ('first_current_report_seconds', 'startup_publication_waits'):
+            startup[key] = {case['right']: case[key] for case in history['cases']}
     return dict(financial_detail(financial), final_accounting=financial['final_accounting'],
+                **startup,
                 observation_count=len(financial['observations']),
                 memory_limit_bytes=financial['cgroup_memory']['max_bytes'],
                 lifetime_peak_bytes_at_phase={name: sample['peak_bytes'] for name, sample in samples.items()})
@@ -594,8 +599,12 @@ def lifecycle_detail(active):
         detail['operation'] = failure['operation']
     if failure.get('reason') in ('REPORT_SOURCE_COPY_DEADLINE', 'REPORT_SOURCE_COPY_CAPACITY',
                                  'TERMINAL_REPORT_REQUIRES_STOPPED_OWNER', 'LIFECYCLE_DASHBOARD_BINDING_CHANGED',
-                                 'LIFECYCLE_LIVE_ACCOUNTING_UNAVAILABLE', 'LIFECYCLE_CURRENT_PUBLICATION_REQUIRED'):
+                                 'LIFECYCLE_LIVE_ACCOUNTING_UNAVAILABLE', 'LIFECYCLE_CURRENT_PUBLICATION_REQUIRED',
+                                 'SOAK_FIRST_PUBLICATION_DEADLINE'):
         detail['reason'] = failure['reason']
+    for key in ('startup_publication_waits', 'publications', 'capture_attempts', 'report_reads'):
+        if type(failure.get(key)) is int and 0 <= failure[key] <= 2**63 - 1:
+            detail[key] = failure[key]
     for key in ('component_failures', 'shutdown_component_failures'):
         rows = failure.get(key)
         if isinstance(rows, list):

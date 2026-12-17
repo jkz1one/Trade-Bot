@@ -446,6 +446,8 @@ def test_completed_status_shows_measured_margins_without_changing_prerequisites(
     financial['observations'][62]['source_capture']['read_seconds'] = .35
     financial['entries'][3].update(remaining_at_spawn_seconds=1.200001, request='private')
     history['cases'][-1]['cgroup_memory']['peak_bytes'] = 1717986918
+    for i, case in enumerate(history['cases']):
+        case.update(first_current_report_seconds=8.0+i, startup_publication_waits=i)
     view = check.summary(check.status(output))
     assert calls == list(check.STAGES) and view['verified_stages'] == descriptor
     detail = view['history_measurements']
@@ -457,6 +459,8 @@ def test_completed_status_shows_measured_margins_without_changing_prerequisites(
     assert detail['lifetime_peak_bytes_at_phase']['seed'] == 1100 * 1024**2
     assert detail['lifetime_peak_bytes_at_phase']['PUT'] == 1717986918
     assert detail['memory_limit_bytes'] == 2147483648
+    assert detail['first_current_report_seconds'] == {'CALL': 8.0, 'PUT': 9.0}
+    assert detail['startup_publication_waits'] == {'CALL': 0, 'PUT': 1}
     assert 'private' not in json.dumps(view) and 'native_steps' not in json.dumps(view)
 
 
