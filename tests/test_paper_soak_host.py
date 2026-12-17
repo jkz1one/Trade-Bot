@@ -197,7 +197,8 @@ def test_repeat_requires_every_original_clock_lifecycle_and_outer_container(tmp_
     assert (result['status'] == 'ENTRY_SERIES_PASSED') == (defect is None)
 
 
-@pytest.mark.parametrize('budget,elapsed', [(1.3, 1.3), (None, 1), (3, float('nan')), (True, 1), (3, 0)])
+@pytest.mark.parametrize('budget,elapsed', [(1.3, 1.3), (None, 1), (3, float('nan')), (True, 1), (3, 0),
+                                            (10**400, 1), (3, float('inf'))])
 def test_entry_margin_rejects_missing_invalid_or_insufficient_budget(tmp_path, evidence, budget, elapsed):
     _, _, root = series_files(tmp_path, evidence)
     diagnostic = json.loads((root / 'trial-1/entry-diagnostic.json').read_text())
@@ -842,6 +843,18 @@ def test_event_free_memory_still_requires_twenty_percent_operating_margin(peak, 
         'events': {'max': 0, 'oom': 0, 'oom_kill': 0}})
     assert value['minimum_headroom_percent'] == 20
     assert value['headroom_target_met'] is expected
+
+
+def test_impossible_startup_waits_and_report_counts_are_incomplete():
+    sample = {'status': 'OBSERVED', 'max_bytes': 1000, 'peak_bytes': 800,
+              'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}
+    summary = {'cgroup_memory': sample}
+    progress = dict(summary, report_reads=11, dashboard_reads=11, first_current_report_seconds=29.99,
+                    startup_publication_waits=24, elapsed_seconds=335.5)
+    assert host.observation_issue(summary, progress, 1000, 800) is None
+    for change in ({'startup_publication_waits': 25}, {'first_current_report_seconds': float('nan')},
+                   {'dashboard_reads': 100, 'report_reads': 100}, {'dashboard_reads': 1, 'report_reads': 1}):
+        assert host.observation_issue(summary, progress | change, 1000, 800) == 'LIVE_OBSERVATION_EVIDENCE_REQUIRED'
 
 
 @pytest.fixture

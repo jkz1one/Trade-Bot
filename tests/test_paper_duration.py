@@ -53,6 +53,9 @@ def test_elapsed_duration_and_cpu_contract_are_checked_separately(resource):
                'cgroup_memory': {'status': 'OBSERVED', 'max_bytes': limits['memory_bytes'],
                    'peak_bytes': limits['memory_bytes'] // 2, 'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}}
     progress = {'status': 'PASSED', 'wall_clock_full_duration': clock, 'elapsed_seconds': host.SECONDS + .2,
+                'cgroup_memory': copy.deepcopy(summary['cgroup_memory']),
+                'dashboard_reads': 707, 'report_reads': 707,
+                'first_current_report_seconds': 5.5, 'startup_publication_waits': 0,
                 'planned_seconds': host.SECONDS, 'logical_cpus': limits['cpus'],
                 'final_accounting': 'VERIFIED_FLAT', 'children_reaped': True,
                 'native_snapshot_failures': 0, 'native_headroom_target_met': True,
@@ -62,6 +65,10 @@ def test_elapsed_duration_and_cpu_contract_are_checked_separately(resource):
                     'entry_slots': list(host.activity_slots('duration')), 'completed_round_trips': 6,
                     'storage_profile': 'row-checkpoint-v1'}}
     assert host.completion(receipt, summary, progress, terminal_verified=True) == ('PASSED', None)
+    for invalid in ({'first_current_report_seconds': 30}, {'startup_publication_waits': True},
+                    {'startup_publication_waits': 20}, {'report_reads': 800, 'dashboard_reads': 800},
+                    {'dashboard_reads': 0, 'report_reads': 0}, {'cgroup_memory': {'status': 'UNAVAILABLE'}}):
+        assert host.completion(receipt, summary, progress | invalid, terminal_verified=True)[0] == 'INCOMPLETE'
     progress['logical_cpus'] = 3
     assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
     progress.update(logical_cpus=limits['cpus'], elapsed_seconds=3901.36)
@@ -279,7 +286,8 @@ def test_duration_qualification_requires_independent_activity_and_unchanged_sour
                     wall_clock_full_duration='OBSERVED', execution={'completed_round_trips': 6})
     progress['terminal']['window']['end'] = '2026-10-28T19:58:00+00:00'
     summary.update(seconds=host.SECONDS, wall_clock_soak='OBSERVED')
-    summary['cgroup_memory'] = {'status': 'OBSERVED', 'max_bytes': 2147483648, 'peak_bytes': 1000000000,
+    # The launcher samples after the worker's 1 GiB peak in the same cgroup.
+    summary['cgroup_memory'] = {'status': 'OBSERVED', 'max_bytes': 2147483648, 'peak_bytes': 1200000000,
                                'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}
     if damage == 'no-activity': progress.pop('activity_evidence')
     elif damage == 'one-trade': progress['activity_evidence']['completed_round_trips'] = 1

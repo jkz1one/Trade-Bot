@@ -368,9 +368,19 @@ def worker(output):
     return record
 
 
+class StageUnverified(ValueError):
+    def __init__(self, stage, reason=None, trial=None):
+        super().__init__('CANDIDATE_STAGE_NO_LONGER_PASSES:' + stage)
+        self.stage = stage
+        self.trial = trial
+        self.reason = reason if reason in ('MEMORY_HEADROOM_NOT_QUALIFIED', 'ENTRY_MARGIN_NOT_QUALIFIED',
+                                           'LIVE_OBSERVATION_EVIDENCE_REQUIRED',
+                                           'ENTRY_MEASUREMENTS_REQUIRED') else None
+
+
 def verified_stages(output, record):
     """Keep the exact receipt descriptors used in existing duration prerequisites."""
-    stages, _ = _verified_candidate(output, record)
+    stages, _, _ = _verified_candidate(output, record)
     return stages
 
 
@@ -392,6 +402,7 @@ def _verified_candidate(output, record):
         raise ValueError('COMPLETE_BOUNDED_CANDIDATE_REQUIRED')
     checked, sources, folders = [], {}, []
     identity, history = None, None
+    entries = {}
     for index, stage in enumerate(record['stages']):
         folder = Path(stage['evidence_directory'])
         if not folder.is_absolute() or folder.resolve(strict=True) != folder or folder in folders:
@@ -415,15 +426,24 @@ def _verified_candidate(output, record):
         fresh = recovery.status(folder) if index == 0 else host.status(folder)
         if (fresh['status'] != PASSED[index] or fresh.get('image_id') != record['image_id']
                 or fresh.get('live_enabled') is not False):
-            raise ValueError('CANDIDATE_STAGE_NO_LONGER_PASSES:' + STAGES[index])
+            if index == 2 and fresh.get('reason') == 'THREE_COMPLETE_ENTRY_TRIALS_REQUIRED':
+                for number, trial in enumerate(fresh.get('trials', [])[:3], 1):
+                    if trial.get('status') != 'ENTRY_GATE_PASSED':
+                        raise StageUnverified(STAGES[index], trial.get('reason'), number)
+            raise StageUnverified(STAGES[index], fresh.get('reason'))
         if index == 0:
             history = fresh['result']
+        else:
+            rows = fresh.get('entry_measurements')
+            if not isinstance(rows, list) or len(rows) != (1 if index == 1 else 3):
+                raise StageUnverified(STAGES[index], 'ENTRY_MEASUREMENTS_REQUIRED')
+            entries[STAGES[index]] = rows
         checked.append({'stage': STAGES[index], 'status': fresh['status'],
                         'evidence_directory': str(folder), 'receipt_sha256': host.digest(receipt)})
     if (json.loads((output / 'candidate.json').read_bytes()) != record
             or any(path.read_bytes() != contents for path, contents in sources.items())):
         raise ValueError('CANDIDATE_EVIDENCE_CHANGED_DURING_READ')
-    return checked, history
+    return checked, history, entries
 
 
 def same_launch(before, after):
@@ -471,15 +491,23 @@ def status(output):
         record = latest
     result = dict(record, observed_at=datetime.now(UTC).isoformat())
     # Derived fields belong only to this read, even if someone saved an old response.
-    result.pop('verified_stages', None)
-    result.pop('history_measurements', None)
+    for key in ('verified_stages', 'history_measurements', 'entry_measurements',
+                'verification_error_class', 'unverified_stage', 'unverified_trial', 'stage_reason'):
+        result.pop(key, None)
     if record['status'] == 'BOUNDED_CHECKS_PASSED':
         try:
-            stages, history = _verified_candidate(output, record)
-            result.update(verified_stages=stages, history_measurements=history_measurements(history))
+            stages, history, entries = _verified_candidate(output, record)
+            result.update(verified_stages=stages, history_measurements=history_measurements(history),
+                          entry_measurements=entries)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
             result.update(status='INCOMPLETE', reason='CANDIDATE_PREREQUISITES_UNVERIFIED',
                           verification_error_class=type(exc).__name__)
+            if isinstance(exc, StageUnverified):
+                result['unverified_stage'] = exc.stage
+                if exc.trial is not None:
+                    result['unverified_trial'] = exc.trial
+                if exc.reason:
+                    result['stage_reason'] = exc.reason
         return result
     if record['status'] in pending:
         if state in ('inactive', 'failed'):

@@ -6,7 +6,6 @@ import fcntl
 import hashlib
 import importlib.util
 import json
-import math
 import os
 import re
 import shutil
@@ -911,13 +910,31 @@ def classify(item, receipt, summary, progress, *, terminal_verified=False):
     return completion(receipt, summary, progress, terminal_verified=terminal_verified)
 
 
-def completion(receipt, summary, progress, *, terminal_verified=False):
+def observation_issue(summary, progress, limit, previous_peak):
+    """Check the stopped worker and then its launcher in the same cgroup."""
+    for record in (progress, summary):
+        memory = memory_pressure(record.get('cgroup_memory'))
+        if (memory.get('headroom_target_met') is not True or memory.get('limit_bytes') != limit
+                or memory['peak_bytes'] < previous_peak):
+            return 'MEMORY_HEADROOM_NOT_QUALIFIED'
+        previous_peak = memory['peak_bytes']
+    # soak_worker checks at 5s, waits at least 1s for each prepared-file
+    # retry and spaces successful pairs at least 30s apart. A wait is no read.
+    first = progress.get('first_current_report_seconds')
+    reads, dashboard = progress.get('report_reads'), progress.get('dashboard_reads')
+    waits = progress.get('startup_publication_waits')
+    if (type(first) not in (int, float) or not 5 <= first < 30
+            or type(waits) is not int or waits < 0 or first < 5 + waits
+            or type(reads) is not int or type(dashboard) is not int
+            or reads != dashboard or reads < 2
+            or 5 + waits + 30 * (reads - 1) > progress['elapsed_seconds']):
+        return 'LIVE_OBSERVATION_EVIDENCE_REQUIRED'
+    return None
+
+
+def completion(receipt, summary, progress, *, terminal_verified=False, previous_peak=0):
     """Evidence checks shared by single runs and each independently retained trial."""
     timing = progress.get('runtime_timing') or {}
-    if not terminal_verified and (receipt.get('version') in PINNED_VERSIONS
-            or (timing.get('storage') or {}).get('kind') == 'DETACHED'
-            or 'DETACHED' in (timing.get('trace_storage') or {})):
-        return 'INCOMPLETE', 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED'
     elapsed = progress.get('elapsed_seconds')
     contract = receipt_resources(receipt)
     profile = receipt.get('profile', 'duration')
@@ -928,7 +945,7 @@ def completion(receipt, summary, progress, *, terminal_verified=False):
              and summary.get('seed_mib') == 112
              and summary.get('application_manifest_sha256') == receipt['application_manifest_sha256']
              and summary.get('wall_clock_soak') == progress.get('wall_clock_full_duration') == duration
-             and type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= seconds
+             and type(elapsed) in (int, float) and seconds <= elapsed <= sys.float_info.max
              and progress.get('planned_seconds') == seconds
              and progress.get('logical_cpus') == contract['cpus']
              and (receipt.get('version') not in ('paper-soak-host-v2', *PINNED_VERSIONS) or (
@@ -949,39 +966,66 @@ def completion(receipt, summary, progress, *, terminal_verified=False):
                  and activity.get('storage_profile') == 'row-checkpoint-v1')
     if profile == 'duration' and receipt.get('version') in PINNED_VERSIONS:
         valid = valid and receipt.get('activity_profile') == ACTIVITY_PROFILE and bool(receipt.get('prerequisites_sha256'))
+    if valid and receipt.get('version') == 'paper-soak-host-v4':
+        issue = observation_issue(summary, progress, contract['memory_bytes'], previous_peak)
+        if issue:
+            return 'INCOMPLETE', issue
+    elif valid and profile == 'duration' and receipt.get('version') in PINNED_VERSIONS:
         memory = memory_pressure(summary.get('cgroup_memory') or progress.get('cgroup_memory'))
-        if valid and (memory['status'] != 'NO_LIMIT_EVENT_RECORDED'
-                      or memory.get('headroom_target_met') is not True
-                      or memory.get('limit_bytes') != contract['memory_bytes']):
+        if (memory.get('headroom_target_met') is not True
+                or memory.get('limit_bytes') != contract['memory_bytes']):
             return 'INCOMPLETE', 'MEMORY_HEADROOM_NOT_QUALIFIED'
+    if not terminal_verified and (receipt.get('version') in PINNED_VERSIONS
+            or (timing.get('storage') or {}).get('kind') == 'DETACHED'
+            or 'DETACHED' in (timing.get('trace_storage') or {})):
+        return 'INCOMPLETE', 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED'
     return (('PASSED' if profile == 'duration' else 'ENTRY_GATE_PASSED'), None) if valid else (
         'INCOMPLETE', 'COMPLETE_DURATION_EVIDENCE_REQUIRED' if profile == 'duration'
         else 'COMPLETE_ENTRY_GATE_EVIDENCE_REQUIRED')
 
 
+def original_entry(diagnostic):
+    return (isinstance(diagnostic, dict) and isinstance(diagnostic.get('cycle_timing'), dict)
+            and diagnostic.get('status') == 'RECORDED' and diagnostic.get('decision_status') == 'OPEN'
+            and diagnostic.get('stored_status') == 'COMPLETE'
+            and isinstance(diagnostic.get('clocks'), dict) and bool(diagnostic['clocks'])
+            and diagnostic['cycle_timing'].get('status') == 'COMPLETE')
+
+
 def entry_margin(diagnostic):
-    """A series needs measured acceptance margin, not only a lucky fill."""
-    if not (diagnostic.get('status') == 'RECORDED' and diagnostic.get('decision_status') == 'OPEN'
-            and diagnostic.get('stored_status') == 'COMPLETE' and diagnostic.get('clocks')
-            and (diagnostic.get('cycle_timing') or {}).get('status') == 'COMPLETE'):
+    """Compare original budget at spawn against measured acceptance transport."""
+    if not original_entry(diagnostic):
         return {'status': 'UNVERIFIED'}
-    spans = (diagnostic.get('cycle_timing') or {}).get('spans') or []
+    spans = diagnostic['cycle_timing'].get('spans')
+    if not isinstance(spans, list) or any(not isinstance(s, dict) for s in spans):
+        return {'status': 'UNVERIFIED'}
     spawn = [s for s in spans if s.get('phase') == 'NATIVE_ACCEPT_SPAWN']
     transport = [s for s in spans if s.get('phase') == 'NATIVE_ACCEPT_TRANSPORT']
     if len(spawn) != 1 or len(transport) != 1 or any(s.get('status') != 'COMPLETE' for s in spawn + transport):
         return {'status': 'UNVERIFIED'}
     budget, elapsed = spawn[0].get('remaining_at_start_seconds'), transport[0].get('elapsed_seconds')
-    if any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0 for v in (budget, elapsed)):
+    if any(type(v) not in (int, float) or not 0 < v <= sys.float_info.max for v in (budget, elapsed)):
         return {'status': 'UNVERIFIED'}
     return {'status': 'MET' if budget >= 2 * elapsed else 'INSUFFICIENT',
             'remaining_at_spawn_seconds': budget, 'transport_seconds': elapsed,
             'margin_seconds': budget - elapsed, 'minimum_budget_to_transport_ratio': 2}
 
 
+def entry_measurement(summary, progress, margin):
+    """Project only already validated values from a stopped v4 trial."""
+    return {'peak_bytes': summary['cgroup_memory']['peak_bytes'],
+            'first_current_report_seconds': progress['first_current_report_seconds'],
+            'report_reads': progress['report_reads'],
+            'remaining_at_spawn_seconds': margin['remaining_at_spawn_seconds'],
+            'transport_seconds': margin['transport_seconds']}
+
+
 def repeat_status(output, item, receipt, *, terminal_verified=False):
     root = output / 'data/run'
     series = load_optional(root / 'series.json')
     trials = []
+    previous_peak = 0
+    measurements = []
     for index in range(1, 4):
         directory = root / f'trial-{index}'
         summary = load_optional(directory / 'summary.json')
@@ -991,11 +1035,14 @@ def repeat_status(output, item, receipt, *, terminal_verified=False):
             trials.append({'trial': index, 'status': 'NOT_STARTED'})
             continue
         phase, reason = completion(receipt | {'profile': 'entry'}, summary, progress,
-                                   terminal_verified=terminal_verified)
+                                   terminal_verified=terminal_verified, previous_peak=previous_peak)
         margin = entry_margin(diagnostic)
         if phase == 'ENTRY_GATE_PASSED' and margin['status'] != 'MET':
             phase, reason = 'INCOMPLETE', 'ENTRY_MARGIN_NOT_QUALIFIED'
         memory = memory_pressure(summary.get('cgroup_memory') or progress.get('cgroup_memory'))
+        if phase == 'ENTRY_GATE_PASSED' and receipt.get('version') == 'paper-soak-host-v4':
+            previous_peak = memory['peak_bytes']
+            measurements.append(entry_measurement(summary, progress, margin))
         if phase == 'ENTRY_GATE_PASSED' and (memory['status'] != 'NO_LIMIT_EVENT_RECORDED'
                                            or memory.get('headroom_target_met') is not True):
             phase, reason = 'INCOMPLETE', 'MEMORY_HEADROOM_NOT_QUALIFIED'
@@ -1042,6 +1089,7 @@ def repeat_status(output, item, receipt, *, terminal_verified=False):
             'evidence_directory': str(output), 'release': receipt['release'], 'image_id': receipt['image_id'],
             'worker': {k: state.get(k) for k in ('Status', 'Running', 'StartedAt', 'FinishedAt', 'ExitCode', 'OOMKilled')},
             'restart_count': item['RestartCount'], 'active_trial': active, 'progress_age_seconds': age, 'trials': trials,
+            'entry_measurements': measurements if outcome == 'ENTRY_SERIES_PASSED' else [],
             'connected_health': 'UNVERIFIED', 'live_enabled': False, 'state_modified': False}
 
 
@@ -1065,13 +1113,16 @@ def status(output, *, _terminal_verified=False):
     outcome, reason = classify(item, receipt, summary, progress, terminal_verified=verified)
     if outcome == 'PASSED' and receipt.get('version') in PINNED_VERSIONS:
         verify_duration_prerequisites(receipt)
-    if outcome == 'ENTRY_GATE_PASSED' and not (
-        diagnostic.get('status') == 'RECORDED' and diagnostic.get('decision_status') == 'OPEN'
-        and diagnostic.get('stored_status') == 'COMPLETE'
-        and (diagnostic.get('cycle_timing') or {}).get('status') == 'COMPLETE'
-        and diagnostic.get('clocks')
-    ):
+    if outcome == 'ENTRY_GATE_PASSED' and not original_entry(diagnostic):
         outcome, reason = 'INCOMPLETE', 'ORIGINAL_ENTRY_DIAGNOSTIC_REQUIRED'
+    measurements = []
+    if (receipt.get('version') == 'paper-soak-host-v4' and receipt.get('profile') == 'entry'
+            and (outcome == 'ENTRY_GATE_PASSED' or reason == 'DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED')):
+        margin = entry_margin(diagnostic)
+        if margin['status'] != 'MET':
+            outcome, reason = 'INCOMPLETE', 'ENTRY_MARGIN_NOT_QUALIFIED'
+        elif outcome == 'ENTRY_GATE_PASSED':
+            measurements.append(entry_measurement(summary, progress, margin))
     observed_at = datetime.now(UTC)
     age = max(0, observed_at.timestamp() - progress_path.stat().st_mtime) if progress_path.exists() else None
     if outcome == 'RUNNING' and age is not None and age > 90:
@@ -1099,6 +1150,7 @@ def status(output, *, _terminal_verified=False):
             'restart_count': item['RestartCount'], 'progress_age_seconds': age,
             'last_cgroup_memory': memory,
             'memory_pressure': memory_pressure(memory),
+            'entry_measurements': measurements if outcome == 'ENTRY_GATE_PASSED' else [],
             'failure_evidence': progress.get('failure_evidence'),
             'activity_input_check': activity_summary,
             'retained_incidents': incidents,

@@ -398,6 +398,10 @@ def completed_candidate(tmp_path, monkeypatch):
     result, _ = history_completed()
     attach_financial(result)
     observed['history-recovery']['result'] = result
+    row = {'peak_bytes': 1000000000, 'first_current_report_seconds': 5.5,
+           'report_reads': 11, 'remaining_at_spawn_seconds': 2.0, 'transport_seconds': .6}
+    observed['entry']['entry_measurements'] = [row]
+    observed['entry-repeat']['entry_measurements'] = [dict(row, peak_bytes=900000000+i) for i in range(3)]
     check.host.save(output / 'candidate.json', record)
 
     def status(folder):
@@ -419,6 +423,39 @@ def test_completed_candidate_rejects_a_stage_that_no_longer_passes(completed_can
     result = check.status(output)
     assert result['status'] == 'INCOMPLETE'
     assert result['reason'] == 'CANDIDATE_PREREQUISITES_UNVERIFIED'
+
+
+@pytest.mark.parametrize('stage', ['entry', 'entry-repeat'])
+def test_incomplete_entry_evidence_never_yields_a_candidate_pass(completed_candidate, stage):
+    output, _, observed, _ = completed_candidate
+    observed[stage]['entry_measurements'].pop()
+    result = check.status(output)
+    assert result['status'] == 'INCOMPLETE' and 'entry_measurements' not in result
+
+
+@pytest.mark.parametrize('reason', ['ENTRY_MARGIN_NOT_QUALIFIED', 'MEMORY_HEADROOM_NOT_QUALIFIED',
+                                    'LIVE_OBSERVATION_EVIDENCE_REQUIRED', 'private exception'])
+def test_candidate_recheck_names_failed_margin_without_exposing_raw_errors(completed_candidate, reason):
+    output, _, observed, _ = completed_candidate
+    observed['entry'].update(status='INCOMPLETE', reason=reason)
+    result = check.summary(check.status(output))
+    assert result['status'] == 'INCOMPLETE' and result['unverified_stage'] == 'entry'
+    assert result.get('stage_reason') == (None if reason.startswith('private') else reason)
+    assert 'private' not in json.dumps(result) and 'entry_measurements' not in result
+
+
+@pytest.mark.parametrize('reason', ['MEMORY_HEADROOM_NOT_QUALIFIED', 'private exception'])
+def test_candidate_recheck_locates_incomplete_repeat_trial(completed_candidate, reason):
+    output, _, observed, _ = completed_candidate
+    observed['entry-repeat'].update(status='INCOMPLETE', reason='THREE_COMPLETE_ENTRY_TRIALS_REQUIRED',
+        trials=[{'trial': 1, 'status': 'ENTRY_GATE_PASSED'},
+                {'trial': 2, 'status': 'INCOMPLETE', 'reason': reason},
+                {'trial': 3, 'status': 'ENTRY_GATE_PASSED'}])
+    result = check.summary(check.status(output))
+    assert result['status'] == 'INCOMPLETE' and result['unverified_stage'] == 'entry-repeat'
+    assert result['unverified_trial'] == 2
+    assert result.get('stage_reason') == (None if reason.startswith('private') else reason)
+    assert 'private' not in json.dumps(result) and 'entry_measurements' not in result
 
 
 def test_completed_status_rechecks_all_stages_without_rewriting_evidence(completed_candidate):
@@ -450,6 +487,7 @@ def test_completed_status_shows_measured_margins_without_changing_prerequisites(
         case.update(first_current_report_seconds=8.0+i, startup_publication_waits=i)
     view = check.summary(check.status(output))
     assert calls == list(check.STAGES) and view['verified_stages'] == descriptor
+    assert view['entry_measurements'] == {k: observed[k]['entry_measurements'] for k in ('entry', 'entry-repeat')}
     detail = view['history_measurements']
     assert detail['max_read_seconds'] == .73 and detail['max_read_observation'] == 39
     assert detail['max_publication_seconds'] == 1.25 and detail['max_capture_seconds'] == .35
@@ -468,11 +506,15 @@ def test_stale_computed_fields_never_survive_a_failed_recheck(completed_candidat
     output, _receipts, observed, _calls = completed_candidate
     path = output / 'candidate.json'
     saved = json.loads(path.read_text()) | {'verified_stages': ['stale'], 'history_measurements': {'stale': True}}
+    saved['entry_measurements'] = {'stale': True}
+    saved['unverified_trial'] = 3
     check.host.save(path, saved)
     observed['entry-repeat']['status'] = 'FAILED'
     result = check.status(output)
     assert result['status'] == 'INCOMPLETE'
     assert 'history_measurements' not in result and 'verified_stages' not in result
+    assert 'entry_measurements' not in result
+    assert 'unverified_trial' not in result
     assert json.loads(path.read_text()) == saved
 
 

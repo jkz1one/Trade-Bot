@@ -3,6 +3,7 @@
 import copy
 import importlib.util
 import json
+import shutil
 import sqlite3
 import subprocess
 from contextlib import closing
@@ -144,6 +145,15 @@ def v3(tmp_path, monkeypatch, request):
         (root / name).write_bytes(b'{}')
     diagnostic = {'status': 'RECORDED', 'decision_status': 'OPEN', 'stored_status': 'COMPLETE',
                   'cycle_timing': {'status': 'COMPLETE'}, 'clocks': {'deadline': 'original'}}
+    if request.param == 'paper-soak-host-v4':
+        memory = {'status': 'OBSERVED', 'max_bytes': 2**31, 'peak_bytes': 2**30,
+                  'events': {'max': 0, 'oom': 0, 'oom_kill': 0}}
+        summary['cgroup_memory'] = memory
+        progress.update(cgroup_memory=memory, dashboard_reads=11, report_reads=11,
+                        startup_publication_waits=0, first_current_report_seconds=5.3)
+        diagnostic['cycle_timing']['spans'] = [
+            {'phase': 'NATIVE_ACCEPT_SPAWN', 'status': 'COMPLETE', 'remaining_at_start_seconds': 2},
+            {'phase': 'NATIVE_ACCEPT_TRANSPORT', 'status': 'COMPLETE', 'elapsed_seconds': 1}]
     for name, value in [('host.json', receipt), ('manifest.json', m), ('data/run/summary.json', summary),
                         ('data/run/progress.json', progress), ('data/run/entry-diagnostic.json', diagnostic)]:
         host.save(tmp_path / name, value)
@@ -202,6 +212,94 @@ def v3(tmp_path, monkeypatch, request):
     monkeypatch.setattr(host, 'command', command)
     monkeypatch.setattr(host.subprocess, 'run', run)
     return state
+
+
+@pytest.mark.parametrize('damage', ['absent', 'event', 'limit', 'regression', 'over', 'missing-read',
+                                    'late-read', 'no-reads', 'unpaired', 'entry-margin'])
+def test_v4_entry_cannot_promote_without_measured_margins(tmp_path, monkeypatch, damage):
+    state = v3.__wrapped__(tmp_path, monkeypatch, SimpleNamespace(param='paper-soak-host-v4'))
+    summary, progress, diagnostic = [json.loads((state.root / name).read_text()) for name in
+                                     ('summary.json', 'progress.json', 'entry-diagnostic.json')]
+    if damage == 'absent':
+        del summary['cgroup_memory']
+    elif damage == 'event':
+        summary['cgroup_memory']['events']['max'] = 1
+    elif damage == 'limit':
+        summary['cgroup_memory']['max_bytes'] *= 2
+    elif damage == 'regression':
+        summary['cgroup_memory']['peak_bytes'] -= 1
+    elif damage == 'over':
+        summary['cgroup_memory']['peak_bytes'] = 2**31 * 4 // 5 + 1
+    elif damage == 'missing-read':
+        del progress['first_current_report_seconds']
+    elif damage == 'late-read':
+        progress['first_current_report_seconds'] = 30
+    elif damage == 'no-reads':
+        progress.update(dashboard_reads=0, report_reads=0)
+    elif damage == 'unpaired':
+        progress['report_reads'] -= 1
+    else:
+        diagnostic['cycle_timing']['spans'][0]['remaining_at_start_seconds'] = 1.9999
+    for name, row in [('summary.json', summary), ('progress.json', progress), ('entry-diagnostic.json', diagnostic)]:
+        host.save(state.root / name, row)
+    expected = ('ENTRY_MARGIN_NOT_QUALIFIED' if damage == 'entry-margin' else
+                'MEMORY_HEADROOM_NOT_QUALIFIED' if damage in ('absent', 'event', 'limit', 'regression', 'over')
+                else 'LIVE_OBSERVATION_EVIDENCE_REQUIRED')
+    assert host.status(state.output)['reason'] == expected
+    with pytest.raises(ValueError, match='STOPPED_COMPLETE_LIFECYCLE_REQUIRED'):
+        host.qualify(state.output)
+    assert not any(cmd[:2] == ['docker', 'create'] for cmd in state.calls)
+    assert not (state.output / 'qualification.json').exists()
+
+
+def test_v4_verified_entry_discloses_only_measured_values(tmp_path, monkeypatch):
+    state = v3.__wrapped__(tmp_path, monkeypatch, SimpleNamespace(param='paper-soak-host-v4'))
+    assert not host.status(state.output).get('entry_measurements')
+    result = host.qualify(state.output)
+    assert result['status'] == 'ENTRY_GATE_PASSED'
+    assert result['entry_measurements'] == [{
+        'peak_bytes': 2**30, 'report_reads': 11, 'first_current_report_seconds': 5.3,
+        'remaining_at_spawn_seconds': 2, 'transport_seconds': 1}]
+    path = state.root / 'summary.json'
+    row = json.loads(path.read_text())
+    row['cgroup_memory']['events']['max'] = 1
+    host.save(path, row)
+    again = host.status(state.output)
+    assert again['status'] == 'INCOMPLETE' and not again.get('entry_measurements')
+
+
+@pytest.mark.parametrize('damage', [None, 'peak-reset', 'wrong-limit', 'mismatched-reads', 'event', 'missing-read'])
+def test_v4_series_checks_each_worker_against_previous_launcher(tmp_path, monkeypatch, damage):
+    state = v3.__wrapped__(tmp_path, monkeypatch, SimpleNamespace(param='paper-soak-host-v4'))
+    state.receipt.update(profile='entry-repeat', seconds=1005)
+    cmd = state.item['Config']['Cmd']
+    cmd.insert(cmd.index('--qualification-contract'), '--repeat-entry')
+    for trial in range(1, 4):
+        target = state.root / f'trial-{trial}'
+        target.mkdir()
+        for name in ('progress.json', 'summary.json', 'entry-diagnostic.json'):
+            shutil.copyfile(state.root / name, target / name)
+    host.save(state.root / 'series.json', {'status': 'PASSED', 'seconds_each': 335, 'repetitions': 3,
+              'application_manifest_sha256': state.receipt['application_manifest_sha256']})
+    path = state.root / 'trial-2/progress.json'
+    row = json.loads(path.read_bytes())
+    if damage == 'peak-reset':
+        row['cgroup_memory']['peak_bytes'] -= 1
+    elif damage == 'wrong-limit':
+        row['cgroup_memory']['max_bytes'] *= 2
+    elif damage == 'mismatched-reads':
+        row['dashboard_reads'] = True
+    elif damage == 'event':
+        row['cgroup_memory']['events']['oom'] = 1
+    elif damage == 'missing-read':
+        row['first_current_report_seconds'] = None
+    host.save(path, row)
+    result = host.repeat_status(tmp_path, state.item, state.receipt, terminal_verified=True)
+    if damage is None:
+        assert result['status'] == 'ENTRY_SERIES_PASSED' and len(result['entry_measurements']) == 3
+    else:
+        assert result['status'] == 'INCOMPLETE' and not result['entry_measurements']
+        assert result['trials'][1]['status'] == 'INCOMPLETE'
 
 
 def test_stopped_host_verification_is_required_and_pinned_outside_worker_mount(v3):
