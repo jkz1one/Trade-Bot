@@ -1,49 +1,39 @@
 # Current PAPER operator procedure
 
-December 17, 2026, New York. **Review hold. No new launch confirmed.**
-[Candidate `trade-bot-candidate-7g8es9kl`](PAPER_PREPARATION_HOST_20261217.json)
-failed the preparation memory check under harness `d5c1181`. The worker
-exited 1. Its last inner marker PREPARED was written before the parent
-rejected the peak. Trading, CALL, PUT and entry trials did not run.
+December 17, 2026, New York. **Review hold. Status only.**
 
-Retain that candidate and `trade-bot-recovery-check-_6xuy8vn`, their worktrees,
-image, containers and databases, and all earlier evidence. Do not rerun the
-failed harness. The operator already supplied the
-saved phase counters and disk sample. [The offline repair](PAPER_PREPARATION_20261217.md)
-requires separate server verification before any claim of improved margin.
-The [local workload](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed)
-missed timing margins. Its unresolved sixth entry was in a disposable offline
-fixture. The server stopped before trading. Keep the review hold in place.
-A new bounded diagnostic on the same image requires separate authorization.
-The [new disk check](PAPER_STORAGE_20261217.md) cannot authorize launch.
-No cleanup, Docker pruning or retirement of retained worktrees is authorized.
+The [operator's launch reply](PAPER_SPLIT_LAUNCH_HOST_20261217.json) for
+`trade-bot-candidate-7ujqcjsv` says STARTED. Execution and all stage outcomes
+are unconfirmed. Do not run the launch command again, including after a
+disconnect. Do not edit either retained checkout or restart the service.
 
-The pinned runtime is `0126433ae39f4e960718caf771af5f3d63afe969`, image
-`sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`
-with `row-checkpoint-v1`, two CPUs and 2 GiB. No image change is approved by
-the result. The peak was 1,810,714,624 bytes, 92,727,706 above the ceiling.
+## Read the existing candidate
 
-## One operator decision
-
-**Only if explicitly approving one new offline diagnostic**, paste the single
-line below once as root. Skip it if already issued, another job is active,
-or the launch outcome is uncertain. Do not edit a hash or substitute the
-branch tip. This selects harness `65cebcf` with split fixture creation and
-stopped migration, capacity checks and retained failure diagnostics.
-It fetches the working branch, leaves the installed checkout in place and
-removes only the temporary launcher it creates. The service retains separate
-worktrees and all its results. The initial space check requires 8 GiB and
-24,576 available inodes on the evidence filesystem.
+For one useful progress sample, allow about 20 minutes from launch if it
+just started. This covers the configured budget for the first financial
+workload. Recovery and entry checks may still be in progress. The outer
+controller limit is 9,000 seconds. The launcher did not report the start time.
 
 ```bash
-(set -euo pipefail; cd /opt/trade-bot-dashboard; h=65cebcf94994b8b8231fe786b845ee761fb00dee; d=/var/lib/trade-bot-paper-soak; r=$d/trade-bot-candidate-7g8es9kl/runtime; exec 9<"$d"; flock -n 9; git fetch -q origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; p=$w/scripts/paper-candidate-check.py; if f=$(grep -Fl "$h" "$d"/trade-bot-candidate-*/candidate.json); then python3 -I "$p" status --summary --evidence "${f%/*}"; else test "$?" = 1; test "$(git -C "$r" rev-parse HEAD)" = 0126433ae39f4e960718caf771af5f3d63afe969; python3 -I "$p" start --checkout "$PWD" --runtime-checkout "$r" --image-id sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec --storage-profile row-checkpoint-v1; fi)
+(cd /var/lib/trade-bot-paper-soak/trade-bot-candidate-7ujqcjsv && python3 -IB source/scripts/paper-candidate-check.py status --summary --evidence .)
 ```
 
-Send the returned JSON. Preserve the new evidence directory and
-`check_command`. Use only that read-only command for progress. STARTED
-confirms launch only. On LAUNCH_UNCONFIRMED, lost output, a refusal, a failed
-stage or an interrupted controller, stop and report the response. Do not
-start again. The job has a 9,000-second outer limit and stops on failure.
+Send the returned JSON, including failures. This calls the retained checker
+in isolated mode without writing Python bytecode. If the command fails,
+preserve the error. An unreadable result or missing controller does not
+authorize a retry. A RUNNING result or a nested PREPARED marker cannot
+establish a pass.
+
+Confirm runtime `0126433ae39f4e960718caf771af5f3d63afe969`, harness
+`65cebcf94994b8b8231fe786b845ee761fb00dee`, storage `row-checkpoint-v1`
+and the requested image
+`sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`.
+The first status must confirm the image ID. Preserve the storage forecast,
+seed and migration peaks, financial result and CALL/PUT evidence as available.
+The preceding [failed preparation](PAPER_PREPARATION_HOST_20261217.json)
+measured 15.68% headroom. Retain `trade-bot-candidate-7g8es9kl`,
+`trade-bot-recovery-check-_6xuy8vn`, this candidate and all earlier evidence.
+No pruning, deletion, cleanup or retirement of retained worktrees is authorized.
 
 ## Before progressing
 
