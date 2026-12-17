@@ -11,7 +11,10 @@ image, containers and databases, and all earlier evidence. Do not rerun the
 failed harness or start another candidate. The operator already supplied the
 saved phase counters and disk sample. [The offline repair](PAPER_PREPARATION_20261217.md)
 requires separate server verification before any claim of improved margin.
-The subsequent local workload had an uncertain sixth entry. Keep the hold.
+The [local workload](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed)
+missed timing margins. Its unresolved sixth entry was in a disposable offline
+fixture. The server stopped before trading. Keep the review hold in place.
+A new bounded diagnostic on the same image requires separate authorization.
 The [new disk check](PAPER_STORAGE_20261217.md) cannot authorize launch.
 No cleanup, Docker pruning or worktree retirement is authorized.
 

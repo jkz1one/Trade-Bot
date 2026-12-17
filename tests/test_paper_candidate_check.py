@@ -718,3 +718,41 @@ def test_storage_module_covers_pinned_stages_without_tree_scan(tmp_path, monkeyp
     assert [sample['stage'] for sample in samples] == list(check.STAGES)
     assert [sample['planned_growth_bytes'] // 1024**2 for sample in samples] == [6144, 2560, 2048]
     assert all(sample['status'] in ('INSUFFICIENT_SPACE', 'SCENARIO_FITS') for sample in samples)
+
+
+def test_failure_summary_shows_unknown_attempt_and_elapsed_margins_without_private_rows():
+    active = {'status': 'FAILED', 'phase': 'LIFECYCLE', 'decision_slots': 61,
+              'entry_halted_at_stop': 1, 'model_calls': 61,
+              'orders': {'UNKNOWN': 1, 'FILLED': 10, 'private': 'hidden'},
+              'observations': [{'read_seconds': 1.68321, 'payload': 'hidden'}, {'read_seconds': .4}],
+              'entries': [{'slot': 5977356, 'remaining_at_spawn_seconds': 1.561643, 'transport_seconds': .84026,
+                           'transport_status': 'COMPLETE'},
+                          {'slot': 5977380, 'remaining_at_spawn_seconds': .042443, 'transport_seconds': .055378,
+                           'transport_status': 'FAILED', 'request': 'hidden'}]}
+    record = {'status': 'FAILED', 'last_stage_result': {'status': 'FAILED',
+        'result': {'active_case': 'FINANCIAL_HISTORY', 'status': 'FAILED'},
+        'active_case_result': active}}
+    view = check.summary(record)['last_stage_result']
+    assert view['active']['status'] == 'FAILED' and view['active']['observations'] == 2
+    assert 'hidden' not in json.dumps(view)
+    assert view['failure_detail'] == {'entry_halted_at_stop': 1, 'decision_slots': 61, 'model_calls': 61,
+        'orders': {'UNKNOWN': 1, 'FILLED': 10}, 'max_read_seconds': 1.68321,
+        'entry_attempts': 2, 'min_completed_budget_ratio': 1.561643 / .84026,
+        'last_entry': {'slot': 5977380, 'remaining_at_spawn_seconds': .042443, 'transport_seconds': .055378,
+                       'transport_status': 'FAILED'}}
+    active.update(orders={'UNKNOWN': True}, entries=[None, {'slot': 'hidden', 'transport_status': 'hidden',
+        'transport_seconds': 0, 'remaining_at_spawn_seconds': float('inf')}],
+        observations=[{'read_seconds': float('nan')}], entry_halted_at_stop='hidden')
+    detail = check.summary(record)['last_stage_result']['failure_detail']
+    assert detail == {'decision_slots': 61, 'model_calls': 61, 'entry_attempts': 2}
+    assert 'hidden' not in json.dumps(detail, allow_nan=False)
+
+
+def test_failure_detail_keeps_zero_budget_and_does_not_round_a_subthreshold_ratio_up():
+    detail = check.failure_detail({'orders': {'CANCELED': 1}, 'entries': [
+        {'slot': 1, 'remaining_at_spawn_seconds': 1.999999, 'transport_seconds': 1,
+         'transport_status': 'COMPLETE'},
+        {'slot': 2, 'remaining_at_spawn_seconds': 0, 'transport_seconds': .05, 'transport_status': 'FAILED'}]})
+    assert detail['orders'] == {'CANCELED': 1}
+    assert detail['last_entry']['remaining_at_spawn_seconds'] == 0
+    assert detail['min_completed_budget_ratio'] < 2

@@ -601,3 +601,58 @@ def test_paid_dispatch_keeps_full_loss_attribution_and_excludes_only_own_reserva
         with c.engine.journal.read() as db:
             costs = records(db, c.engine.policy)
         assert len(costs) == 1 and costs[0].entry_client_id == result['entries'][0]['client_id']
+
+
+def test_accept_spawn_timeout_without_venue_match_keeps_reservation_across_reopen(tmp_path, monkeypatch):
+    """A timed-out spawn can still yield a child. A flat snapshot cannot resolve the attempt."""
+    import time
+
+    from app.mixed.accounting import reconstruct
+    from app.mixed.portfolio_store import history
+    from app.options import process, runtime_timing
+    from app.options.engine import OptionExecution
+
+    spawn = process._spawn_option_child
+    children = []
+    trace = {"spans": [], "native": []}
+
+    async def overdue(module, payload, env):
+        if module == "app.options.worker":
+            # The real handoff task already exists. Release it after the original
+            # absolute lease. Do not simulate a timeout by returning an error.
+            await asyncio.sleep(max(0, json.loads(payload)["deadline_monotonic"] - time.monotonic()) + .02)
+        child = await spawn(module, payload, env)
+        if module == "app.options.worker":
+            children.append(child)
+        return child
+
+    monkeypatch.setattr(process, "_spawn_option_child", overdue)
+    with owner(tmp_path, monkeypatch, choice="OPTION", portfolio=True) as (c, venue, times, _):
+        token = runtime_timing.CURRENT.set(trace)
+        try:
+            entry, = asyncio.run(c.cycle(stock_frame()))["entries"]
+        finally:
+            runtime_timing.CURRENT.reset(token)
+        assert entry["status"] == "UNKNOWN"
+        assert len(children) == 1 and children[0].returncode is not None
+        assert venue.submit_count == 0
+        assert any(s["phase"] == "NATIVE_ACCEPT_SPAWN" and s["status"] == "FAILED" for s in trace["spans"])
+        assert any(s["parent_phase"] == "SPAWN" for s in trace["native"])
+        with c.engine.journal.read() as db:
+            assert db.execute("SELECT halted FROM execution_control").fetchone()[0]
+            assert db.execute("SELECT count(*) FROM execution_model_calls WHERE cost IS NOT NULL").fetchone()[0] == 1
+        path, limits, policy = c.engine.journal.path, c.engine.limits, c.engine.policy
+    now = times[0] + timedelta(minutes=2)
+    with OptionExecution.open(path, limits, policy, venue, now=now) as engine:
+        snapshot = venue.snapshot(now)
+        assert snapshot.complete and not snapshot.positions and not snapshot.orders
+        result = engine.reconcile(snapshot, now=now)
+        assert result["reconciled"] and result["attempt_recovery"] == {"matched": 0, "unresolved": 1}
+        with engine.journal.read() as db:
+            assert db.execute("SELECT halted FROM execution_control").fetchone()[0]
+            row, = db.execute("SELECT client_id, status, active_play, order_id FROM execution_portfolio_orders")
+            assert row["client_id"] == entry["client_id"] and row["status"] == "UNKNOWN"
+            assert row["active_play"] is not None and row["order_id"] is None
+            account = reconstruct(history(engine, db, engine.portfolio_policy, now))
+            assert len(account.commitments) == 1 and account.commitments[0].uncertain
+            assert account.reserved_cash > 0 and venue.submit_count == 0

@@ -444,6 +444,46 @@ def status(output):
     return result
 
 
+def failure_detail(active):
+    """Summarize retained counters only. Never decide a gate from a partial run."""
+    def counters(row, keys):
+        return {k: row[k] for k in keys if isinstance(row, dict) and type(row.get(k)) is int
+                and 0 <= row[k] <= 2**63 - 1}
+
+    def seconds(row, key, *, minimum=0):
+        value = row.get(key) if isinstance(row, dict) else None
+        return value if type(value) in (int, float) and minimum < value <= CONTROLLER_TIMEOUT_SECONDS else None
+
+    detail = counters(active, ('entry_halted_at_stop', 'decision_slots', 'model_calls'))
+    orders = counters(active.get('orders'), ('SUBMITTING', 'UNKNOWN', 'PREPARED', 'OPEN', 'PARTIAL',
+                                            'FILLED', 'REJECTED', 'CANCELED', 'EXPIRED'))
+    if orders:
+        detail['orders'] = orders
+    rows = active.get('observations')
+    if isinstance(rows, list):
+        reads = [v for row in rows if (v := seconds(row, 'read_seconds')) is not None]
+        if reads:
+            detail['max_read_seconds'] = max(reads)
+    entries = active.get('entries')
+    if isinstance(entries, list) and entries:
+        detail['entry_attempts'] = len(entries)
+        ratios = []
+        for index, entry in enumerate(entries):
+            remaining = seconds(entry, 'remaining_at_spawn_seconds', minimum=-CONTROLLER_TIMEOUT_SECONDS)
+            transport = seconds(entry, 'transport_seconds')
+            if remaining is None or transport is None or transport < .000001:
+                continue
+            status = entry.get('transport_status')
+            if status == 'COMPLETE':
+                ratios.append(remaining / transport)
+            if index == len(entries) - 1 and status in ('COMPLETE', 'FAILED', 'INTERRUPTED'):
+                detail['last_entry'] = dict(counters(entry, ('slot',)), transport_status=status,
+                    remaining_at_spawn_seconds=remaining, transport_seconds=transport)
+        if ratios:
+            detail['min_completed_budget_ratio'] = min(ratios)
+    return detail
+
+
 def summary(record):
     """Compact operator view of a fully checked status, never an alternate verdict."""
     if record.get('storage_forecasts'):
@@ -465,6 +505,8 @@ def summary(record):
         view['active'] = pick(active, 'status phase error_class diagnostic_error_class elapsed_seconds final_accounting')
         if isinstance(active.get('observations'), list):
             view['active']['observations'] = len(active['observations'])
+        if result.get('active_case') == 'FINANCIAL_HISTORY' and active.get('status') == 'FAILED':
+            view['failure_detail'] = failure_detail(active)
         financial = result.get('financial_history') or {}
         view['financial'] = pick(financial, 'status orders model_calls decision_slots completed_round_trips final_accounting')
         view['cases'] = [pick(case, 'right status final_accounting') for case in result.get('cases', [])]
