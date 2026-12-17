@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.316. December 17, 2026, New York. Acceptance still requires a
+Version 1.317. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -11,6 +11,15 @@ The response does not include image ID, elapsed time, current capacity
 or a stage result. The one authorization is used. Only the [status
 read](PAPER_NEXT_SESSION.md) is pending. Host qualification remains open.
 Keep the review hold, all evidence and the original financial settings.
+
+Any apparent bounded pass requires a fresh read of those same receipts
+with [verifier `b05c57f`](PAPER_ENTRY_MARGINS_20261217.md) or its reviewed
+successor. The launch checker can accept a single entry without measured
+memory headroom. Require all four entry measurements and the history
+measurements. A local 335-second reporting fixture reconciled two round
+trips flat, with the final sale 1.351 seconds before cutoff. Cgroup
+measurements were unavailable, so the revised check withheld qualification.
+Host reporting and the uninterrupted 21,480-second run remain outstanding.
 
 [Prior operator status](PAPER_SPLIT_RECOVERY_HOST_20261217.json) for
 `trade-bot-candidate-7ujqcjsv` confirms **FAILED** in CALL with

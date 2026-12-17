@@ -59,10 +59,15 @@ runtime `0126433`, pinned selection and `row-checkpoint-v1`. [Read status
 only](PAPER_NEXT_SESSION.md). Verify the image ID and actual measurements
 against the original requirements. No stage result has been supplied.
 No second start or promotion is authorized.
-[Recheck any future apparent pass](PAPER_RECEIPT_VALIDATION_20261217.md)
-with verifier `d8cd701` or its reviewed successor before reporting under load.
-This uses the existing evidence without replaying any order. Missing, partial
-or contradictory evidence leaves the gate closed.
+[Recheck any future apparent pass](PAPER_ENTRY_MARGINS_20261217.md)
+with verifier `b05c57f` or its reviewed successor before reporting under load.
+Require [history measurements](PAPER_RECEIPT_VALIDATION_20261217.md) and
+all four entry measurements on the original receipts. No order replay.
+Missing, partial or contradictory evidence leaves the gate closed.
+The short local reporting fixture lacked cgroup evidence. Its final sale
+used the last delivered input. Preserve the 335-second window and inspect
+the last input and actual fill clocks if the target misses that cutoff.
+Keep the reporting harness identical through the later duration gate.
 
 Require all combined operating-margin checks, at least 20% cgroup memory headroom
 with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated

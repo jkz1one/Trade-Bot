@@ -36,9 +36,16 @@ cgroup memory headroom with zero limit/OOM events, single entry and the
 three-trial series. The [local results](PAPER_CALL_PUBLICATION_20261217.md#full-continuous-recovery)
 do not qualify the host. A fresh BOUNDED_CHECKS_PASSED read must include
 three matching `verified_stages` and [history measurements](PAPER_RECEIPT_VALIDATION_20261217.md#operator-measurements)
-including startup times for both sides. Missing or inconsistent evidence
-keeps the gate closed. Reporting under load, uninterrupted duration and
-the release gates remain separate.
+including startup times for both sides.
+
+**Treat a pass from the retained checker as provisional.** Return its JSON
+and stop. Before advancing, recheck the same stopped receipts externally
+with [verifier `b05c57f`](PAPER_ENTRY_MARGINS_20261217.md) or a reviewed
+successor. Require `entry_measurements` for one entry and all three
+repeat trials in addition to the history checks. This needs no new run
+or change to the retained source. Missing or inconsistent evidence keeps
+the gate closed. Reporting under load, uninterrupted duration and the
+release gates remain separate.
 
 Preserve the new evidence, the [previous failure](PAPER_SPLIT_RECOVERY_HOST_20261217.json),
 [CALL child evidence](PAPER_CALL_PUBLICATION_HOST_20261217.json), all earlier
