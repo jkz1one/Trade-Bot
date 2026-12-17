@@ -39,8 +39,12 @@ work before each stage. Do not count any cleanup savings. The
 [local lifecycle](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed)
 missed read and entry margins and preserved an uncertain reservation across
 restart. Retain those failures alongside the earlier successful local case.
-The next target test requires authorization. Preserve the same runtime and
-compare phase peaks and original deadlines before any further design change.
+Only the operator may authorize the next same-image diagnostic on harness
+`65cebcf`. Compare phase peaks and original deadlines before changing runtime
+design. [Recheck the retained results](PAPER_RECEIPT_VALIDATION_20261217.md)
+with verifier `d8cd701` or its reviewed successor before reporting under load.
+This uses the existing evidence without replaying any order. Missing, partial
+or contradictory evidence leaves the gate closed.
 
 Require all combined operating-margin checks, at least 20% cgroup memory headroom
 with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated

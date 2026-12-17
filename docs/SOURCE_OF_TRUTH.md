@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.307. December 17, 2026, New York. Acceptance still requires a
+Version 1.308. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -9,7 +9,7 @@ demonstrated recovery from expected failures.
 Setup committed 2,500 input pairs and 10,000 snapshots. The lifetime peak was
 1,810,714,624 bytes, 15.68% headroom with zero limit/OOM events. The parent
 exited 1 before trading or recovery. The inner PREPARED marker is stale.
-Keep this run and all earlier failures. No retry or later gate is active.
+Keep this run and all earlier failures. No later launch has been confirmed.
 [Local measurements and harness repair](PAPER_PREPARATION_20261217.md)
 separate market fixture creation from the three stopped migrations.
 Host memory, recovery and subsequent gates remain unverified.
@@ -18,7 +18,17 @@ before pinned diagnostics and each stage. Inventory is dry-run only.
 The [full local workload](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed)
 missed read and entry margins and stopped after five round trips. Entry six
 remained UNKNOWN. A copied restart preserved the halt and $105.30 reservation.
-No target launch is authorized. Preserve the pinned application and limits.
+Preserve the pinned application and limits. Only the operator can authorize
+one isolated diagnostic with pinned harness `65cebcf` using the
+[current procedure](PAPER_NEXT_SESSION.md). No automatic retry.
+
+[Evidence checks](PAPER_RECEIPT_VALIDATION_20261217.md) at `d8cd701` require
+the full workload, consistent stage identities, raw execution and reader times,
+matching memory samples and stopped financial, publication and checkpoint results.
+Recheck any apparent success with the updated verifier before progression.
+The [reduced local fixture](PAPER_RECEIPT_VALIDATION_20261217.json) verified
+90 timing pairs and reopened flat. It used 250 input pairs and lacks target
+memory measurements. The full financial gate correctly stayed closed.
 
 The [readiness review](TRADING_SYSTEM_REVIEW_20261217.md)
 records the remaining evidence by delivery step. A separate [offline probe](PAPER_FILL_TIMING_20261217.md)
@@ -70,7 +80,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). The third attempt stopped at the preparation margin. No further candidate is running on the supplied evidence. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). The latest confirmed attempt failed at preparation. No result for the split migration on the server has been supplied. |
 | Live reporting consumers | [Daily/soak repair](PAPER_LIVE_CONSUMERS_20261207.md): publication-only active reads, pinned worker/image identity and owner lease during full stopped audit. The [separate reporting harness](PAPER_HARNESS_REUSE_20261207.md) now passes its bound short host check: one round trip, both slots, flat accounting and zero runtime/publication failures. Earlier local failures remain recorded. Daily connected operation and sustained host reporting remain unverified. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
