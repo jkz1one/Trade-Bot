@@ -30,14 +30,37 @@ def queued(tmp_path, monkeypatch):
     state = SimpleNamespace(output=output, run=run, checkout=checkout, initial=record, launches=[],
                             lost_ack=False, unit_state='active')
 
+    state.now = 1797566400
+    state.next_upgrade = state.now + 86400
+    state.last_upgrade = state.now - 72000
+    state.upgrade_state = 'inactive'
+    state.timer_state = 'waiting'
+    state.shutdown = '(st) "" 18446744073709551615'
+    monkeypatch.setattr(m.time, 'time_ns', lambda: state.now * 10**9)
+
     def command(args):
         if args[0] == 'systemd-run':
             state.launches.append(args)
             if state.lost_ack:
                 m.host.save(output / 'follow.json', dict(m.gate.read(output / 'follow.json'), status='RUNNING'))
                 raise subprocess.TimeoutExpired(args, 10)
+        elif args[0] == 'busctl':
+            assert args[1:3] == ['--system', 'get-property']
+            if args[-1] == 'ScheduledShutdown':
+                assert args[3:-1] == ['org.freedesktop.login1', '/org/freedesktop/login1',
+                                      'org.freedesktop.login1.Manager']
+                return state.shutdown
+            assert args[3:-1] == ['org.freedesktop.systemd1',
+                                  '/org/freedesktop/systemd1/unit/apt_2ddaily_2dupgrade_2etimer',
+                                  'org.freedesktop.systemd1.Timer']
+            return 't ' + str(10**6 * {'NextElapseUSecRealtime': state.next_upgrade,
+                                      'LastTriggerUSec': state.last_upgrade}[args[-1]])
         elif args[0] == 'systemctl':
             assert args[1] == 'show'
+            if args[-1] == 'apt-daily-upgrade.service':
+                return state.upgrade_state
+            if args[-1].endswith('.timer') and '--property=SubState' in args:
+                return state.timer_state
             return state.unit_state
         elif args[0] == 'git' and args[3] == 'worktree':
             assert args[4:] == ['add', '--detach', str(output / 'source'), 'd' * 40]
@@ -53,9 +76,135 @@ def queued(tmp_path, monkeypatch):
     monkeypatch.setattr(m.candidate, 'source_identity', lambda p: 'c' * 40 if p == run / 'source' else 'd' * 40)
     monkeypatch.setattr(m.gate.recovery, 'pinned_runtime', lambda h, path, image: {'release': 'a' * 40})
     state.start = lambda: m.start(checkout, run, record['image_id'])
+    state.offline = lambda: m.start(checkout, run, record['image_id'], offline_only=True)
     state.record = lambda: m.gate.read(output / 'follow.json')
     state.save = lambda **changes: m.host.save(run / 'candidate.json', dict(record, **changes))
     return state
+
+
+def test_upgrade_inside_duration_queues_one_transient_timer(queued, monkeypatch):
+    queued.save(status=m.PASS)
+    queued.next_upgrade = queued.now + 8580  # 2h23 as in the operator observation.
+    result = queued.offline()
+    assert result['status'] == 'OFFLINE_SCHEDULED'
+    assert result['upgrade_window']['delay_seconds'] == 10380
+    command, = queued.launches
+    assert '--unit=trade-bot-release-gate-nkxb6ltu' in command
+    assert '--on-active=10380s' in command and '--timer-property=RemainAfterElapse=no' in command
+    assert command[-3] == 'offline-worker' and '--property=Restart=no' in command
+    assert not any('--on-calendar' in key for key in command)
+    before = (queued.output / 'follow.json').read_bytes()
+    assert queued.offline()['status'] == 'ALREADY_QUEUED' and len(queued.launches) == 1
+    monkeypatch.setattr(m, 'ROOT', queued.output / 'source')
+    queued.unit_state = 'inactive'
+    assert m.status(queued.output)['status'] == 'OFFLINE_SCHEDULED'
+    queued.timer_state = 'elapsed'
+    assert m.status(queued.output)['status'] == 'INTERRUPTED'
+    assert (queued.output / 'follow.json').read_bytes() == before
+
+
+@pytest.mark.parametrize('distance,delay', [(m.TIMEOUT, m.TIMEOUT + 1800), (m.TIMEOUT + 1, 0)])
+def test_upgrade_exact_boundary_and_one_second_clear(queued, distance, delay):
+    queued.save(status=m.PASS)
+    queued.next_upgrade = queued.now + distance
+    result = queued.offline()
+    assert result['upgrade_window']['delay_seconds'] == delay
+    assert result['status'] == ('OFFLINE_SCHEDULED' if delay else 'STARTED')
+    assert any(option.startswith('--on-active') for option in queued.launches[0]) == bool(delay)
+
+
+def test_delayed_lost_ack_never_reschedules_after_timer_changes(queued):
+    queued.save(status=m.PASS)
+    queued.next_upgrade = queued.now + 1000
+    queued.lost_ack = True
+    assert queued.offline()['status'] == 'LAUNCH_UNCONFIRMED'
+    before = queued.record()
+    queued.next_upgrade = queued.now + 86400
+    assert queued.offline()['status'] == 'ALREADY_QUEUED'
+    assert queued.record() == before and len(queued.launches) == 1
+
+
+@pytest.mark.parametrize('wire', ['t 18446744073709551615', 't -1', 's 1797800000000000', '', 't 4.2'])
+def test_unknown_or_disabled_upgrade_timer_is_not_a_clear_window(queued, monkeypatch, wire):
+    monkeypatch.setattr(m.host, 'command', lambda args: wire)
+    with pytest.raises(ValueError, match='UPGRADE_TIMER_UNAVAILABLE'):
+        m.upgrade_time('NextElapseUSecRealtime')
+
+
+@pytest.mark.parametrize('change', [
+    {'shutdown': '(st) "reboot" 1797566500000000'}, {'shutdown': 'malformed'},
+    {'upgrade_state': 'activating'}, {'upgrade_state': 'failed'}, {'next_upgrade': 0},
+    {'next_upgrade': 1797566380}, {'next_upgrade': 10**16}])
+def test_unsafe_maintenance_leaves_no_claim(queued, change):
+    queued.save(status=m.PASS)
+    vars(queued).update(change)
+    with pytest.raises(ValueError, match='UPGRADE|SHUTDOWN'):
+        queued.offline()
+    assert not queued.launches and not queued.output.exists()
+
+
+@pytest.mark.parametrize('change,allowed', [
+    ('clear', ['entry', 'duration']), ('early', []), ('busy', []), ('shutdown', []),
+    ('did-not-trigger', []), ('moved', []), ('missing-plan', []), ('null-plan', []), ('changed-delay', []),
+    ('moved-before-reporting', []), ('moved-before-duration', ['entry'])])
+def test_delayed_worker_rechecks_after_upgrade_and_at_handoffs(queued, monkeypatch, change, allowed):
+    queued.save(status=m.PASS)
+    queued.next_upgrade = queued.now + 8580
+    assert queued.offline()['status'] == 'OFFLINE_SCHEDULED'
+    monkeypatch.setattr(m, 'ROOT', queued.output / 'source')
+    monkeypatch.setattr(m.candidate, 'source_identity',
+                        lambda p: queued.initial['release'] if p == queued.run / 'runtime' else 'd' * 40)
+    queued.now += 10390
+    if change != 'did-not-trigger':
+        queued.last_upgrade = queued.next_upgrade
+    queued.next_upgrade += 86400
+    if change == 'early':
+        queued.now -= 30
+    elif change == 'busy':
+        queued.upgrade_state = 'activating'
+    elif change == 'moved':
+        queued.next_upgrade = queued.now + 1800
+    elif change == 'shutdown':
+        queued.shutdown = '(st) "reboot" 1797590000000000'
+    elif change == 'changed-delay':
+        record = queued.record()
+        record['upgrade_window']['delay_seconds'] = 0
+        m.host.save(queued.output / 'follow.json', record)
+    elif change in ('missing-plan', 'null-plan'):
+        record = queued.record()
+        del record['upgrade_window']
+        if change == 'null-plan':
+            record['upgrade_window'] = None
+        m.host.save(queued.output / 'follow.json', record)
+    calls = []
+
+    def verified(*args):
+        if change == 'moved-before-reporting':
+            queued.next_upgrade = queued.now + 999
+
+    def launch(checkout, *, profile, **kwargs):
+        calls.append(profile)
+        folder = queued.output / profile
+        folder.mkdir()
+        return {'status': 'STARTED', 'evidence_directory': str(folder)}
+
+    def wait(folder, profile):
+        if change == 'moved-before-duration':
+            queued.next_upgrade = queued.now + 600
+        return {'status': 'ENTRY_GATE_PASSED' if profile == 'entry' else 'PASSED'}
+
+    monkeypatch.setattr(m.candidate, 'verified_stages', verified)
+    monkeypatch.setattr(m.host, 'start', launch)
+    monkeypatch.setattr(m.candidate, 'wait_soak', wait)
+    monkeypatch.setattr(m.gate, 'start', lambda *a, **kw: pytest.fail('release'))
+    result = m.worker(queued.output, offline_only=True)
+    assert calls == allowed
+    assert result['status'] == (m.OFFLINE_PASS if change == 'clear' else 'FAILED')
+    assert queued.record() == result and len(queued.launches) == 1
+    if change == 'moved-before-duration':
+        assert result['stages'][-1]['status'] == 'ENTRY_GATE_PASSED'
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        m.worker(queued.output, offline_only=True)
 
 
 @pytest.mark.parametrize('lost', [False, True])

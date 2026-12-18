@@ -126,8 +126,9 @@ def test_offline_worker_refuses_missing_or_changed_scope(flow, change):
 
 
 @pytest.mark.parametrize('failure', [None, 'wait-entry', 'wait-duration'])
-def test_offline_worker_stops_at_duration_or_first_failure(flow, failure):
-    m.host.save(flow.receipt, dict(m.gate.read(flow.receipt), offline_only=True))
+def test_offline_worker_stops_at_duration_or_first_failure(flow, failure, monkeypatch):
+    m.host.save(flow.receipt, dict(m.gate.read(flow.receipt), offline_only=True, upgrade_window={'delay_seconds': 0}))
+    monkeypatch.setattr(m, 'upgrade_window', lambda *, plan: plan)
     flow.fail_at = failure
     result = m.worker(flow.output, offline_only=True)
     assert flow.calls == (ORDER[:-1] if failure is None else ORDER[:ORDER.index(failure)+1])

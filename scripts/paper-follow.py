@@ -26,6 +26,7 @@ SCHEDULED = ('PROVIDER_SCHEDULED', 'PROVIDER_SCHEDULE_UNCONFIRMED')
 NY = ZoneInfo('America/New_York')
 PASS = 'BOUNDED_CHECKS_PASSED'
 OFFLINE_PASS = 'OFFLINE_CHECKS_PASSED'
+UPGRADE_SETTLE_SECONDS = 1800
 
 
 def candidate_runtime(path, current):
@@ -61,6 +62,52 @@ def read_candidate(record):
 def active(unit):
     return host.command(['systemctl', 'show', '--property=ActiveState', '--value', unit]) in (
         'active', 'activating')
+
+
+def upgrade_time(property_name):
+    value = host.command(['busctl', '--system', 'get-property', 'org.freedesktop.systemd1',
+                          '/org/freedesktop/systemd1/unit/apt_2ddaily_2dupgrade_2etimer',
+                          'org.freedesktop.systemd1.Timer', property_name])
+    if not re.fullmatch(r't [0-9]{1,20}', value) or not 0 < int(value[2:]) < 2**64 - 1:
+        raise ValueError('UPGRADE_TIMER_UNAVAILABLE')
+    return int(value[2:])
+
+
+def upgrade_delay(observed, due):
+    if type(observed) is not int or type(due) is not int or not 0 < observed < due:
+        raise ValueError('UPGRADE_TIMER_UNAVAILABLE')
+    seconds = (due - observed + 999_999) // 1_000_000
+    return seconds + UPGRADE_SETTLE_SECONDS if seconds <= TIMEOUT else 0
+
+
+def upgrade_window(*, plan=None):
+    """Plan one activation or recheck it. Never change APT or reschedule a worker."""
+    shutdown = host.command(['busctl', '--system', 'get-property', 'org.freedesktop.login1',
+                             '/org/freedesktop/login1', 'org.freedesktop.login1.Manager', 'ScheduledShutdown'])
+    if shutdown not in ('(st) "" 18446744073709551615', '(st) "" 0'):
+        raise ValueError('SHUTDOWN_STATE_UNSAFE')
+    due = upgrade_time('NextElapseUSecRealtime')
+    if host.command(['systemctl', 'show', '--property=ActiveState', '--value',
+                     'apt-daily-upgrade.service']) != 'inactive':
+        raise ValueError('UPGRADE_SERVICE_NOT_IDLE')
+    now = time.time_ns() // 1000
+    # Require space for the existing controller ceiling. The extra half hour
+    # only selects a wakeup time. It cannot substitute for a fresh observation.
+    delay = upgrade_delay(now, due)
+    result = {'observed_usec': now, 'next_upgrade_usec': due, 'delay_seconds': delay,
+              'earliest_start_ny': datetime.fromtimestamp(now / 1_000_000 + delay, NY).isoformat()}
+    if plan is not None:
+        if (plan['delay_seconds'] != upgrade_delay(plan.get('observed_usec'), plan.get('next_upgrade_usec'))
+                or now < plan['observed_usec'] + plan['delay_seconds'] * 1_000_000):
+            raise ValueError('UPGRADE_PLAN_MISMATCH')
+        if delay:
+            raise ValueError('UPGRADE_OVERLAPS_OFFLINE_CHECKS')
+        if plan['delay_seconds']:
+            last = upgrade_time('LastTriggerUSec')
+            if not plan['observed_usec'] < last <= now:
+                raise ValueError('UPGRADE_TRIGGER_UNCONFIRMED')
+            result['last_trigger_usec'] = last
+    return result
 
 
 def await_candidate(record):
@@ -158,13 +205,23 @@ def start(checkout, run, image_id, provider_session=None, *, offline_only=False)
                   candidate.source_identity(checkout), artifact['release']])
     forecasts = []
     require_storage(output, 'reporting', forecasts)
+    options = []
+    if offline_only:
+        window = upgrade_window()
+        result['upgrade_window'] = binding['upgrade_window'] = window
+        if window['delay_seconds']:
+            options = ['--on-active=' + str(window['delay_seconds']) + 's',
+                       '--timer-property=RemainAfterElapse=no', '--timer-property=AccuracySec=1s']
     output.mkdir(mode=0o700)
     host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(source), helper])
     host.save(output / 'follow.json', dict(binding, status='CREATED', stages=[], active_stage=None,
                                           storage_forecasts=forecasts, offline_only=offline_only,
                                           controller_timeout_seconds=TIMEOUT, created_at=datetime.now(UTC).isoformat()))
-    started = launch_service(output, unit, 'offline-worker' if offline_only else 'worker', TIMEOUT)
-    return dict(result, status='STARTED' if started else 'LAUNCH_UNCONFIRMED', provider_session=provider_session)
+    # Use a common basename for the transient timer and its service.
+    name = unit.removesuffix('.service') if options else unit
+    started = launch_service(output, name, 'offline-worker' if offline_only else 'worker', TIMEOUT, *options)
+    label = 'OFFLINE_SCHEDULED' if options else 'STARTED'
+    return dict(result, status=label if started else 'LAUNCH_UNCONFIRMED', provider_session=provider_session)
 
 
 def offline_binding(record):
@@ -279,6 +336,11 @@ def worker(output, *, offline_only=False):
             if (candidate.source_identity(ROOT) != record['helper_release']
                     or candidate.source_identity(runtime) != record['release']):
                 raise ValueError('FOLLOW_SOURCE_CHANGED')
+            if offline_only:
+                plan = record.get('upgrade_window')
+                if not isinstance(plan, dict) or type(plan.get('delay_seconds')) is not int:
+                    raise ValueError('UPGRADE_PLAN_REQUIRED')
+                record.setdefault('upgrade_rechecks', {})[stage] = upgrade_window(plan=plan)
             if stage != 'candidate':
                 require_storage(output, stage, record.setdefault('storage_forecasts', []))
                 persist()
@@ -398,6 +460,12 @@ def status(output):
     record = gate.read(path)
     if record['version'] != VERSION or ROOT != output / 'source':
         raise ValueError('RETAINED_FOLLOW_SOURCE_REQUIRED')
+    if record['status'] == 'CREATED' and (record.get('upgrade_window') or {}).get('delay_seconds'):
+        timer = record['unit'].removesuffix('.service') + '.timer'
+        if host.command(['systemctl', 'show', '--property=SubState', '--value', timer]) == 'waiting':
+            record = gate.read(path)
+            if record['status'] == 'CREATED':
+                return dict(record, status='OFFLINE_SCHEDULED')
     if record['status'] in ACTIVE and not active(record['unit']):
         record = gate.read(path)
         if record['status'] in ACTIVE:
@@ -453,7 +521,7 @@ if __name__ == '__main__':
                        help='Continue through release checks for the NY date reached after duration')
     scope.add_argument('--provider-session', help='One NY session, with a 10:05 ET handoff if the window is pending')
     scope.add_argument('--offline-only', action='store_true',
-                       help='Only reporting and duration on a completed candidate. Stop before the release gate.')
+                       help='Reporting and duration only. Defer once if the APT upgrade timer overlaps.')
     for action in ('worker', 'offline-worker', 'provider', 'status'):
         sub.add_parser(action).add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
@@ -466,5 +534,5 @@ if __name__ == '__main__':
         result = {'worker': worker, 'provider': provider, 'status': status}[args.operation](args.evidence.resolve(strict=True))
     print(json.dumps(result, indent=2))
     if args.operation != 'status' and result['status'] not in ('STARTED', 'ALREADY_QUEUED', 'RELEASE_GATE_STARTED',
-                                                               'PROVIDER_SCHEDULED', OFFLINE_PASS):
+                                                               'PROVIDER_SCHEDULED', 'OFFLINE_SCHEDULED', OFFLINE_PASS):
         raise SystemExit(1)
