@@ -1,0 +1,20 @@
+{
+  "tests": 316,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 18.844,
+  "scope": "Local helper/harness regressions; virtual clocks for deadline tests; no host performance claim",
+  "application_files": 343,
+  "application_unchanged": true,
+  "application_manifest_sha256": "d238826873cfe3814129525e953b080c23fa0fb469c5045ecf067fec527a79f4",
+  "preparation_seconds": 900,
+  "continuous_phase_seconds": {
+    "trade": 720,
+    "recover": 75,
+    "protect": 90
+  },
+  "recovery_worker_seconds": 3900,
+  "candidate_recovery_stage_seconds": 4050,
+  "candidate_service_seconds": 7800
+}

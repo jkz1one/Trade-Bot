@@ -1,0 +1,35 @@
+{
+  "version": "operator-shadow-health-observation-v1",
+  "observed_at": "2026-11-30T22:46:56+00:00",
+  "source": "Operator-supplied UTC time and saved Docker inspection",
+  "agent_accessed_host": false,
+  "container": "trade-bot-shadow-shadow-1",
+  "status": "running",
+  "started_at": "2026-11-30T21:50:53.576118406Z",
+  "oom_killed": false,
+  "restarts": 0,
+  "health": "unhealthy",
+  "last_checks": [
+    {"at": "2026-11-30T22:46:17.948294949Z", "exit_code": 1, "heartbeat_at": "2026-11-30T22:46:16.944754+00:00"},
+    {"at": "2026-11-30T22:46:48.935659665Z", "exit_code": 1, "heartbeat_at": "2026-11-30T22:46:46.979297+00:00"}
+  ],
+  "saved_service": {
+    "status": "HALTED",
+    "release_sha": "de5dd1c7bd3a2d3b85a2d6bb7f624e0d3a3f9245",
+    "last_result": {
+      "status": "ERROR", "exit_code": 8,
+      "slot_key": "SHADOW:XNYS:2026-10-13T17:00:00+00:00",
+      "cycle_id": null, "error_class": "APITimeoutError",
+      "population": "SYNTHETIC_PAPER", "experiment_id": "virtual-v1", "synthetic_cycle_id": 119
+    },
+    "network_calls": false
+  },
+  "interpretation": [
+    "Current heartbeat plus retained HALTED state explains the failed health check.",
+    "At the exact saved release, service startup preserves a HALTED state and still runs its heartbeat.",
+    "October 13 is the synthetic slot date; original timeout wall-clock time is not supplied.",
+    "This does not establish a new resize fault, restored provider connectivity or connected PAPER health.",
+    "This SHADOW release is separate from installed connected PAPER release 2d538b7.",
+    "No restart, halt clearing, deployment, resume or server modification was performed."
+  ]
+}

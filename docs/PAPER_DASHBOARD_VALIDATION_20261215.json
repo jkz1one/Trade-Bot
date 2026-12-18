@@ -1,0 +1,329 @@
+{
+  "version": "paper-dashboard-diagnostic-validation-v1",
+  "date_new_york": "2026-12-15",
+  "base_commit": "de4eb7b3a1337822ed7512a83d02508de5e1486c",
+  "runtime_release": "d2bbcb729c19161062c1b6d0bc1da817c7bd2399",
+  "image_id": "sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6",
+  "test_environment": "Noneditable installed app; Python 3.12.16; python -I -W error; unshare -Urn; pytest --import-mode=importlib -o pythonpath=",
+  "selected_tests": [
+    "tests/test_paper_soak_host.py",
+    "tests/test_paper_follow.py",
+    "tests/test_paper_follow_host.py"
+  ],
+  "tests": [
+    {
+      "name": "pytest",
+      "sha256": "185e60e76d2a80df2b3ab87a1bc39e5cd876d62f31a0da2343f046f16a92a957",
+      "errors": "0",
+      "failures": "2",
+      "skipped": "0",
+      "tests": "2",
+      "time": "0.186",
+      "timestamp": "2026-12-15T16:00:14.159281-05:00",
+      "hostname": "161b608f6aed",
+      "expected_failure": true,
+      "failure_messages": [
+        "KeyError: 'dashboard_failure'",
+        "KeyError: 'dashboard_failure'"
+      ]
+    },
+    {
+      "name": "pytest",
+      "sha256": "5e195a33507974591b9752daa16144a3793a57e3ecc279b66223fdc4b78e756d",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "238",
+      "time": "3.575",
+      "timestamp": "2026-12-15T16:00:49.824248-05:00",
+      "hostname": "161b608f6aed",
+      "expected_failure": false,
+      "failure_messages": []
+    }
+  ],
+  "final_disjoint_checks_passed": 238,
+  "source_sha256": {
+    "scripts/paper-soak-host.py": "81fdc0685c7ebf1c85b9c77abf771ba59e87401d83a95526875ff57f3631d98f",
+    "tests/test_paper_soak_host.py": "f5994d83ad85a40dac0d1bc6092dd2467cb764a4034056e18597e14b31b3825e",
+    "scripts/paper-follow.py": "aa2c44cb2469d821c7be43d20b126233d5bd68bcd1e63cefc03d576e1b4ac62a",
+    "tests/soak_worker.py": "31c0c761ed2b0917e9b9b04c561634336a8502c62e3631f3b8f791ca90922294"
+  },
+  "compatibility": {
+    "application_and_dependencies_unchanged_from_runtime": true,
+    "comparison_paths": [
+      "app",
+      "Dockerfile.shadow",
+      ".dockerignore",
+      "requirements-runtime.lock",
+      "requirements-build.lock",
+      "requirements-qualification.lock",
+      "requirements-dev.lock",
+      "pyproject.toml"
+    ],
+    "worker_unchanged_from_runtime": true,
+    "changed_soak_harness_files": [
+      "scripts/paper-soak-host.py"
+    ],
+    "target_image_inspected": false,
+    "old_proofs_requalified": false
+  },
+  "local_diagnostics": [
+    {
+      "name": "prior-fixture-read.json",
+      "sha256": "6371921eaf7217069f610cd5ba28c05adc13970644d43d6b45c48bcfeb758a30",
+      "result": {
+        "scope": "Read-only prior accelerated six-lifecycle fixture; not current host evidence or a sustained publisher test",
+        "installed_app": "/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/__init__.py",
+        "database_bytes": 19865600,
+        "read_limit_seconds": 2,
+        "response_limit_bytes": 1048576,
+        "cpu_affinity": [
+          0,
+          1
+        ],
+        "status": "FAILED",
+        "error_class": "ValueError",
+        "error": "Database identity/deadline changed",
+        "traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 20, in <module>\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py\", line 144, in __exit__\n    next(self.gen)\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/observer.py\", line 136, in read\n    raise ValueError(\"Database identity/deadline changed\")\nValueError: Database identity/deadline changed\n",
+        "elapsed_seconds": 2.0690958719999344,
+        "source_unchanged": true
+      }
+    },
+    {
+      "name": "prior-fixture-profile.json",
+      "sha256": "3da41e914bd12352f9a5873f96b5071f1abd269344ae1f87c2b3b3606675551e",
+      "result": {
+        "status": "UNAVAILABLE",
+        "reason": "STORED_EVIDENCE_UNAVAILABLE",
+        "elapsed_seconds": 3.3955943710000156,
+        "scope": "Profiler changes elapsed cost; use for mechanism only, not performance comparison",
+        "top_application_calls": [
+          {
+            "file": "app/mixed/observer.py",
+            "line": 43,
+            "function": "report",
+            "calls": 1,
+            "self_seconds": 3.6959e-05,
+            "cumulative_seconds": 3.377844955
+          },
+          {
+            "file": "app/options/observer.py",
+            "line": 162,
+            "function": "report",
+            "calls": 1,
+            "self_seconds": 0.000282278,
+            "cumulative_seconds": 3.3778075440000004
+          },
+          {
+            "file": "app/mixed/observer.py",
+            "line": 52,
+            "function": "_snapshot",
+            "calls": 1,
+            "self_seconds": 2.1015e-05,
+            "cumulative_seconds": 3.3768569790000003
+          },
+          {
+            "file": "app/mixed/observer.py",
+            "line": 58,
+            "function": "_mixed_snapshot",
+            "calls": 1,
+            "self_seconds": 7.9479e-05,
+            "cumulative_seconds": 3.376835964
+          },
+          {
+            "file": "app/mixed/portfolio_observer.py",
+            "line": 45,
+            "function": "snapshot",
+            "calls": 1,
+            "self_seconds": 2.5280000000000002e-05,
+            "cumulative_seconds": 3.3738998290000004
+          },
+          {
+            "file": "app/mixed/portfolio_observer.py",
+            "line": 20,
+            "function": "verified_portfolio",
+            "calls": 1,
+            "self_seconds": 2.3535e-05,
+            "cumulative_seconds": 3.1620093820000004
+          },
+          {
+            "file": "app/mixed/portfolio_store.py",
+            "line": 137,
+            "function": "history",
+            "calls": 1,
+            "self_seconds": 0.004149548,
+            "cumulative_seconds": 3.151811984
+          },
+          {
+            "file": "app/mixed/native_store.py",
+            "line": 154,
+            "function": "model_costs",
+            "calls": 1,
+            "self_seconds": 1.1997e-05,
+            "cumulative_seconds": 2.849853206
+          },
+          {
+            "file": "app/mixed/paid_costs.py",
+            "line": 103,
+            "function": "records",
+            "calls": 1,
+            "self_seconds": 0.0062764380000000005,
+            "cumulative_seconds": 2.849451601
+          },
+          {
+            "file": "app/mixed/paid_costs.py",
+            "line": 52,
+            "function": "proof",
+            "calls": 62,
+            "self_seconds": 0.0030444530000000003,
+            "cumulative_seconds": 2.8260840710000004
+          },
+          {
+            "file": "app/options/engine.py",
+            "line": 65,
+            "function": "wrapped",
+            "calls": 124,
+            "self_seconds": 0.0077410660000000004,
+            "cumulative_seconds": 2.820963973
+          },
+          {
+            "file": "app/mixed/paid_costs.py",
+            "line": 18,
+            "function": "_entry_cost_proof",
+            "calls": 62,
+            "self_seconds": 0.004063590000000001,
+            "cumulative_seconds": 2.8134438210000003
+          },
+          {
+            "file": "app/mixed/entry.py",
+            "line": 146,
+            "function": "_validate_entry_sources",
+            "calls": 62,
+            "self_seconds": 0.004333608,
+            "cumulative_seconds": 2.581257947
+          },
+          {
+            "file": "app/options/evidence.py",
+            "line": 14,
+            "function": "fingerprint",
+            "calls": 1727,
+            "self_seconds": 0.012020708000000001,
+            "cumulative_seconds": 1.340754475
+          },
+          {
+            "file": "app/options/entry_reasoning.py",
+            "line": 116,
+            "function": "preflight",
+            "calls": 62,
+            "self_seconds": 0.0052894990000000005,
+            "cumulative_seconds": 1.139768603
+          },
+          {
+            "file": "app/options/evidence.py",
+            "line": 15,
+            "function": "normalize",
+            "calls": 804025,
+            "self_seconds": 0.598536819,
+            "cumulative_seconds": 1.097219511
+          },
+          {
+            "file": "app/mixed/accounting.py",
+            "line": 248,
+            "function": "reconstruct",
+            "calls": 62,
+            "self_seconds": 0.001364991,
+            "cumulative_seconds": 0.5716940020000001
+          },
+          {
+            "file": "app/mixed/portfolio_admission.py",
+            "line": 84,
+            "function": "_admit_projected_option",
+            "calls": 136,
+            "self_seconds": 0.00338695,
+            "cumulative_seconds": 0.514628368
+          },
+          {
+            "file": "app/mixed/accounting.py",
+            "line": 257,
+            "function": "_reconstruct",
+            "calls": 74,
+            "self_seconds": 0.01424161,
+            "cumulative_seconds": 0.40100213
+          },
+          {
+            "file": "app/mixed/governor.py",
+            "line": 31,
+            "function": "_account",
+            "calls": 136,
+            "self_seconds": 0.00179422,
+            "cumulative_seconds": 0.35906207100000004
+          },
+          {
+            "file": "app/options/models.py",
+            "line": 17,
+            "function": "_decimal",
+            "calls": 97377,
+            "self_seconds": 0.14982877,
+            "cumulative_seconds": 0.35758324700000005
+          },
+          {
+            "file": "app/mixed/portfolio_store.py",
+            "line": 278,
+            "function": "_verify_order",
+            "calls": 12,
+            "self_seconds": 4.3830000000000006e-05,
+            "cumulative_seconds": 0.290568798
+          }
+        ]
+      }
+    },
+    {
+      "name": "prior-fixture-cold-warm.json",
+      "sha256": "e5209fb1b1074a3eca92a89ad1603c893a957e33ea306ba03ba99a37e6363edf",
+      "result": {
+        "scope": "Prior accelerated fixture, fixed two-read cold/warm comparison; no active publisher, no host attribution",
+        "read_deadline_seconds": 2,
+        "cpu_affinity": [
+          0,
+          1
+        ],
+        "cgroup_resource_contract_matched": false,
+        "read_results": [
+          {
+            "label": "cold",
+            "status": "UNAVAILABLE",
+            "reason": "STORED_EVIDENCE_UNAVAILABLE",
+            "accounting": null,
+            "elapsed_seconds": 2.05153062699992,
+            "response_bytes": 313,
+            "cached_cost_proofs": 66,
+            "cached_cost_proof_bytes": 8733260
+          },
+          {
+            "label": "warm",
+            "status": "OK",
+            "reason": null,
+            "accounting": "VERIFIED",
+            "elapsed_seconds": 0.2650430690000576,
+            "response_bytes": 208646,
+            "cached_cost_proofs": 66,
+            "cached_cost_proof_bytes": 8733260
+          }
+        ],
+        "initial_diagnostic_error": "Output serializer incorrectly assumed accounting was a dict; corrected to retain the actual string. That invocation produced no completed comparison.",
+        "source_sha256": "8c3e3a04829f6873082f3a1d66d03c823ffde29f9913696431b08632a5fffd07",
+        "source_unchanged": true
+      }
+    }
+  ],
+  "host_root_cause": "UNDETERMINED_PENDING_RETAINED_DASHBOARD_FAILURE_AND_COMPONENT_EVIDENCE",
+  "target_host_executed": false,
+  "qualification_claim": false,
+  "review": "Separate completed-diff review by implementing agent; no independent human audit",
+  "boundaries": {
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "full_release_qualified": false,
+    "trading_ready": false
+  }
+}

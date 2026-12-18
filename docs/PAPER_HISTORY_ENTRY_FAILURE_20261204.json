@@ -1,0 +1,377 @@
+{
+  "scope": "Operator-supplied read-only diagnostic; no host access by implementing agent",
+  "release": "5438a0119871612d112d44457b14f08bce509283",
+  "image_id": "sha256:b499c683a8d714461dded07f9573ad239da84a47bb82e7555a8171428735624e",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-t6_6p40m",
+  "candidate_status": "FAILED",
+  "prepare_exit_code": 0,
+  "prepare_elapsed_seconds": 562.8054265380488,
+  "trade_exit_code": 1,
+  "trade_expected_exit_code": 86,
+  "trade_elapsed_seconds": 332.15877363900654,
+  "peak_tree_rss_bytes": 572440576,
+  "oom_killed": false,
+  "restart_count": 0,
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "qualification_ready": false,
+  "order_failure": [
+    {
+      "sequence": 10174,
+      "occurred_at": "2026-10-28T14:05:21.935178+00:00",
+      "kind": "OPTION_RUNTIME_STOPPED",
+      "client_id": null,
+      "payload": {
+        "failed": true
+      }
+    },
+    {
+      "sequence": 10170,
+      "occurred_at": "2026-10-28T14:05:14.633252+00:00",
+      "kind": "ATTEMPT_UNCERTAIN",
+      "client_id": "option-961eb7fc9d204b8bbfdb3a4475fc01d5",
+      "payload": {
+        "error_class": "FixtureProcessTimeout"
+      }
+    },
+    {
+      "sequence": 13,
+      "occurred_at": "2026-10-28T06:58:20+00:00",
+      "kind": "OPTION_RUNTIME_STOPPED",
+      "client_id": null,
+      "payload": {
+        "failed": false
+      }
+    }
+  ],
+  "orders": [
+    {
+      "client_id": "option-961eb7fc9d204b8bbfdb3a4475fc01d5",
+      "status": "UNKNOWN",
+      "attempted_at": "2026-10-28T14:05:14.633252+00:00",
+      "order_id": null,
+      "approval_expires_at": "2026-10-28T14:05:16.140735Z"
+    },
+    {
+      "client_id": "option-fb05f6b964144e5f85c0da819720a0d4",
+      "status": "FILLED",
+      "attempted_at": "2026-10-28T14:00:49.557930+00:00",
+      "order_id": "option-fixture-d8a5da84893d4ad789f46cee1ecaead1",
+      "approval_expires_at": "2026-10-28T14:00:52.995743Z"
+    },
+    {
+      "client_id": "option-b6b9dcba752e4414a4dba8d6cb866abe",
+      "status": "FILLED",
+      "attempted_at": "2026-10-28T14:00:26.537955+00:00",
+      "order_id": "option-fixture-31e317d7af0a49d6a976953103d273bd",
+      "approval_expires_at": "2026-10-28T14:00:29.048717Z"
+    }
+  ],
+  "entry_timings": [
+    {
+      "started_at": "2026-10-28T14:05:10.536257+00:00",
+      "payload_json": {
+        "authority_id": "2657983e-7918-4859-a6ce-7740811b8ac3",
+        "elapsed_seconds": 8.016122,
+        "generation": 2,
+        "kind": "CYCLE",
+        "native": [
+          {
+            "child_stages": [
+              {
+                "cpu_seconds": 6e-06,
+                "elapsed_seconds": 9e-06,
+                "stage": "IMPORTS"
+              },
+              {
+                "cpu_seconds": 0.471897,
+                "elapsed_seconds": 0.557216,
+                "stage": "REQUEST"
+              },
+              {
+                "cpu_seconds": 0.473408,
+                "elapsed_seconds": 0.558751,
+                "stage": "VENUE_OPEN"
+              }
+            ],
+            "child_trace_status": "OBSERVED",
+            "elapsed_seconds": 0.621,
+            "parent_phase": "RESPONSE_READ"
+          }
+        ],
+        "native_omitted": 0,
+        "packet_age_seconds": 3.395522,
+        "packet_sequence": 2530,
+        "packet_sha256": "41fafaa6575179dcda735e48affd8257f8e63a2fa3fbfaf627f1c467abfbdb80",
+        "slot": 5977321,
+        "spans": [
+          {
+            "elapsed_seconds": 0.805799,
+            "phase": "CYCLE_OPPORTUNITY_CLAIM",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.097342,
+            "phase": "SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.972364,
+            "phase": "STOCK_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.002348,
+            "phase": "SCOPE_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.108983,
+            "phase": "ENTRY_MODEL_ADMISSION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.981683,
+            "phase": "ENTRY_MODEL_REQUEST",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.005093,
+            "model_source_key": "degen:5977321:portfolio:0",
+            "phase": "ENTRY_MODEL",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.001171,
+            "phase": "ENTRY_MIXED_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.042971,
+            "phase": "ENTRY_SCOPE_RECEIPT_CHECK",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.001468,
+            "phase": "ENTRY_SCOPE_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.006911,
+            "phase": "ENTRY_OPTION_MARKET_READ",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.114972,
+            "phase": "ENTRY_REVIEW",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.442959,
+            "local_age_seconds": 7.049479,
+            "phase": "ADMISSION",
+            "quote_age_seconds": 8.049479,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.886651,
+            "phase": "ENTRY_SETTLEMENT_AND_RESERVATION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.002683,
+            "phase": "NATIVE_ACCEPT_SPAWN",
+            "remaining_at_start_seconds": 0.619458,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.640268,
+            "phase": "NATIVE_ACCEPT_TRANSPORT",
+            "status": "FAILED"
+          },
+          {
+            "elapsed_seconds": 0.655145,
+            "phase": "NATIVE_ACCEPT",
+            "status": "FAILED"
+          },
+          {
+            "elapsed_seconds": 1.551572,
+            "local_age_seconds": 7.492517,
+            "phase": "DISPATCH",
+            "quote_age_seconds": 8.492517,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          }
+        ],
+        "spans_omitted": 0,
+        "status": "COMPLETE",
+        "telemetry_id": "fabfd14d-01b0-45fa-9fcd-3358c653d03f",
+        "telemetry_version": "execution-telemetry-v1",
+        "trace_start_prepare_seconds": 0.008162,
+        "trace_storage": "DETACHED",
+        "version": "runtime-timing-v1"
+      }
+    },
+    {
+      "started_at": "2026-10-28T14:00:23.360031+00:00",
+      "payload_json": {
+        "authority_id": "2657983e-7918-4859-a6ce-7740811b8ac3",
+        "elapsed_seconds": 7.722157,
+        "generation": 2,
+        "kind": "CYCLE",
+        "native": [
+          {
+            "child_stages": [
+              {
+                "cpu_seconds": 6e-06,
+                "elapsed_seconds": 9e-06,
+                "stage": "IMPORTS"
+              },
+              {
+                "cpu_seconds": 0.544139,
+                "elapsed_seconds": 0.625863,
+                "stage": "REQUEST"
+              },
+              {
+                "cpu_seconds": 0.545979,
+                "elapsed_seconds": 0.627888,
+                "stage": "VENUE_OPEN"
+              },
+              {
+                "cpu_seconds": 0.549785,
+                "elapsed_seconds": 0.632058,
+                "stage": "ACCEPT"
+              },
+              {
+                "cpu_seconds": 0.556108,
+                "elapsed_seconds": 0.64812,
+                "stage": "SERIALIZE"
+              },
+              {
+                "cpu_seconds": 0.556226,
+                "elapsed_seconds": 0.648279,
+                "stage": "COMPLETE"
+              }
+            ],
+            "child_trace_status": "OBSERVED",
+            "elapsed_seconds": 0.718,
+            "parent_phase": "RESPONSE_VALIDATE"
+          }
+        ],
+        "native_omitted": 0,
+        "packet_age_seconds": 3.311314,
+        "packet_sequence": 2502,
+        "packet_sha256": "b2e03fe325f19d9e9ca27aeaeb15403c31462ef02a5315c78653431b65161809",
+        "slot": 5977320,
+        "spans": [
+          {
+            "elapsed_seconds": 0.825221,
+            "phase": "CYCLE_OPPORTUNITY_CLAIM",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.021907,
+            "phase": "SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.77582,
+            "phase": "STOCK_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.002831,
+            "phase": "SCOPE_SCAN",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.025885,
+            "phase": "ENTRY_MODEL_ADMISSION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.832573,
+            "phase": "ENTRY_MODEL_REQUEST",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.003365,
+            "model_source_key": "degen:5977320:portfolio:0",
+            "phase": "ENTRY_MODEL",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.001117,
+            "phase": "ENTRY_MIXED_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.0253,
+            "phase": "ENTRY_SCOPE_RECEIPT_CHECK",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.001518,
+            "phase": "ENTRY_SCOPE_SELECTION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.006974,
+            "phase": "ENTRY_OPTION_MARKET_READ",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.062305,
+            "phase": "ENTRY_REVIEW",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.151534,
+            "local_age_seconds": 6.33764,
+            "phase": "ADMISSION",
+            "quote_age_seconds": 7.33764,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.169498,
+            "phase": "ENTRY_SETTLEMENT_AND_RESERVATION",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.003565,
+            "phase": "NATIVE_ACCEPT_SPAWN",
+            "remaining_at_start_seconds": 1.93023,
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 0.718648,
+            "phase": "NATIVE_ACCEPT_TRANSPORT",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 1.468608,
+            "phase": "NATIVE_ACCEPT",
+            "status": "COMPLETE"
+          },
+          {
+            "elapsed_seconds": 2.340296,
+            "local_age_seconds": 6.489238,
+            "phase": "DISPATCH",
+            "quote_age_seconds": 7.489238,
+            "receive_lag_seconds": 1.0,
+            "status": "COMPLETE"
+          }
+        ],
+        "spans_omitted": 0,
+        "status": "COMPLETE",
+        "telemetry_id": "fabfd14d-01b0-45fa-9fcd-3358c653d03f",
+        "telemetry_version": "execution-telemetry-v1",
+        "trace_start_prepare_seconds": 0.010687,
+        "trace_storage": "DETACHED",
+        "version": "runtime-timing-v1"
+      }
+    }
+  ]
+}

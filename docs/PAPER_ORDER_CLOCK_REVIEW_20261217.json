@@ -1,0 +1,203 @@
+{
+  "scope": "Retained stopped local integrated fixture only. No new workload, broker, model or server calls.",
+  "review_date_new_york": "2026-12-17",
+  "source": "PAPER_RECOVERY_MEMORY_LOCAL_20261216.json",
+  "verified_source_sha256": {
+    "integrated-result.json": "b11582e125a127014b643e216c5de3eb2a4b642931a7c0ee8e5918288735274a",
+    "owner/options.db": "1fb725766aa045cf78e441163991142bce3ded759a80be3e476dcbc74e7e049d",
+    "owner/options.db.authority.db": "bec7578288479d3846c085d9d4a6052289cac705c7cbe437201bdc23db2ae4ae"
+  },
+  "clocks": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+  "decision": "Test whether the journal's acknowledgment event can measure elapsed order acceptance time.",
+  "method": "Read-only SQLite. Join all portfolio orders to PORTFOLIO_ACKNOWLEDGED by client_id, verify unique client, order and fill linkage, sort by attempted_at. Admission age uses prepared_at minus approved quote source_at. Fill age uses the later fill quote. Transport is a separate aggregate from integrated-result entries.",
+  "orders": 12,
+  "distinct_fills": 12,
+  "simulated_fees_usd": "19.80",
+  "identical_attempt_and_ack_event_times": 12,
+  "entry_transport_s": {
+    "count": 6,
+    "minimum": 0.376829,
+    "maximum": 0.629761
+  },
+  "actual_venue_acceptance_age": "UNAVAILABLE",
+  "rows": [
+    {
+      "side": "BUY",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 12.168688,
+      "fill_quote_age_at_fill_s": 1.054538,
+      "quantity": 1,
+      "fee_usd": "1.65",
+      "admission_quote_age_s": 1.514197,
+      "attempt_quote_age_s": 1.636403
+    },
+    {
+      "side": "SELL",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.462914,
+      "fill_quote_age_at_fill_s": 1.05294,
+      "quantity": 1,
+      "fee_usd": "1.65"
+    },
+    {
+      "side": "BUY",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.519429,
+      "fill_quote_age_at_fill_s": 1.075735,
+      "quantity": 1,
+      "fee_usd": "1.65",
+      "admission_quote_age_s": 1.822721,
+      "attempt_quote_age_s": 1.950724
+    },
+    {
+      "side": "SELL",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.519035,
+      "fill_quote_age_at_fill_s": 1.067251,
+      "quantity": 1,
+      "fee_usd": "1.65"
+    },
+    {
+      "side": "BUY",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.582186,
+      "fill_quote_age_at_fill_s": 1.100839,
+      "quantity": 1,
+      "fee_usd": "1.65",
+      "admission_quote_age_s": 1.997975,
+      "attempt_quote_age_s": 2.1868
+    },
+    {
+      "side": "SELL",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.527518,
+      "fill_quote_age_at_fill_s": 1.085747,
+      "quantity": 1,
+      "fee_usd": "1.65"
+    },
+    {
+      "side": "BUY",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.590931,
+      "fill_quote_age_at_fill_s": 1.114415,
+      "quantity": 1,
+      "fee_usd": "1.65",
+      "admission_quote_age_s": 2.16098,
+      "attempt_quote_age_s": 2.454716
+    },
+    {
+      "side": "SELL",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.62974,
+      "fill_quote_age_at_fill_s": 1.100304,
+      "quantity": 1,
+      "fee_usd": "1.65"
+    },
+    {
+      "side": "BUY",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.762319,
+      "fill_quote_age_at_fill_s": 1.141035,
+      "quantity": 1,
+      "fee_usd": "1.65",
+      "admission_quote_age_s": 2.483858,
+      "attempt_quote_age_s": 2.852499
+    },
+    {
+      "side": "SELL",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.844235,
+      "fill_quote_age_at_fill_s": 1.126566,
+      "quantity": 1,
+      "fee_usd": "1.65"
+    },
+    {
+      "side": "BUY",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.69166,
+      "fill_quote_age_at_fill_s": 1.160331,
+      "quantity": 1,
+      "fee_usd": "1.65",
+      "admission_quote_age_s": 2.729653,
+      "attempt_quote_age_s": 3.041352
+    },
+    {
+      "side": "SELL",
+      "ack_event_minus_attempt_s": 0,
+      "fill_quote_source_minus_attempt_s": 10.659885,
+      "fill_quote_age_at_fill_s": 1.136282,
+      "quantity": 1,
+      "fee_usd": "1.65"
+    }
+  ],
+  "boundary_experiment": {
+    "scope": "Four separate disposable scripted PAPER accounts using the installed application, not the stopped account above. Neither a host test nor an economic result.",
+    "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+    "tests_checkout": "23d99674f9b62d3f2ac30ecf268073e3178c66bf",
+    "python": "3.12.16",
+    "offline": true,
+    "external_model_calls": 0,
+    "external_broker_calls": 0,
+    "clock": "Relative seconds from the attempt, synthetic UTC advanced with measured elapsed time around a delayed native call. Call start is recorded immediately before invoking the real local process wrapper. Returned time includes the wrapper. Neither measurement is a venue commit timestamp.",
+    "injected_pre_call_delay_s": 0.25,
+    "timeout_s_per_invocation": 35,
+    "first_invocation": "Stopped during test-helper imports before any cases ran. ModuleNotFoundError: No module named 'tests'. Added repository root after installed package paths for test imports.",
+    "completed_invocation_exit_code": 0,
+    "completed_invocation_elapsed_s": 11.666575273,
+    "method": "PAPER_FILL_TIMING_20261217.md",
+    "cases": [
+      {
+        "case": "at_attempt",
+        "quote_source_s": 0,
+        "native_call_start_s": 0.250685,
+        "native_return_or_failure_s": 0.75404,
+        "quote_delivered_s": 0.85404,
+        "ack_journal_s": 0,
+        "initial_status": "OPEN",
+        "status_after_market": "OPEN",
+        "submits": 1,
+        "fill_count": 0,
+        "halted": false
+      },
+      {
+        "case": "in_transit",
+        "quote_source_s": 0.1,
+        "native_call_start_s": 0.250528,
+        "native_return_or_failure_s": 0.760243,
+        "quote_delivered_s": 0.860243,
+        "ack_journal_s": 0,
+        "initial_status": "OPEN",
+        "status_after_market": "PARTIAL",
+        "submits": 1,
+        "fill_count": 1,
+        "halted": false
+      },
+      {
+        "case": "after_return",
+        "quote_source_s": 0.7053,
+        "native_call_start_s": 0.250543,
+        "native_return_or_failure_s": 0.6553,
+        "quote_delivered_s": 0.7553,
+        "ack_journal_s": 0,
+        "initial_status": "OPEN",
+        "status_after_market": "PARTIAL",
+        "submits": 1,
+        "fill_count": 1,
+        "halted": false
+      },
+      {
+        "case": "lost_ack",
+        "quote_source_s": 0.1,
+        "native_call_start_s": 0.251165,
+        "native_return_or_failure_s": 0.764512,
+        "quote_delivered_s": 0.864512,
+        "ack_journal_s": null,
+        "initial_status": "UNKNOWN",
+        "status_after_market": "OPEN",
+        "submits": 1,
+        "fill_count": 0,
+        "halted": true
+      }
+    ]
+  }
+}

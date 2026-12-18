@@ -1,0 +1,40 @@
+{
+  "version": "operator-host-inventory-v1",
+  "observed_at": "2026-11-29T07:31:02+00:00",
+  "source": "Operator-supplied lscpu, free -h, df -h and docker stats --no-stream output",
+  "agent_accessed_host": false,
+  "cpu": {
+    "logical_cpus": 1,
+    "model_name": "DO-Premium-AMD",
+    "hypervisor_vendor": "KVM"
+  },
+  "memory_display": {
+    "total": "1.9Gi",
+    "used": "913Mi",
+    "free": "285Mi",
+    "shared": "4.4Mi",
+    "buff_cache": "966Mi",
+    "available": "1.0Gi",
+    "swap_total": "0B"
+  },
+  "filesystem_display": {
+    "device": "/dev/vda1",
+    "size": "48G",
+    "used": "38G",
+    "available": "9.5G",
+    "use_percent": 81,
+    "mountpoint": "/",
+    "paths_checked": ["/", "/var/lib/docker", "/var/lib/trade-bot-paper-soak"]
+  },
+  "containers_reported": [
+    {"name": "trade-bot-dashboard", "cpu_percent": "0.19%", "memory": "181.6MiB / 256MiB"},
+    {"name": "trade-bot-shadow-shadow-1", "cpu_percent": "0.00%", "memory": "186.3MiB / 512MiB"},
+    {"name": "trade-bot-shadow-observer-1", "cpu_percent": "0.18%", "memory": "65.61MiB / 256MiB"}
+  ],
+  "limitations": [
+    "Human-readable quantities are rounded; exact byte totals are not inferred.",
+    "No PAPER or soak worker appears in this inventory; scheduler, account and hold state were not inspected.",
+    "This is a momentary inventory, not a loaded workload or historical resource-pressure measurement.",
+    "The model name does not establish the billed plan, region, available resize choices or price."
+  ]
+}

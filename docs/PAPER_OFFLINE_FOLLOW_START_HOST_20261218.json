@@ -1,0 +1,33 @@
+{
+  "source": "OPERATOR_SUPPLIED_LAUNCH_RESPONSE",
+  "date_new_york": "2026-12-18",
+  "operator_procedure_revision": "30d904a676f690e9aeabdb0fae3bb67abf0a1dc1",
+  "helper_release": "7d618dd8ab12708731fa9aa8f99a189211e3f344",
+  "runtime_release": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+  "candidate_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb",
+  "response": {
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb",
+    "check_command": "python3 -IB /var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb/source/scripts/paper-follow.py status --evidence /var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb",
+    "live_enabled": false,
+    "offline_only": true,
+    "upgrade_window": {
+      "observed_usec": 1797576479311077,
+      "next_upgrade_usec": 1797662742023416,
+      "delay_seconds": 0,
+      "earliest_start_ny": "2026-12-18T01:47:59.311077-05:00"
+    },
+    "status": "STARTED",
+    "provider_session": null
+  },
+  "derived": {
+    "seconds_to_next_upgrade": 86262.712339,
+    "controller_planning_ceiling_seconds": 33780,
+    "nominal_reporting_seconds": 335,
+    "nominal_duration_seconds": 21480,
+    "nominal_earliest_finish_ny": "2026-12-18T07:51:34.311077-05:00",
+    "nominal_finish_excludes_setup_and_verification": true
+  },
+  "qualification_state": "STARTED_ONLY",
+  "notes": "Response confirms dispatch and sampled upgrade window. Actual stage progress, elapsed time, current resource measurements and final proof remain outstanding."
+}

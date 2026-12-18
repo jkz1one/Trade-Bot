@@ -1,0 +1,180 @@
+{
+  "version": "paper-release-gates-validation-v1",
+  "scope": "Local engineering validation only; no Docker host/provider acceptance or original account operations",
+  "runtime_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+  "runtime_image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+  "runtime_application_and_dependency_changes": false,
+  "python": "3.12.16",
+  "installed_application": "noneditable site-packages app; source app imports excluded and checked",
+  "network": "unshare -Urn for integrated tests",
+  "validation": {
+    "combined_before_final_activation_clear_fsync_fix": {
+      "tests": "557",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "52.590"
+    },
+    "final_affected_release_daily_artifact": {
+      "tests": "126",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "4.373"
+    },
+    "counts_overlap_do_not_sum": true,
+    "correctness_lint": "PASS",
+    "diff_whitespace": "PASS",
+    "production_import_probe": "Real isolated child importing installed production modules/CLI parsers without visible pytest; local environment, not the Docker image"
+  },
+  "attempts_retained": [
+    {
+      "passed": 247,
+      "failed": 1,
+      "reason": "Combined run overlapped unfinished model-stage fixture changes; new stage had not yet been mocked. Final combined covers completed provider/model stage."
+    },
+    {
+      "passed": 34,
+      "failed": 1,
+      "reason": "New fsync-interruption test created a 0644 activation marker; private-input guard rejected before the intended fault. Fixture now uses the production 0600 writer; final affected run passes."
+    }
+  ],
+  "migration_validation": {
+    "scope": "Migration helper implementation only; no production image/server/provider operation",
+    "installed_python": "/workspace/scratch/b29c7148e65c/entry-atomic-env/bin/python",
+    "application_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+    "final": {
+      "tests": 45,
+      "failures": 0,
+      "skips": 0,
+      "seconds": 31.33,
+      "ruff": "PASS",
+      "diff_check": "PASS"
+    },
+    "attempts": [
+      {
+        "tests_passed": 9,
+        "setup_errors": 1,
+        "reason": "Initial copy/original venue byte comparison rejected SQLite backup file header differences; corrected to compare copied venue before/after migration and retain separate original identity."
+      },
+      {
+        "tests_passed": 16,
+        "seconds": 14.41
+      },
+      {
+        "tests_passed": 35,
+        "seconds": 26.98
+      },
+      {
+        "tests_passed": 24,
+        "failures": 1,
+        "reason": "Host transport test stub omitted runtime receipt version; corrected stub and added explicit production version/kind validation."
+      },
+      {
+        "tests_passed": 44,
+        "seconds": 27.45
+      },
+      {
+        "tests_passed": 45,
+        "seconds": 29.65
+      },
+      {
+        "tests_passed": 45,
+        "seconds": 31.33
+      }
+    ],
+    "coverage": [
+      "Native row migration from legacy, telemetry-only, packet-only, already-row owners",
+      "3 native inputs per table and 12 snapshots canonical equality",
+      "Real held stock fills/positions and verified paired backup",
+      "Abrupt pre/post telemetry commit and partial post-packet failures",
+      "Isolated child migration and verifier with original readonly and verification copy readonly",
+      "JSON-sorted expected manifest through actual upgrade",
+      "Exact Docker isolation contract and simulated verifier transport",
+      "Missing/changed proof fail closed; repeated verify creates no new worker"
+    ],
+    "source_sha256": {
+      "scripts/paper-migration-check.py": "527be1c979de78f8469cd16c527f4e0623d8d1c1a49145a8ca5146507ca7b2a1",
+      "scripts/paper-account-upgrade.py": "cc7e7a24b2d50d17cfa2729c9cf495f6c2c71e919a389ef97d40d965eb8637d4",
+      "tests/test_paper_migration_check.py": "5536ccfc49e61bbb084efd7ee21517ad4bb57db36cf675e1ad0309f0cc86deab",
+      "tests/test_paper_account_upgrade.py": "591af93dee6ac48baac64c6d2363d113080ac339f12e599a549b1a031d7dc381"
+    },
+    "official_references": [
+      {
+        "url": "https://www.sqlite.org/atomiccommit.html",
+        "behavior": "Attached rollback-mode database writes are atomic within each transaction, not across the separate three migration stages."
+      },
+      {
+        "url": "https://www.sqlite.org/backup.html",
+        "behavior": "Backup snapshots are per database; owner lease and paired restore check establish cross-file consistency."
+      },
+      {
+        "url": "https://docs.python.org/3.12/library/sqlite3.html#sqlite3.Connection.backup",
+        "behavior": "Connection.backup supports page batches; explicit connection closing and restore verification remain required."
+      }
+    ]
+  },
+  "review": {
+    "implementer_review": true,
+    "separate_agent_review": [
+      "provider clock/raw evidence and scope",
+      "release and paused activation integration",
+      "migration sealing and financial preservation",
+      "model metadata authentication"
+    ],
+    "human_independent_audit": false,
+    "corrected_findings": [
+      "split-installed helper ancestry",
+      "explicit DEGEN SPY/QQQ scope binding",
+      "logical packet equality across representation migration",
+      "JSON key ordering after sorted serialization",
+      "source-modified reporting includes all migration stages",
+      "resume/tick activation interlock",
+      "activation marker restored on fsync-clear failure",
+      "content-bound migration proof reuse avoids repeated native audit workers"
+    ]
+  },
+  "server_state": {
+    "duration_launch_supplied": true,
+    "duration_terminal_supplied": false,
+    "image_check_supplied": false,
+    "row_migration_rehearsal_supplied": false,
+    "authentic_current_provider_and_model_receipts_supplied": false,
+    "deployed": false,
+    "resumed": false,
+    "live_enabled": false
+  },
+  "remaining_acceptance": [
+    "server duration and remaining release gate results",
+    "separately reviewed paused installation and resume",
+    "authentic model-generated PAPER decisions and complete connected trade records",
+    "sustained connected acceptance and strategy economics",
+    "separate $200 PAPER cohort before any explicitly activated live pilot"
+  ],
+  "source_sha256": {
+    "scripts/connected-dashboard-host.py": "4d0f8dd0e832efbd98652dacafd9e8aed2eb96d96f9cb3c35462d0947d9b89e3",
+    "scripts/connected-session-host.py": "275b8becd3fa49f8fe05c42c986124406b16a5838f10317f7235c1b6d18c6a3c",
+    "scripts/paper-account-upgrade.py": "cc7e7a24b2d50d17cfa2729c9cf495f6c2c71e919a389ef97d40d965eb8637d4",
+    "scripts/paper-artifact.py": "789a7bc282754b2ed4b471e85892db82b99499cfa3d7ac60927934777fec32fa",
+    "scripts/paper-daily.py": "bc9f2caaa0727f834a6d4f0730016097488f43f1b26dc84a5d3561cd273e880d",
+    "scripts/paper-image-check.py": "d6d40368538d7f99ea61a376e1f9bc430f98839bc8490ca81ad9d14da8a82600",
+    "scripts/paper-migration-check.py": "527be1c979de78f8469cd16c527f4e0623d8d1c1a49145a8ca5146507ca7b2a1",
+    "scripts/paper-model-check.py": "1aa99ee4e380b6ea0bf3863f81a3c7572fcb3ebd1c26904c8932941ca8085d0f",
+    "scripts/paper-provider-check.py": "c31be4ae673f11a05c4ea82e969903912021b9e6cdef7e9428750be50142b460",
+    "scripts/paper-provider-proof.py": "a46a1dbea3c006060f89e9acdc316b9de31d7bef21347c6dd50fd07f56465eea",
+    "scripts/paper-release-gate.py": "c91a95c2ecd1e1fa1bcb4056a0c768954d024ca0bd905251e2cc6aecb45712fe",
+    "scripts/paper-release.py": "0b841b85fc65a3583dfdc98334da3da88786325f894306f738f3d67680f66317",
+    "tests/test_paper_account_upgrade.py": "591af93dee6ac48baac64c6d2363d113080ac339f12e599a549b1a031d7dc381",
+    "tests/test_paper_daily.py": "28477cdc1e0f79af39902f99306a5f0cb8d29a1596dc7513cdbfbd7bf92dd0cd",
+    "tests/test_paper_image_check.py": "e5c3f58d5964a41b7bfc3910bc768e3bd43374ee3374157e966ed3f37b987e0a",
+    "tests/test_paper_migration_check.py": "5536ccfc49e61bbb084efd7ee21517ad4bb57db36cf675e1ad0309f0cc86deab",
+    "tests/test_paper_model_check.py": "146d6f79931a83595b86f523e1d49d57c4987d72261ee3f998818aebb4d284e3",
+    "tests/test_paper_provider_check.py": "8ed7f4e6c82cb6c4fae48778f5421682b5b843121f0c87b78aa490604e80c33b",
+    "tests/test_paper_release.py": "040854727d64ad75e50a8f969657da9c6b13918c30a99fc5ce2f329f5f4f9a49",
+    "tests/test_paper_release_gate.py": "df9b21e3d5ba0338c03082f7ecaa76b63f6483a6530ea4c9663b37920c1b6788",
+    "tests/test_paper_runtime_artifact.py": "e629292b75a4270f73c508b86fbf39dd97f6d1dfd2ea80f30c5519c459af408b"
+  },
+  "post_verification_edits": [
+    "Provider checker docstring corrected to mention model metadata authentication; no behavioral change."
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "version": "operator-evidence-projection-v1",
+  "source": "Operator-supplied SSH output on December 3, 2026; not direct executor access",
+  "helper_release": "445307a5e18cc129c5cc464e5b79f7bc965303a0",
+  "runtime_release": "fa21f7a812e8937dba2d9072c653543269ce5e77",
+  "image_id": "sha256:70319495246ed723eacc0e1f3ba21f83ef5e583d3484fa89057fd660bdee530b",
+  "qualification": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fa21f7a812e8-6f3xo21b",
+  "migration_rehearsal": {
+    "status": "MIGRATION_REHEARSAL_PASSED",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-migration-check-w1hft2a1",
+    "probe_sha256": "b532f47afe254b582927cedfcf8bf1c738e31c2e5946e4badcd3718a5f6ac94b",
+    "container_id": "919efb353229366e40e25341509c7cd6c8d9d56b705657cf1ee3a3848181f2dd",
+    "started_at": "2026-12-03T20:42:43.335326302Z",
+    "finished_at": "2026-12-03T20:42:55.159242862Z",
+    "exit_code": 0,
+    "restart_count": 0,
+    "oom_killed": false,
+    "elapsed_seconds": 10.873667667998234,
+    "source_mount": "READ_ONLY",
+    "source_modified": false,
+    "financial_history": "UNCHANGED",
+    "runtime_configuration": "UNCHANGED",
+    "source_database_bytes": 112422912,
+    "source_database_sha256": "6f18a4320ec16cf87d03452e16f9c3b8f6903544f5680feebd18c9224ef99dd5",
+    "source_authority_id": "45dc6d64-ff58-4377-92be-11e3820b369e",
+    "source_authority_generation": 45675,
+    "archive_count": 2520,
+    "archive_max_id": 2520,
+    "archive_sha256": "a4e258731c5b323ae6ed1a6fa95e23e6b02be3c8e251dc12d7b0571fa73d1a7f",
+    "selected_retained_table_counts": {
+      "execution_events": 9412,
+      "execution_snapshots": 7577,
+      "execution_alerts": 1388,
+      "execution_mixed_runtime_inputs": 1665,
+      "execution_option_scope_runtime_inputs": 1665,
+      "execution_option_runtime_slots": 422,
+      "execution_option_opportunities": 29,
+      "execution_portfolio_decisions": 15,
+      "execution_option_swing_batch_seeds": 112,
+      "execution_option_swing_batches": 8,
+      "execution_option_swing_terminals": 6,
+      "execution_fills": 0,
+      "execution_orders": 0,
+      "execution_model_calls": 0
+    },
+    "publication": {
+      "status": "PUBLISHED",
+      "population_id": "connected-simulation-1000-v1",
+      "display_database_bytes": 14397440,
+      "owner_revision": 9412,
+      "runtime_generation": 17,
+      "feed_sequence": 2960,
+      "held_plays": 0,
+      "fills": 0
+    }
+  },
+  "read_auth": {
+    "status": "READ_AUTH_VERIFIED",
+    "schema_sha256": "ef9763b0e483aa4596557f565d05e4363120bf68874c1d75cd7bd248be40d6b3",
+    "market_reads": 0,
+    "model_calls": 0,
+    "trading_ready": false
+  },
+  "continuous_recovery": {
+    "status": "STARTED",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-ubosoh6d",
+    "terminal_result_received": false
+  },
+  "resource_contract": {
+    "profile": "paper-2cpu-2g-v1",
+    "cpus": 2,
+    "memory_bytes": 2147483648,
+    "memory_swap_bytes": 2147483648,
+    "pids_limit": 128
+  },
+  "original_account_migrated": false,
+  "scheduler_resumed": false,
+  "live_enabled": false,
+  "connected_health": "UNVERIFIED"
+}
