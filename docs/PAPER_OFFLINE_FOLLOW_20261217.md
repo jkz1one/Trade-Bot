@@ -110,3 +110,35 @@ The fixed labels matched and no synthetic secret was printed. Inputs were
 unchanged. The implementing agent separately reviewed shell ordering,
 scope, privacy and the absence of any launch or account mutation.
 The actual root cache, host policy and field state were not inspected locally.
+
+## Offline handoff after authentication review
+
+The [December 18 operator observations](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
+resolve the ambiguity of the earlier prelaunch marker. Three private reads
+reported a nonempty string. The installed package matches [Ubuntu's fixed
+version](https://ubuntu.com/security/CVE-2026-122155). The reported SSH
+configuration disables password and keyboard-interactive authentication
+and enables public keys. The root password status is locked. The
+[Ubuntu OpenSSH manual](https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html)
+describes authentication controls and connection-specific Match rules.
+A password lock does not remove SSH-key access. These checks describe the
+current reported configuration. They do not exclude historical exposure,
+credential reuse, connection-specific exceptions or compromise.
+
+The field-absence predicate was too broad for the isolated offline run.
+Cloud-init retaining a private provisioning field is consistent with a
+patched system, and its presence alone does not make the current root
+password usable. The existing fixture uses network isolation, a read-only
+runtime, bounded evidence mounts, no credential mounts, no model or provider
+service and no original account writes. The implementing agent reviewed
+the launch scope again and removed the field-absence predicate from the
+operator command only. Preserve the notice and access configuration.
+Address the remaining security questions before connected operation under
+the existing hardening plan. This decision is not host security certification.
+
+The [operator procedure](PAPER_NEXT_SESSION.md) uses the same previously
+reviewed launch segment at `7d618dd`. No application, controller,
+acceptance threshold, risk setting or runtime image changed. The earlier
+949-check local run and isolated command rehearsal remain applicable.
+Shell syntax and the Git pin are rechecked. The initial failed command
+never launched anything. Actual reporting and duration remain unverified.

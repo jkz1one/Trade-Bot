@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.323. December 17, 2026, New York. Acceptance still requires a
+Version 1.324. December 18, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -22,20 +22,22 @@ This is synthetic bounded qualification only.
 Its offline scope rechecks the existing candidate, runs the 335-second
 reporting workload and advances only on a verified pass to 21,480
 uninterrupted seconds. It stops before release, migration or provider work.
-The [latest operator result](PAPER_CONFIGDRIVE_HOST_20261217.json) is
-`CONFIGDRIVE_REVIEW_REQUIRED`. That command exited before Git, reservation
-or scheduling. No new workload was launched. The cause of the initial
-guard result is undetermined. Use the [one read-only diagnostic](PAPER_NEXT_SESSION.md).
-Preserve the successful bounded run and the failed launch attempt.
+The earlier [operator stop](PAPER_CONFIGDRIVE_HOST_20261217.json) exited before
+Git or scheduling. The [subsequent security observations](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
+confirm a nonempty private field, disabled SSH password and keyboard-interactive
+settings and a locked root password. Proceed with the [same-image offline
+handoff](PAPER_NEXT_SESSION.md) on the existing reviewed helper. No new workload
+has been observed. Preserve the bounded run and the earlier prelaunch stop.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 showed 10.94 GiB available and projected 4.94 GiB after planned growth,
 above the 2 GiB reserve. The [maintenance observation](PAPER_UPGRADE_WINDOW_HOST_20261217.json)
 shows the fixed Ubuntu package, ConfigDrive, a pending restart, no
 shutdown listed by logind and an upgrade timer due in about 2h23 at
-observation. The automatic reboot setting was not printed. The [field
-classification](PAPER_OFFLINE_FOLLOW_20261217.md#configdrive-prelaunch-stop)
-is pending. Recheck maintenance and capacity at handoff.
+observation. The automatic reboot setting was not printed. The [security
+decision](PAPER_OFFLINE_FOLLOW_20261217.md#offline-handoff-after-authentication-review)
+permits the isolated offline run. Historical exposure and credential reuse
+remain open. Recheck maintenance and capacity at handoff.
 Use the same image for reporting and duration, stop at the first failure
 and preserve the earlier [local timing warning](PAPER_ENTRY_MARGINS_20261217.md).
 The uninterrupted session, release gates and connected operation remain
@@ -148,7 +150,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the follow before launch. Keep the earlier failed `7ujqcjsv` and its child evidence. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The offline handoff is ready with the same image and helper. Keep the earlier failed `7ujqcjsv` and its child evidence. |
 | Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [two-slot diagnostic](PAPER_ENTRY_MARGINS_20261217.md) is local only. Sustained reporting on the current target remains unverified. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |

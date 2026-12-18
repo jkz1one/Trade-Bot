@@ -69,8 +69,9 @@ fit at the time of the check. Recheck capacity before each handoff.
 The [operator observation](PAPER_UPGRADE_WINDOW_HOST_20261217.json) placed
 an Ubuntu upgrade inside the intended uninterrupted window. The subsequent
 [prelaunch check](PAPER_CONFIGDRIVE_HOST_20261217.json) stopped before
-reservation or activation. Use the [operator page](PAPER_NEXT_SESSION.md)
-for the private field check. Keep OS maintenance and the daily scheduler
+reservation or activation. The [authentication review](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
+supports resuming isolated offline qualification. Use the [operator page](PAPER_NEXT_SESSION.md)
+for the single guarded handoff. Keep OS maintenance and the daily scheduler
 unchanged. The bounded run does not need repeating.
 The [offline controller](PAPER_OFFLINE_FOLLOW_20261217.md#avoiding-an-upgrade-during-qualification) at `7d618dd`
 keeps those two workloads together without scheduling a provider or
