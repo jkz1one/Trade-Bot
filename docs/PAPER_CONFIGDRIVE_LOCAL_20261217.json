@@ -1,0 +1,35 @@
+{
+  "scope": "LOCAL_OPERATOR_DIAGNOSTIC_ONLY",
+  "date_new_york": "2026-12-17",
+  "python": "3.12.16",
+  "prior_jinja_and_shell_projection": {
+    "absent": "CONTINUE",
+    "null": "CONFIGDRIVE_REVIEW_REQUIRED",
+    "empty": "CONFIGDRIVE_REVIEW_REQUIRED",
+    "populated": "CONFIGDRIVE_REVIEW_REQUIRED",
+    "empty-mapping": "CONFIGDRIVE_REVIEW_REQUIRED",
+    "unexpected-field-type": "CONFIGDRIVE_REVIEW_REQUIRED",
+    "query-error": "CONFIGDRIVE_REVIEW_REQUIRED"
+  },
+  "diagnostic_sha256_including_lf": "4b2692c359952522937a06b6e116a56c1186d242b7168a6502d4ab8726802e8a",
+  "synthetic_checks": {
+    "total": 18,
+    "fixed_outputs": {
+      "NULL": 1,
+      "EMPTY": 1,
+      "PRESENT": 2,
+      "UNEXPECTED_TYPE": 4,
+      "ABSENT": 1,
+      "METADATA_UNAVAILABLE": 9
+    },
+    "file_contents_unchanged": true,
+    "stderr_empty": true,
+    "canary_printed": false,
+    "fixture_owner_substituted": true,
+    "subprocess_timeout_seconds": 3,
+    "matrix_timeout_seconds": 12
+  },
+  "real_cloud_init_or_credentials_accessed": false,
+  "follow_invoked": false,
+  "host_acceptance": false
+}

@@ -67,9 +67,11 @@ as a diagnostic comparison. Only a verified reporting pass may lead
 to duration with the identical reporting harness. The [storage forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 fit at the time of the check. Recheck capacity before each handoff.
 The [operator observation](PAPER_UPGRADE_WINDOW_HOST_20261217.json) placed
-an Ubuntu upgrade inside the intended uninterrupted window. Use the
-[operator page](PAPER_NEXT_SESSION.md) for a fresh check and at most one
-delayed activation. Keep OS maintenance and the daily scheduler unchanged.
+an Ubuntu upgrade inside the intended uninterrupted window. The subsequent
+[prelaunch check](PAPER_CONFIGDRIVE_HOST_20261217.json) stopped before
+reservation or activation. Use the [operator page](PAPER_NEXT_SESSION.md)
+for the private field check. Keep OS maintenance and the daily scheduler
+unchanged. The bounded run does not need repeating.
 The [offline controller](PAPER_OFFLINE_FOLLOW_20261217.md#avoiding-an-upgrade-during-qualification) at `7d618dd`
 keeps those two workloads together without scheduling a provider or
 starting a release gate. It is fixture verified. After a fresh host

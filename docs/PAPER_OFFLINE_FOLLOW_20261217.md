@@ -49,7 +49,7 @@ The server banner reported a required restart and a cloud-init notice. [Ubuntu U
 
 The [later operator reply](PAPER_UPGRADE_WINDOW_HOST_20261217.json) reports ConfigDrive and the fixed Ubuntu 24.04 package. It shows no scheduled logind action, no printed APT reboot setting and a pending reboot. The timer showed approximately 2 hours 23 minutes remaining. The exact trigger was truncated. [Ubuntu 24.04 can restart affected services](https://ubuntu.com/server/docs/how-to/software/automatic-updates/) even when automatic reboots are off. A [previous restart wave](PAPER_MAINTENANCE_HOST_20261211.json) interrupted a candidate. The [verified December 11 policy](PAPER_MAINTENANCE_PASS_HOST_20261211.json) covered finite controllers but left Docker and containerd alone. Its current state has not been reconfirmed.
 
-The [upstream advisory](https://github.com/canonical/cloud-init/security/advisories/GHSA-wc3f-vmp9-4rp3) concerns a provisioning password where present. The [operator command](PAPER_NEXT_SESSION.md) uses a [cloud-init template](https://docs.cloud-init.io/en/latest/explanation/instancedata.html) to test membership of the field in a nonempty metadata mapping. Only an explicit absence marker with a successful exit proceeds. No password value is requested for display or persisted in the controller. Missing, empty or unreadable metadata stops the command. A positive result needs private assessment of any still-valid or reused provisioning credential. Preserve access and the alert. No login change or switch to connected operation is authorized.
+The [upstream advisory](https://github.com/canonical/cloud-init/security/advisories/GHSA-wc3f-vmp9-4rp3) concerns a provisioning password where present. The first operator command used a [cloud-init template](https://docs.cloud-init.io/en/latest/explanation/instancedata.html) to test membership of the field in a nonempty metadata mapping. Only an explicit absence marker with a successful exit could proceed. See the [prelaunch stop](#configdrive-prelaunch-stop) below. Preserve access and the alert. No login change or switch to connected operation is authorized.
 
 ### Bounded scheduling decision
 
@@ -67,3 +67,46 @@ Revision `7d618dd8ab12708731fa9aa8f99a189211e3f344` changes only the host follow
 One isolated Git rehearsal with simulated host responses used 8,580 seconds to the next trigger and produced one 10,380-second timer request. The duplicate reused the claim and changing scope was refused. Runtime and six reporting file hashes matched the previous rehearsal. Local Jinja and shell checks allowed one valid absence and blocked eleven other cases without printing a synthetic secret. A private D-Bus exercise could not open a socket in this workspace. Local systemd 257 verified equivalent unit files with an inert executable. Ubuntu service activation, cloud-init rendering and actual host qualification remain unobserved.
 
 The implementing agent separately reviewed the timer handoff, loss of acknowledgment, ambiguous metadata, early or missed activation, changed receipts, scope, accounting isolation and extra work. Added host observations occur at boundaries outside measured trading. No application, image, original account, acceptance check, trading deadline, storage reserve or financial setting changed.
+
+## ConfigDrive prelaunch stop
+
+The [operator result](PAPER_CONFIGDRIVE_HOST_20261217.json) was
+`CONFIGDRIVE_REVIEW_REQUIRED`. The command at `4eca78d` matches the
+previously recorded shell digest. Its first predicate exits before the
+checkout, Git operations, follow claim, systemd or Docker. This observation
+does not supply a query exit code or a reason for the failed predicate.
+The earlier bounded pass still stands.
+
+The initial shell guard tested for absence of the field and discarded
+query errors. That conflated several outcomes. In seven synthetic Jinja
+and shell probes, an absent field in a populated mapping would continue.
+A null, empty or populated field, empty mapping, unexpected field type and
+a failed query all produced the operator's marker. These are possible
+mechanisms. There is no evidence yet identifying which occurred on this host.
+
+The [current procedure](PAPER_NEXT_SESSION.md) uses one local read of
+cloud-init's [root-readable JSON cache](https://docs.cloud-init.io/en/latest/development/internal_files.html).
+The [upstream advisory](https://github.com/canonical/cloud-init/security/advisories/GHSA-wc3f-vmp9-4rp3)
+identifies the affected field under `ds.meta_data`. Ubuntu [lists the installed
+version as fixed](https://ubuntu.com/security/CVE-2026-122155). The version
+does not resolve whether a credential was previously exposed. A field in
+the private cache alone cannot show that a login still accepts it.
+
+The operator reads only a classification. No values, fragments, digests
+of credentials, metadata, account files or raw errors are requested.
+[Isolated Python](https://docs.python.org/3.12/using/cmdline.html) ignores
+Python environment options. The command disables core dumps in the subshell,
+uses a [nonblocking open without following the final link](https://docs.python.org/3.12/library/os.html#os.open)
+and checks the same descriptor for a regular root-owned file, private mode
+and a size of 1 byte through 16 MiB before parsing. The size bound is local
+to this diagnostic. The host and parent directory are trusted. This is
+a point-in-time observation and grants no launch authority.
+
+[Local diagnostic checks](PAPER_CONFIGDRIVE_LOCAL_20261217.json) exercised
+18 synthetic cases with the fixture owner substituted for root. They cover
+missing and malformed data, wrong file ownership, permissive mode, a
+symbolic link, unexpected types and nonempty values including whitespace.
+The fixed labels matched and no synthetic secret was printed. Inputs were
+unchanged. The implementing agent separately reviewed shell ordering,
+scope, privacy and the absence of any launch or account mutation.
+The actual root cache, host policy and field state were not inspected locally.
