@@ -2,6 +2,7 @@
 
 import importlib.util
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -55,6 +56,143 @@ def queued(tmp_path, monkeypatch):
     state.record = lambda: m.gate.read(output / 'follow.json')
     state.save = lambda **changes: m.host.save(run / 'candidate.json', dict(record, **changes))
     return state
+
+
+@pytest.mark.parametrize('lost', [False, True])
+def test_offline_launch_binds_the_scope_across_lost_reply(queued, lost):
+    queued.save(status=m.PASS)
+    queued.lost_ack = lost
+
+    def start():
+        return m.start(queued.checkout, queued.run, queued.initial['image_id'], offline_only=True)
+
+    receipt = start()
+    assert receipt['status'] == ('LAUNCH_UNCONFIRMED' if lost else 'STARTED')
+    assert receipt['offline_only'] is True and queued.record()['offline_only'] is True
+    assert queued.record()['provider_session'] is None
+    assert start()['status'] == 'ALREADY_QUEUED'
+    with pytest.raises(ValueError, match='FOLLOW_BINDING_CHANGED'):
+        queued.start()
+    command, = queued.launches
+    assert command[-3:] == ['offline-worker', '--evidence', str(queued.output)]
+
+
+def test_offline_launch_refuses_provider_or_unfinished_candidate(queued):
+    args = queued.checkout, queued.run, queued.initial['image_id']
+    with pytest.raises(ValueError, match='OFFLINE'):
+        m.start(*args, offline_only=True, provider_session='2026-12-18')
+    with pytest.raises(ValueError, match='CANDIDATE_NOT_PASSED'):
+        m.start(*args, offline_only=True)
+    assert not queued.launches and not queued.output.exists()
+
+
+@pytest.mark.parametrize('options', [[], ['--offline-only', '--provider-session', '2026-12-18'],
+                                     ['--offline-only', '--release-today'], ['--off'], ['--release']])
+def test_start_cli_refuses_missing_mixed_or_abbreviated_scope_before_host_access(tmp_path, options):
+    call = [sys.executable, '-IB', m.__file__, 'start', '--checkout', str(tmp_path),
+            '--candidate-evidence', str(tmp_path), '--image-id', 'sha256:' + 'a' * 64, *options]
+    result = subprocess.run(call, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 2 and '--offline-only' in result.stderr
+    assert not result.stdout and not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('damage', [None, 'mode', 'candidate', 'stage', 'provider', 'scope', 'helper',
+                                    'duration', 'reporting', 'image', 'unreadable', 'race', 'changed-read',
+                                    'execution', 'directory', 'lost-proof', 'source-link', 'candidate-swap',
+                                    'wrong-revision', 'follow-link'])
+def test_offline_status_requires_fresh_matching_proof_without_qualification(queued, monkeypatch, damage):
+    queued.save(status=m.PASS)
+    m.start(queued.checkout, queued.run, queued.initial['image_id'], offline_only=True)
+    monkeypatch.setattr(m, 'ROOT', queued.output / 'source')
+    path = queued.output / 'follow.json'
+    record = dict(queued.record(), status='OFFLINE_CHECKS_PASSED',
+                  stages=[{'stage': 'candidate', 'status': m.PASS}])
+    proof = dict(artifact={k: record[k] for k in ('release', 'image_id')},
+                 candidate_evidence=str(queued.run), duration_receipt_sha256='1' * 64,
+                 duration_qualification_sha256='2' * 64)
+    for stage, suffix, status, seconds in (('reporting', 'abc12345', 'ENTRY_GATE_PASSED', 335),
+                                           ('duration', 'def67890', 'PASSED', 21480)):
+        folder = m.host.EVIDENCE / ('trade-bot-offline-soak-' + record['release'][:12] + '-' + suffix)
+        run = folder / 'data/run'
+        run.mkdir(parents=True)
+        record[stage + '_evidence'] = proof[stage + '_evidence'] = str(folder)
+        execution = {'completed_round_trips': 2}
+        record['stages'].append(dict(stage=stage, status=status, execution=execution))
+        m.host.save(folder / 'host.json', dict(helper_release=record['helper_release'], checkout=record['checkout']))
+        m.host.save(run / 'progress.json', dict(execution=execution, elapsed_seconds=seconds, report_reads=11,
+                                                dashboard_reads=11, final_accounting='VERIFIED_FLAT'))
+        m.host.save(run / 'summary.json', {'cgroup_memory': {'peak_bytes': 123}})
+    if damage == 'mode':
+        del record['offline_only']
+    elif damage == 'candidate':
+        queued.save(status='FAILED')
+    elif damage == 'stage':
+        record['stages'].pop()
+    elif damage == 'provider':
+        record['provider_unit'] = 'other.service'
+    elif damage == 'scope':
+        record['trading_ready'] = True
+    elif damage == 'helper':
+        record['helper_release'] = '9' * 40
+    elif damage in ('duration', 'reporting'):
+        proof[damage + '_evidence'] = '/different'
+    elif damage == 'image':
+        proof['artifact']['image_id'] = 'sha256:' + '0' * 64
+    elif damage == 'execution':
+        record['stages'][1]['execution'] = {'completed_round_trips': 97}
+    elif damage == 'source-link':
+        raw = run / 'summary.json'
+        raw.rename(run / 'elsewhere')
+        raw.symlink_to(run / 'elsewhere')
+    elif damage == 'candidate-swap':
+        other = queued.run.with_name('trade-bot-candidate-abcdefgh')
+        queued.run.rename(other)
+        record['candidate_evidence'] = proof['candidate_evidence'] = str(other)
+        record['runtime_checkout'] = str(other / 'runtime')
+        m.host.save(other / 'candidate.json', dict(queued.initial, status=m.PASS, unit=other.name+'.service',
+                                                   runtime_checkout=record['runtime_checkout']))
+    elif damage == 'wrong-revision':
+        m.host.save(folder / 'host.json', dict(helper_release='e' * 40, checkout=record['checkout']))
+    elif damage == 'follow-link':
+        record['unit'] = 'trade-bot-release-gate-abcdefgh.service'
+    elif damage == 'directory':
+        alias = folder.with_name(folder.name[:-1] + 'x')
+        alias.symlink_to(folder)
+        record['duration_evidence'] = proof['duration_evidence'] = str(alias)
+    m.host.save(path, record)
+    before = path.read_bytes()
+    calls = []
+
+    def check(evidence, runtime, image, *, allow_qualification):
+        assert allow_qualification is False and runtime == Path(record['runtime_checkout'])
+        assert evidence == folder and image == record['image_id']
+        calls.append('verify')
+        if damage == 'unreadable':
+            raise OSError('private detail')
+        if damage == 'lost-proof':
+            raise ValueError('private detail')
+        if damage == 'race':
+            m.host.save(path, dict(record, status='FAILED'))
+        if damage == 'changed-read':
+            m.host.save(run / 'summary.json', {'cgroup_memory': {'peak_bytes': 1}})
+        return proof
+
+    monkeypatch.setattr(m.gate, 'duration_evidence', check)
+    result = m.status(queued.output)
+    if damage is None:
+        assert calls == ['verify'] and result['status'] == 'OFFLINE_CHECKS_PASSED'
+        verified = result['verified_offline']
+        assert verified['duration_receipt_sha256'] == '1' * 64
+        assert verified['duration_qualification_sha256'] == '2' * 64
+        assert verified['reporting']['elapsed_seconds'] == 335
+        assert verified['duration']['elapsed_seconds'] == 21480
+        assert verified['duration']['peak_bytes'] == 123
+    else:
+        assert result['status'] == 'INCOMPLETE' and result['reason'] == 'OFFLINE_EVIDENCE_UNVERIFIED'
+        assert 'private detail' not in str(result) and 'verified_offline' not in result
+    assert len(queued.launches) == 1
+    if damage != 'race':
+        assert path.read_bytes() == before
 
 
 def test_shortfall_before_follow_leaves_no_claim_or_service(queued, monkeypatch):
@@ -361,6 +499,18 @@ def closed(queued, monkeypatch):
     queued.reserve = lambda: m.defer_provider(queued.output, record)
     queued.persist = lambda: m.host.save(queued.output / 'follow.json', record)
     return queued
+
+
+def test_offline_scope_forbids_even_a_due_provider_callback(closed):
+    closed.record_value['offline_only'] = True
+    with pytest.raises(ValueError, match='OFFLINE_FOLLOW_FORBIDS_PROVIDER'):
+        closed.reserve()
+    closed.record_value.update(status='PROVIDER_SCHEDULED', provider_at='2026-12-14T10:05:00-05:00')
+    closed.persist()
+    closed.clock.now_local = '2026-12-14T10:05:01'
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        m.provider(closed.output)
+    assert len(closed.launches) == 1
 
 
 @pytest.mark.parametrize('lost', [False, True])

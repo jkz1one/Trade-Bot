@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Follow one pinned candidate through offline PAPER checks and a paused release gate."""
+"""Follow one pinned candidate through offline PAPER checks, optionally stopping before release."""
 
 import argparse
 import fcntl
@@ -25,6 +25,7 @@ ACTIVE = ('CREATED', 'RUNNING')
 SCHEDULED = ('PROVIDER_SCHEDULED', 'PROVIDER_SCHEDULE_UNCONFIRMED')
 NY = ZoneInfo('America/New_York')
 PASS = 'BOUNDED_CHECKS_PASSED'
+OFFLINE_PASS = 'OFFLINE_CHECKS_PASSED'
 
 
 def candidate_runtime(path, current):
@@ -111,9 +112,11 @@ def require_storage(output, stage, forecasts):
         raise ValueError('FOLLOW_STORAGE_REQUIRED')
 
 
-def start(checkout, run, image_id, provider_session=None):
+def start(checkout, run, image_id, provider_session=None, *, offline_only=False):
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
+    if type(offline_only) is not bool or (offline_only and provider_session is not None):
+        raise ValueError('OFFLINE_FOLLOW_FORBIDS_PROVIDER')
     match = re.fullmatch('trade-bot-candidate-([a-z0-9_]{8})', run.name)
     if not match or run.parent != host.EVIDENCE or run.resolve(strict=True) != run:
         raise ValueError('CANONICAL_CANDIDATE_REQUIRED')
@@ -133,17 +136,19 @@ def start(checkout, run, image_id, provider_session=None):
                'release': artifact['release'], 'runtime_checkout': str(runtime), 'image_id': image_id,
                'unit': unit, 'provider_session': provider_session, **gate.BOUNDARIES}
     current = read_candidate(binding)
-    check = f'python3 -I {source}/scripts/paper-follow.py status --evidence {output}'
-    result = {'evidence_directory': str(output), 'check_command': check, 'live_enabled': False}
+    check = f'python3 -IB {source}/scripts/paper-follow.py status --evidence {output}'
+    result = {'evidence_directory': str(output), 'check_command': check, 'live_enabled': False,
+              'offline_only': offline_only}
     # An exclusive, durable directory claim survives lost launch replies or reboots.
     if output.exists():
         if output.resolve(strict=True) != output:
             raise ValueError('CANONICAL_FOLLOW_REQUIRED')
         previous = gate.read(output / 'follow.json')
-        if any(previous.get(k) != v for k, v in binding.items()):
+        if (previous.get('offline_only', False) is not offline_only
+                or any(previous.get(k) != v for k, v in binding.items())):
             raise ValueError('FOLLOW_BINDING_CHANGED')
         return dict(result, status='ALREADY_QUEUED', recorded_status=previous['status'])
-    if current['status'] not in (*ACTIVE, PASS):
+    if current['status'] != PASS and (offline_only or current['status'] not in ACTIVE):
         raise ValueError('CANDIDATE_NOT_PASSED:' + current['status'])
     if provider_session is not None:
         target = date.fromisoformat(provider_session)
@@ -156,9 +161,9 @@ def start(checkout, run, image_id, provider_session=None):
     output.mkdir(mode=0o700)
     host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(source), helper])
     host.save(output / 'follow.json', dict(binding, status='CREATED', stages=[], active_stage=None,
-                                          storage_forecasts=forecasts,
+                                          storage_forecasts=forecasts, offline_only=offline_only,
                                           controller_timeout_seconds=TIMEOUT, created_at=datetime.now(UTC).isoformat()))
-    started = launch_service(output, unit, 'worker', TIMEOUT)
+    started = launch_service(output, unit, 'offline-worker' if offline_only else 'worker', TIMEOUT)
     return dict(result, status='STARTED' if started else 'LAUNCH_UNCONFIRMED', provider_session=provider_session)
 
 
@@ -191,6 +196,8 @@ def offline_binding(record):
 
 
 def defer_provider(output, record):
+    if record.get('offline_only', False) is not False:
+        raise ValueError('OFFLINE_FOLLOW_FORBIDS_PROVIDER')
     when = record['provider_session'] + ' 10:05:00'
     scheduled = datetime.fromisoformat(when).replace(tzinfo=NY)
     path = Path(record['release_evidence']) / 'gate.json'
@@ -218,7 +225,8 @@ def provider(output):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         record = gate.read(path)
         now = datetime.now(NY)
-        if (record['version'] != VERSION or record['status'] not in SCHEDULED
+        if (record['version'] != VERSION or record.get('offline_only', False) is not False
+                or record['status'] not in SCHEDULED
                 or record['provider_session'] != now.date().isoformat()
                 or now < datetime.fromisoformat(record['provider_at'])):
             raise ValueError('PROVIDER_NO_REPLAY_OR_WRONG_SESSION')
@@ -244,14 +252,18 @@ def provider(output):
         return record
 
 
-def worker(output):
+def worker(output, *, offline_only=False):
     if ROOT != output / 'source':
         raise ValueError('RETAINED_FOLLOW_SOURCE_REQUIRED')
     with (output / 'controller.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         path = output / 'follow.json'
         record = gate.read(path)
+        # Bind the saved scope to the service action. A missing or changed
+        # field must never turn an offline service into a release handoff.
         if (record['version'] != VERSION or record['status'] != 'CREATED' or record['stages']
+                or record.get('offline_only', False) is not offline_only
+                or (offline_only and record.get('provider_session') is not None)
                 or record['active_stage'] is not None or record['live_enabled'] is not False):
             raise ValueError('FOLLOW_NO_REPLAY')
         checkout, runtime = Path(record['checkout']), Path(record['runtime_checkout'])
@@ -297,6 +309,9 @@ def worker(output):
                 owned = None
                 record['stages'].append({'stage': stage, 'status': expected,
                                          'execution': (verified.get('progress') or {}).get('execution')})
+            if offline_only:
+                record.update(status=OFFLINE_PASS, active_stage=None)
+                return record  # The finally block persists before the controller exits.
             begin('release')
             target = record.get('provider_session') or datetime.now(NY).date().isoformat()
             launch = gate.start(checkout, target, duration=Path(record['duration_evidence']), **pinned)
@@ -323,6 +338,61 @@ def worker(output):
         return record
 
 
+def offline_snapshot(record):
+    """Bracket the existing stopped-proof verifier with small, stable measurements."""
+    snapshot = {}
+    # Use the harness reader's existing size, file type and no-symlink checks.
+    read = host.harness_module().read
+    for stage in ('reporting', 'duration'):
+        folder = Path(record[stage + '_evidence'])
+        if (folder.parent != host.EVIDENCE or folder.resolve(strict=True) != folder
+                or not re.fullmatch(r'trade-bot-offline-soak-[0-9a-f]{12}-[a-z0-9_]{8}', folder.name)
+                or not folder.name.startswith('trade-bot-offline-soak-' + record['release'][:12] + '-')):
+            raise ValueError('CANONICAL_SOAK_REQUIRED')
+        receipt = json.loads(read(folder / 'host.json'))
+        if any(receipt[k] != record[k] for k in ('helper_release', 'checkout')):
+            raise ValueError('FOLLOW_HELPER_CHANGED')
+        run = folder / 'data/run'
+        progress = json.loads(read(run / 'progress.json'))
+        summary = json.loads(read(run / 'summary.json'))
+        snapshot[stage] = (receipt, progress, summary)
+    return snapshot
+
+
+def verified_offline(output, record):
+    match = re.fullmatch('trade-bot-follow-([a-z0-9_]{8})', output.name)
+    if (not match or output.parent != host.EVIDENCE or output.resolve(strict=True) != output
+            or record['unit'] != 'trade-bot-release-gate-' + match[1] + '.service'
+            or record['candidate_evidence'] != str(host.EVIDENCE / ('trade-bot-candidate-' + match[1]))):
+        raise ValueError('MATCHING_FOLLOW_REQUIRED')
+    expected = [('candidate', PASS), ('reporting', 'ENTRY_GATE_PASSED'), ('duration', 'PASSED')]
+    if (record['version'] != VERSION or record.get('offline_only') is not True
+            or record['provider_session'] is not None or record['active_stage'] is not None
+            or 'provider_unit' in record or 'release_evidence' in record
+            or any(record.get(k) != v for k, v in gate.BOUNDARIES.items())
+            or [(s['stage'], s['status']) for s in record['stages']] != expected
+            or candidate.source_identity(ROOT) != record['helper_release']
+            or read_candidate(record)['status'] != PASS):
+        raise ValueError('OFFLINE_FOLLOW_REQUIRED')
+    snapshot = offline_snapshot(record)
+    proof = gate.duration_evidence(Path(record['duration_evidence']), Path(record['runtime_checkout']),
+                                   record['image_id'], allow_qualification=False)
+    gate.matching(record, proof['artifact'])
+    if (any(proof[k] != record[k] for k in ('candidate_evidence', 'reporting_evidence', 'duration_evidence'))
+            or snapshot != offline_snapshot(record) or gate.read(output / 'follow.json') != record):
+        raise ValueError('OFFLINE_EVIDENCE_CHANGED')
+    measured = {k: proof[k] for k in ('duration_receipt_sha256', 'duration_qualification_sha256')}
+    for item in record['stages'][1:]:
+        _, progress, summary = snapshot[item['stage']]
+        if item['execution'] != progress['execution']:
+            raise ValueError('FOLLOW_EXECUTION_CHANGED')
+        measured[item['stage']] = {k: progress.get(k) for k in (
+            'elapsed_seconds', 'first_current_report_seconds', 'report_reads', 'dashboard_reads',
+            'native_snapshot_calls', 'native_snapshot_failures', 'final_accounting')} | {
+                'peak_bytes': summary['cgroup_memory']['peak_bytes']}
+    return measured
+
+
 def status(output):
     path = output / 'follow.json'
     record = gate.read(path)
@@ -341,6 +411,14 @@ def status(output):
                 record.update(status='INTERRUPTED', reason='PROVIDER_TIMER_INACTIVE')
             else:
                 waiting = False
+    if record['status'] == OFFLINE_PASS:
+        try:
+            record['verified_offline'] = verified_offline(output, record)
+        except (AttributeError, KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as exc:
+            record.pop('verified_offline', None)
+            record.update(status='INCOMPLETE', reason='OFFLINE_EVIDENCE_UNVERIFIED', error_class=type(exc).__name__)
+        return record
+    record.pop('verified_offline', None)
     stage = record['active_stage']
     folder = record.get(str(stage) + '_evidence')
     if folder:
@@ -366,19 +444,27 @@ def status(output):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='operation', required=True)
-    launch = sub.add_parser('start')
+    launch = sub.add_parser('start', allow_abbrev=False)
     launch.add_argument('--checkout', type=Path, required=True)
     launch.add_argument('--candidate-evidence', type=Path, required=True)
     launch.add_argument('--image-id', required=True)
-    launch.add_argument('--provider-session', help='One NY session, with a 10:05 ET handoff if the window is pending')
-    for action in ('worker', 'provider', 'status'):
+    scope = launch.add_mutually_exclusive_group(required=True)
+    scope.add_argument('--release-today', action='store_true',
+                       help='Continue through release checks for the NY date reached after duration')
+    scope.add_argument('--provider-session', help='One NY session, with a 10:05 ET handoff if the window is pending')
+    scope.add_argument('--offline-only', action='store_true',
+                       help='Only reporting and duration on a completed candidate. Stop before the release gate.')
+    for action in ('worker', 'offline-worker', 'provider', 'status'):
         sub.add_parser(action).add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
     if args.operation == 'start':
-        result = start(args.checkout, args.candidate_evidence, args.image_id, args.provider_session)
+        result = start(args.checkout, args.candidate_evidence, args.image_id, args.provider_session,
+                       offline_only=args.offline_only)
+    elif args.operation == 'offline-worker':
+        result = worker(args.evidence.resolve(strict=True), offline_only=True)
     else:
         result = {'worker': worker, 'provider': provider, 'status': status}[args.operation](args.evidence.resolve(strict=True))
     print(json.dumps(result, indent=2))
     if args.operation != 'status' and result['status'] not in ('STARTED', 'ALREADY_QUEUED', 'RELEASE_GATE_STARTED',
-                                                               'PROVIDER_SCHEDULED'):
+                                                               'PROVIDER_SCHEDULED', OFFLINE_PASS):
         raise SystemExit(1)

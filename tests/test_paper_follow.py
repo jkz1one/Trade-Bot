@@ -108,6 +108,39 @@ def assert_no_replay(flow):
     assert flow.receipt.read_bytes() == before and flow.calls == calls
 
 
+def test_offline_reservation_cannot_fall_through_to_release(flow):
+    m.host.save(flow.receipt, dict(m.gate.read(flow.receipt), offline_only=True))
+    with pytest.raises(ValueError, match='FOLLOW_NO_REPLAY'):
+        m.worker(flow.output)
+    assert flow.calls == []
+
+
+@pytest.mark.parametrize('change', [{}, {'offline_only': False}, {'offline_only': 1},
+                                    {'offline_only': True, 'provider_session': '2026-12-18'}])
+def test_offline_worker_refuses_missing_or_changed_scope(flow, change):
+    m.host.save(flow.receipt, dict(m.gate.read(flow.receipt), **change))
+    before = flow.receipt.read_bytes()
+    with pytest.raises(ValueError, match='FOLLOW_NO_REPLAY'):
+        m.worker(flow.output, offline_only=True)
+    assert flow.calls == [] and flow.receipt.read_bytes() == before
+
+
+@pytest.mark.parametrize('failure', [None, 'wait-entry', 'wait-duration'])
+def test_offline_worker_stops_at_duration_or_first_failure(flow, failure):
+    m.host.save(flow.receipt, dict(m.gate.read(flow.receipt), offline_only=True))
+    flow.fail_at = failure
+    result = m.worker(flow.output, offline_only=True)
+    assert flow.calls == (ORDER[:-1] if failure is None else ORDER[:ORDER.index(failure)+1])
+    assert result['status'] == ('OFFLINE_CHECKS_PASSED' if failure is None else 'FAILED')
+    assert result == json.loads(flow.receipt.read_bytes())
+    assert 'release_evidence' not in result and 'provider_unit' not in result
+    if failure is None:
+        assert result['active_stage'] is None
+        assert [s['stage'] for s in result['stages']] == ['candidate', 'reporting', 'duration']
+    with pytest.raises(ValueError, match='FOLLOW_NO_REPLAY'):
+        m.worker(flow.output, offline_only=True)
+
+
 @pytest.mark.parametrize('stage,stop', [('reporting', 'start-entry'), ('duration', 'start-duration'),
                                        ('release', 'release')])
 def test_storage_loss_before_each_handoff_preserves_completed_work(flow, monkeypatch, stage, stop):
