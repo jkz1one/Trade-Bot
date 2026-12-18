@@ -66,9 +66,11 @@ the same runtime and image. Preserve the [narrow cutoff margin](PAPER_ENTRY_MARG
 as a diagnostic comparison. Only a verified reporting pass may lead
 to duration with the identical reporting harness. The [storage forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 fit at the time of the check. Recheck capacity before each handoff.
-See the [operator page](PAPER_NEXT_SESSION.md) for the host maintenance
-observation before committing to the uninterrupted window.
-The [offline controller](PAPER_OFFLINE_FOLLOW_20261217.md) at `0e6bd90`
+The [operator observation](PAPER_UPGRADE_WINDOW_HOST_20261217.json) placed
+an Ubuntu upgrade inside the intended uninterrupted window. Use the
+[operator page](PAPER_NEXT_SESSION.md) for a fresh check and at most one
+delayed activation. Keep OS maintenance and the daily scheduler unchanged.
+The [offline controller](PAPER_OFFLINE_FOLLOW_20261217.md#avoiding-an-upgrade-during-qualification) at `7d618dd`
 keeps those two workloads together without scheduling a provider or
 starting a release gate. It is fixture verified. After a fresh host
 verification of both, reuse the stopped duration for the separate

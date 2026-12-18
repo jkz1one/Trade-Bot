@@ -1,0 +1,15 @@
+{
+  "scope": "OPERATOR_SUPPLIED_READ_ONLY_MAINTENANCE_OBSERVATION",
+  "received_date_new_york": "2026-12-17",
+  "observed_at": null,
+  "cloud_init_version": "26.2-0ubuntu1~24.04.3",
+  "cloud_id": "configdrive",
+  "automatic_reboot_setting_output": null,
+  "scheduled_shutdown_dbus": "(st) \"\" 18446744073709551615",
+  "timer_display": "Fri 2026... 2h 23min Thu 2026-... 21h ago apt-daily... apt-daily...",
+  "timer_requested": "apt-daily-upgrade.timer",
+  "reboot_required": true,
+  "admin_pass_key_presence": "UNOBSERVED",
+  "offline_follow_launch": "UNOBSERVED",
+  "notes": "Timer columns were truncated. No automatic reboot policy line was printed. No exact trigger timestamp, metadata contents or credential status were supplied."
+}

@@ -1,0 +1,141 @@
+{
+  "scope": "LOCAL_OFFLINE_UPGRADE_WINDOW_CHECKS_ONLY",
+  "date_new_york": "2026-12-17",
+  "revision": "7d618dd8ab12708731fa9aa8f99a189211e3f344",
+  "operator_observation_file_sha256": "0aafaa72f6dc272067672f2f94ded3314145fccc06d01ab501c5e4ac9ef63d96",
+  "python": "3.12.16",
+  "installed_application": true,
+  "warnings_as_errors": true,
+  "affinity_logical_cpus": 2,
+  "per_selection_timeout_seconds": 150,
+  "overlapping_selections": [
+    {
+      "label": "window-red",
+      "tests": 10,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.44,
+      "junit_sha256": "70ae1bb9fdc71710e8449b4a4d04d6a9fe54658d1136a540ae6cdc3c384dab36"
+    },
+    {
+      "label": "window-green",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.365,
+      "junit_sha256": "40425637ea34117c645f0219d7bc5125bbfb953bfd3d1040bb8380d1fc085711"
+    },
+    {
+      "label": "worker-red",
+      "tests": 13,
+      "failures": 9,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.677,
+      "junit_sha256": "a18e6a84e83f76f29da5231c047003011fd6fe72f53167e2c0153efd96d3cedd"
+    },
+    {
+      "label": "worker-green",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.436,
+      "junit_sha256": "2ace258759d6aad2ee030d6a299c48ebb6fa284025e29dcd948ad252c770a7a4"
+    },
+    {
+      "label": "review-red",
+      "tests": 20,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.408,
+      "junit_sha256": "377b0e8e2fa8fece4c099fd04ef6a8b89e94194d988daa0c2079c9f34b216af7"
+    },
+    {
+      "label": "review-green",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.357,
+      "junit_sha256": "3872d7b0cf5ee61a860f9a725826b63527a62313826ffbd60c018373183bf4a7"
+    },
+    {
+      "label": "final",
+      "tests": 949,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 27.219,
+      "junit_sha256": "c13000e248e13211dd986cce326426b29416f7797d8c5ebd813d22ae6410da3e"
+    }
+  ],
+  "final_cases_by_module": {
+    "test_paper_candidate_check": 136,
+    "test_paper_duration": 65,
+    "test_paper_follow": 34,
+    "test_paper_follow_host": 113,
+    "test_paper_preflight": 28,
+    "test_paper_recovery_check": 190,
+    "test_paper_release_gate": 48,
+    "test_paper_runtime_artifact": 22,
+    "test_paper_soak_harness": 30,
+    "test_paper_soak_host": 174,
+    "test_paper_soak_promotion": 79,
+    "test_paper_storage": 30
+  },
+  "operator_shell": {
+    "bash_syntax": true,
+    "command_sha256_including_lf": "83790012926e12d3d73e7db601e5dd81636f040de6796a046aa054607693b30c",
+    "synthetic_template_and_shell_checks": 12,
+    "permitted": 1,
+    "blocked": 11,
+    "canary_disclosed": false,
+    "real_instance_metadata_queried": false
+  },
+  "systemd": {
+    "local_version": 257,
+    "private_bus_probe": "SOCKET_CREATION_DENIED",
+    "equivalent_unit_files_verify_exit": 0,
+    "target_service_activation_observed": false
+  },
+  "rehearsal_timeout_seconds": 75,
+  "rehearsal": {
+    "mode": "LOCAL_LAUNCH_SIMULATION",
+    "real_git": true,
+    "simulated": [
+      "host uid",
+      "evidence root",
+      "storage counters",
+      "Docker image inspect",
+      "busctl/systemctl timer and maintenance state",
+      "systemd-run scheduled acknowledgement"
+    ],
+    "source": "7d618dd8ab12708731fa9aa8f99a189211e3f344",
+    "candidate_helper": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+    "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+    "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+    "delay_seconds": 10380,
+    "simulated_service_requests": 1,
+    "service_action": "offline-worker",
+    "actual_services_started": 0,
+    "actual_containers_started": 0,
+    "first": "OFFLINE_SCHEDULED",
+    "second": "ALREADY_QUEUED",
+    "cross_scope": "FOLLOW_BINDING_CHANGED",
+    "receipts_unchanged": true,
+    "overlay_files": 6,
+    "overlay_differences": [
+      "scripts/paper-soak-host.py"
+    ],
+    "effective_inputs_sha256": "5ff3abdfa41090aa012e0dc2cbea2b69e575518fb166c547f9bfe7eb92269fbb",
+    "runtime_inputs_sha256": "af9f75636dd8f4ed8e385923e9b42892fbbf7837ffd9578b172b89cd5b8798c0",
+    "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f"
+  },
+  "server_reporting_observed": false,
+  "server_duration_observed": false,
+  "connected_health": "UNVERIFIED"
+}
