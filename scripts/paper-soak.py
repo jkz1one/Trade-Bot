@@ -87,7 +87,8 @@ def run(output, seconds, seed_mib, *, cpus=1, memory_mib=1024, max_feed_recoveri
                 or qualification_contract['resources']['cpus'] != cpus
                 or qualification_contract['resources']['memory_bytes'] != memory_limit
                 or seed_mib != 112 or max_feed_recoveries != 0 or not profile_opening_restore
-                or seconds != (335 if trial else host.PROFILES[qualification_contract['profile']])):
+                or seconds != (335 if trial else host.workload_seconds(
+                    qualification_contract['profile'], qualification_contract.get('activity_profile')))):
             raise ValueError('QUALIFICATION_LAUNCH_CONTRACT_MISMATCH')
     if type(profile_opening_restore) is not bool:
         raise ValueError("BOOLEAN_OPENING_PROFILE_REQUIRED")

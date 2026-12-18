@@ -27,7 +27,18 @@ LOCK = Path('/run/lock/trade-bot-paper-soak.lock')
 LABEL = 'trade-bot.offline-soak-v1'
 SECONDS = 21480
 PROFILES = {'entry': 335, 'entry-repeat': 1005, 'duration': SECONDS}
-ACTIVITY_PROFILE = 'same-owner-targets-v1'
+ACTIVITY_PROFILE = 'same-owner-targets-v2'
+REPORTING_SECONDS = 390  # Two slots, with a fixed 90 seconds after the second opens.
+
+
+def workload_seconds(profile, activity_profile=None):
+    if activity_profile is not None:
+        if activity_profile != ACTIVITY_PROFILE:
+            raise ValueError('BOUND_ACTIVITY_HARNESS_REQUIRED')
+        activity_slots(profile)
+        if profile == 'entry':
+            return REPORTING_SECONDS
+    return PROFILES[profile]
 
 
 def activity_slots(profile):
@@ -82,7 +93,7 @@ def workload(manifest):
                      if 'activity_profile' in manifest else {})
                   | ({'prerequisites_sha256': manifest['prerequisites_sha256']}
                      if 'prerequisites_sha256' in manifest else {})
-                  | {'seconds': PROFILES[manifest['profile']], 'seed_mib': 112,
+                  | {'seconds': workload_seconds(manifest['profile'], manifest.get('activity_profile')), 'seed_mib': 112,
                      'storage': 'DETACHED', 'feed_recoveries': 0, 'opening_profile': True})
 
 
@@ -195,7 +206,7 @@ def reusable_artifact(output, release, inputs, resource_profile):
     return previous
 
 
-def run_args(profile, resource_profile=resources.BASELINE):
+def run_args(profile, resource_profile=resources.BASELINE, *, activity_profile=None):
     if profile not in PROFILES:
         raise ValueError('KNOWN_QUALIFICATION_PROFILE_REQUIRED')
     args = list(RUN_ARGS)
@@ -203,7 +214,8 @@ def run_args(profile, resource_profile=resources.BASELINE):
     args[args.index('--cpus') + 1] = str(contract['cpus'])
     if resource_profile != resources.BASELINE:
         args.extend(['--memory-mib', str(contract['memory_bytes'] // 1024**2)])
-    args[args.index('--seconds') + 1] = str(335 if profile == 'entry-repeat' else PROFILES[profile])
+    seconds = workload_seconds(profile, activity_profile)
+    args[args.index('--seconds') + 1] = str(335 if profile == 'entry-repeat' else seconds)
     if profile == 'entry-repeat':
         args.append('--repeat-entry')
     return args
@@ -246,7 +258,7 @@ def idle(checkout):
 
 
 def create_args(name, release, image, data, *, profile='duration', resource_profile=resources.BASELINE,
-                manifest=None, artifact_kind=None, harness=None):
+                manifest=None, artifact_kind=None, harness=None, activity_profile=None):
     contract = resources.limits(resource_profile)
     args = ['docker', 'create', '--name', name, '--label', LABEL + '=true',
             '--label', 'trade-bot.offline-soak.release=' + release,
@@ -274,7 +286,7 @@ def create_args(name, release, image, data, *, profile='duration', resource_prof
         args += ['-e', 'TRADER_LIVE_ENABLED=false']
         args += ['--entrypoint', 'python']
         launch = ['-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py']
-    return args + [image, *launch, *run_args(profile, resource_profile)] + (
+    return args + [image, *launch, *run_args(profile, resource_profile, activity_profile=activity_profile)] + (
         ['--qualification-contract', '/qualification.json'] if manifest is not None else [])
 
 
@@ -362,7 +374,7 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
         receipt = {'version': 'paper-soak-host-v4', 'artifact_kind': artifact.KIND,
                    'release': release, 'name': name,
                    'status': 'BUILDING', 'created_at': datetime.now(UTC).isoformat(),
-                   'profile': profile, 'seconds': PROFILES[profile], 'seed_mib': 112, 'data': str(data),
+                   'profile': profile, 'seconds': workload_seconds(profile, activity_profile), 'seed_mib': 112, 'data': str(data),
                    'resources': resources.limits(resource_profile), 'host_capacity_at_build': capacity,
                    'application_manifest_sha256': application_sha,
                    'artifact_inputs_sha256': inputs,
@@ -416,7 +428,7 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
             idle(checkout)  # Building must not conceal a newly launched worker.
             receipt['host_capacity_at_launch'] = resources.require_capacity(resource_profile)
             arguments = create_args(name, release, image, data, profile=profile,
-                                    resource_profile=resource_profile,
+                                    resource_profile=resource_profile, activity_profile=activity_profile,
                                     manifest=output / 'manifest.json', artifact_kind=artifact.KIND,
                                     **({'harness': receipt['harness']} if 'harness' in receipt else {}))
             creation_requested = True
@@ -489,6 +501,8 @@ def source_pins(output, receipt):
              'terminal.json', 'policy.json', 'schemas.json', 'owner/runtime.json',
              'owner/options.db', 'owner/options.db.authority.db', 'owner/options.db.timings.db', 'owner/venue.db')
     paths = [d / n for d in directories for n in names]
+    if receipt.get('activity_profile') == ACTIVITY_PROFILE and receipt['profile'] == 'entry':
+        paths.append(root / 'latest-report.json')
     if receipt['profile'] == 'entry-repeat':
         paths.append(root / 'series.json')
     pins, deadline = {}, time.monotonic() + 30
@@ -597,6 +611,7 @@ def qualify(output):
             name = receipt['name'] + '-verify-' + uuid.uuid4().hex[:8]
             args = create_args(name, receipt['release'], receipt['image_id'], Path(receipt['data']),
                                profile=receipt['profile'], resource_profile=receipt['resources']['profile'],
+                               activity_profile=receipt.get('activity_profile'),
                                manifest=output / 'manifest.json', artifact_kind=receipt.get('artifact_kind'),
                                **({'harness': receipt['harness']} if 'harness' in receipt else {}))
             index = args.index(receipt['image_id'])
@@ -840,12 +855,17 @@ def isolation_matches(item, receipt, *, verification=None):
     except ValueError:
         return False
     profile = receipt.get('profile', 'duration')  # Older retained receipts were duration only.
-    if profile not in PROFILES or receipt.get('seconds', PROFILES[profile]) != PROFILES[profile]:
+    activity = receipt.get('activity_profile')
+    try:
+        seconds = workload_seconds(profile, activity)
+    except (KeyError, TypeError, ValueError):
+        return False
+    if receipt.get('seconds', None if activity else seconds) != seconds:
         return False
     host, config = item['HostConfig'], item['Config']
     binds = [m for m in item['Mounts'] if m['Type'] != 'tmpfs']
     labels = config.get('Labels') or {}
-    expected_args = run_args(profile, contract['profile'])
+    expected_args = run_args(profile, contract['profile'], activity_profile=activity)
     expected_entry = ['python', '-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak.py']
     modern = receipt.get('version') in PINNED_VERSIONS
     if modern:
@@ -938,7 +958,7 @@ def completion(receipt, summary, progress, *, terminal_verified=False, previous_
     elapsed = progress.get('elapsed_seconds')
     contract = receipt_resources(receipt)
     profile = receipt.get('profile', 'duration')
-    seconds = PROFILES[profile]
+    seconds = workload_seconds(profile, receipt.get('activity_profile'))
     duration = 'OBSERVED' if profile == 'duration' else 'NOT_RUN'
     valid = (summary.get('status') == progress.get('status') == 'PASSED'
              and summary.get('child_exit_code') == 0 and summary.get('seconds') == seconds
@@ -963,7 +983,11 @@ def completion(receipt, summary, progress, *, terminal_verified=False, previous_
         valid = (valid and activity.get('profile') == ACTIVITY_PROFILE
                  and activity.get('status') == 'VERIFIED' and activity.get('entry_slots') == list(slots)
                  and activity.get('completed_round_trips') == len(slots)
-                 and activity.get('storage_profile') == 'row-checkpoint-v1')
+                 and activity.get('storage_profile') == 'row-checkpoint-v1'
+                 and (progress.get('execution') or {}).get('completed_round_trips') == len(slots))
+        if profile == 'entry':
+            margin = (activity.get('running_report') or {}).get('exit_margin_seconds')
+            valid = valid and type(margin) in (int, float) and 10 <= margin < seconds - 300
     if profile == 'duration' and receipt.get('version') in PINNED_VERSIONS:
         valid = valid and receipt.get('activity_profile') == ACTIVITY_PROFILE and bool(receipt.get('prerequisites_sha256'))
     if valid and receipt.get('version') == 'paper-soak-host-v4':
@@ -1172,7 +1196,7 @@ if __name__ == '__main__':
     launch = sub.add_parser('start')
     launch.add_argument('--checkout', type=Path, required=True)
     launch.add_argument('--profile', choices=tuple(PROFILES), required=True,
-                        help='entry: 335 seconds; entry-repeat: three fresh trials; duration: 21480 seconds with verified prerequisites')
+                        help='entry: 335 seconds (390 with activity); entry-repeat: three fresh trials; duration: 21480 seconds with verified prerequisites')
     launch.add_argument('--resource-profile', choices=resources.PROFILES, required=True)
     launch.add_argument('--reuse-artifact', type=Path,
                         help='Verified entry evidence; reuse its immutable image without rebuilding (required for entry-repeat)')

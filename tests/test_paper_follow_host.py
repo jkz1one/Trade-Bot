@@ -799,3 +799,170 @@ def test_follow_from_candidate_to_deferred_release_reuses_exact_offline_work(clo
     assert m.status(closed.output)['status'] == m.gate.PASSED
     assert called == ['entry', 'duration', 'offline', 'session']
     assert len(closed.launches) == 2
+
+
+@pytest.fixture
+def failed_report(queued, monkeypatch):
+    """Reconstruct the retained v1 failure, leaving Docker/systemd simulated."""
+    q = queued
+    q.save(status=m.PASS)
+    q.output.mkdir()
+    (q.output / 'controller.lock').touch()
+    old = q.output / 'follow.json'
+    child = m.host.EVIDENCE / ('trade-bot-offline-soak-' + 'a'*12 + '-12345678')
+    root = child / 'data/run'
+    root.mkdir(parents=True)
+    prior = dict(version=m.VERSION, status='FAILED', active_stage='reporting',
+                 unit='trade-bot-release-gate-nkxb6ltu.service',
+                 stages=[dict(stage='candidate', status=m.PASS)], offline_only=True,
+                 provider_session=None, candidate_evidence=str(q.run), candidate_helper_release='c'*40,
+                 candidate_artifact_selection='PINNED_IMAGE', reporting_evidence=str(child),
+                 helper_release='f'*40, **m.gate.BOUNDARIES,
+                 **{k: q.initial[k] for k in ('release', 'checkout', 'runtime_checkout', 'image_id')})
+    m.host.save(old, prior)
+    m.host.save(child / 'host.json', dict(version='paper-soak-host-v4', profile='entry', seconds=335,
+            activity_profile='same-owner-targets-v1', data=str(child/'data'),
+            **{k: prior[k] for k in ('release','image_id','helper_release','checkout')}))
+    m.host.save(root / 'progress.json', dict(status='FAILED', failure='ACTIVITY_FLAT_ACCOUNTING_REQUIRED'))
+    m.host.save(root / 'summary.json', dict(status='FAILED', child_exit_code=1))
+    observed = m.gate.read(m.ROOT / 'docs/PAPER_REPORTING_CUTOFF_HOST_20261218.json')['report']
+    m.host.save(root / 'report.json', observed)
+    q.prior = old
+    q.child = child
+    q.next = q.output.with_name(q.output.name + '-r2')
+    q.retry = lambda: m.start(q.checkout, q.run, q.initial['image_id'],
+                             offline_only=True, after_reporting_failure=True)
+    old_command = m.host.command
+
+    def command(args):
+        if args[0] == 'git' and args[3] == 'worktree':
+            assert args[4:] == ['add', '--detach', str(q.next / 'source'), 'd'*40]
+            (q.next / 'source').mkdir()
+        elif args[0] == 'systemd-run' and q.lost_ack:
+            q.launches.append(args)
+            raise subprocess.TimeoutExpired(args, 10)
+        else:
+            return old_command(args)
+    monkeypatch.setattr(m.host, 'command', command)
+    return q
+
+
+@pytest.mark.parametrize('lost', [True, False])
+def test_corrected_reporting_preserves_failed_follow_and_claims_once(failed_report, lost):
+    f = failed_report
+    before = f.prior.read_bytes()
+    f.lost_ack = lost
+    launch = f.retry()
+    assert launch['status'] == ('LAUNCH_UNCONFIRMED' if lost else 'STARTED')
+    assert launch['evidence_directory'] == str(f.next)
+    assert f.retry()['status'] == 'ALREADY_QUEUED'
+    command, = f.launches
+    assert '--unit=trade-bot-release-gate-nkxb6ltu-r2.service' in command
+    assert command[-3:] == ['offline-worker', '--evidence', str(f.next)]
+    assert before == f.prior.read_bytes()
+    with pytest.raises(ValueError, match='BINDING'):
+        f.offline()
+
+
+@pytest.mark.parametrize('name,damage', [
+    ('follow', {'status': 'RUNNING'}), ('follow', {'status': m.OFFLINE_PASS}),
+    ('follow', {'offline_only': False}), ('follow', {'helper_release': 'd'*40}),
+    ('follow', {'duration_evidence': '/bad'}), ('follow', {'active_stage': 'duration'}),
+    ('follow', {'image_id': 'different'}), ('host', {'seconds': 390}),
+    ('host', {'activity_profile': m.host.ACTIVITY_PROFILE}), ('host', {'release': 'e'*40}),
+    ('progress', {'failure': 'UNRELATED'}), ('summary', {'child_exit_code': 0}),
+    ('report', {'account_total_fills': 4}), ('report', {'run_execution': {}}),
+])
+def test_no_successor_for_another_outcome(failed_report, name, damage):
+    f = failed_report
+    path = {'follow': f.prior, 'host': f.child/'host.json'}.get(name, f.child/'data/run'/(name+'.json'))
+    m.host.save(path, m.gate.read(path) | damage)
+    with pytest.raises(ValueError, match='REPORTING'):
+        f.retry()
+    assert not f.launches and not f.next.exists()
+
+
+def test_successor_requires_explicit_offline_scope_and_rechecks_proof(failed_report, monkeypatch):
+    f = failed_report
+    with pytest.raises(ValueError, match='OFFLINE'):
+        m.start(f.checkout, f.run, f.initial['image_id'], after_reporting_failure=True)
+    assert not f.next.exists() and not f.launches
+    f.retry()
+    monkeypatch.setattr(m, 'ROOT', f.next/'source')
+    m.host.save(f.prior, f.record() | {'updated_at': 'changed'})
+    with pytest.raises(ValueError, match='REPORTING'):
+        m.worker(f.next, offline_only=True)
+    assert m.gate.read(f.next/'follow.json')['status'] == 'CREATED'
+
+
+def test_prior_writer_and_changed_claim_cannot_launch(failed_report, monkeypatch):
+    f = failed_report
+    with (f.output / 'controller.lock').open('rb') as lock:
+        m.fcntl.flock(lock, m.fcntl.LOCK_EX)
+        with pytest.raises(BlockingIOError):
+            f.retry()
+    assert not f.next.exists() and not f.launches
+    f.retry()
+    monkeypatch.setattr(m, 'ROOT', f.next/'source')
+    path = f.next/'follow.json'
+    rec = m.gate.read(path)
+    del rec['prior_reporting_sha256']
+    m.host.save(path, rec)
+    with pytest.raises(ValueError, match='REPORTING'):
+        m.worker(f.next, offline_only=True)
+
+
+def test_corrected_probe_reverifies_candidate_then_duration_and_old_failure(failed_report, monkeypatch):
+    f = failed_report
+    f.retry()
+    monkeypatch.setattr(m, 'ROOT', f.next/'source')
+    monkeypatch.setattr(m.candidate, 'source_identity',
+                        lambda p: f.initial['release'] if p == f.run / 'runtime' else 'd' * 40)
+    calls = []
+    proof = dict(candidate_evidence=str(f.run), duration_receipt_sha256='1'*64,
+                 duration_qualification_sha256='2'*64,
+                 artifact={k: f.initial[k] for k in ('release', 'image_id')})
+
+    def observe(path, record):
+        assert path == f.run and record['status'] == m.PASS
+        calls.append('verify-candidate')
+
+    def start(checkout, *, profile, **kwargs):
+        assert checkout == f.checkout and kwargs['image_id'] == f.initial['image_id']
+        assert kwargs['activity_profile'] == 'same-owner-targets-v2'
+        assert kwargs['runtime_checkout'] == f.run/'runtime' and kwargs['use_harness']
+        if profile == 'duration':
+            assert kwargs['reporting_evidence'] == Path(proof['reporting_evidence'])
+            assert kwargs['candidate_evidence'] == f.run
+        calls.append(profile)
+        suffix = '00000001' if profile == 'entry' else '00000002'
+        folder = m.host.EVIDENCE / ('trade-bot-offline-soak-' + 'a'*12 + '-' + suffix)
+        (folder/'data/run').mkdir(parents=True)
+        proof[('reporting' if profile == 'entry' else profile) + '_evidence'] = str(folder)
+        m.host.save(folder/'host.json', dict(helper_release='d'*40, checkout=str(checkout)))
+        return dict(status='STARTED', evidence_directory=str(folder))
+
+    def wait(folder, profile):
+        seconds = m.host.workload_seconds(profile, m.host.ACTIVITY_PROFILE)
+        progress = dict(execution=dict(completed_round_trips=2 if profile == 'entry' else 6),
+                        elapsed_seconds=seconds, final_accounting='VERIFIED_FLAT',
+                        activity_evidence={'running_report': {'exit_margin_seconds': 55}})
+        m.host.save(folder/'data/run/progress.json', progress)
+        m.host.save(folder/'data/run/summary.json', {'cgroup_memory': {'peak_bytes': 123}})
+        return dict(status='ENTRY_GATE_PASSED' if profile == 'entry' else 'PASSED', progress=progress)
+
+    monkeypatch.setattr(m.candidate, 'verified_stages', observe)
+    monkeypatch.setattr(m.host, 'start', start)
+    monkeypatch.setattr(m.candidate, 'wait_soak', wait)
+    monkeypatch.setattr(m.gate, 'start', lambda *a, **kw: pytest.fail('unrequested release'))
+    monkeypatch.setattr(m.gate, 'duration_evidence', lambda *a, **kw: proof)
+    assert m.worker(f.next, offline_only=True)['status'] == m.OFFLINE_PASS
+    assert calls == ['verify-candidate', 'entry', 'duration']
+    measured = m.status(f.next)['verified_offline']
+    assert measured['reporting']['elapsed_seconds'] == 390
+    assert measured['reporting']['running_report']['exit_margin_seconds'] == 55
+    assert measured['duration']['elapsed_seconds'] == 21480
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        m.worker(f.next, offline_only=True)
+    m.host.save(f.prior, f.record() | {'active_stage': 'duration'})
+    assert m.status(f.next)['status'] == 'INCOMPLETE'

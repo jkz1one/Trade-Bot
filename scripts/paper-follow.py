@@ -159,11 +159,65 @@ def require_storage(output, stage, forecasts):
         raise ValueError('FOLLOW_STORAGE_REQUIRED')
 
 
-def start(checkout, run, image_id, provider_session=None, *, offline_only=False):
+def prior_reporting_failure(suffix, binding):
+    """Pin the stopped v1 failure. No path, arbitrary attempt ID or retry count from the caller."""
+    if not re.fullmatch(r'[a-z0-9_]{8}', suffix):
+        raise ValueError('REPORTING_CANDIDATE_REQUIRED')
+    prior = host.EVIDENCE / ('trade-bot-follow-' + suffix)
+    read = host.harness_module().read
+    with (prior / 'controller.lock').open('rb') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        record = json.loads(read(prior / 'follow.json'))
+        keys = ('version', 'checkout', 'candidate_evidence', 'candidate_helper_release',
+                'candidate_artifact_selection', 'release', 'runtime_checkout', 'image_id')
+        if (record.get('status') != 'FAILED' or record.get('active_stage') != 'reporting'
+                or record.get('offline_only') is not True or record.get('provider_session') is not None
+                or record.get('unit') != 'trade-bot-release-gate-' + suffix + '.service'
+                or record.get('stages') != [{'stage': 'candidate', 'status': PASS}]
+                or any(k in record for k in ('duration_evidence', 'release_evidence', 'provider_unit'))
+                or any(record.get(k) != binding[k] for k in keys)
+                or any(record.get(k) != v for k, v in gate.BOUNDARIES.items())
+                or record['helper_release'] == binding['helper_release']):
+            raise ValueError('FAILED_OFFLINE_REPORTING_REQUIRED')
+        folder = Path(record['reporting_evidence'])
+        if (folder.parent != host.EVIDENCE or folder.resolve(strict=True) != folder
+                or not re.fullmatch('trade-bot-offline-soak-' + binding['release'][:12] + '-[a-z0-9_]{8}', folder.name)):
+            raise ValueError('CANONICAL_REPORTING_REQUIRED')
+        receipt = json.loads(read(folder / 'host.json'))
+        expected = dict(version='paper-soak-host-v4', profile='entry', seconds=335,
+                        activity_profile='same-owner-targets-v1', data=str(folder / 'data'),
+                        **{k: record[k] for k in ('release', 'image_id', 'helper_release', 'checkout')})
+        if any(receipt.get(k) != v for k, v in expected.items()):
+            raise ValueError('PRIOR_REPORTING_CONTRACT_REQUIRED')
+        root = folder / 'data/run'
+        progress, summary, report = (json.loads(read(root / name)) for name in
+                                     ('progress.json', 'summary.json', 'report.json'))
+        execution = {'status': 'RECORDED', 'entry_fills': 2, 'exit_fills': 1,
+                     'completed_round_trips': 1, 'carry_in_exits': 0}
+        if (progress.get('status') != 'FAILED' or progress.get('failure') != 'ACTIVITY_FLAT_ACCOUNTING_REQUIRED'
+                or summary.get('status') != 'FAILED' or summary.get('child_exit_code') != 1
+                or report.get('account_total_fills') != 3 or report.get('run_execution') != execution):
+            raise ValueError('REPORTING_CUTOFF_FAILURE_REQUIRED')
+        return host.digest([record, receipt, progress, summary, report])
+
+
+def check_successor(output, record, offline_only):
+    if output.name.endswith('-r2') or 'prior_reporting_sha256' in record:
+        match = re.fullmatch(r'trade-bot-follow-([a-z0-9_]{8})-r2', output.name)
+        if (not offline_only or not match or output.parent != host.EVIDENCE
+                or record['unit'] != 'trade-bot-release-gate-' + match[1] + '-r2.service'
+                or record['candidate_evidence'] != str(host.EVIDENCE / ('trade-bot-candidate-' + match[1]))
+                or record.get('prior_reporting_sha256') != prior_reporting_failure(match[1], record)):
+            raise ValueError('PRIOR_REPORTING_CHANGED')
+
+
+def start(checkout, run, image_id, provider_session=None, *, offline_only=False, after_reporting_failure=False):
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
     if type(offline_only) is not bool or (offline_only and provider_session is not None):
         raise ValueError('OFFLINE_FOLLOW_FORBIDS_PROVIDER')
+    if type(after_reporting_failure) is not bool or (after_reporting_failure and not offline_only):
+        raise ValueError('REPORTING_SUCCESSOR_OFFLINE_ONLY')
     match = re.fullmatch('trade-bot-candidate-([a-z0-9_]{8})', run.name)
     if not match or run.parent != host.EVIDENCE or run.resolve(strict=True) != run:
         raise ValueError('CANONICAL_CANDIDATE_REQUIRED')
@@ -173,7 +227,7 @@ def start(checkout, run, image_id, provider_session=None, *, offline_only=False)
         raise ValueError('CANONICAL_CANDIDATE_REQUIRED')
     helper = candidate.source_identity(ROOT)
     artifact = gate.recovery.pinned_runtime(host, runtime, image_id)
-    suffix = match[1]
+    suffix = match[1] + ('-r2' if after_reporting_failure else '')
     output = host.EVIDENCE / ('trade-bot-follow-' + suffix)
     source = output / 'source'
     unit = 'trade-bot-release-gate-' + suffix + '.service'
@@ -183,6 +237,8 @@ def start(checkout, run, image_id, provider_session=None, *, offline_only=False)
                'release': artifact['release'], 'runtime_checkout': str(runtime), 'image_id': image_id,
                'unit': unit, 'provider_session': provider_session, **gate.BOUNDARIES}
     current = read_candidate(binding)
+    if after_reporting_failure:
+        binding['prior_reporting_sha256'] = prior_reporting_failure(match[1], binding)
     check = f'python3 -IB {source}/scripts/paper-follow.py status --evidence {output}'
     result = {'evidence_directory': str(output), 'check_command': check, 'live_enabled': False,
               'offline_only': offline_only}
@@ -323,6 +379,7 @@ def worker(output, *, offline_only=False):
                 or (offline_only and record.get('provider_session') is not None)
                 or record['active_stage'] is not None or record['live_enabled'] is not False):
             raise ValueError('FOLLOW_NO_REPLAY')
+        check_successor(output, record, offline_only)
         checkout, runtime = Path(record['checkout']), Path(record['runtime_checkout'])
         pinned = {'runtime_checkout': runtime, 'image_id': record['image_id']}
 
@@ -422,9 +479,10 @@ def offline_snapshot(record):
 
 
 def verified_offline(output, record):
-    match = re.fullmatch('trade-bot-follow-([a-z0-9_]{8})', output.name)
+    check_successor(output, record, record.get('offline_only') is True)
+    match = re.fullmatch(r'trade-bot-follow-([a-z0-9_]{8})(?:-r2)?', output.name)
     if (not match or output.parent != host.EVIDENCE or output.resolve(strict=True) != output
-            or record['unit'] != 'trade-bot-release-gate-' + match[1] + '.service'
+            or record['unit'] != 'trade-bot-release-gate-' + output.name.removeprefix('trade-bot-follow-') + '.service'
             or record['candidate_evidence'] != str(host.EVIDENCE / ('trade-bot-candidate-' + match[1]))):
         raise ValueError('MATCHING_FOLLOW_REQUIRED')
     expected = [('candidate', PASS), ('reporting', 'ENTRY_GATE_PASSED'), ('duration', 'PASSED')]
@@ -452,6 +510,8 @@ def verified_offline(output, record):
             'elapsed_seconds', 'first_current_report_seconds', 'report_reads', 'dashboard_reads',
             'native_snapshot_calls', 'native_snapshot_failures', 'final_accounting')} | {
                 'peak_bytes': summary['cgroup_memory']['peak_bytes']}
+    activity = snapshot['reporting'][1].get('activity_evidence') or {}
+    measured['reporting']['running_report'] = activity.get('running_report')
     return measured
 
 
@@ -516,6 +576,8 @@ if __name__ == '__main__':
     launch.add_argument('--checkout', type=Path, required=True)
     launch.add_argument('--candidate-evidence', type=Path, required=True)
     launch.add_argument('--image-id', required=True)
+    launch.add_argument('--after-reporting-failure', action='store_true',
+                        help='Reserve the corrected offline probe once after the stopped v1 three-fill failure.')
     scope = launch.add_mutually_exclusive_group(required=True)
     scope.add_argument('--release-today', action='store_true',
                        help='Continue through release checks for the NY date reached after duration')
@@ -527,7 +589,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.operation == 'start':
         result = start(args.checkout, args.candidate_evidence, args.image_id, args.provider_session,
-                       offline_only=args.offline_only)
+                       offline_only=args.offline_only, after_reporting_failure=args.after_reporting_failure)
     elif args.operation == 'offline-worker':
         result = worker(args.evidence.resolve(strict=True), offline_only=True)
     else:

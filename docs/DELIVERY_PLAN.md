@@ -6,7 +6,17 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: same-image reporting and uninterrupted duration (December 17)
+## Current work: same-image reporting and uninterrupted duration (December 18)
+
+The [stopped host report](PAPER_REPORTING_CUTOFF_HOST_20261218.json)
+supersedes the launch receipt. Reporting failed with three fills. Duration
+never started. Preserve that failure and the bounded pass. The
+[cutoff decision](PAPER_REPORTING_CUTOFF_20261218.md) replaces only the
+two-slot reporting window with a fixed 390 seconds and adds a running
+report requirement and exit margin. Keep 335 seconds for ordinary entry,
+the full duration and original runtime. No unchanged rerun.
+
+### Prior sequence through the failed follow
 
 Acceptance remains a complete session with reconciled trades, adequate operating
 margin and demonstrated recovery from expected failures. Feature additions and
@@ -61,7 +71,7 @@ both recoveries, single entry and the three repeat trials. Preserve
 `trade-bot-candidate-txlcy3pb`, all linked receipts and earlier failures.
 Do not rebuild or replay this candidate.
 
-Next, verify reporting on two scheduled slots in 335 seconds using
+The first follow attempted two scheduled slots in 335 seconds using
 the same runtime and image. Preserve the [narrow cutoff margin](PAPER_ENTRY_MARGINS_20261217.md)
 as a diagnostic comparison. Only a verified reporting pass may lead
 to duration with the identical reporting harness. The [storage forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json)
@@ -71,9 +81,8 @@ an Ubuntu upgrade inside the intended uninterrupted window. The subsequent
 [prelaunch check](PAPER_CONFIGDRIVE_HOST_20261217.json) stopped before
 reservation or activation. The [authentication review](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
 supports resuming isolated offline qualification. The [December 18 launch](PAPER_OFFLINE_FOLLOW_START_HOST_20261218.json)
-confirms STARTED with no delay. Observe that reservation through the
-[operator page](PAPER_NEXT_SESSION.md). Keep OS maintenance and the daily
-scheduler unchanged. Do not repeat the bounded run or launch another follow.
+confirms STARTED with no delay. That reservation failed in reporting. Keep OS maintenance and the daily
+scheduler unchanged. Preserve the bounded run and failed reservation.
 The [offline controller](PAPER_OFFLINE_FOLLOW_20261217.md#avoiding-an-upgrade-during-qualification) at `7d618dd`
 keeps those two workloads together without scheduling a provider or
 starting a release gate. It is fixture verified. After a fresh host

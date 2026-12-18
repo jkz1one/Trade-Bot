@@ -132,15 +132,24 @@ def test_worker_and_independent_verifier_bind_the_identical_readonly_harness(ove
 
 
 def test_activity_reporter_requires_two_verified_round_trips(overlaid):
-    receipt = overlaid.receipt | {'activity_profile': host.ACTIVITY_PROFILE}
+    receipt = overlaid.receipt | {'activity_profile': host.ACTIVITY_PROFILE, 'seconds': 390}
     summary = json.loads((overlaid.root / 'summary.json').read_text())
     progress = json.loads((overlaid.root / 'progress.json').read_text())
     assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
+    summary['seconds'] = 390
+    progress.update(planned_seconds=390, elapsed_seconds=390.6)
     activity = {'profile': host.ACTIVITY_PROFILE, 'status': 'VERIFIED', 'entry_slots': [0, 1],
                 'completed_round_trips': 1, 'storage_profile': 'row-checkpoint-v1'}
     progress['activity_evidence'] = activity
     assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
     activity['completed_round_trips'] = progress['execution']['completed_round_trips'] = 2
+    assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
+    for margin in (True, 9.999, 90, float('nan')):
+        activity['running_report'] = {'exit_margin_seconds': margin}
+        assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'INCOMPLETE'
+    activity['running_report'] = {'exit_margin_seconds': 53}
+    for old in (dict(planned_seconds=335), dict(elapsed_seconds=335.613009)):
+        assert host.completion(receipt, summary, progress | old, terminal_verified=True)[0] == 'INCOMPLETE'
     assert host.completion(receipt, summary, progress)[0] == 'INCOMPLETE'
     assert host.completion(receipt, summary, progress, terminal_verified=True)[0] == 'ENTRY_GATE_PASSED'
 
@@ -180,7 +189,7 @@ def test_overlay_cannot_trigger_a_build(tmp_path, monkeypatch, runtime, image):
                    runtime_checkout=runtime, image_id=image, use_harness=True)
 
 
-@pytest.mark.parametrize('duration,damage', [(False, None), (False, 'mount'), (True, None),
+@pytest.mark.parametrize('duration,damage', [(False, None), (False, 'mount'), (False, 'activity'), (True, None),
                                             (True, 'mount'), (True, 'reporter')])
 def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monkeypatch, damage, duration):
     from test_paper_runtime_artifact import runtime_image
@@ -241,6 +250,8 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
     if duration:
         args.update(profile='duration', activity_profile=host.ACTIVITY_PROFILE,
                     candidate_evidence=trees.runtime, reporting_evidence=trees.helper)
+    if damage == 'activity':
+        args.update(activity_profile=host.ACTIVITY_PROFILE)
     if damage == 'reporter':
         with pytest.raises(ValueError, match='DURATION_REPORTING_HARNESS_MISMATCH'):
             host.start(trees.runtime, **args)
@@ -254,6 +265,14 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
         assert host.start(trees.runtime, **args)['status'] == 'RUNNING'
     output, = [p for p in trees.output.iterdir() if p.is_dir()]
     receipt = json.loads((output / 'host.json').read_text())
+    if damage == 'activity':
+        assert receipt['seconds'] == 390
+        item, = items.values()
+        cmd = item['Config']['Cmd']
+        assert cmd[cmd.index('--seconds') + 1] == '390'
+        assert not host.isolation_matches(item, receipt | {'seconds': 335})
+        cmd[cmd.index('--seconds') + 1] = '335'
+        assert not host.isolation_matches(item, receipt)
     assert receipt['artifact_selection'] == 'PINNED_EXISTING_IMAGE'
     assert receipt['artifact_inputs_sha256'] == host.artifact.inputs(trees.runtime)
     assert receipt['harness']['effective_inputs_sha256'] != receipt['artifact_inputs_sha256']
@@ -274,3 +293,41 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
         assert Path(candidate.host.__file__).parent == output
         assert Path(candidate.recovery.__file__).parent == output
     assert not any('switch' in c or 'resume' in c or 'build' in c for c in calls)
+
+
+def test_reporting_proof_pins_the_running_report_through_promotion(overlaid, monkeypatch):
+    import io
+
+    f = overlaid
+    f.manifest['activity_profile'] = host.ACTIVITY_PROFILE
+    f.manifest['workload_sha256'] = host.workload(f.manifest)
+    f.receipt.update(activity_profile=host.ACTIVITY_PROFILE, seconds=390, manifest_sha256=host.digest(f.manifest))
+    cmd = f.item['Config']['Cmd']
+    cmd[cmd.index('--seconds')+1] = '390'
+    progress = json.loads((f.root/'progress.json').read_text())
+    summary = json.loads((f.root/'summary.json').read_text())
+    activity = dict(profile=host.ACTIVITY_PROFILE, status='VERIFIED', entry_slots=[0, 1],
+                    completed_round_trips=2, storage_profile='row-checkpoint-v1',
+                    running_report=dict(exit_margin_seconds=52))
+    progress.update(activity_evidence=activity, planned_seconds=390, elapsed_seconds=391,
+                    execution={'completed_round_trips': 2})
+    progress['terminal']['window']['end'] = '2026-10-28T14:06:31+00:00'
+    host.save(f.root/'latest-report.json', {'source': 'running'})
+    host.save(f.root/'summary.json', summary | {'seconds': 390})
+    host.save(f.root/'progress.json', progress)
+    host.save(f.output/'manifest.json', f.manifest)
+    host.save(f.output/'host.json', f.receipt)
+    original = host.subprocess.run
+
+    def verifier(args, *, stdout, **kwargs):
+        log = io.StringIO()
+        result = original(args, stdout=log, **kwargs)
+        value = json.loads(log.getvalue())
+        value.update(activity_evidence=activity, window=progress['terminal']['window'])
+        stdout.write(json.dumps(value))
+        return result
+
+    monkeypatch.setattr(host.subprocess, 'run', verifier)
+    assert host.qualify(f.output)['status'] == 'ENTRY_GATE_PASSED'
+    host.save(f.root/'latest-report.json', {'source': 'different'})
+    assert host.status(f.output)['status'] == 'INCOMPLETE'

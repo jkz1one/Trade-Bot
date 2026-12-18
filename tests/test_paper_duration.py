@@ -192,7 +192,15 @@ def activity_rows(tmp_path, monkeypatch, request):
             db.execute('INSERT INTO execution_portfolio_orders VALUES(?,?,?,?,?,?)',
                        (str(slot), side, at.isoformat(), 'FILLED', None,
                         json.dumps({'fills': [{'occurred_at': (at + timedelta(seconds=1)).isoformat()}]})))
-    for offset in range((host.PROFILES[request.param] + 299) // 300):
+    seconds = host.workload_seconds(request.param, m['activity_profile'])
+    if request.param == 'entry':
+        host.save(tmp_path / 'latest-report.json', {
+            'report_source': 'PUBLISHED_DASHBOARD', 'accounting': 'VERIFIED', 'account_total_fills': 4,
+            'window_start': base.isoformat(), 'window_end': (base + timedelta(seconds=370)).isoformat(),
+            'publication': {'publication_state': 'CURRENT', 'published_at': (base + timedelta(seconds=368)).isoformat()},
+            'run_execution': {'status': 'RECORDED', 'entry_fills': 2, 'exit_fills': 2,
+                              'completed_round_trips': 2, 'carry_in_exits': 0}})
+    for offset in range((seconds + 299) // 300):
         at = base + timedelta(seconds=offset * 300 + 12)
         slot = int(at.timestamp()) // 300
         db.execute('INSERT INTO execution_option_runtime_slots VALUES(?,?)', (slot, 'COMPLETE'))
@@ -217,7 +225,7 @@ def activity_rows(tmp_path, monkeypatch, request):
     with sqlite3.connect(authority) as connection:
         connection.execute('CREATE TABLE restore_authority(schema TEXT)')
         connection.execute('INSERT INTO restore_authority VALUES(?)', (incremental_restore.AUTHORITY_SCHEMA,))
-    window = {'start': base.isoformat(), 'end': (base + timedelta(seconds=host.PROFILES[request.param])).isoformat()}
+    window = {'start': base.isoformat(), 'end': (base + timedelta(seconds=seconds)).isoformat()}
     yield SimpleNamespace(output=tmp_path, manifest=m, db=db, view=view, diagnostic=diagnostic,
                           authority=authority, window=window, slots=slots)
     db.close()
@@ -226,6 +234,16 @@ def activity_rows(tmp_path, monkeypatch, request):
 def test_activity_requires_exact_paired_native_rows_and_complete_schedule(activity_rows):
     f = activity_rows
     result = proof.activity_evidence(f.output, f.manifest, f.window)
+    if f.manifest['profile'] == 'entry':
+        assert result['running_report']['exit_margin_seconds'] == 64
+        short = f.window | {'end': '2026-10-28T14:05:35.613009+00:00'}
+        with pytest.raises(ValueError, match='ACTIVITY_COMPLETE_WINDOW_REQUIRED'):
+            proof.activity_evidence(f.output, f.manifest, short)
+        (f.output / 'latest-report.json').write_text('{}')
+        with pytest.raises(ValueError, match='ACTIVITY_RUNNING_REPORT_REQUIRED'):
+            proof.activity_evidence(f.output, f.manifest, f.window)
+    else:
+        assert 'running_report' not in result
     assert result['entry_slots'] == list(f.slots)
     assert result['completed_round_trips'] == len(f.slots)
     assert result['decision_coverage']['coverage_percent'] == 100

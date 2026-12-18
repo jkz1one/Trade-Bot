@@ -15,6 +15,7 @@ import re
 import sqlite3
 import sys
 from contextlib import closing
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,9 +127,28 @@ def verify(output, manifest, *, expected_pin, expected_window, trial=None):
     return result | ({'activity_evidence': activity} if activity is not None else {})
 
 
+def running_report(report, start, last_fill, seconds):
+    """Require a current financial publication before the planned reporting stop."""
+    stop = start + timedelta(seconds=seconds)
+    margin = (stop - last_fill).total_seconds()
+    if margin < 10:
+        raise ValueError('ACTIVITY_EXIT_MARGIN_REQUIRED')
+    expected = {'status': 'RECORDED', 'entry_fills': 2, 'exit_fills': 2,
+                'completed_round_trips': 2, 'carry_in_exits': 0}
+    publication = report.get('publication') or {}
+    if (report.get('report_source') != 'PUBLISHED_DASHBOARD'
+            or report.get('accounting') != 'VERIFIED' or report.get('account_total_fills') != 4
+            or report.get('run_execution') != expected or report.get('window_start') != start.isoformat()
+            or publication.get('publication_state') != 'CURRENT'
+            or not last_fill <= datetime.fromisoformat(publication['published_at'])
+            <= datetime.fromisoformat(report['window_end']) < stop):
+        raise ValueError('ACTIVITY_RUNNING_REPORT_REQUIRED')
+    return {'window_end': report['window_end'], 'published_at': publication['published_at'],
+            'last_fill_at': last_fill.isoformat(), 'exit_margin_seconds': margin}
+
+
 def activity_evidence(output, manifest, window):
     """Reconstruct scheduled same-owner fills from native rows, not progress JSON."""
-    from datetime import datetime
     from app.execution import incremental_restore, restore
     from app.mixed.observer import PortfolioAccountingObserver
     from app.mixed.portfolio_store import intent
@@ -140,7 +160,7 @@ def activity_evidence(output, manifest, window):
         raise ValueError('ACTIVITY_CONTRACT_REQUIRED')
     slots = host.activity_slots(manifest['profile'])
     start, end = (datetime.fromisoformat(window[k]) for k in ('start', 'end'))
-    seconds = host.PROFILES[manifest['profile']]
+    seconds = host.workload_seconds(manifest['profile'], manifest['activity_profile'])
     if start != BASE or (end - start).total_seconds() < seconds:
         raise ValueError('ACTIVITY_COMPLETE_WINDOW_REQUIRED')
     path = output / 'owner/options.db'
@@ -154,6 +174,7 @@ def activity_evidence(output, manifest, window):
         if len(orders) != 2 * len(slots):
             raise ValueError('ACTIVITY_EXACT_ORDER_COUNT_REQUIRED')
         entries, exits = {}, {}
+        last_fill = start
         for row in orders:
             original = intent(row)
             observation = json.loads(row['observation_json'] or '{}')
@@ -161,6 +182,7 @@ def activity_evidence(output, manifest, window):
             if (row['status'] != 'FILLED' or row['active_play'] is not None or len(fills) != 1
                     or not start <= datetime.fromisoformat(fills[0]['occurred_at']) <= end):
                 raise ValueError('ACTIVITY_COMPLETE_NATIVE_FILLS_REQUIRED')
+            last_fill = max(last_fill, datetime.fromisoformat(fills[0]['occurred_at']))
             collection = entries if original.side == 'BUY' else exits
             if row['play_id'] in collection:
                 raise ValueError('ACTIVITY_DUPLICATE_PLAY_EFFECT')
@@ -184,7 +206,11 @@ def activity_evidence(output, manifest, window):
         diagnostic = entry_diagnostic(path, f'degen:{int(BASE.timestamp()) // 300 + offset}:portfolio:0')
         if host.entry_margin(diagnostic)['status'] != 'MET':
             raise ValueError('ACTIVITY_ORIGINAL_ENTRY_MARGIN_REQUIRED')
-    return {'status': 'VERIFIED', 'profile': host.ACTIVITY_PROFILE, 'entry_slots': observed,
+    live = {}
+    if manifest['profile'] == 'entry':
+        report = json.loads(host.harness_module().read(output / 'latest-report.json'))
+        live['running_report'] = running_report(report, start, last_fill, seconds)
+    return {'status': 'VERIFIED', 'profile': host.ACTIVITY_PROFILE, 'entry_slots': observed, **live,
             'completed_round_trips': len(entries), 'storage_profile': 'row-checkpoint-v1',
             'counts': counts, 'decision_coverage': coverage}
 
