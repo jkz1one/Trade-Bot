@@ -142,3 +142,17 @@ acceptance threshold, risk setting or runtime image changed. The earlier
 949-check local run and isolated command rehearsal remain applicable.
 Shell syntax and the Git pin are rechecked. The initial failed command
 never launched anything. Actual reporting and duration remain unverified.
+
+## Target launch observed
+
+The [operator response](PAPER_OFFLINE_FOLLOW_START_HOST_20261218.json)
+confirms STARTED for `trade-bot-follow-txlcy3pb`. At 01:47:59 Eastern,
+the next upgrade was about 86,263 seconds away, beyond the existing
+33,780-second planning ceiling. No timer delay was required. Offline-only
+scope is true, provider session is null and LIVE is false. The nominal
+335-second reporting and 21,480-second duration workloads total 21,815
+seconds. Counting from the sampled start places their earliest nominal
+finish at 07:51:34 Eastern, before setup and stopped verification. The
+launch receipt does not establish that reporting started or passed,
+and contains no new resource measurements. Read the existing reservation
+through the current operator procedure. Preserve all earlier evidence.

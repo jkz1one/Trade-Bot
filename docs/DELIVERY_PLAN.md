@@ -70,9 +70,10 @@ The [operator observation](PAPER_UPGRADE_WINDOW_HOST_20261217.json) placed
 an Ubuntu upgrade inside the intended uninterrupted window. The subsequent
 [prelaunch check](PAPER_CONFIGDRIVE_HOST_20261217.json) stopped before
 reservation or activation. The [authentication review](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
-supports resuming isolated offline qualification. Use the [operator page](PAPER_NEXT_SESSION.md)
-for the single guarded handoff. Keep OS maintenance and the daily scheduler
-unchanged. The bounded run does not need repeating.
+supports resuming isolated offline qualification. The [December 18 launch](PAPER_OFFLINE_FOLLOW_START_HOST_20261218.json)
+confirms STARTED with no delay. Observe that reservation through the
+[operator page](PAPER_NEXT_SESSION.md). Keep OS maintenance and the daily
+scheduler unchanged. Do not repeat the bounded run or launch another follow.
 The [offline controller](PAPER_OFFLINE_FOLLOW_20261217.md#avoiding-an-upgrade-during-qualification) at `7d618dd`
 keeps those two workloads together without scheduling a provider or
 starting a release gate. It is fixture verified. After a fresh host
