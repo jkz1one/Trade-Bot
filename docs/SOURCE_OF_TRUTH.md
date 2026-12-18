@@ -1,37 +1,30 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.319. December 17, 2026, New York. Acceptance still requires a
+Version 1.320. December 17, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
-[Operator status at 16:27:42 New York](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
-shows **RUNNING** for `trade-bot-candidate-txlcy3pb` 38 minutes 28 seconds
-after creation. The [launch](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json)
-and read agree on runtime `0126433`, harness `4555787` and `row-checkpoint-v1`.
-The image ID matches the requested pin. Financial history passed with 12
-fills, six round trips and verified flat accounting. CALL recovery passed
-flat. Through CALL the cgroup peak was 1,477,935,104 of 2,147,483,648 bytes
-(31.18% headroom) with no limit event reported. PUT was ingesting its own
-history. Its 86.99 seconds describe preparation only. No PUT result, full
-stage verdict, single entry or repeat proof yet. Keep the [status-only
-procedure](PAPER_NEXT_SESSION.md), review hold and all original limits.
+[Verified host result at 22:30 New York](PAPER_PUBLICATION_PASSED_HOST_20261217.json)
+confirms **BOUNDED_CHECKS_PASSED** for `trade-bot-candidate-txlcy3pb`.
+The [launch](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json), [intermediate read](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
+and terminal observation agree on runtime `0126433`, harness `4555787`
+and `row-checkpoint-v1`. Verifier `e702795` rechecked the three linked
+receipts on the requested image. Completion took 5,023.92 seconds.
+The financial fixture finished 72 slots and six round trips flat. First
+verified CALL and PUT reports took 5.795 and 5.878 seconds respectively.
+Both fault cases passed. The lowest measured memory headroom was 31.18%.
+The minimum observed history entry budget was 3.81 times transport time.
+The single entry and three additional trials each reported 11 read pairs.
+This is synthetic bounded qualification only.
 
-Any apparent bounded pass requires a fresh read of those same receipts
-with [verifier `b05c57f`](PAPER_ENTRY_MARGINS_20261217.md) or its reviewed
-successor. The launch checker can accept a single entry without measured
-memory headroom. Require all four entry measurements and the history
-measurements. A local 335-second reporting fixture reconciled two round
-trips flat, with the final sale 1.351 seconds before cutoff. Cgroup
-measurements were unavailable, so the revised check withheld qualification.
-Host reporting and the uninterrupted 21,480-second run remain outstanding.
-
-The [combined status read](PAPER_NEXT_SESSION.md) uses `e702795`,
-which preserves the stronger verifier. Its separate storage preview uses
-the evidence filesystem. The 13.79 GiB sample at launch could leave
-7.79 GiB if all planned candidate growth occurs. Actual space at handoff
-is unknown. [Follow storage checks](PAPER_STORAGE_20261217.md#before-reporting-and-duration)
-cover the next controller's claim and subsequent handoffs. No follow,
-retirement, deployment or provider action is authorized by these checks.
+The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
+showed 10.94 GiB available and projected 4.94 GiB after planned growth,
+above the 2 GiB reserve. The host reported a pending restart and a
+cloud-init advisory. Follow the [operator procedure](PAPER_NEXT_SESSION.md).
+Use the same image for reporting and duration, stop at the first failure
+and preserve the earlier [local timing warning](PAPER_ENTRY_MARGINS_20261217.md).
+The uninterrupted session, release gates and connected operation remain
+unverified. Keep the review hold and financial settings unchanged.
 
 [Prior operator status](PAPER_SPLIT_RECOVERY_HOST_20261217.json) for
 `trade-bot-candidate-7ujqcjsv` confirms **FAILED** in CALL with

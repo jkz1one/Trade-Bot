@@ -1,0 +1,13 @@
+{
+  "available_bytes": 11742789632,
+  "available_inodes": 8276961,
+  "observed_at": "2026-12-18T03:30:59.827877+00:00",
+  "planned_growth_bytes": 6442450944,
+  "planned_inodes": 8192,
+  "projected_available_bytes": 5300338688,
+  "projected_available_inodes": 8268769,
+  "reserve_bytes": 2147483648,
+  "reserve_inodes": 16384,
+  "stage": "reporting",
+  "status": "SCENARIO_FITS"
+}

@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: finish same-image bounded qualification (December 17)
+## Current work: same-image reporting and uninterrupted duration (December 17)
 
 Acceptance remains a complete session with reconciled trades, adequate operating
 margin and demonstrated recovery from expected failures. Feature additions and
@@ -53,28 +53,21 @@ seconds and rejects any stopped replacement. With harness `4555787`,
 passed once with verified flat accounting. These isolated runs cannot
 qualify the image, host margin or concurrent reporting.
 
-The [fifth host launch](PAPER_PUBLICATION_LAUNCH_HOST_20261217.json) for
-`trade-bot-candidate-txlcy3pb` returned STARTED with harness `4555787`,
-runtime `0126433`, pinned selection and `row-checkpoint-v1`. The
-[16:27 New York read](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
-confirms the pinned image. Financial history and CALL passed flat, with
-31.18% headroom through CALL. PUT was preparing. History and recovery as
-a whole, single entry and repeat trials remain open. [Read status only](PAPER_NEXT_SESSION.md).
-Keep `trade-bot-recovery-check-o5urwb8_` and the candidate intact.
-No second start or promotion is authorized.
-[Recheck any future apparent pass](PAPER_ENTRY_MARGINS_20261217.md)
-with verifier `b05c57f` or its reviewed successor before reporting under load.
-Require [history measurements](PAPER_RECEIPT_VALIDATION_20261217.md) and
-all four entry measurements on the original receipts. No order replay.
-Missing, partial or contradictory evidence leaves the gate closed.
-The short local reporting fixture lacked cgroup evidence. Its final sale
-used the last delivered input. Preserve the 335-second window and inspect
-the last input and actual fill clocks if the target misses that cutoff.
-Keep the reporting harness identical through the later duration gate.
-Check [available bytes and inodes](PAPER_STORAGE_20261217.md#before-reporting-and-duration)
-again before committing to that work. The revised reader and follow
-controller at `e702795` leave the pinned workload and all trading rules
-unchanged. The storage preview grants no authorization to proceed.
+The [fifth host run](PAPER_PUBLICATION_PASSED_HOST_20261217.json)
+passed all three bounded stages on the requested image. The earlier
+[PUT preparation observation](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
+is superseded by this stopped result. Reader `e702795` rechecked history,
+both recoveries, single entry and the three repeat trials. Preserve
+`trade-bot-candidate-txlcy3pb`, all linked receipts and earlier failures.
+Do not rebuild or replay this candidate.
+
+Next, verify reporting on two scheduled slots in 335 seconds using
+the same runtime and image. Preserve the [narrow cutoff margin](PAPER_ENTRY_MARGINS_20261217.md)
+as a diagnostic comparison. Only a verified reporting pass may lead
+to duration with the identical reporting harness. The [storage forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json)
+fit at the time of the check. Recheck capacity before each handoff.
+See the [operator page](PAPER_NEXT_SESSION.md) for the host maintenance
+observation before committing to the uninterrupted window.
 
 Require all combined operating-margin checks, at least 20% cgroup memory headroom
 with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated
