@@ -7,26 +7,18 @@ directory, stopped worker, source and candidate. The [revised reporting check](P
 requires both round trips in a running publication before shutdown and
 independent flat reconciliation after shutdown.
 
-## One offline run on the existing image
+## Check the existing offline run
 
-Run once in the server terminal as root. The command fetches the reviewed
-helper into a temporary worktree, verifies the saved failure and reserves
-one separate offline run. Only the temporary worktree is removed on exit.
+The [server receipt](PAPER_REPORTING_R2_START_HOST_20261218.json)
+confirms that the controller accepted `txlcy3pb-r2` at 09:31 Eastern
+on December 18 with no maintenance delay. Reporting and duration are
+unverified. Closing the terminal is safe. Do not launch another copy.
 
-```bash
-(set +x; set -euo pipefail; cd /opt/trade-bot-dashboard; h=91a6e575e78a5e3db0f2e835273619e537d9ebd7; d=/var/lib/trade-bot-paper-soak; exec 9<"$d"; flock -n 9; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; python3 -IB "$w/scripts/paper-follow.py" start --offline-only --after-reporting-failure --checkout "$PWD" --candidate-evidence "$d/trade-bot-candidate-txlcy3pb" --image-id sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec)
-```
-
-- `STARTED` means the controller launched. Allow about 6 hours 5 minutes
-  after activation plus setup and verification.
-- `OFFLINE_SCHEDULED` means the controller is waiting for a maintenance window.
-  Use the printed earliest start time. Closing the terminal is safe.
-- `ALREADY_QUEUED`, `LAUNCH_UNCONFIRMED` or a lost reply calls for inspecting
-  the existing reservation. Never delete the claim or launch another copy.
-- On a failed preflight or test, return the error or status and keep all evidence.
-
-Use the printed status command or the following equivalent after activation
-and the expected elapsed time.
+The two workloads total 6 hours 4 minutes 30 seconds. Their earliest
+nominal finish is 15:35:39 Eastern, before setup and verification.
+Around 15:50 Eastern or later, read the existing reservation and return
+the result. If it is still running, leave it alone. Preserve the evidence
+and investigate the first failure if it stops early.
 
 ```bash
 (cd /var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r2 && python3 -IB source/scripts/paper-follow.py status --evidence .)

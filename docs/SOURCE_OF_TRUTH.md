@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.326. December 18, 2026, New York. Acceptance still requires a
+Version 1.327. December 18, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -26,8 +26,10 @@ and the runtime stopped at 33. There was no duration run.
 [Reporting revision](PAPER_REPORTING_CUTOFF_20261218.md) `91a6e57` uses
 the same image and candidate. The 390-second workload requires the second
 exit in a current publication, a ten-second fill margin and independently
-verified flat accounting. The [operator procedure](PAPER_NEXT_SESSION.md)
-permits one distinct offline reservation after verifying that failure.
+verified flat accounting. The [server receipt](PAPER_REPORTING_R2_START_HOST_20261218.json)
+confirms the corrected offline controller started at 09:31 Eastern with
+no maintenance delay. Use the [operator procedure](PAPER_NEXT_SESSION.md)
+to read the existing reservation.
 Host reporting and duration remain unverified. The
 [authentication observations](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
 remain applicable. Historical exposure and credential reuse remain open.
@@ -153,7 +155,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The corrected offline handoff awaits host evidence. Keep the earlier failed `7ujqcjsv` and its child evidence. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The corrected follow `txlcy3pb-r2` started. Both workload results are pending. Keep the earlier failed `7ujqcjsv` and its child evidence. |
 | Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [two-slot diagnostic](PAPER_ENTRY_MARGINS_20261217.md) is local only. Sustained reporting on the current target remains unverified. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |

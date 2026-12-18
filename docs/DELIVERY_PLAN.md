@@ -16,6 +16,11 @@ two-slot reporting window with a fixed 390 seconds and adds a running
 report requirement and exit margin. Keep 335 seconds for ordinary entry,
 the full duration and original runtime. No unchanged rerun.
 
+The [corrected offline launch](PAPER_REPORTING_R2_START_HOST_20261218.json)
+was accepted at 09:31 Eastern with no delay. Preserve both attempts.
+Use the [operator page](PAPER_NEXT_SESSION.md) for status. Require verified
+reporting and duration results before the separate release checks.
+
 ### Prior sequence through the failed follow
 
 Acceptance remains a complete session with reconciled trades, adequate operating
