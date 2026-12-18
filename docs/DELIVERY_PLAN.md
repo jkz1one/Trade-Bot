@@ -68,6 +68,11 @@ to duration with the identical reporting harness. The [storage forecast](PAPER_R
 fit at the time of the check. Recheck capacity before each handoff.
 See the [operator page](PAPER_NEXT_SESSION.md) for the host maintenance
 observation before committing to the uninterrupted window.
+The [offline controller](PAPER_OFFLINE_FOLLOW_20261217.md) at `0e6bd90`
+keeps those two workloads together without scheduling a provider or
+starting a release gate. It is fixture verified. After a fresh host
+verification of both, reuse the stopped duration for the separate
+production-image, copied-account migration and authentic-input gates.
 
 Require all combined operating-margin checks, at least 20% cgroup memory headroom
 with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated
@@ -123,9 +128,10 @@ distinguishes the accelerated functional session from actual continuous elapsed
 workload and host proof.
 
 That December 9 application change required a new immutable image and fresh step 2
-host qualification. The current replacement image has passed its bounded checks
-and short activity/reporting check as recorded above. Its duration attempt failed;
-qualify the targeted publisher/cold-reader repair before another duration or
+host qualification. The subsequent `d2bbcb7` image passed bounded and short
+activity checks but [failed duration](PAPER_DURATION_FAILURE_HOST_20261215.json).
+The publisher and cold-reader repair on `0126433` now has its own bounded
+pass. It still needs reporting and duration before a
 [release-gate attempt](PAPER_RELEASE_GATES_20261207.md).
 Retain older passes under their original identity; never transfer them to new
 application bytes. Do not retry the failed duration or release controller unchanged.

@@ -25,4 +25,14 @@ installation, daily PAPER resumption, broker writes or LIVE activity.
 
 The next qualification is a same-image 335-second reporting run. Only
 verified success may advance to a continuous 21,480-second duration.
-Do not use a previous launch command or schedule provider work.
+The [reviewed controller](PAPER_OFFLINE_FOLLOW_20261217.md) is
+`0e6bd907af6ebd7b70f32cc64bd4a9cb0172753c` with `--offline-only`.
+There is no follow launch receipt yet. Do not use a previous launch
+command or schedule provider work.
+
+Once launched, keep the printed evidence path and status command.
+An uncertain reply, an existing reservation or an interruption requires
+inspection of that reservation. Never start a second copy. For a pass
+require `OFFLINE_CHECKS_PASSED` and a fresh `verified_offline` section
+covering both workloads. Stop on failure, incomplete evidence or a
+storage shortfall and preserve all receipts. Release checks stay separate.
