@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.327. December 18, 2026, New York. Acceptance still requires a
+Version 1.328. December 18, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -28,10 +28,13 @@ the same image and candidate. The 390-second workload requires the second
 exit in a current publication, a ten-second fill margin and independently
 verified flat accounting. The [server receipt](PAPER_REPORTING_R2_START_HOST_20261218.json)
 confirms the corrected offline controller started at 09:31 Eastern with
-no maintenance delay. Use the [operator procedure](PAPER_NEXT_SESSION.md)
-to read the existing reservation.
-Host reporting and duration remain unverified. The
-[authentication observations](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
+no maintenance delay. The [terminal R2 status](PAPER_DURATION_R2_HOST_20261218.json)
+confirms **reporting passed** with two entries, two exits and two completed
+round trips. **Duration failed** after 16,645.769 of 21,480 seconds. The
+dashboard returned HTTP 503 with `STORED_EVIDENCE_UNAVAILABLE`. No final
+duration accounting is available. Follow the [reader investigation](PAPER_DURATION_R2_20261218.md)
+and [operator procedure](PAPER_NEXT_SESSION.md). Preserve both attempts and
+the candidate. Do not relaunch. The [authentication observations](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
 remain applicable. Historical exposure and credential reuse remain open.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
@@ -155,8 +158,8 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The corrected follow `txlcy3pb-r2` started. Both workload results are pending. Keep the earlier failed `7ujqcjsv` and its child evidence. |
-| Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [two-slot diagnostic](PAPER_ENTRY_MARGINS_20261217.md) is local only. Sustained reporting on the current target remains unverified. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The [corrected follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting and stopped during duration. Inspect the retained display only. Keep the earlier failed `7ujqcjsv` and its child evidence. |
+| Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [390-second check](PAPER_DURATION_R2_HOST_20261218.json) passed on the host. The longer workload failed a dashboard read. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
 | First implementation slice under the approved plan | [Packet storage boundary](PAPER_PACKET_HISTORY_20261205.md) and [validation](PAPER_PACKET_HISTORY_VALIDATION_20261205.json). Exact payload/metadata preservation, native lifecycle/reader checks and finite generated-volume scan comparison. The later row-checkpoint protocol supersedes its repeated write scans only after explicit migration; no existing account is migrated automatically and no host deadline qualification is claimed. |
@@ -166,7 +169,7 @@ qualification below does not establish the remaining promotion requirements.
 | Short offline lifecycle | [Current host entry proofs](PAPER_PUBLICATION_PASSED_HOST_20261217.json) cover a single entry and three repeat trials with 11 read pairs each. The [older series](PAPER_ENTRY_SERIES_HOST_20261203.json) and [contention repair](PAPER_REPORT_CONTENTION_20261203.md) remain under their original images. |
 | Same-owner recovery | [December 3 recovery design](PAPER_CONTINUOUS_RECOVERY_20261203.md) and [original host record](PAPER_RECOVERY_HOST_20261203.json) remain available. The [December 17 recheck](PAPER_PUBLICATION_PASSED_HOST_20261217.json) includes the integrated history workload and passed CALL and PUT cases on the current image. The uninterrupted full session remains open. |
 | Declared history workload | [Latest host result](PAPER_PUBLICATION_PASSED_HOST_20261217.json) verifies flat accounting and both recoveries with 31.18% headroom through PUT. The [15.68% setup failure](PAPER_PREPARATION_HOST_20261217.json) and [11.21% through trading](PAPER_RECOVERY_MEMORY_HOST_20261216.json) covered different workloads. |
-| Duration qualification | [Six hourly lifecycles](PAPER_DURATION_GATE_20261207.md) on one continuous owner. The [d2bbcb7 attempt](PAPER_DURATION_FAILURE_HOST_20261215.json) failed after 5h 1m 36s. Its last live report recorded six round trips and twelve fills. Stopped accounting and duration remain unverified. On `0126433` the next prerequisite is two-slot reporting. |
+| Duration qualification | [Six hourly lifecycles](PAPER_DURATION_GATE_20261207.md) on one continuous owner. The [d2bbcb7 attempt](PAPER_DURATION_FAILURE_HOST_20261215.json) failed after 5h 1m 36s. Its last live report recorded six round trips and twelve fills. Stopped accounting and duration remain unverified. On `0126433`, [R2](PAPER_DURATION_R2_20261218.md) failed at about 4h 37m 26s. The failing read is unresolved. |
 | Memory | On `txlcy3pb`, the peak through history and both recoveries was 1,477,935,104 bytes. Single entry peaked at 851,353,600 bytes. The three repeat trials shared a container, ending at a cumulative peak of 1,389,539,328 bytes. All limits were 2 GiB. These measurements do not predict a full session. |
 | Host capacity | [Resize observation](PAPER_HOST_RESIZE_20261130.json) and [older SHADOW health](PAPER_SHADOW_HEALTH_20261130.json) remain historical. The [latest storage sample](PAPER_REPORTING_FORECAST_HOST_20261217.json) projected 4.94 GiB free after planned growth. Recheck at each handoff. The qualification worker contract remains two CPUs and 2 GiB. |
 | Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |

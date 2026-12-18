@@ -1,34 +1,29 @@
 # Current PAPER operator procedure
 
 December 18, 2026, New York. The [bounded checks](PAPER_PUBLICATION_PASSED_HOST_20261217.json)
-passed. The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed with
-two entries and one exit. Duration never started. Preserve its original
-directory, stopped worker, source and candidate. The [revised reporting check](PAPER_REPORTING_CUTOFF_20261218.md)
-requires both round trips in a running publication before shutdown and
-independent flat reconciliation after shutdown.
+and [revised reporting check](PAPER_DURATION_R2_HOST_20261218.json) passed.
+Reporting recorded two entries and two exits. The R2 duration worker stopped
+after 4 hours 37 minutes 26 seconds with HTTP 503 and
+`STORED_EVIDENCE_UNAVAILABLE`. Duration and release remain unqualified.
+Preserve both attempts, the candidate and stopped workers. Do not relaunch.
 
-## Check the existing offline run
+## Inspect the stopped run once
 
-The [server receipt](PAPER_REPORTING_R2_START_HOST_20261218.json)
-confirms that the controller accepted `txlcy3pb-r2` at 09:31 Eastern
-on December 18 with no maintenance delay. Reporting and duration are
-unverified. Closing the terminal is safe. Do not launch another copy.
-
-The two workloads total 6 hours 4 minutes 30 seconds. Their earliest
-nominal finish is 15:35:39 Eastern, before setup and verification.
-Around 15:50 Eastern or later, read the existing reservation and return
-the result. If it is still running, leave it alone. Preserve the evidence
-and investigate the first failure if it stops early.
+Run this line on the trade-bot server and return the JSON, including any
+failure. The [diagnostic](PAPER_DURATION_R2_20261218.md) checks the stopped
+worker and its last report. A temporary reader uses the original local image
+with networking disabled. It receives a read-only copy of three display
+files. The reader process has a 45-second limit. The command removes the
+temporary worktree and display copy on exit.
 
 ```bash
-(cd /var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r2 && python3 -IB source/scripts/paper-follow.py status --evidence .)
+(set +x; set -euo pipefail; cd /opt/trade-bot-dashboard; h=27bc7252e5ca399802e3c2c447943d0bc6880e14; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; python3 -IB "$w/scripts/paper-dashboard-check.py")
 ```
 
-The controller rechecks the original candidate without replay. It runs a
-fixed 390-second reporting test. Only a verified pass can launch 21,480
-uninterrupted seconds on the same runtime, image and reporting harness.
-Require `OFFLINE_CHECKS_PASSED` and fresh `verified_offline` results for
-both stages before separate release checks. No automatic retry.
+The display may have been replaced during shutdown. A successful read
+cannot qualify the failed duration run. Keep the original session length,
+risk settings and reader deadlines. Resolve the cause before another
+endurance attempt or separate release checks.
 
 Keep the scheduler paused, review hold, original enrollment, $1,000 PAPER
 balance, $1 daily and $5 total AI budgets and risk controls. No deployment,

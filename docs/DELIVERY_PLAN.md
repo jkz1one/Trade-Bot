@@ -6,20 +6,21 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work: same-image reporting and uninterrupted duration (December 18)
+## Current work on December 18 • diagnose the stopped duration read
 
-The [stopped host report](PAPER_REPORTING_CUTOFF_HOST_20261218.json)
-supersedes the launch receipt. Reporting failed with three fills. Duration
-never started. Preserve that failure and the bounded pass. The
-[cutoff decision](PAPER_REPORTING_CUTOFF_20261218.md) replaces only the
-two-slot reporting window with a fixed 390 seconds and adds a running
-report requirement and exit margin. Keep 335 seconds for ordinary entry,
-the full duration and original runtime. No unchanged rerun.
+The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
+fills before duration. The [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
+kept the production runtime unchanged. The [second launch](PAPER_REPORTING_R2_START_HOST_20261218.json)
+has a [terminal result](PAPER_DURATION_R2_HOST_20261218.json). Reporting
+passed both round trips. Duration failed after 16,645.769 of 21,480 seconds
+when the dashboard returned HTTP 503 with `STORED_EVIDENCE_UNAVAILABLE`.
 
-The [corrected offline launch](PAPER_REPORTING_R2_START_HOST_20261218.json)
-was accepted at 09:31 Eastern with no delay. Preserve both attempts.
-Use the [operator page](PAPER_NEXT_SESSION.md) for status. Require verified
-reporting and duration results before the separate release checks.
+Preserve the successful candidate and reporting result, both failed
+reservations and their workers. The [bounded reader comparison](PAPER_DURATION_R2_20261218.md)
+uses only the retained evidence and a private copy of the display. Resolve the
+first failing read before any further endurance attempt. Keep the original
+uninterrupted duration and require verified results before separate release
+checks. The [operator page](PAPER_NEXT_SESSION.md) is the sole handoff.
 
 ### Prior sequence through the failed follow
 
