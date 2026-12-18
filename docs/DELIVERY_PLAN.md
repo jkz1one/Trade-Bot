@@ -6,21 +6,30 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 18 • diagnose the stopped duration read
+## Current work on December 18 • verify reader isolation under load
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
-fills before duration. The [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
-kept the production runtime unchanged. The [second launch](PAPER_REPORTING_R2_START_HOST_20261218.json)
-has a [terminal result](PAPER_DURATION_R2_HOST_20261218.json). Reporting
-passed both round trips. Duration failed after 16,645.769 of 21,480 seconds
-when the dashboard returned HTTP 503 with `STORED_EVIDENCE_UNAVAILABLE`.
+fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
+the [second follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting.
+The duration worker stopped after 16,645.769 of 21,480 seconds with HTTP
+503 and `STORED_EVIDENCE_UNAVAILABLE`. The [retained read](PAPER_DURATION_R2_READER_HOST_20261218.json)
+verifies five prior round trips and a later flat display. CPU and memory
+counters describe the container as a whole. No terminal promotion.
 
-Preserve the successful candidate and reporting result, both failed
-reservations and their workers. The [bounded reader comparison](PAPER_DURATION_R2_20261218.md)
-uses only the retained evidence and a private copy of the display. Resolve the
-first failing read before any further endurance attempt. Keep the original
-uninterrupted duration and require verified results before separate release
-checks. The [operator page](PAPER_NEXT_SESSION.md) is the sole handoff.
+Two [controlled comparisons](PAPER_READER_CONTENTION_20261218.md)
+reproduced the error locally under shared Python load and preserved
+verified responses under separate-process load. The revised activity
+fixture separates both authenticated reads and financial reporting from
+the owner. The [operator page](PAPER_NEXT_SESSION.md) calls for a short
+comparison on the original stopped display with unchanged limits.
+If the shared deadline failure recurs with verified split controls,
+review that result before a fresh reporting proof on the verified
+candidate image. If the result is inconclusive or a control fails,
+address the observed difference first. Preserve the earlier reporting
+result as evidence for its original harness. A new harness requires
+its own matching reporting and duration results. Keep both failures,
+the original candidate, the uninterrupted duration requirement and all
+subsequent release gates.
 
 ### Prior sequence through the failed follow
 
