@@ -175,20 +175,39 @@ def stopped(host, pin):
                      **numbers(progress, 'dashboard_reads', 'report_reads', 'elapsed_seconds')}
 
 
-def isolated_reader(directory, image):
+def isolated_reader(directory, image, *, compare=False):
     args = ['docker', 'run', '--rm', '--pull', 'never', '--network', 'none', '--read-only',
             '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--user', '0:0', '--init',
             '--cpus', '2', '--memory', '2147483648', '--memory-swap', '2147483648', '--pids-limit', '128',
             '--tmpfs', '/tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777',
             '--mount', f'type=bind,src={directory},dst={DISPLAY},readonly',
-            '-e', 'TRADER_LIVE_ENABLED=false', '-i', '--entrypoint', 'python', image, '-IB', '-', '--inside']
-    completed = subprocess.run(args, input=Path(__file__).read_bytes(), capture_output=True, timeout=75, check=True)
+            '-e', 'TRADER_LIVE_ENABLED=false', '-i']
+    path = Path(__file__).resolve()
+    if compare:
+        expected = json.loads((path.parents[1] / 'docs/PAPER_DURATION_R2_READER_HOST_20261218.json').read_text())['result']
+        if (directory / 'options.db').stat().st_size != expected['copy']['database_bytes']:
+            raise ValueError('Retained display size changed')
+        display = expected['display']
+        payload = json.dumps({'published_at': display['published_at'], 'checkpoint': display['checkpoint'],
+                              'fills': display['reads'][0]['fill_count'], 'positions': display['reads'][0]['positions']
+                              }).encode()
+        program = path.with_name('paper-reader-load.py')
+        if not program.is_file() or program.is_symlink():
+            raise ValueError('Comparison script missing')
+        target = '/opt/paper-reader-load.py'
+        args += ['--mount', f'type=bind,src={program},dst={target},readonly']
+        cli = [target]
+    else:
+        payload = path.read_bytes()
+        cli = ['-', '--inside']
+    args += ['--entrypoint', 'python', image, '-IB', *cli]
+    completed = subprocess.run(args, input=payload, capture_output=True, timeout=75, check=True)
     if len(completed.stdout) > 16384:
         raise ValueError('Reader response too large')
     return json.loads(completed.stdout)
 
 
-def main():
+def main(*, compare=False):
     os.umask(0o077)
     result = {'scope': 'STOPPED_SYNTHETIC_DIAGNOSIS_ONLY', 'qualified': False}
     stage = 'LOAD'
@@ -208,11 +227,18 @@ def main():
             with tempfile.TemporaryDirectory(dir=host.EVIDENCE, prefix='reader-') as temp:
                 result['copy'] = copy_display(Path(receipt['data']) / 'run/dashboard', Path(temp))
                 stage = 'ISOLATED_READER'
-                result['display'] = isolated_reader(Path(temp), image)
+                if compare:
+                    result['comparison'] = isolated_reader(Path(temp), image, compare=True)
+                else:
+                    result['display'] = isolated_reader(Path(temp), image)
     except Exception as error:
         result.update(stopped_at=stage, error_class=type(error).__name__)
         if isinstance(error, subprocess.CalledProcessError):
             result['reader_exit'] = error.returncode
+    if compare and 'comparison' in result:
+        # The stopped-worker summary is already recorded. Keep only new observations.
+        print(json.dumps(result['comparison'], indent=2, allow_nan=False))
+        return int(result['comparison'].get('finding') not in ('SHARED_ONLY_DEADLINE_REPRODUCED', 'INCONCLUSIVE'))
     print(json.dumps(result, indent=2, allow_nan=False))
     return int('stopped_at' in result or 'guard_failure' in result['display']
                or any(row['status'] != 'VERIFIED' for row in result['display']['reads']))
@@ -226,6 +252,8 @@ if __name__ == '__main__':
         except Exception as error:
             from app.execution.failure import failure_details
             print(json.dumps({'guard_failure': failure_details(error)}))
+    elif sys.argv[1:] == ['--compare']:
+        raise SystemExit(main(compare=True))
     elif len(sys.argv) == 1:
         raise SystemExit(main())
     else:

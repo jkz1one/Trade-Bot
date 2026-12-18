@@ -173,3 +173,33 @@ def test_copy_works_at_original_binding_without_private_key_and_detects_interrup
     assert all(row['status'] == 'UNAVAILABLE' for row in rows)
     assert all(row['cause'] in ('SQLITE_INTERRUPT', 'IDENTITY_OR_DEADLINE') for row in rows)
     assert sys.monitoring.get_tool(3) is None
+
+
+def test_comparison_is_pinned_to_the_stopped_display_and_mounts_no_private_inputs(tmp_path, monkeypatch):
+    docs = Path(check.__file__).resolve().parents[1] / 'docs'
+    previous = json.loads((docs / 'PAPER_DURATION_R2_READER_HOST_20261218.json').read_text())['result']
+    expected_image = json.loads((docs / 'PAPER_DURATION_R2_HOST_20261218.json').read_text())['image_id']
+    db = tmp_path / 'options.db'
+    db.touch()
+
+    def run(args, *, input, capture_output, timeout, check):
+        assert args[:3] == ['docker', 'run', '--rm']
+        assert args[-3:] == [expected_image, '-IB', '/opt/paper-reader-load.py']
+        assert args[args.index('--network') + 1] == 'none'
+        assert args[args.index('--pull') + 1] == 'never'
+        assert '--read-only' in args and 'TRADER_LIVE_ENABLED=false' in args
+        mounts = [args[i + 1] for i, arg in enumerate(args) if arg == '--mount']
+        assert len(mounts) == 2
+        assert mounts[0] == f'type=bind,src={tmp_path},dst=/evidence/run/dashboard,readonly'
+        assert mounts[1].endswith('/scripts/paper-reader-load.py,dst=/opt/paper-reader-load.py,readonly')
+        assert json.loads(input) == dict(checkpoint=previous['display']['checkpoint'],
+                                        published_at=previous['display']['published_at'], fills=10, positions=0)
+        assert check and timeout == 75 and capture_output
+        return subprocess.CompletedProcess(args, 0, b'{"qualified":false,"finding":"INCONCLUSIVE"}')
+
+    monkeypatch.setattr(subprocess, 'run', run)
+    with pytest.raises(ValueError, match='size changed'):
+        check.isolated_reader(tmp_path, expected_image, compare=True)
+    os.truncate(db, previous['copy']['database_bytes'])
+    result = check.isolated_reader(tmp_path, expected_image, compare=True)
+    assert result == {'qualified': False, 'finding': 'INCONCLUSIVE'}

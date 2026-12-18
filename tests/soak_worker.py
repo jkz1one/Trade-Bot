@@ -1,14 +1,18 @@
 """Disposable sustained PAPER fixture; only external market/advice are synthetic."""
 
 import asyncio
+import hashlib
 import importlib.util
 import json
 import os
 import re
 import resource
 import sqlite3
+import stat
+import subprocess
+import sys
 import time
-from contextlib import asynccontextmanager, closing, contextmanager
+from contextlib import asynccontextmanager, closing, contextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -27,6 +31,7 @@ from app.execution.failure import failure_details
 from app.mixed import connected_runtime as connected
 from app.mixed.continuous_feed import ContinuousFeed
 from app.mixed.dashboard_reader import MAX_PUBLICATION_AGE, create_app
+from app.mixed.dashboard_worker import DashboardWorker, STARTUP_SECONDS
 from app.mixed.dashboard_snapshot import DashboardPublisher, file_identity
 from app.options import entry_judgment, position_judgment
 from app.options.engine import fingerprint
@@ -353,6 +358,161 @@ def seed_capacity(journal, mib):
         return db.execute("SELECT COUNT(*) FROM execution_runtime_timings").fetchone()[0] - before
 
 
+def published_pair(app, dashboard, binding, live_clock, metrics):
+    """The HTTP and financial reads keep their separate clocks and guards."""
+    with TestClient(app) as client:
+        client.auth = ("trader", PASSWORD)
+        response = client.get("/api/mixed")
+        if response.status_code != 200:
+            failure = {"http_status": response.status_code}
+            body = response.json()
+            if isinstance(body, dict):
+                if body.get("detail") == "Dashboard snapshot unavailable or not updating":
+                    failure["reason"] = "SNAPSHOT_GUARD_UNAVAILABLE"
+                elif body.get("reason") == "STORED_EVIDENCE_UNAVAILABLE":
+                    failure["reason"] = "STORED_EVIDENCE_UNAVAILABLE"
+            metrics["dashboard_failure"] = failure
+            raise ValueError("SOAK_DASHBOARD_UNAVAILABLE")
+        if response.json().get("accounting") != "VERIFIED":
+            raise ValueError("SOAK_ACCOUNTING_UNVERIFIED")
+    return reports.published_report(
+        dashboard, binding, BASE.isoformat(), expected_source=str(dashboard.parent / 'owner/options.db'),
+        expected_destination=str(dashboard), clock_source=live_clock)
+
+
+REPORT_BYTES = 16 * 1024**2  # Same bound as the retained session report reader.
+
+
+def serve_activity_reader(dashboard):
+    """Disposable fixture reader. The parent owns the original monotonic start."""
+    from app.options.observer import OptionObserver
+
+    binding = json.loads((dashboard / 'binding.json').read_text())
+    started = None
+
+    def clock():
+        return BASE if started is None else BASE + timedelta(seconds=time.monotonic() - started)
+
+    app = create_app(dashboard, binding, str(dashboard.parent / 'password'),
+                     clock_source=clock, allow_degraded=True)
+    pid = os.getpid()
+    print(json.dumps({'status': 'READY', 'pid': pid, 'binding': fingerprint(binding)}), flush=True)
+    scratch = dashboard.parent / 'report-copies/observation.json'
+    sequence = 0
+    while raw := sys.stdin.buffer.readline(512):
+        request = json.loads(raw)
+        sequence += 1
+        if started is None:
+            started = request['start']
+        if (not raw.endswith(b'\n') or not 0 < started <= time.monotonic()
+                or request != {'sequence': sequence, 'start': started}):
+            raise ValueError('SOAK_READER_REQUEST')
+        reply = {'pid': pid, 'sequence': sequence}
+        diagnostics = {}
+
+        def handled(code, _offset, exc):
+            if code is OptionObserver.report.__code__:
+                diagnostics['observer_failure'] = failure_details(exc)
+
+        monitor = sys.monitoring
+        monitor.use_tool_id(3, 'soak-observer-failure')
+        try:
+            monitor.register_callback(3, monitor.events.EXCEPTION_HANDLED, handled)
+            monitor.set_events(3, monitor.events.EXCEPTION_HANDLED)
+            report = published_pair(app, dashboard, binding, clock, diagnostics)
+            data = json.dumps(report, allow_nan=False).encode()
+            if len(data) > REPORT_BYTES:
+                raise ValueError('SOAK_READER_REPORT_SIZE')
+            with scratch.open('xb') as stream:
+                stream.write(data)
+            reply.update(status='RECORDED', sha256=hashlib.sha256(data).hexdigest())
+        except Exception as exc:
+            reply.update(status='FAILED', failure=failure_details(exc), **diagnostics)
+        finally:
+            monitor.set_events(3, 0)
+            monitor.register_callback(3, monitor.events.EXCEPTION_HANDLED, None)
+            monitor.free_tool_id(3)
+        print(json.dumps(reply), flush=True)
+        if reply['status'] == 'FAILED':
+            return
+
+
+class ActivityReader(DashboardWorker):
+    """One installed reader per activity run. Never reuse a previous report."""
+
+    def __init__(self, directory, binding, metrics):
+        super().__init__(directory, binding)
+        proof = Path(__file__).resolve().parents[1] / 'scripts/paper-soak-proof.py'
+        bootstrap = ("import runpy,sys;from pathlib import Path;"
+                     "runpy.run_path(sys.argv[1])['fixture_imports']();"
+                     "from soak_worker import serve_activity_reader;"
+                     "serve_activity_reader(Path(sys.argv[2]))")
+        env = {k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL') if k in os.environ}
+        env.update(TRADER_LIVE_ENABLED='false', OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1',
+                   PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
+        before = time.monotonic()
+        try:
+            self.process = subprocess.Popen(
+                [sys.executable, '-IB', '-W', 'error', '-c', bootstrap, str(proof), str(directory)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                start_new_session=True, bufsize=0, env=env)
+            os.set_blocking(self.process.stdin.fileno(), False)
+            os.set_blocking(self.process.stdout.fileno(), False)
+            ready = self.exchange(b'', before + STARTUP_SECONDS)
+            if ready != {'status': 'READY', 'pid': self.process.pid, 'binding': fingerprint(binding)}:
+                raise ValueError('SOAK_READER_IDENTITY')
+            metrics['reader_process'] = {'pid': self.process.pid, 'owner_pid': os.getpid(),
+                                         'startup_seconds': time.monotonic() - before,
+                                         'pairs': 0, 'max_pair_seconds': 0, 'reaped': False}
+        except BaseException:
+            self.close()
+            raise
+
+    def inspect(self, start, metrics):
+        record = metrics['reader_process']
+        if self.process is None or self.process.poll() is not None:
+            raise ValueError('SOAK_READER_EXITED')
+        sequence = record['pairs'] + 1
+        request = json.dumps({'sequence': sequence, 'start': start}).encode() + b'\n'
+        before = time.monotonic()
+        # Outer transport only. Both two-second observers and the report SQL
+        # budget remain in force inside the reader, including during contention.
+        reply = self.exchange(request, before + 15)
+        if (type(reply.get('pid')) is not int or reply['pid'] != self.process.pid
+                or type(reply.get('sequence')) is not int
+                or reply['sequence'] != sequence):
+            raise ValueError('SOAK_READER_IDENTITY')
+        if reply.get('status') == 'FAILED':
+            metrics['reader_failure'] = reply['failure']
+            if 'observer_failure' in reply:
+                metrics['observer_failure'] = reply['observer_failure']
+            if 'dashboard_failure' in reply:
+                metrics['dashboard_failure'] = reply['dashboard_failure']
+                raise ValueError('SOAK_DASHBOARD_UNAVAILABLE')
+            raise ValueError('SOAK_READER_FAILED')
+        if set(reply) != {'status', 'pid', 'sequence', 'sha256'} or reply['status'] != 'RECORDED':
+            raise ValueError('SOAK_READER_PROTOCOL')
+        scratch = self.directory.parent / 'report-copies/observation.json'
+        with os.fdopen(os.open(scratch, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
+            info = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid()
+                    or not 0 < info.st_size <= REPORT_BYTES):
+                raise ValueError('SOAK_READER_FILE')
+            data = stream.read(REPORT_BYTES + 1)
+        if len(data) > REPORT_BYTES or hashlib.sha256(data).hexdigest() != reply['sha256']:
+            raise ValueError('SOAK_READER_DIGEST')
+        report = json.loads(data)
+        if (report.get('accounting') != 'VERIFIED' or report.get('report_source') != 'PUBLISHED_DASHBOARD'
+                or report['publication']['publication_state'] != 'CURRENT'
+                or report['publication']['binding_sha256'] != fingerprint(self.binding)):
+            raise ValueError('SOAK_READER_UNVERIFIED')
+        if time.monotonic() - before > 15:
+            raise TimeoutError('SOAK_READER_TRANSPORT')
+        scratch.unlink()
+        record.update(pairs=sequence, max_pair_seconds=max(record['max_pair_seconds'], time.monotonic() - before))
+        return report
+
+
 def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recoveries=0,
         profile_opening_restore=False, qualification_contract=None, trial=None):
     if type(memory_limit_bytes) is not int or memory_limit_bytes not in (1024**3, 2 * 1024**3):
@@ -580,7 +740,7 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
 
         await original_loop(self, stop, **kwargs, reader=capture)
 
-    async def exercise():
+    async def exercise(reader):
         stop = asyncio.Event()
         args = owner, collector, policy_file, schema_file
         revision = connected.check(*args, clock_source=live_clock)[0]["owner_state"][
@@ -601,32 +761,18 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                 max_feed_recoveries=max_feed_recoveries,
             )
         )
-        app = create_app(
-            dashboard, binding, str(password), clock_source=live_clock, allow_degraded=True
-        )
+        if reader is None:
+            app = create_app(
+                dashboard, binding, str(password), clock_source=live_clock, allow_degraded=True
+            )
 
         def inspect():
             if (not metrics['report_reads'] and awaiting_initial_publication(
                     dashboard, binding, initial_publication, time.monotonic() - started[0])):
                 return None
-            with TestClient(app) as client:
-                client.auth = ("trader", PASSWORD)
-                response = client.get("/api/mixed")
-                if response.status_code != 200:
-                    failure = {"http_status": response.status_code}
-                    body = response.json()
-                    if isinstance(body, dict):
-                        if body.get("detail") == "Dashboard snapshot unavailable or not updating":
-                            failure["reason"] = "SNAPSHOT_GUARD_UNAVAILABLE"
-                        elif body.get("reason") == "STORED_EVIDENCE_UNAVAILABLE":
-                            failure["reason"] = "STORED_EVIDENCE_UNAVAILABLE"
-                    metrics["dashboard_failure"] = failure
-                    raise ValueError("SOAK_DASHBOARD_UNAVAILABLE")
-                if response.json().get("accounting") != "VERIFIED":
-                    raise ValueError("SOAK_ACCOUNTING_UNVERIFIED")
-            return reports.published_report(
-                dashboard, binding, BASE.isoformat(), expected_source=str(owner / 'options.db'),
-                expected_destination=str(dashboard), clock_source=live_clock)
+            if reader is not None:
+                return reader.inspect(started[0], metrics)
+            return published_pair(app, dashboard, binding, live_clock, metrics)
 
         next_report = 5
         diagnostic_complete = False
@@ -641,6 +787,12 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                                    and (value.get('cycle_timing') or {}).get('status') == 'COMPLETE')
 
         def finalize():
+            if reader is not None:
+                exited = reader.process.poll() is not None
+                reader.close()  # Reap before sampling child CPU and final memory.
+                metrics['reader_process']['reaped'] = True
+                if exited and not metrics.get('failure_evidence'):
+                    raise ValueError('SOAK_READER_EXITED')
             metrics["worker_window_cpu"] = cpu_window(cpu_start, cpu_sample(), cpu_count)
             metrics['worker_resource_window'] = resource_window(resource_start, resources())
             diagnostic()
@@ -650,6 +802,8 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                 if task.done():
                     await task
                     raise ValueError("SOAK_WORKER_STOPPED_EARLY")
+                if reader is not None and reader.process.poll() is not None:
+                    raise ValueError('SOAK_READER_EXITED')
                 sample = tree_sample(os.getpid())
                 metrics["children_reaped_count"] += sum(
                     child.returncode is not None for child in children
@@ -686,6 +840,11 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
                         next_report = elapsed + 30
                 save(output / "progress.json", metrics)
                 await asyncio.sleep(min(1, max(0, seconds - (time.monotonic() - started[0]))))
+        if reader is not None and not (
+            metrics['reader_process']['reaped'] and metrics['reader_process']['pairs']
+            == metrics['dashboard_reads'] == metrics['report_reads'] > 0
+        ):
+            raise ValueError('SOAK_READER_COVERAGE')
         metrics["elapsed_seconds"] = time.monotonic() - started[0]
         final = await asyncio.to_thread(
             reports.stopped_report, output, BASE.isoformat(), live_clock().isoformat(),
@@ -758,7 +917,9 @@ def run(output, seconds, seed_mib, *, memory_limit_bytes=1024**3, max_feed_recov
             patch.setattr("app.options.read_capture._collect_owned", forbidden)
             patch.setattr(entry_judgment, "run_entry_process", forbidden)
             patch.setattr(position_judgment, "run_position_process", management)
-            asyncio.run(exercise())
+            with (closing(ActivityReader(dashboard, binding, metrics)) if activity
+                  else nullcontext(None)) as reader:
+                asyncio.run(exercise(reader))
         metrics["status"] = "PASSED"
         metrics["wall_clock_full_duration"] = completed_duration(seconds, metrics['elapsed_seconds'])
     except BaseException as exc:
