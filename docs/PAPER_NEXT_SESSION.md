@@ -1,36 +1,31 @@
 # Current PAPER operator procedure
 
-December 18, 2026, New York. The [host comparison](PAPER_READER_CONTENTION_HOST_20261218.json)
-reproduced both shared timeouts. Both full-load split controls verified
-in under 0.8 seconds. The earlier [reporting](PAPER_REPORTING_CUTOFF_HOST_20261218.json)
-and [duration](PAPER_DURATION_R2_HOST_20261218.json) failures stand.
-Preserve the candidate, stopped workers, all earlier evidence and review hold.
+The [server receipt](PAPER_READER_R3_SCHEDULED_HOST_20261218.json) confirms
+**OFFLINE_SCHEDULED** for `trade-bot-follow-txlcy3pb-r3`. The server
+accepted the timer on December 18. It can activate no earlier than
+02:15:42 New York time on Saturday, December 19, 2026. Activation and
+both test results remain unconfirmed. Leave the timer and workers alone.
 
-## Reserve one offline follow with the separate reader
+## Check the existing R3 reservation
 
-Run this line once on the trade-bot server. Return the initial JSON,
-including the status command. Keep the terminal output private except for
-the receipt. [R3](PAPER_READER_FOLLOW_20261218.md) uses runtime `0126433`
-and the original pinned image. It checks the previous receipts and the
-current upgrade and storage windows before claiming a fresh directory.
-The operator checkout stays on its existing revision.
+Check around 08:45 New York time and return the JSON. The earliest
+possible finish is 08:20:12 before setup and verification. This command
+only reads the status of the reserved run.
 
 ```bash
-(set +x; set -euo pipefail; cd /opt/trade-bot-dashboard; h=0a2a497ec33cde2e3935290e8ed47691cbe48edb; d=/var/lib/trade-bot-paper-soak; exec 9<"$d"; flock -n 9; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; python3 -IB "$w/scripts/paper-follow.py" start --offline-only --after-duration-failure --checkout "$PWD" --candidate-evidence "$d/trade-bot-candidate-txlcy3pb" --image-id sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec)
+(cd /var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r3 && python3 -IB source/scripts/paper-follow.py status --evidence .)
 ```
 
-- `STARTED` means the controller was launched. `OFFLINE_SCHEDULED` means
-  the timer was accepted. Use the returned `earliest_start_ny`. The worker
-  checks the timer, shutdown state and available storage again.
-- `ALREADY_QUEUED` returns the existing reservation. Use its `check_command`.
-  For `LAUNCH_UNCONFIRMED`, inspect the same reservation. Keep any failure
-  output and stop. Do not create another attempt or clear evidence.
-- The 390-second reporting check needs both round trips, verified flat
-  accounting, matching dashboard and report reads and a clean reader exit.
-  Only a pass allows a fresh 21,480-second session with the same overlay.
-  No elapsed time or trades carry over from R2. A failed stage stops the run.
-- `OFFLINE_CHECKS_PASSED` with a fresh `verified_offline` result is the
-  offline stopping point. Review the results before later release gates.
+- `OFFLINE_SCHEDULED` means the timer is waiting. `RUNNING` means the
+  controller is active. Check `active_stage` and `current` for progress.
+- [R3](PAPER_READER_FOLLOW_20261218.md) rechecks maintenance, the original
+  candidate and both earlier attempts. The 390-second reporting test must
+  verify two round trips, flat accounting, paired reads and reader shutdown
+  before the full 21,480-second duration test can start.
+- `OFFLINE_CHECKS_PASSED` requires a fresh `verified_offline` result.
+  Stop for review before later release gates. For any failure, interruption
+  or incomplete evidence, preserve the output and all workers. Do not
+  repeat the launch or delete earlier evidence.
 
 Keep daily PAPER paused, LIVE disabled, enrollment unchanged and the
 $1,000 PAPER balance, $1 daily and $5 total AI budgets and risk limits

@@ -25,8 +25,10 @@ met the decision criterion on the original terminal display. Both
 continuous shared loads failed the stored read. Both split controls
 verified in under 0.8 seconds. The original exception remains unknown.
 
-Use [R3](PAPER_READER_FOLLOW_20261218.md) `0a2a497` once via the
-[operator page](PAPER_NEXT_SESSION.md). Reverify the retained candidate
+The [R3 timer](PAPER_READER_R3_SCHEDULED_HOST_20261218.json) was accepted
+for [helper `0a2a497`](PAPER_READER_FOLLOW_20261218.md). Earliest activation
+is 02:15:42 Eastern on December 19. Use the [operator page](PAPER_NEXT_SESSION.md)
+to inspect that reservation only. The controller rechecks the candidate
 and both earlier attempts. Require fresh 390-second reporting with
 the same isolated reader used for duration, both completed round trips
 and stopped accounting. Advance only on verified success to the full

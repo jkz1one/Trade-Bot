@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.330. December 18, 2026, New York. Acceptance still requires a
+Version 1.331. December 18, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -51,10 +51,12 @@ On the same R2 terminal publication, the [host comparison](PAPER_READER_CONTENTI
 reproduced both full-duty shared timeouts at the signed display digest.
 The two full-duty split controls verified in 0.784 and 0.685 seconds.
 This supports reader isolation. The original exception remains unknown.
-[Follow R3](PAPER_READER_FOLLOW_20261218.md) `0a2a497` is ready for one
-offline reservation using the [operator procedure](PAPER_NEXT_SESSION.md).
-Recheck the candidate, both earlier failures and new reporting proof
-before the full uninterrupted session. Host launch and results are pending.
+[Follow R3](PAPER_READER_FOLLOW_20261218.md) `0a2a497` is
+[scheduled offline](PAPER_READER_R3_SCHEDULED_HOST_20261218.json).
+The timer allows activation from 02:15:42 Eastern on December 19 after
+the upgrade window. The worker must recheck maintenance and earlier
+evidence. Activation, fresh reporting and duration remain unconfirmed.
+Use the [status procedure](PAPER_NEXT_SESSION.md) on the same reservation.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 showed 10.94 GiB available and projected 4.94 GiB after planned growth,
@@ -177,7 +179,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The [corrected follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting and stopped during duration. The [comparison](PAPER_READER_CONTENTION_HOST_20261218.json) supports a fresh offline probe and conditional duration with the separate reader. Keep the earlier failed `7ujqcjsv` and its child evidence. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The [corrected follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting and stopped during duration. [R3](PAPER_READER_R3_SCHEDULED_HOST_20261218.json) is scheduled. Read its status only. Keep the earlier failed `7ujqcjsv` and its child evidence. |
 | Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [390-second check](PAPER_DURATION_R2_HOST_20261218.json) passed on the host. The longer workload failed a dashboard read. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. Duration and broader qualification remain pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
