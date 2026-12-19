@@ -34,6 +34,7 @@
   ],
   "active_stage": "duration",
   "offline_only": true,
+  "prior_reporting_sha256": "419149a49b8f4976f91969ae34ff9855d82efb7b55f846d4069ccd89048ffaab",
   "controller_timeout_seconds": 33780,
   "created_at": "2026-12-18T14:31:09.776396+00:00",
   "updated_at": "2026-12-18T19:16:31.620813+00:00",

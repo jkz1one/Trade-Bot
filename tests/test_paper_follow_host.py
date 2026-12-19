@@ -236,7 +236,8 @@ def test_offline_launch_refuses_provider_or_unfinished_candidate(queued):
 
 
 @pytest.mark.parametrize('options', [[], ['--offline-only', '--provider-session', '2026-12-18'],
-                                     ['--offline-only', '--release-today'], ['--off'], ['--release']])
+                                     ['--offline-only', '--release-today'], ['--off'], ['--release'],
+                                     ['--offline-only', '--after-reporting-failure', '--after-duration-failure']])
 def test_start_cli_refuses_missing_mixed_or_abbreviated_scope_before_host_access(tmp_path, options):
     call = [sys.executable, '-IB', m.__file__, 'start', '--checkout', str(tmp_path),
             '--candidate-evidence', str(tmp_path), '--image-id', 'sha256:' + 'a' * 64, *options]
@@ -912,9 +913,12 @@ def test_prior_writer_and_changed_claim_cannot_launch(failed_report, monkeypatch
         m.worker(f.next, offline_only=True)
 
 
-def test_corrected_probe_reverifies_candidate_then_duration_and_old_failure(failed_report, monkeypatch):
-    f = failed_report
+@pytest.mark.parametrize('scenario', ['r2', 'r3', 'failed-entry', 'failed-duration', 'prior-drift', 'handoff-drift'])
+def test_corrected_probe_reverifies_candidate_then_duration_and_old_failure(request, monkeypatch, scenario):
+    f = request.getfixturevalue('failed_report' if scenario == 'r2' else 'failed_duration')
     f.retry()
+    if scenario == 'prior-drift':
+        m.host.save(f.duration / 'data/run/summary.json', {'status': 'changed'})
     monkeypatch.setattr(m, 'ROOT', f.next/'source')
     monkeypatch.setattr(m.candidate, 'source_identity',
                         lambda p: f.initial['release'] if p == f.run / 'runtime' else 'd' * 40)
@@ -947,6 +951,12 @@ def test_corrected_probe_reverifies_candidate_then_duration_and_old_failure(fail
         progress = dict(execution=dict(completed_round_trips=2 if profile == 'entry' else 6),
                         elapsed_seconds=seconds, final_accounting='VERIFIED_FLAT',
                         activity_evidence={'running_report': {'exit_margin_seconds': 55}})
+        if scenario != 'r2':
+            progress.update({k: f.reader[k] for k in ('reader_process', 'dashboard_reads', 'report_reads')})
+            if scenario == 'failed-' + profile:
+                progress['reader_process']['reaped'] = False
+            if scenario == 'handoff-drift':
+                m.host.save(f.duration / 'data/run/summary.json', {'status': 'changed'})
         m.host.save(folder/'data/run/progress.json', progress)
         m.host.save(folder/'data/run/summary.json', {'cgroup_memory': {'peak_bytes': 123}})
         return dict(status='ENTRY_GATE_PASSED' if profile == 'entry' else 'PASSED', progress=progress)
@@ -956,13 +966,216 @@ def test_corrected_probe_reverifies_candidate_then_duration_and_old_failure(fail
     monkeypatch.setattr(m.candidate, 'wait_soak', wait)
     monkeypatch.setattr(m.gate, 'start', lambda *a, **kw: pytest.fail('unrequested release'))
     monkeypatch.setattr(m.gate, 'duration_evidence', lambda *a, **kw: proof)
-    assert m.worker(f.next, offline_only=True)['status'] == m.OFFLINE_PASS
+    result = m.worker(f.next, offline_only=True)
+    if scenario in ('failed-entry', 'failed-duration', 'prior-drift', 'handoff-drift'):
+        assert result['status'] == 'FAILED'
+        if scenario.endswith('-drift'):
+            assert calls == ([] if scenario == 'prior-drift' else ['verify-candidate', 'entry'])
+            assert result['reason'] == 'PRIOR_DURATION_CHANGED'
+        else:
+            assert result['reason'] == 'SEPARATE_READER_PROOF_REQUIRED'
+            assert calls == ['verify-candidate', 'entry'] + (['duration'] if scenario == 'failed-duration' else [])
+        assert m.gate.read(f.next / 'follow.json') == result
+        return
+    assert result['status'] == m.OFFLINE_PASS
     assert calls == ['verify-candidate', 'entry', 'duration']
     measured = m.status(f.next)['verified_offline']
     assert measured['reporting']['elapsed_seconds'] == 390
     assert measured['reporting']['running_report']['exit_margin_seconds'] == 55
     assert measured['duration']['elapsed_seconds'] == 21480
+    if scenario == 'r3':
+        for stage in ('reporting', 'duration'):
+            assert measured[stage]['reader_process'] == f.reader['reader_process']
+        assert proof['reporting_evidence'] != str(f.report) and proof['duration_evidence'] != str(f.duration)
+        progress = Path(proof['duration_evidence']) / 'data/run/progress.json'
+        original = m.gate.read(progress)
+        m.host.save(progress, original | {'reader_process': original['reader_process'] | {'pid': 555}})
+        assert m.status(f.next)['status'] == 'INCOMPLETE'
+        m.host.save(progress, original)
+        assert m.status(f.next)['status'] == m.OFFLINE_PASS
     with pytest.raises(ValueError, match='NO_REPLAY'):
         m.worker(f.next, offline_only=True)
     m.host.save(f.prior, f.record() | {'active_stage': 'duration'})
     assert m.status(f.next)['status'] == 'INCOMPLETE'
+
+
+@pytest.fixture
+def failed_duration(failed_report, monkeypatch):
+    """Rebuild the retained chain under a temporary root. Keep the real stopped diagnostic."""
+    f = failed_report
+    f.r2 = f.next
+    f.next = f.output.with_name(f.output.name + '-r3')
+    f.r2.mkdir()
+    (f.r2 / 'controller.lock').touch()
+    f.report = m.host.EVIDENCE / ('trade-bot-offline-soak-' + 'a'*12 + '-4fzepdcv')
+    f.duration = m.host.EVIDENCE / ('trade-bot-offline-soak-' + 'a'*12 + '-64zo93zh')
+    doc = 'docs/PAPER_DURATION_R2_HOST_20261218.json'
+    pin = m.gate.read(m.ROOT / doc)
+    pin.update(evidence_directory=str(f.r2), candidate_evidence=str(f.run),
+               unit='trade-bot-release-gate-nkxb6ltu-r2.service', candidate_helper_release='c'*40,
+               reporting_evidence=str(f.report), duration_evidence=str(f.duration),
+               release=f.initial['release'], image_id=f.initial['image_id'])
+    record = {k: v for k, v in pin.items() if k not in ('source', 'current', 'evidence_directory')}
+    record.update(m.gate.BOUNDARIES, checkout=str(f.checkout), runtime_checkout=str(f.run / 'runtime'))
+    pin['prior_reporting_sha256'] = record['prior_reporting_sha256'] = m.prior_reporting_failure('nkxb6ltu', record)
+    f.reader = m.gate.read(m.ROOT / 'docs/PAPER_READER_CONTENTION_LOCAL_20261218.json')['installed_reporting']['progress']
+    f.helper = m.host.EVIDENCE / 'helper'
+    (f.helper / 'docs').mkdir(parents=True)
+    m.host.save(f.helper / doc, pin)
+    m.host.save(f.r2 / 'follow.json', record)
+    for stage, folder in [('entry', f.report), ('duration', f.duration)]:
+        root = folder / 'data/run'
+        root.mkdir(parents=True)
+        receipt = dict(version='paper-soak-host-v4', name=folder.name, data=str(folder / 'data'),
+                       profile=stage, activity_profile=m.host.ACTIVITY_PROFILE,
+                       resources=m.host.resources.limits(m.host.resources.PAPER),
+                       harness={'release': pin['helper_release']}, synthetic=True, live_enabled=False,
+                       **{k: record[k] for k in ('release', 'image_id', 'helper_release', 'checkout')})
+        if stage == 'entry':
+            m.host.save(root / 'progress.json', {'execution': record['stages'][1]['execution']})
+            m.host.save(root / 'summary.json', {'status': 'PASSED'})
+        else:
+            receipt['duration_prerequisites'] = dict(candidate=str(f.run), reporting=str(f.report),
+                reporting_sha256=m.host.digest(m.gate.read(f.report / 'host.json')))
+            m.host.save(root / 'progress.json', pin['current']['progress'])
+            m.host.save(root / 'summary.json', {'status': 'FAILED', 'child_exit_code': 1})
+        m.host.save(folder / 'host.json', receipt)
+
+    f.seals = []
+    f.worker = dict(Status='exited', Running=False, ExitCode=1, OOMKilled=False)
+    def stopped(folder):
+        assert folder == f.duration
+        return dict(pin['current'], progress=m.gate.read(folder / 'data/run/progress.json'), worker=f.worker,
+                    session_report=dict(source='latest-report.json', status='UNAVAILABLE'), restart_count=0,
+                    memory_pressure={}, retained_incidents=dict(status='STORED_EVENTS_READ'),
+                    worker_resource_window=None, failure_evidence=[])
+
+    def seal(receipt):
+        assert receipt == m.gate.read(f.duration / 'host.json')
+        f.seals.append(receipt)
+
+    original = m.host.command
+    def command(args):
+        value = original(args)
+        if args[0] == 'git' and args[3] == 'worktree':
+            (f.next / 'source/docs').mkdir()
+            m.host.save(f.next / 'source' / doc, pin)
+        return value
+
+    monkeypatch.setattr(m, 'ROOT', f.helper)
+    monkeypatch.setattr(m.host, 'status', stopped)
+    monkeypatch.setattr(m.host, 'verify_duration_prerequisites', seal)
+    monkeypatch.setattr(m.host, 'command', command)
+    f.retry = lambda: m.start(f.checkout, f.run, f.initial['image_id'],
+                              offline_only=True, after_duration_failure=True)
+    return f
+
+
+@pytest.mark.parametrize('mode', ['now', 'delayed', 'lost'])
+def test_reader_follow_is_one_offline_reservation(failed_duration, mode):
+    f = failed_duration
+    earlier = {p: p.read_bytes() for d in (f.output, f.r2, f.report, f.duration) for p in d.rglob('*.json')}
+    f.lost_ack = mode == 'lost'
+    if mode == 'delayed':
+        f.next_upgrade = f.now + 900
+    launch = f.retry()
+    assert launch['status'] == {'lost': 'LAUNCH_UNCONFIRMED', 'now': 'STARTED', 'delayed': 'OFFLINE_SCHEDULED'}[mode]
+    assert launch['offline_only'] and launch['provider_session'] is None
+    assert f.retry()['status'] == 'ALREADY_QUEUED'
+    command, = f.launches
+    assert command[-3:] == ['offline-worker', '--evidence', str(f.next)]
+    unit = '--unit=trade-bot-release-gate-nkxb6ltu-r3'
+    if mode == 'delayed':
+        assert unit in command and '--on-active=2700s' in command
+    else:
+        assert unit + '.service' in command
+    assert f.seals and all(p.read_bytes() == data for p, data in earlier.items())
+
+
+@pytest.mark.parametrize('damage', ['busy', 'running', 'prior', 'scope', 'identity', 'reason', 'elapsed',
+                                    'exit', 'oom', 'link', 'execution', 'seal', 'race', 'helper', 'conflict'])
+def test_reader_follow_requires_exact_failure_chain(failed_duration, monkeypatch, damage):
+    f = failed_duration
+    def change(path, **changes):
+        m.host.save(path, m.gate.read(path) | changes)
+
+    if damage == 'busy':
+        with (f.r2 / 'controller.lock').open('rb') as lock:
+            m.fcntl.flock(lock, m.fcntl.LOCK_EX)
+            with pytest.raises(BlockingIOError):
+                f.retry()
+        assert not f.launches and not f.next.exists()
+        return
+    if damage == 'prior':
+        change(f.prior, updated_at='changed')
+    elif damage in ('scope', 'identity', 'helper'):
+        change(f.r2 / 'follow.json', **{'scope': {'provider_unit': 'x'}, 'identity': {'image_id': 'x'},
+                                      'helper': {'helper_release': 'd'*40}}[damage])
+    elif damage in ('running', 'exit', 'oom'):
+        f.worker.update({'running': {'Running': True}, 'exit': {'ExitCode': 0}, 'oom': {'OOMKilled': True}}[damage])
+    elif damage in ('reason', 'elapsed'):
+        change(f.duration / 'data/run/progress.json',
+               **({'dashboard_failure': {}} if damage == 'reason' else {'elapsed_seconds': 42}))
+    elif damage == 'link':
+        change(f.report / 'host.json', qualification_sha256='changed')
+    elif damage == 'execution':
+        change(f.report / 'data/run/progress.json', execution={})
+    elif damage in ('seal', 'race'):
+        def verify(receipt):
+            if damage == 'seal':
+                raise ValueError('DURATION_PREREQUISITES_CHANGED')
+            change(f.duration / 'data/run/summary.json', status='changed')
+        monkeypatch.setattr(m.host, 'verify_duration_prerequisites', verify)
+    with pytest.raises(ValueError):
+        if damage == 'conflict':
+            m.start(f.checkout, f.run, f.initial['image_id'], offline_only=True,
+                    after_reporting_failure=True, after_duration_failure=True)
+        else:
+            f.retry()
+    assert not f.launches and not f.next.exists()
+
+
+@pytest.mark.parametrize('options', [{}, {'provider_session': '2026-12-21'}, {'offline_only': True, 'provider_session': '2026-12-21'}])
+def test_reader_follow_forbids_release(queued, options):
+    with pytest.raises(ValueError, match='OFFLINE'):
+        m.start(queued.checkout, queued.run, queued.initial['image_id'], after_duration_failure=True, **options)
+    assert not queued.launches
+
+
+@pytest.mark.parametrize('damage', ['missing', 'shared', 'pid', 'shutdown', 'zero', 'mismatch',
+                                    'startup', 'transport', 'nan', 'failure'])
+def test_reader_coverage_requires_complete_measurements(failed_duration, damage):
+    progress = failed_duration.reader
+    reader = progress['reader_process']
+    assert m.verified_reader(progress) == reader
+    if damage == 'missing':
+        del progress['reader_process']
+    elif damage == 'mismatch':
+        progress['report_reads'] -= 1
+    elif damage == 'failure':
+        progress['observer_failure'] = {'error_class': 'ValueError'}
+    else:
+        reader.update({'shared': {'pid': reader['owner_pid']}, 'pid': {'pid': True}, 'shutdown': {'reaped': 1},
+                       'zero': {'pairs': 0}, 'startup': {'startup_seconds': 11}, 'transport': {'max_pair_seconds': 16},
+                       'nan': {'max_pair_seconds': float('nan')}}[damage])
+    with pytest.raises(ValueError, match='READER_PROOF'):
+        m.verified_reader(progress)
+
+
+def test_reader_follow_failure_returns_only_safe_frames(failed_duration, monkeypatch):
+    f = failed_duration
+    f.retry()
+    monkeypatch.setattr(m, 'ROOT', f.next / 'source')
+    path = f.next / 'follow.json'
+    m.host.save(path, m.gate.read(path) | dict(status='FAILED', active_stage='duration', duration_evidence=str(f.duration)))
+    raw = f.duration / 'data/run/progress.json'
+    frame = {'file': 'app/mixed/dashboard_projection.py', 'line': 94}
+    failure = dict(error_class='OperationalError', message='private text', frames=[frame, {'file': '/private', 'line': 3}])
+    m.host.save(raw, {'reader_failure': failure, 'observer_failure': failure})
+    monkeypatch.setattr(m.host, 'status', lambda p: {'status': 'FAILED', 'progress': {'status': 'FAILED'}})
+    current = m.status(f.next)['current']
+    assert 'private' not in str(current)
+    assert current['progress']['observer_failure']['frames'] == [frame]
+    assert current['progress']['reader_failure']['error_class'] == 'OperationalError'
+    raw.unlink()
+    assert m.status(f.next)['current']['status'] == 'FAILED'
