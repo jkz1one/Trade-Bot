@@ -1,36 +1,39 @@
 # Current PAPER operator procedure
 
-December 18, 2026, New York. The original bounded checks and R2 reporting
-passed. The [R2 duration failure](PAPER_DURATION_R2_HOST_20261218.json)
-stands. The [stopped check](PAPER_DURATION_R2_READER_HOST_20261218.json)
-found 545 successful dashboard and report pairs, five completed round
-trips and no open positions on the later display. Local tests reproduced
-the 503 under sustained shared Python work. The original exception is
-unknown. Keep the original worker and evidence.
+December 18, 2026, New York. The [host comparison](PAPER_READER_CONTENTION_HOST_20261218.json)
+reproduced both shared timeouts. Both full-load split controls verified
+in under 0.8 seconds. The earlier [reporting](PAPER_REPORTING_CUTOFF_HOST_20261218.json)
+and [duration](PAPER_DURATION_R2_HOST_20261218.json) failures stand.
+Preserve the candidate, stopped workers, all earlier evidence and review hold.
 
-## Compare the readers on the retained display once
+## Reserve one offline follow with the separate reader
 
-Run the following line on the trade-bot server and return its JSON. The
-[comparison](PAPER_READER_CONTENTION_20261218.md) is a bounded diagnostic
-on a read-only copy in the original local image. It pins the terminal
-publication and checks two idle controls and eight requests with competing
-synthetic work. The helper has a 45-second internal limit. There is no
-session, model call or trading worker start. It can intentionally reproduce
-a 503 during the test. A failed control stops the comparison.
+Run this line once on the trade-bot server. Return the initial JSON,
+including the status command. Keep the terminal output private except for
+the receipt. [R3](PAPER_READER_FOLLOW_20261218.md) uses runtime `0126433`
+and the original pinned image. It checks the previous receipts and the
+current upgrade and storage windows before claiming a fresh directory.
+The operator checkout stays on its existing revision.
 
 ```bash
-(set +x; set -euo pipefail; cd /opt/trade-bot-dashboard; h=c753b9d2e8c5f2174e9e7727f0e0f1c59e7ded70; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; python3 -IB "$w/scripts/paper-dashboard-check.py" --compare)
+(set +x; set -euo pipefail; cd /opt/trade-bot-dashboard; h=0a2a497ec33cde2e3935290e8ed47691cbe48edb; d=/var/lib/trade-bot-paper-soak; exec 9<"$d"; flock -n 9; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; python3 -IB "$w/scripts/paper-follow.py" start --offline-only --after-duration-failure --checkout "$PWD" --candidate-evidence "$d/trade-bot-candidate-txlcy3pb" --image-id sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec)
 ```
 
-`SHARED_ONLY_DEADLINE_REPRODUCED` supports the process change. It cannot
-prove the exact historical cause or qualify a session. Review the output
-before any new run. For `STOPPED` or `INCONCLUSIVE`, investigate the
-results before changing the test or resource allowance. A new harness
-requires a new reporting proof and an uninterrupted 21,480-second test
-with matching inputs.
+- `STARTED` means the controller was launched. `OFFLINE_SCHEDULED` means
+  the timer was accepted. Use the returned `earliest_start_ny`. The worker
+  checks the timer, shutdown state and available storage again.
+- `ALREADY_QUEUED` returns the existing reservation. Use its `check_command`.
+  For `LAUNCH_UNCONFIRMED`, inspect the same reservation. Keep any failure
+  output and stop. Do not create another attempt or clear evidence.
+- The 390-second reporting check needs both round trips, verified flat
+  accounting, matching dashboard and report reads and a clean reader exit.
+  Only a pass allows a fresh 21,480-second session with the same overlay.
+  No elapsed time or trades carry over from R2. A failed stage stops the run.
+- `OFFLINE_CHECKS_PASSED` with a fresh `verified_offline` result is the
+  offline stopping point. Review the results before later release gates.
 
-Keep the scheduler paused, review hold, original enrollment, $1,000 PAPER
-balance, $1 daily and $5 total AI budgets and risk controls. No deployment,
-provider calls, broker writes, credential or OS changes, daily resumption
-or LIVE activity. [Prior authentication findings](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
+Keep daily PAPER paused, LIVE disabled, enrollment unchanged and the
+$1,000 PAPER balance, $1 daily and $5 total AI budgets and risk limits
+intact. No deployment, provider calls, broker writes or OS changes.
+[Prior authentication findings](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
 remain open before connected work. Keep provisioning secrets private.

@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 18 • verify reader isolation under load
+## Current work on December 18 • qualify reporting and duration with a separate reader
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -20,16 +20,19 @@ Two [controlled comparisons](PAPER_READER_CONTENTION_20261218.md)
 reproduced the error locally under shared Python load and preserved
 verified responses under separate-process load. The revised activity
 fixture separates both authenticated reads and financial reporting from
-the owner. The [operator page](PAPER_NEXT_SESSION.md) calls for a short
-comparison on the original stopped display with unchanged limits.
-If the shared deadline failure recurs with verified split controls,
-review that result before a fresh reporting proof on the verified
-candidate image. If the result is inconclusive or a control fails,
-address the observed difference first. Preserve the earlier reporting
-result as evidence for its original harness. A new harness requires
-its own matching reporting and duration results. Keep both failures,
-the original candidate, the uninterrupted duration requirement and all
-subsequent release gates.
+the owner. The [server comparison](PAPER_READER_CONTENTION_HOST_20261218.json)
+met the decision criterion on the original terminal display. Both
+continuous shared loads failed the stored read. Both split controls
+verified in under 0.8 seconds. The original exception remains unknown.
+
+Use [R3](PAPER_READER_FOLLOW_20261218.md) `0a2a497` once via the
+[operator page](PAPER_NEXT_SESSION.md). Reverify the retained candidate
+and both earlier attempts. Require fresh 390-second reporting with
+the same isolated reader used for duration, both completed round trips
+and stopped accounting. Advance only on verified success to the full
+21,480 seconds on that image and harness. Keep both failures and all
+subsequent release gates. Stop on any failure or at verified offline
+completion. Host results are pending.
 
 ### Prior sequence through the failed follow
 
