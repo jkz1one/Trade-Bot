@@ -117,8 +117,8 @@ def _contract_metadata(metadata):
 def _compatible_contract(metadata):
     """Compare the reviewed consumer shapes without changing saved schemas.
 
-    Optional scalar metadata beside results and the reviewed redundant equity
-    result symbol are supported. All other fields/constraints remain exact.
+    Support optional scalar metadata, the reviewed redundant equity symbol
+    and the equity missing-symbol list. All other constraints remain exact.
     Responses still validate against their original discovered schema; equity
     mapping also requires the result symbol to agree with the nested quote.
     """
@@ -128,13 +128,20 @@ def _compatible_contract(metadata):
         try:
             data = candidate[name]['outputSchema']['properties']['data']
             expected = original['outputSchema']['properties']['data']
+            properties = data['properties']
             if name == 'get_equity_quotes':
-                row = data['properties']['results']['items']
+                # Only the comparison copy loses this optional field. Reserve its
+                # name even for scalars because it affects quote availability.
+                if 'not_found' in properties:
+                    if (properties['not_found'] != {'type': ['null', 'array'], 'items': {'type': 'string'}}
+                            or 'not_found' in data.get('required', [])):
+                        return False
+                    del properties['not_found']
+                row = properties['results']['items']
                 if (row['properties'].get('symbol') == {'type': 'string'}
                         and row.get('required') == ['symbol', 'quote']):
                     del row['properties']['symbol']
                     row['required'] = expected['properties']['results']['items']['required']
-            properties = data['properties']
             for field in properties.keys() - expected['properties'].keys():
                 value = properties[field]
                 if (re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,63}', field)

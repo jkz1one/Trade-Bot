@@ -86,6 +86,8 @@ def exact_rows(rows, expected, key):
 
 
 def quote_rows(data, expected, key):
+    if key == "symbol" and data.get("not_found"):
+        raise ValueError("Equity symbol reported missing")
     rows = data["results"]
     if not isinstance(rows, list) or any(
         not isinstance(row, dict) or not isinstance(row.get("quote"), dict) for row in rows

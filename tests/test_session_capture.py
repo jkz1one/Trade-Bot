@@ -12,6 +12,7 @@ from test_read_schema_contract import (
     date_and_chain_schemas as date_and_chain_schemas,  # noqa: PLC0414
     future_description_schemas as future_description_schemas,  # noqa: PLC0414
     notice_schemas as notice_schemas,  # noqa: PLC0414
+    quote_not_found_schemas as quote_not_found_schemas,  # noqa: PLC0414
     quote_symbol_schemas as quote_symbol_schemas,  # noqa: PLC0414
     equity_row,
 )
@@ -95,7 +96,8 @@ def context(captures):
 
 @pytest.mark.parametrize("future_quote", [False, True])
 @pytest.mark.parametrize("revision", [None, "interval_description_schemas", "date_and_chain_schemas",
-                                      "bar_limit_schemas", "future_description_schemas", "quote_symbol_schemas"])
+                                      "bar_limit_schemas", "future_description_schemas", "quote_symbol_schemas",
+                                      "quote_not_found_schemas"])
 def test_capture_sequence_produces_reviewable_symbol_catalog(
         captures, future_quote, revision, request):
     if revision:
@@ -149,6 +151,36 @@ def test_context_refuses_ambiguous_or_missing_inputs(captures, problem):
     else:
         observations[1]["completed"] = False
     with pytest.raises(ValueError):
+        contract_plan(value, date(2026, 10, 28))
+
+
+@pytest.mark.parametrize('missing', [None, [], ['SPY']])
+def test_equity_missing_reports_control_input_probe(
+        tmp_path, captures, schemas, quote_not_found_schemas, missing):
+    from test_feed_readiness import run, setup
+
+    def observed(result):
+        data = result.observations[1]['raw']['structuredContent']['data']
+        data['results'] = [equity_row(quote_not_found_schemas, r['quote']) for r in data['results']]
+        data['not_found'] = missing
+        return result.model_copy(update={'schemas': quote_not_found_schemas})
+
+    report, calls, _ = run(tmp_path, setup(captures)[0], schemas, change=observed)
+    if missing:
+        assert report['status'] == 'INPUTS_UNAVAILABLE'
+        assert len(calls) == 1 and report['usable_samples'] == 0
+        assert any(issue.endswith(':NATIVE_MAPPING_REJECTED') for issue in report['samples'][0]['issues'])
+    else:
+        assert report['status'] == 'INPUTS_OBSERVED'
+        assert len(calls) == report['usable_samples'] == 3
+    assert report['model_calls'] == report['orders_submitted'] == 0
+
+
+def test_context_refuses_not_found_despite_both_quotes(captures, quote_not_found_schemas):
+    captures[0]['result']['schemas'] = quote_not_found_schemas.model_dump(mode='json')
+    value = context(captures)
+    value['result']['observations'][0]['raw']['structuredContent']['data']['not_found'] = ['SPY']
+    with pytest.raises(ValueError, match='reported missing'):
         contract_plan(value, date(2026, 10, 28))
 
 

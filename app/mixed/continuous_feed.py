@@ -451,6 +451,15 @@ def available_quotes(schemas, call, raw, *, issues):
         else ("instrument_ids", "instrument_id")
     )
     expected = call.arguments[field]
+    missing = ()
+    if field == "symbols" and data.get("not_found"):
+        missing = data["not_found"]
+        if (len(missing) > len(expected) or len(set(missing)) != len(missing)
+                or any(symbol not in expected for symbol in missing)):
+            raise ValueError("Unexpected or duplicate missing equity symbol")
+        # Each synthetic single-symbol response below contains only a verified
+        # peer. Do not forward batch omissions into that peer's strict mapper.
+        data = {k: v for k, v in data.items() if k != "not_found"}
     found = {}
     for row in data["results"] or []:
         if not isinstance(row, dict) or not isinstance(row.get("quote"), dict):
@@ -463,6 +472,9 @@ def available_quotes(schemas, call, raw, *, issues):
     for identity in expected:
         if identity not in found:
             issues.append("MISSING_QUOTE:" + identity)
+            continue
+        if identity in missing:
+            issues.append("UNUSABLE_EQUITY:" + identity)
             continue
         one = ReadSample(label=call.label, tool=call.tool, arguments={field: [identity]})
         sliced = {

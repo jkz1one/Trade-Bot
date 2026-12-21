@@ -82,6 +82,21 @@ def quote_symbol_schemas(notice_schemas):
     return ReadSchemas.model_validate(value)
 
 
+@pytest.fixture
+def quote_not_found_schemas(quote_symbol_schemas):
+    # Use the reviewed history field to reconstruct the December 21 structure.
+    # Descriptions in this fixture are synthetic, not a raw provider receipt.
+    from app.options.read_gateway import schema_contract_digest
+    value = quote_symbol_schemas.model_dump()
+    tools = value['tools']
+    quotes = tools['get_equity_quotes']['outputSchema']['properties']['data']
+    history = tools['get_equity_historicals']['outputSchema']['properties']['data']
+    quotes['properties']['not_found'] = copy.deepcopy(history['properties']['not_found'])
+    value['sha256'] = schema_digest(tools)
+    assert schema_contract_digest(tools) == '14fcc6a7745ee3920709df5ad5f48d539ff4c47b4ccc54f2dcff503b7898524e'
+    return ReadSchemas.model_validate(value)
+
+
 def equity_row(schemas, quote):
     row = {'quote': quote}
     shape = schemas.tools['get_equity_quotes']['outputSchema']['properties']['data']['properties']['results']['items']
@@ -91,7 +106,8 @@ def equity_row(schemas, quote):
 
 
 REVISIONS = ['schemas' , 'description_schemas', 'interval_description_schemas', 'date_and_chain_schemas',
-             'bar_limit_schemas', 'future_description_schemas', 'notice_schemas', 'quote_symbol_schemas']
+             'bar_limit_schemas', 'future_description_schemas', 'notice_schemas', 'quote_symbol_schemas',
+             'quote_not_found_schemas']
 
 
 @pytest.fixture(params=REVISIONS[1:])
@@ -460,7 +476,64 @@ def test_equity_result_symbol_preserves_mapping_and_rejects_ambiguous_subjects(s
     assert new == before
 
 
-def test_conflicting_equity_result_is_excluded_while_healthy_protection_quotes_continue(tmp_path, schemas, quote_symbol_schemas):
+@pytest.mark.parametrize('damage', ['required', 'scalar', 'item_type', 'constraint', 'renamed', 'other_tool'])
+def test_not_found_exception_is_local_and_exact(schemas, quote_not_found_schemas, damage):
+    value = quote_not_found_schemas.model_dump()
+    tools = value['tools']
+    data = tools['get_equity_quotes']['outputSchema']['properties']['data']
+    field = data['properties']['not_found']
+    if damage == 'required':
+        data['required'].append('not_found')
+    elif damage == 'scalar':
+        data['properties']['not_found'] = {'type': 'string'}
+    elif damage == 'item_type':
+        field['items']['type'] = 'integer'
+    elif damage == 'constraint':
+        field['maxItems'] = 2
+    elif damage == 'renamed':
+        data['properties']['other'] = data['properties'].pop('not_found')
+    else:
+        tools['get_option_quotes']['outputSchema']['properties']['data']['properties']['not_found'] = field
+    value['sha256'] = schema_digest(tools)
+    assert not same_schema_contract(schemas, ReadSchemas.model_validate(value))
+
+
+@pytest.mark.parametrize('missing', [None, [], ['SPY'], ['QQQ', 'QQQ'], ['IWM'], [1], 'SPY'])
+def test_strict_equity_coverage_requires_no_negative_reports(quote_not_found_schemas, missing):
+    from jsonschema.exceptions import ValidationError
+    from test_robinhood_read_mapping import AT, call, envelope, equity
+    from app.options.read_mapping import equity_quotes
+
+    request = call('get_equity_quotes', symbols=['SPY', 'QQQ'])
+    raw = envelope([equity_row(quote_not_found_schemas, equity(s)) for s in ('SPY', 'QQQ')])
+    raw['structuredContent']['data']['not_found'] = missing
+    before = copy.deepcopy(raw)
+    def mapped():
+        return equity_quotes(quote_not_found_schemas, request, raw, received_at=AT + timedelta(seconds=2))
+    if missing in (None, []):
+        assert [q.symbol for q in mapped()] == ['SPY', 'QQQ']
+    else:
+        with pytest.raises(ValidationError if missing in ([1], 'SPY') else ValueError):
+            mapped()
+    assert raw == before
+
+
+@pytest.mark.parametrize('missing', [['QQQ', 'QQQ'], ['IWM']])
+def test_partial_equity_rejects_bad_missing_subjects(quote_not_found_schemas, missing):
+    from test_robinhood_read_mapping import call, envelope
+    from app.mixed.continuous_feed import available_quotes
+
+    request = call('get_equity_quotes', symbols=['SPY', 'QQQ'])
+    raw = envelope([])
+    raw['structuredContent']['data']['not_found'] = missing
+    with pytest.raises(ValueError, match='missing equity'):
+        available_quotes(quote_not_found_schemas, request, raw, issues=[])
+
+
+@pytest.mark.parametrize('case', ['mismatch', 'absent', 'contradiction'])
+def test_conflicting_equity_result_is_excluded_while_healthy_protection_quotes_continue(
+        tmp_path, schemas, quote_symbol_schemas, quote_not_found_schemas, case):
+    actual = quote_symbol_schemas if case == 'mismatch' else quote_not_found_schemas
     from test_portfolio_feed import policy, reader
     from test_robinhood_read_mapping import AT, instrument
 
@@ -473,9 +546,14 @@ def test_conflicting_equity_result_is_excluded_while_healthy_protection_quotes_c
         for row in result.observations:
             if row['tool'] == 'get_equity_quotes':
                 data = row['raw']['structuredContent']['data']
-                data['results'] = [equity_row(quote_symbol_schemas, item['quote']) for item in data['results']]
-                data['results'][0]['symbol'] = 'UNREQUESTED'
-        return result.model_copy(update={'schemas': quote_symbol_schemas})
+                data['results'] = [equity_row(actual, item['quote']) for item in data['results']]
+                if case == 'mismatch':
+                    data['results'][0]['symbol'] = 'UNREQUESTED'
+                else:
+                    data['not_found'] = ['SPY']
+                    if case == 'absent':
+                        data['results'].pop(0)
+        return result.model_copy(update={'schemas': actual})
     feed = ContinuousFeed(tmp_path/'feed', p, schemas, create=True)
     try:
         result = asyncio.run(feed.tick(now=AT, held=(p.stocks[0], instrument()), reader=capture))
@@ -484,9 +562,15 @@ def test_conflicting_equity_result_is_excluded_while_healthy_protection_quotes_c
         assert [q.symbol for q in packet.frame.underlyings] == ['QQQ']
         assert [s.quote.instrument.symbol for s in packet.frame.stocks] == ['QQQ']
         assert packet.frame.held_quotes[0].instrument == instrument()
-        assert 'UNUSABLE_EQUITY:SPY' in packet.coverage_issues
+        issue = 'MISSING_QUOTE:SPY' if case == 'absent' else 'UNUSABLE_EQUITY:SPY'
+        assert issue in packet.coverage_issues
         raw = json.loads(feed.db.execute('SELECT raw_json FROM attempts WHERE sequence=1').fetchone()[0])
-        assert raw['observations'][0]['raw']['structuredContent']['data']['results'][0]['symbol'] == 'UNREQUESTED'
+        data = raw['observations'][0]['raw']['structuredContent']['data']
+        if case == 'mismatch':
+            assert data['results'][0]['symbol'] == 'UNREQUESTED'
+        else:
+            assert data['not_found'] == ['SPY']
+            assert len(data['results']) == (1 if case == 'absent' else 2)
         assert feed.schemas == schemas
     finally:
         feed.close()
