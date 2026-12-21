@@ -1,0 +1,203 @@
+{
+  "source": "OPERATOR_SUPPLIED_FOLLOW_STATUS",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r3",
+  "version": "paper-follow-v1",
+  "helper_release": "0a2a497ec33cde2e3935290e8ed47691cbe48edb",
+  "candidate_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb",
+  "candidate_helper_release": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+  "candidate_artifact_selection": "PINNED_IMAGE",
+  "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+  "unit": "trade-bot-release-gate-txlcy3pb-r3.service",
+  "provider_session": null,
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "trading_ready": false,
+  "connected_health": "UNVERIFIED",
+  "paused_installation_only": true,
+  "enrollment_modified": false,
+  "status": "FAILED",
+  "stages": [
+    {
+      "stage": "candidate",
+      "status": "BOUNDED_CHECKS_PASSED"
+    },
+    {
+      "stage": "reporting",
+      "status": "ENTRY_GATE_PASSED",
+      "execution": {
+        "status": "RECORDED",
+        "entry_fills": 2,
+        "exit_fills": 2,
+        "completed_round_trips": 2,
+        "carry_in_exits": 0
+      },
+      "reader_process": {
+        "pid": 13,
+        "owner_pid": 8,
+        "pairs": 13,
+        "reaped": true,
+        "startup_seconds": 6.206617476884276,
+        "max_pair_seconds": 0.3051565510686487
+      }
+    }
+  ],
+  "active_stage": "duration",
+  "offline_only": true,
+  "controller_timeout_seconds": 33780,
+  "created_at": "2026-12-19T04:48:15.511698+00:00",
+  "updated_at": "2026-12-19T13:22:49.209969+00:00",
+  "reporting_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-kgs0jxxi",
+  "duration_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-_0hdkdkv",
+  "error_class": "ValueError",
+  "reason": "TERMINAL_VERIFIER_FAILED",
+  "current": {
+    "status": "INCOMPLETE",
+    "reason": "DETACHED_TELEMETRY_TERMINAL_PROOF_REQUIRED",
+    "planned_seconds": 21480,
+    "progress": {
+      "status": "PASSED",
+      "elapsed_seconds": 21483.571496841032,
+      "native_snapshot_calls": 11600,
+      "native_snapshot_failures": 0,
+      "native_snapshot_max_seconds": 0.3674786011688411,
+      "capture_attempts": 2146,
+      "peak_tree_rss_bytes": 929529856,
+      "source_database_bytes": 318984192,
+      "report_copy_storage": "EVIDENCE_DIRECTORY",
+      "decision_coverage": {
+        "expected": 72,
+        "evaluated": 72,
+        "coverage_percent": 100.0,
+        "unmeasured_slots": [],
+        "target_met": true
+      },
+      "execution": {
+        "status": "RECORDED",
+        "entry_fills": 6,
+        "exit_fills": 6,
+        "completed_round_trips": 6,
+        "carry_in_exits": 0
+      },
+      "final_accounting": "VERIFIED_FLAT",
+      "activity_evidence": {
+        "status": "VERIFIED",
+        "profile": "same-owner-targets-v2",
+        "entry_slots": [
+          0,
+          12,
+          24,
+          36,
+          48,
+          60
+        ],
+        "completed_round_trips": 6,
+        "storage_profile": "row-checkpoint-v1",
+        "counts": {
+          "execution_portfolio_orders": 12,
+          "execution_model_calls": 66,
+          "execution_snapshots": 11601,
+          "execution_events": 12090,
+          "execution_mixed_runtime_inputs": 2146,
+          "execution_option_runtime_slots": 78
+        },
+        "decision_coverage": {
+          "expected": 72,
+          "evaluated": 72,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        }
+      },
+      "fixture_entry_failure": null,
+      "dashboard_failure": null,
+      "failure_class": null,
+      "failure": null
+    },
+    "activity_input_check": {
+      "status": "ELIGIBLE_SYNTHETIC_SCHEDULE",
+      "scope": "SYNTHETIC_INPUT_SCHEDULE_ONLY",
+      "samples_checked": 12,
+      "failure_sample": null
+    }
+  },
+  "checkout": "/opt/trade-bot-dashboard",
+  "runtime_checkout": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb/runtime",
+  "prior_duration_sha256": "45eddec319c0d63850710810a49f0d075208d1e7474e269dc19527add9748e35",
+  "supported_strategy": "DEGEN",
+  "supported_universe": [
+    "SPY",
+    "QQQ"
+  ],
+  "upgrade_window": {
+    "observed_usec": 1797655695267496,
+    "next_upgrade_usec": 1797662742023416,
+    "delay_seconds": 8847,
+    "earliest_start_ny": "2026-12-19T02:15:42.267496-05:00"
+  },
+  "storage_forecasts": [
+    {
+      "observed_at": "2026-12-19T04:48:15.243865+00:00",
+      "stage": "reporting",
+      "status": "SCENARIO_FITS",
+      "available_bytes": 10681110528,
+      "available_inodes": 8273972,
+      "planned_growth_bytes": 6442450944,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 4238659584,
+      "projected_available_inodes": 8265780,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384
+    },
+    {
+      "observed_at": "2026-12-19T07:15:53.299534+00:00",
+      "stage": "reporting",
+      "status": "SCENARIO_FITS",
+      "available_bytes": 10692767744,
+      "available_inodes": 8273970,
+      "planned_growth_bytes": 6442450944,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 4250316800,
+      "projected_available_inodes": 8265778,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384
+    },
+    {
+      "observed_at": "2026-12-19T07:23:24.525882+00:00",
+      "stage": "duration",
+      "status": "SCENARIO_FITS",
+      "available_bytes": 10435993600,
+      "available_inodes": 8273846,
+      "planned_growth_bytes": 5905580032,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 4530413568,
+      "projected_available_inodes": 8265654,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384
+    }
+  ],
+  "upgrade_rechecks": {
+    "candidate": {
+      "observed_usec": 1797664550128790,
+      "next_upgrade_usec": 1797749326431947,
+      "delay_seconds": 0,
+      "earliest_start_ny": "2026-12-19T02:15:50.128790-05:00",
+      "last_trigger_usec": 1797662752611219
+    },
+    "reporting": {
+      "observed_usec": 1797664553285657,
+      "next_upgrade_usec": 1797749326431947,
+      "delay_seconds": 0,
+      "earliest_start_ny": "2026-12-19T02:15:53.285657-05:00",
+      "last_trigger_usec": 1797662752611219
+    },
+    "duration": {
+      "observed_usec": 1797665004517961,
+      "next_upgrade_usec": 1797749326431947,
+      "delay_seconds": 0,
+      "earliest_start_ny": "2026-12-19T02:23:24.517961-05:00",
+      "last_trigger_usec": 1797662752611219
+    }
+  }
+}
