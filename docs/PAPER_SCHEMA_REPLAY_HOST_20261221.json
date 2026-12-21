@@ -1,0 +1,41 @@
+{
+  "scope": "OFFLINE_SAVED_SCHEMA_ONLY",
+  "status": "OFFLINE_SCHEMA_PLAN_VERIFIED",
+  "step": "COMPLETE",
+  "provider_calls": 0,
+  "orders_submitted": 0,
+  "qualified": false,
+  "installation_started": false,
+  "daily_paper_resumed": false,
+  "live_enabled": false,
+  "release": "8c2890c9cf369b08de0655115f5cb25b10ba1ffd",
+  "schema_sha256": "02bd3894fe1fd865506236ac60cdaa5c5864f392623a627527e770ed43c22430",
+  "schema_contract_sha256": "14fcc6a7745ee3920709df5ad5f48d539ff4c47b4ccc54f2dcff503b7898524e",
+  "stage_space": {
+    "available_bytes": 9318105088,
+    "minimum_bytes": 4294967296,
+    "available_inodes": 8261163,
+    "status": "SCENARIO_FITS"
+  },
+  "docker_space": {
+    "available_bytes": 9318105088,
+    "minimum_bytes": 4294967296,
+    "available_inodes": 8261163,
+    "status": "SCENARIO_FITS"
+  },
+  "image_id": "sha256:592e1c417cbbc6b2c6eae6bdc5e3d37a526523504ebb19e919555b8bdb1580a2",
+  "plan": "OFFLINE_SCHEMA_PLAN_VERIFIED",
+  "candidate_forecast": {
+    "observed_at": "2026-12-21T20:11:53.633677+00:00",
+    "stage": "history-recovery",
+    "status": "INSUFFICIENT_SPACE",
+    "available_bytes": 8473055232,
+    "available_inodes": 8223542,
+    "planned_growth_bytes": 6442450944,
+    "planned_inodes": 8192,
+    "projected_available_bytes": 2030604288,
+    "projected_available_inodes": 8215350,
+    "reserve_bytes": 2147483648,
+    "reserve_inodes": 16384
+  }
+}
