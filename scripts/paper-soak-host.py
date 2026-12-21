@@ -390,7 +390,8 @@ def start(checkout, *, profile, resource_profile, reuse_artifact=None, runtime_c
             receipt.update(duration_prerequisites=prerequisites, prerequisites_sha256=digest(prerequisites))
             # Keep the dependency readers beside the retained checker. They can
             # reverify prerequisites after the temporary checkout is removed.
-            for reader_name in ('paper-soak-host.py', 'paper-candidate-check.py', 'paper-recovery-check.py'):
+            for reader_name in ('paper-soak-host.py', 'paper-candidate-check.py', 'paper-recovery-check.py',
+                                'paper-cost-audit.py'):
                 shutil.copyfile(Path(__file__).with_name(reader_name), output / reader_name)
         save(output / 'host.json', receipt)
         creation_requested = False
@@ -571,7 +572,19 @@ def pinned_terminal(output, receipt, *, item=None):
         return False
 
 
-def qualify(output):
+def checked_cost_audit(audit, activity, program):
+    """Bind a fresh native-cost pass to the exact verified call population."""
+    count = (activity.get('counts') or {}).get('execution_model_calls')
+    if (not isinstance(audit, dict) or set(audit) != {'status', 'calls', 'audit_seconds', 'report_seconds'}
+            or audit['status'] != 'MATCHED' or type(count) is not int or not 0 < count <= 2000
+            or type(audit['calls']) is not int or audit['calls'] != count
+            or any(type(audit[k]) not in (int, float) or not 0 < audit[k] <= limit
+                   for k, limit in (('audit_seconds', 15), ('report_seconds', 2)))):
+        raise ValueError('INDEPENDENT_COST_AUDIT_REQUIRED')
+    return dict(audit, verifier_sha256=hashlib.sha256(program).hexdigest())
+
+
+def qualify(output, *, stopped_inputs=None):
     """Verify stopped evidence using the exact image; never install, resume or restart."""
     output = output.resolve(strict=True)
     with LOCK.open('a') as lock:
@@ -580,6 +593,8 @@ def qualify(output):
         if receipt.get('version') not in PINNED_VERSIONS:
             raise ValueError('NEW_PINNED_ARTIFACT_REQUIRED')
         manifest = bound_manifest(output, receipt)
+        if stopped_inputs is not None and (receipt != stopped_inputs[0] or (output / 'qualification.json').exists()):
+            raise ValueError('STOPPED_RECEIPT_CHANGED')
         if pinned_terminal(output, receipt):
             return status(output)
         # This private precheck does not publish a pass. The public status needs
@@ -594,6 +609,8 @@ def qualify(output):
         resources.require_capacity(receipt['resources']['profile'])
         inspect_image(receipt)
         before = source_pins(output, receipt)
+        if stopped_inputs is not None and stopped_inputs != (receipt, worker_identity(original_item), before):
+            raise ValueError('STOPPED_VERIFIER_INPUTS_CHANGED')
         checked = []
         for trial in (range(1, 4) if receipt['profile'] == 'entry-repeat' else [None]):
             relative = 'run' + (f'/trial-{trial}' if trial else '')
@@ -606,6 +623,13 @@ def qualify(output):
             cli = ['-I', '-W', 'error', '/opt/trade-bot/scripts/paper-soak-proof.py',
                    '--output', '/evidence/' + relative, '--manifest', '/qualification.json',
                    '--pin', pin, '--start', window['start'], '--end', window['end']]
+            program = None
+            if (receipt['version'] == 'paper-soak-host-v4' and receipt['profile'] == 'duration'
+                    and receipt.get('harness') and manifest.get('activity_profile') == ACTIVITY_PROFILE):
+                # Preserve the effective worker tree and all six mounts, even
+                # for older workers. The new host program calls the mounted proof.
+                program = harness_module().read(Path(__file__).with_name('paper-cost-audit.py'))
+                cli = ['-I', '-W', 'error', '-c', program.decode(), pin, window['start'], window['end']]
             if trial:
                 cli += ['--trial', str(trial)]
             name = receipt['name'] + '-verify-' + uuid.uuid4().hex[:8]
@@ -658,7 +682,10 @@ def qualify(output):
             checked.append({'trial': trial, 'verifier_container_id': container,
                             'receipt_sha256': pin, 'contract': value['contract'], 'window': value['window'],
                             **({'activity_evidence': value['activity_evidence']} if manifest.get('activity_profile') else {})})
-        if before != source_pins(output, receipt):
+            if program is not None:
+                checked[-1]['cost_audit'] = checked_cost_audit(
+                    value.get('cost_audit'), value['activity_evidence'], program)
+        if before != source_pins(output, receipt) or json.loads((output / 'host.json').read_text()) != receipt:
             raise ValueError('QUALIFICATION_SOURCE_CHANGED_DURING_VERIFICATION')
         final_item, = json.loads(command(['docker', 'container', 'inspect', receipt['container_id']]))
         if worker_identity(final_item) != worker_identity(original_item):

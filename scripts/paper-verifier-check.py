@@ -28,10 +28,12 @@ ERRORS = {'ValueError', 'TypeError', 'KeyError', 'AssertionError', 'TimeoutError
           'ResourceWarning', 'DeprecationWarning'}
 
 
-def log_summary(raw):
+def log_summary(raw, *, cost_audit=False):
     # Only literal error codes and source locations from this pinned checkout.
     files = ('scripts/paper-soak-proof.py', 'scripts/paper-terminal-evidence.py',
              'scripts/paper-soak-host.py', 'scripts/paper-soak-harness.py')
+    if cost_audit:
+        files += ('scripts/paper-cost-audit.py',)
     codes = set()
     for path in files:
         codes.update(re.findall(r"raise ValueError\('([A-Z0-9_]+)'\)", (ROOT / path).read_text()))

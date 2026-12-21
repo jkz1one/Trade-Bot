@@ -1,0 +1,63 @@
+{
+  "scope": "R3_STOPPED_OFFLINE_ONLY",
+  "duration": "UNVERIFIED",
+  "step": "ACCOUNTING",
+  "live_enabled": false,
+  "full_release_qualified": false,
+  "claimed": true,
+  "first": {
+    "calls": 1,
+    "first_replay_at_seconds": 0.197452,
+    "replay_calls": 12,
+    "replay_seconds": 0.256669,
+    "replays_completed": 12,
+    "handled": {
+      "error_class": "OperationalError",
+      "frames": [
+        {
+          "file": "app/mixed/portfolio_store.py",
+          "line": 206
+        },
+        {
+          "file": "app/mixed/native_store.py",
+          "line": 157
+        },
+        {
+          "file": "app/mixed/paid_costs.py",
+          "line": 124
+        }
+      ],
+      "sqlite_errorcode": 9,
+      "sqlite_errorname": "SQLITE_INTERRUPT"
+    },
+    "seconds": 3.541122,
+    "cpu_seconds": 3.242087,
+    "status": "UNAVAILABLE",
+    "verified": false,
+    "positions": null,
+    "fills": null,
+    "failure": {
+      "error_class": "ValueError",
+      "frames": [],
+      "condition": "ACTIVITY_FLAT_ACCOUNTING_REQUIRED"
+    },
+    "same_file": true
+  },
+  "warm_diagnostic_only": {
+    "calls": 1,
+    "first_replay_at_seconds": 0.027564,
+    "replay_calls": 12,
+    "replay_seconds": 0.238694,
+    "replays_completed": 12,
+    "seconds": 0.603568,
+    "cpu_seconds": 0.602861,
+    "status": "OK",
+    "verified": true,
+    "positions": 0,
+    "fills": 12,
+    "same_file": true,
+    "activity_completed": true
+  },
+  "activity_matches": false,
+  "stopped": "ValueError"
+}

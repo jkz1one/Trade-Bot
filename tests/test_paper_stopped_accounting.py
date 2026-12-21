@@ -147,9 +147,9 @@ def experiment(stopped, monkeypatch):  # noqa: F811 -- fixture injection
         assert args[:3] == ['docker', 'start', '-a'] and timeout == 60
         item = containers[args[-1]]
         cli = item['Config']['Cmd']
-        f.started.append(cli[3])
-        if cli[3] == '-c':
-            assert cli[4] == Path(probe.__file__).read_text()
+        assert cli[3] == '-c'
+        if cli[4] == Path(probe.__file__).read_text():
+            f.started.append('probe')
             assert cli[5:] == [progress['terminal']['window'][k] for k in ('start', 'end')]
             if f.defect == 'timeout':
                 raise subprocess.TimeoutExpired(args, 60)
@@ -161,12 +161,25 @@ def experiment(stopped, monkeypatch):  # noqa: F811 -- fixture injection
                 f.item['RestartCount'] = 1
             stdout.write(json.dumps(f.sample).encode())
         else:
-            assert cli == f.verifier['Config']['Cmd']
+            f.started.append('cost-verifier')
+            assert cli[4] == (check.ROOT / 'scripts/paper-cost-audit.py').read_text()
+            terminal = progress['terminal']
+            assert cli[5:] == [terminal['receipt_sha256'], terminal['window']['start'], terminal['window']['end']]
+            if f.defect == 'cost-timeout':
+                raise subprocess.TimeoutExpired(args, 60)
+            if f.defect == 'cost-input':
+                (f.root / 'owner/options.db').write_bytes(b'changed')
             if f.defect == 'fail-proof':
+                stdout.write('COST_AUDIT {"calls": 66, "audit_seconds": 3.5, "hidden": "private"}\n')
                 stdout.write('ValueError: ACTIVITY_FLAT_ACCOUNTING_REQUIRED\n')
                 return SimpleNamespace(returncode=1)
             activity = {} if f.defect == 'mismatch' else progress['activity_evidence']
-            stdout.write(json.dumps({'status': 'TERMINAL_TIMING_VERIFIED', **progress['terminal'],
+            audit = {'status': 'MATCHED', 'calls': 66, 'audit_seconds': 4.0, 'report_seconds': 0.6}
+            if f.defect == 'cost-missing':
+                audit = None
+            if f.defect == 'cost-count':
+                audit['calls'] = 65
+            stdout.write(json.dumps({'status': 'TERMINAL_TIMING_VERIFIED', **progress['terminal'], 'cost_audit': audit,
                                      'contract': f.manifest, 'activity_evidence': activity, 'source_modified': False}))
         return SimpleNamespace(returncode=0)
 
@@ -203,9 +216,9 @@ def test_stopped_only_once_with_original_clean_verifier(experiment, defect):
     else:
         assert runner.once(f.pin, f.expected) == dict(result, historical=True)
     assert all(path.read_bytes() == data for path, data in original)
-    expected = [] if defect in ('log', 'writable') else ['-c']
+    expected = [] if defect in ('log', 'writable') else ['probe']
     if defect in (None, 'fail-proof', 'mismatch'):
-        expected.append('/opt/trade-bot/scripts/paper-soak-proof.py')
+        expected.append('cost-verifier')
     assert f.started == expected, result
     assert f.stopped == (['1' * 64] if defect == 'timeout' else [])
     assert result['full_release_qualified'] is result['live_enabled'] is False
@@ -267,3 +280,56 @@ def test_claim_survives_incomplete_result(experiment):
     result = runner.once(f.pin, f.expected)
     assert result['step'] == 'CLAIM' and result['stopped'] == 'FileNotFoundError'
     assert not f.started and not list(folder.iterdir())
+
+
+@pytest.mark.parametrize('defect', [None, 'prior-log', 'prior-result', 'cost-count', 'cost-missing',
+                                    'cost-timeout', 'cost-input', 'fail-proof', 'mismatch', 'writable'])
+def test_recover_only_the_diagnosed_cost_interrupt(experiment, defect):
+    f = experiment
+    f.defect = defect
+    evidence = json.loads((check.ROOT / 'docs/PAPER_STOPPED_ACCOUNTING_HOST_20261220.json').read_text())
+    prior = Path(f.pin['evidence_directory'])
+    original = prior / 'stopped-accounting-v1'
+    original.mkdir()
+    host.save(original / 'result.json', evidence)
+    sample = {k: evidence[k] for k in ('first', 'warm_diagnostic_only')}
+    (original / 'probe.log').write_text(json.dumps(sample))
+    if defect == 'prior-log':
+        (original / 'probe.log').write_text('{}')
+    if defect == 'prior-result':
+        host.save(original / 'result.json', dict(evidence, duration='DURATION_VERIFIED'))
+    before = {p: p.read_bytes() for p in (prior / 'follow.json', original / 'probe.log',
+                                        original / 'result.json', f.log, f.root / 'progress.json')}
+    result = runner.once(f.pin, f.expected, after_interrupt=evidence)
+    assert all(p.read_bytes() == raw for p, raw in before.items())
+    if defect in ('prior-log', 'prior-result'):
+        assert result['step'] == 'PRIOR_COST_INTERRUPT' and not f.started
+        assert not (prior / 'stopped-cost-audit-v1').exists()
+        return
+    assert runner.once(f.pin, f.expected, after_interrupt=evidence) == dict(result, historical=True)
+    assert f.started == ([] if defect == 'writable' else ['cost-verifier'])
+    assert f.stopped == (['1' * 64] if defect == 'cost-timeout' else [])
+    assert result['live_enabled'] is result['full_release_qualified'] is False
+    if defect is None:
+        assert result['duration'] == 'DURATION_VERIFIED', result
+        assert result['cost_audit']['calls'] == 66 and result['cost_audit']['status'] == 'MATCHED'
+        qualification = json.loads((f.output / 'qualification.json').read_text())
+        assert qualification['trials'][0]['cost_audit'] == result['cost_audit']
+        assert qualification['duration_promotion'] == result['duration']
+        assert host.pinned_terminal(f.output, json.loads((f.output / 'host.json').read_text()))
+    else:
+        assert result['duration'] == 'UNVERIFIED' and 'stopped' in result
+        assert json.loads((f.output / 'host.json').read_text()) == f.receipt
+        assert not (f.output / 'qualification.json').exists()
+    if defect == 'fail-proof':
+        assert result['verifier_log']['measurements'] == {'calls': 66, 'audit_seconds': 3.5}
+        assert 'private' not in json.dumps(result)
+
+
+@pytest.mark.parametrize('change', [{'calls': True}, {'calls': 0}, {'report_seconds': 2.001},
+                                    {'audit_seconds': 15.001}, {'report_seconds': False},
+                                    {'audit_seconds': float('nan')}, {'status': 'PARTIAL'}])
+def test_invalid_audit_cannot_be_sealed(change):
+    audit = dict(status='MATCHED', calls=66, audit_seconds=4, report_seconds=.6)
+    with pytest.raises(ValueError, match='INDEPENDENT_COST_AUDIT_REQUIRED'):
+        host.checked_cost_audit(audit | change, {'counts': {'execution_model_calls': 66}}, b'program')

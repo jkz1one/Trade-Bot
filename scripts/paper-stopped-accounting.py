@@ -1,4 +1,4 @@
-"""One stopped R3 accounting experiment. Only the original verifier can qualify duration."""
+"""Recover stopped R3 through the mounted verifier after the recorded cold-cost interruption."""
 
 import fcntl
 import importlib.util
@@ -103,53 +103,83 @@ def preflight(pin, expected, prior, output, result):
     return receipt
 
 
-def run(pin, expected, prior, output, folder, result):
+def interrupted(prior, evidence):
+    """The warm comparison is evidence of the problem only, never a receipt."""
+    folder = prior / 'stopped-accounting-v1'
+    original = json.loads(read(folder / 'result.json'))
+    sample = json.loads(read(folder / 'probe.log'))
+    if (host.digest(original) != host.digest(evidence)
+            or host.digest(sample) != host.digest({k: evidence[k] for k in ('first', 'warm_diagnostic_only')})):
+        raise ValueError('ORIGINAL_COST_INTERRUPT_REQUIRED')
+
+
+def failure_log(raw):
+    summary = check.log_summary(raw, cost_audit=True)
+    for line in raw.splitlines():
+        if line.startswith(b'COST_AUDIT '):
+            numbers = json.loads(line[len(b'COST_AUDIT '):])
+            summary['measurements'] = {k: numbers[k] for k in ('calls', 'audit_seconds', 'report_seconds')
+                                       if type(numbers.get(k)) in (int, float) and 0 <= numbers[k] <= 2000}
+    return summary
+
+
+def run(pin, expected, prior, output, folder, result, after_interrupt):
     result['step'] = 'SOAK_LOCK'
     with host.LOCK.open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         receipt = preflight(pin, expected, prior, output, result)
-        result['step'] = 'PROBE_SETUP'
+        if after_interrupt is not None:
+            result['step'] = 'PRIOR_COST_INTERRUPT'
+            interrupted(prior, after_interrupt)
+        result['step'] = 'SOURCE_PINS'
         before = host.source_pins(output, receipt)
         worker = host.worker_identity(inspect(receipt['container_id']))
         progress = json.loads(read(output / 'data/run/progress.json'))
         folder.mkdir(mode=0o700)
         result['claimed'] = True
-        sample = probe(output, receipt, progress['terminal']['window'], folder, result)
-        result['step'] = 'ACCOUNTING'
-        require_match(sample, pin['current']['progress']['activity_evidence'], result)
-        result['step'] = 'UNCHANGED_INPUTS'
-        if (before != host.source_pins(output, receipt) or receipt != json.loads(read(output / 'host.json'))
-                or worker != host.worker_identity(inspect(receipt['container_id']))):
-            raise ValueError('EVIDENCE_CHANGED')
+        if after_interrupt is None:
+            sample = probe(output, receipt, progress['terminal']['window'], folder, result)
+            result['step'] = 'ACCOUNTING'
+            require_match(sample, pin['current']['progress']['activity_evidence'], result)
         logs = set(output.glob('*-verify-*.log'))
     # qualify takes its own exclusive soak lock and rechecks isolation, worker,
     # prerequisites, activity, terminal evidence and all source pins.
-    result['step'] = 'ORIGINAL_VERIFIER'
+    result['step'] = 'COST_AUDIT_AND_VERIFIER'
     host.save(folder / 'observation.json', result)
     try:
-        verified = host.qualify(output)
+        verified = host.qualify(output, stopped_inputs=(receipt, worker, before))
     except FAILURES:
         new = set(output.glob('*-verify-*.log')) - logs
         if len(new) == 1:
-            result['verifier_log'] = check.log_summary(read(new.pop()))
+            result['verifier_log'] = failure_log(read(new.pop()))
         raise
     if verified.get('status') != 'PASSED':
         raise ValueError('STOPPED_PROOF_REQUIRED')
     result['step'] = 'DURATION_RECHECK'
     result['standard_verifier'] = 'PASSED'
+    qualification = json.loads(read(output / 'qualification.json'))
+    trial, = qualification['trials']
+    audit = dict(trial['cost_audit'])
+    source = read(ROOT / 'scripts/paper-cost-audit.py')
+    audit.pop('verifier_sha256')
+    checked = host.checked_cost_audit(audit, pin['current']['progress']['activity_evidence'], source)
+    if trial['cost_audit'] != checked or trial['activity_evidence'] != progress['activity_evidence']:
+        raise ValueError('COST_AUDIT_SOURCE_MISMATCH')
+    result['cost_audit'] = checked
     proof = gate.duration_evidence(output, Path(pin['runtime_checkout']), pin['image_id'], allow_qualification=False)
     gate.matching(pin, proof['artifact'])
     if (any(proof[k] != pin[k] for k in ('candidate_evidence', 'reporting_evidence', 'duration_evidence'))
-            or before != json.loads(read(output / 'qualification.json'))['sources']
+            or before != qualification['sources'] or worker != qualification['worker']
+            or host.digest(qualification) != proof['duration_qualification_sha256']
             or check.follow.verified_reader(progress) != expected['reader']):
         raise ValueError('ORIGINAL_EVIDENCE_REQUIRED')
     result.update(step='COMPLETE', duration='DURATION_VERIFIED',
                   duration_qualification_sha256=proof['duration_qualification_sha256'])
 
 
-def once(pin, expected):
+def once(pin, expected, *, after_interrupt=None):
     prior, output = Path(pin['evidence_directory']), Path(pin['duration_evidence'])
-    folder = prior / 'stopped-accounting-v1'
+    folder = prior / ('stopped-accounting-v1' if after_interrupt is None else 'stopped-cost-audit-v1')
     result = {'scope': 'R3_STOPPED_OFFLINE_ONLY', 'duration': 'UNVERIFIED',
               'step': 'LOCKS', 'live_enabled': False, 'full_release_qualified': False}
     try:
@@ -159,7 +189,7 @@ def once(pin, expected):
             if folder.exists():
                 return dict(json.loads(read(folder / 'result.json')), historical=True)
             try:
-                run(pin, expected, prior, output, folder, result)
+                run(pin, expected, prior, output, folder, result, after_interrupt)
             except FAILURES as error:
                 result['stopped'] = type(error).__name__
             if result.get('claimed'):
@@ -171,6 +201,7 @@ def once(pin, expected):
 
 if __name__ == '__main__':
     response = once(json.loads(read(ROOT / 'docs/PAPER_DURATION_R3_HOST_20261219.json')),
-                    json.loads(read(ROOT / 'docs/PAPER_DURATION_R3_VERIFIER_HOST_20261220.json')))
+                    json.loads(read(ROOT / 'docs/PAPER_DURATION_R3_VERIFIER_HOST_20261220.json')),
+                    after_interrupt=json.loads(read(ROOT / 'docs/PAPER_STOPPED_ACCOUNTING_HOST_20261220.json')))
     print(json.dumps(response, indent=2))
     raise SystemExit(int('stopped' in response))

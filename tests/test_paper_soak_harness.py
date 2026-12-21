@@ -282,7 +282,8 @@ def test_pinned_launch_copies_harness_checks_mounts_and_never_builds(trees, monk
         assert receipt['duration_prerequisites']['reporting_harness_sha256'] == host.digest(receipt['harness'])
         assert receipt['prerequisites_sha256'] == host.digest(receipt['duration_prerequisites'])
         assert receipt['activity_profile'] == host.ACTIVITY_PROFILE
-        for name in ('paper-soak-host.py', 'paper-candidate-check.py', 'paper-recovery-check.py'):
+        for name in ('paper-soak-host.py', 'paper-candidate-check.py', 'paper-recovery-check.py',
+                     'paper-cost-audit.py'):
             assert (output / name).is_file()
     shutil.rmtree(trees.helper)
     host.bound_manifest(output, receipt)
