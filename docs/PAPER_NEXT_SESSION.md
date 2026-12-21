@@ -1,37 +1,45 @@
 # Current PAPER operator procedure
 
-## December 21, 2026 • build once and replay the saved plan
+## December 21 • one input diagnostic on the verified image
 
-The [R3 check](PAPER_SCHEMA_HOST_20261221.json) stopped before the first
-market read. No installation window opened. The backup at
-`/root/paper-r3-1221` remains in place. Preserve it and the previous gate.
-The [repair](PAPER_SCHEMA_20261221.md) needs a new image.
+The [saved plan](PAPER_SCHEMA_REPLAY_HOST_20261221.json) passed. Keep
+`/root/paper-schema-1221`, the R3 backup and all previous evidence.
+The long qualification is short of space. Do not rebuild, start the old
+watcher, prune Docker or lower the reserve.
 
-### Run once in the usual root SSH terminal
+### One optional authorization in the usual root SSH terminal
 
-Keep the connection open. This creates a separate private checkout and
-build directory, checks space, then builds the pinned image. Docker may
-download build dependencies. The replay has networking disabled and no
-host mounts. No new broker or model request, account migration, installation,
-timer change, order or daily resume is part of this step.
+Run the command **only if you authorize one provider check**. Choose
+December 21 or 22 between 10:05 a.m. and 3:45 p.m. New York time, with the
+end time excluded. There is one attempt total across those dates. There
+is no automatic reservation for tomorrow. Outside the window a fresh
+request stops before authorization and returns a storage summary.
+
+This reads Robinhood's market catalog, requests up to three SPY/QQQ
+input samples and may refresh the stored OAuth token. It checks the
+original observations offline and can request model metadata once.
+No model generation, orders, migration, installation or daily PAPER
+resume. The separate disk check reports estimates and deletes nothing.
 
 ```bash
-(set +x; set -euo pipefail; umask 077; ulimit -c 0; cd /opt/trade-bot-dashboard; h=8c2890c9cf369b08de0655115f5cb25b10ba1ffd; d=/root/paper-schema-1221; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; mkdir -m 700 "$d"; git worktree add -q --detach "$d/source" "$h"; test "$(git -C "$d/source" rev-parse HEAD)" = "$h"; python3 -IB "$d/source/scripts/paper-schema-check.py" prepare)
+(set +x; set -euo pipefail; umask 077; ulimit -c 0; cd /opt/trade-bot-dashboard; h=13957ee1699f7b869a108c19e617ea87ef539a80; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; python3 -IB "$w/scripts/paper-schema-provider.py" authorize-once)
 ```
 
-The build can take up to 20 minutes. Its log stays private. Return only
-the resulting JSON. If the terminal disconnects or reports an existing
-directory, leave everything in place and report what happened. Do not
-repeat the build or the old provider reservation.
+Keep the terminal open. The provider service has a 13-minute limit and
+the terminal can take a little longer to finish reporting. Return just
+the JSON. Protect any private credentials, files and service logs.
+If disconnected, change the final argument from `authorize-once` to
+`status` to check the existing request without authorizing a new one.
+For storage figures alone, the final argument `storage` never starts a job.
 
-### Interpret the result
+### Stop at the result
 
-- `OFFLINE_SCHEMA_PLAN_VERIFIED` means the new image accepted the saved
-  three-call plan against the original discovered schema. Keep the image,
-  worktree and receipt. No market call was executed.
-- Check `candidate_forecast.status` separately. A shortfall pauses the
-  later candidate run. Preserve all evidence and backups.
-- `BLOCKED` identifies the step that stopped. Leave the files where they are.
+- `PROVIDER_INPUTS_OBSERVED` requires verified original samples and model
+  metadata. It grants no installation or trading authority.
+- `BLOCKED`, `NOT_TESTED`, `INTERRUPTED`, `INCOMPLETE` or
+  `HANDOFF_UNCONFIRMED` requires review. Keep the attempt directory.
+- `candidate_storage` includes the new deficit and cache estimates. No
+  estimate counts as available space. The next history/recovery run requires
+  a fresh passing forecast.
 
-Stop here. The next connected diagnostic needs separate authorization.
-Daily PAPER remains paused and LIVE stays disabled.
+[Diagnostic design and tests](PAPER_SCHEMA_PROVIDER_20261221.md)

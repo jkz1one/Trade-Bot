@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 21 • restore catalog validation before a new connected check
+## Current work on December 21 • check real inputs on the replayed image
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -65,10 +65,14 @@ window never opened. Keep the backup and the blocked gate intact.
 The review hold stays in place, daily PAPER stays paused and LIVE stays off.
 
 The [reader repair](PAPER_SCHEMA_20261221.md) changes application bytes.
-Use the [operator page](PAPER_NEXT_SESSION.md) to build once and replay the
-failed plan offline. Stop for the image ID and storage result. With separate
-provider authorization, test the original DEGEN inputs early on this image
-before committing to extended qualification. Preserve the order below.
+The [operator's saved-schema replay](PAPER_SCHEMA_REPLAY_HOST_20261221.json)
+passed at 15:11 New York on 8c2890c and image 592e1c417cbb. Keep this image.
+The 8 GiB history/recovery forecast was short by 116,879,360 bytes.
+Keep that stage blocked until its full forecast passes. The
+[short provider diagnostic](PAPER_SCHEMA_PROVIDER_20261221.md) has its own
+3 GiB forecast. Use the [operator page](PAPER_NEXT_SESSION.md) for separate
+one-time authorization. Review the post-check disk estimate before any
+removal or storage decision. Preserve the order below.
 Require new bounded lifecycle, reporting, duration, image, migration and
 fresh provider proofs on that same image before any paused installation.
 
