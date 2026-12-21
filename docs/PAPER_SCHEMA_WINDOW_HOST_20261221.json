@@ -1,0 +1,19 @@
+{
+  "status": "BLOCKED",
+  "reason": "OUTSIDE_DIAGNOSTIC_WINDOW",
+  "candidate_storage": {
+    "forecast": "INSUFFICIENT_SPACE",
+    "available_bytes": 8449839104,
+    "shortfall_bytes": 140095488,
+    "shortfall_inodes": 0,
+    "apt_archive_bytes": 16044032,
+    "docker_build_cache": {
+      "size": "15.47GB",
+      "docker_estimate": "5.964GB"
+    }
+  },
+  "scope": "INPUT_DIAGNOSTIC_ONLY",
+  "full_release_qualified": false,
+  "installation_started": false,
+  "trading_ready": false
+}

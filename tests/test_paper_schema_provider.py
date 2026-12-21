@@ -83,6 +83,7 @@ def unit(tmp_path, monkeypatch):
     monkeypatch.setattr(m, 'load', load)
     monkeypatch.setattr(h, 'command', command)
     monkeypatch.setattr(m, 'storage', Mock(return_value={'forecast': 'INSUFFICIENT_SPACE'}))
+    monkeypatch.setattr(m, 'cache_preview', Mock(return_value={'status': 'ESTIMATE_ONLY'}))
     return state
 
 
@@ -183,3 +184,203 @@ def test_disk_estimate_never_changes_forecast(tmp_path, monkeypatch, error):
     assert data['apt_archive_bytes'] == (tmp_path / 'a.deb').stat().st_blocks * 512
     assert 'secret' not in json.dumps(data)
     assert data['docker_build_cache'] == (None if error else {'size': '2.01GB', 'docker_estimate': '310.2MB (15%)'})
+
+
+original_session = m.session
+
+
+@pytest.fixture
+def timer(unit, monkeypatch):
+    unit.clock = m.OPEN.replace(minute=56)
+    unit.timers = []
+    unit.state = 'waiting'
+    unit.service = 'inactive'
+    unit.change = {}
+    monkeypatch.setattr(m, 'now', lambda: unit.clock)
+    monkeypatch.setattr(m, 'session', original_session)
+    prior_load = m.load
+    prior_command = m.host.command
+
+    def load(name):
+        if name == 'paper-access-review' and m.ROOT == m.JOB / 'source':
+            current = dict(m.ACCESS, status='REVIEW_REQUIRED', ssh_connection='CONNECTION_CONTEXT_MISSING')
+            current.update(unit.change)
+            return SimpleNamespace(review=lambda: current)
+        return prior_load(name)
+
+    def command(args):
+        if args[0] == 'systemctl':
+            if args[-1] == m.UNIT + '.timer':
+                assert '--property=SubState' in args
+                return unit.state
+            assert args[-1] == m.UNIT + '.service'
+            return unit.service
+        if args[0] == 'systemd-run' and args[-1] == 'dispatch':
+            assert '--property=WorkingDirectory=' + str(m.CHECKOUT) in args
+            assert '--on-calendar=2026-12-22 10:05:00 America/New_York' in args
+            assert '--property=RuntimeMaxSec=300' in args and '--property=Restart=no' in args
+            assert args[-3:-1] == ['-IB', str(m.JOB / 'source/scripts/paper-schema-provider.py')]
+            assert '--timer-property=AccuracySec=1s' in args
+            unit.timers.append(args)
+            if unit.lost:
+                raise subprocess.TimeoutExpired('never include this', 30)
+            return ''
+        return prior_command(args)
+
+    monkeypatch.setattr(m.host, 'command', command)
+    monkeypatch.setattr(m, 'load', load)
+    return unit
+
+
+def test_1556_can_reserve_then_disconnect(timer, monkeypatch):
+    result = m.run('authorize-once')
+    assert result['reason'] == 'OUTSIDE_DIAGNOSTIC_WINDOW' and not m.JOB.exists()
+    schedule = m.run('schedule-once')
+    assert schedule['status'] == 'PROVIDER_SCHEDULED'
+    assert schedule['at'] == '2026-12-22T10:05:00-05:00' and schedule['check_command'].endswith(' status')
+    assert schedule['build_cache_preview']['status'] == 'ESTIMATE_ONLY'
+    assert m.run('status') == m.run('schedule-once') == schedule
+    assert not timer.launches and len(timer.timers) == 1
+    assert m.read(m.JOB / 'claim.json') == m.reservation()
+    assert m.run('dispatch')['reason'] == 'RETAINED_TIMER_REQUIRED'
+    monkeypatch.setattr(m, 'ROOT', m.JOB / 'source')
+    assert m.run('dispatch')['reason'] == 'OUTSIDE_DISPATCH_WINDOW'
+    timer.clock = m.START
+    timer.service = 'active'
+    assert m.run('authorize-once')['status'] == 'HANDOFF_RUNNING' and not timer.launches
+    assert m.run('dispatch')['status'] == 'HANDOFF_RECORDED'
+    assert m.run('dispatch')['status'] == 'ATTEMPT_ALREADY_CLAIMED'
+    assert len(timer.timers) == len(timer.launches) == 1
+    result = m.run('status')
+    assert result['target_session'] == '2026-12-22' and result['orders_submitted'] == 0
+    assert result['failure_stage'] == 'VALIDATE_PLAN' and 'private detail' not in json.dumps(result)
+    assert m.run('schedule-once') == m.run('authorize-once') == result
+    assert m.provider.recovery.pinned_runtime.call_count == 2
+    m.host.save(m.JOB / 'claim.json', dict(m.reservation(), scope='changed'))
+    with pytest.raises(ValueError, match='Unexpected provider reservation'):
+        m.run('status')
+
+
+def test_simultaneous_reservations_and_dispatches(timer, monkeypatch):
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(lambda _: m.run('schedule-once'), range(2)))
+        assert len(timer.timers) == 1 and not timer.launches
+        monkeypatch.setattr(m, 'ROOT', m.JOB / 'source')
+        timer.clock = m.START
+        reports = list(pool.map(lambda _: m.run('dispatch'), range(2)))
+    assert {r['status'] for r in reports} == {'ATTEMPT_ALREADY_CLAIMED', 'HANDOFF_RECORDED'}
+    assert len(timer.launches) == 1
+
+
+@pytest.mark.parametrize('clock', [m.OPEN - m.timedelta(seconds=1), m.START - m.timedelta(seconds=30),
+                                   m.START, m.END, m.START + m.timedelta(days=1)])
+def test_reservation_clock(timer, clock):
+    timer.clock = clock
+    assert m.run('schedule-once')['reason'] == 'OUTSIDE_RESERVATION_WINDOW'
+    assert not timer.timers and not timer.launches and not m.JOB.exists()
+
+
+def test_reservation_still_needs_ssh(timer):
+    timer.access = 'REVIEW_REQUIRED'
+    assert m.run('schedule-once')['reason'] == 'LOCAL_REVIEW_REQUIRED'
+    assert not timer.timers and not m.JOB.exists()
+
+
+def test_lost_scheduling_ack_and_reboot_never_requeue(timer):
+    timer.lost = True
+    with pytest.raises(subprocess.TimeoutExpired):
+        m.run('schedule-once')
+    assert m.run('status')['status'] == 'PROVIDER_SCHEDULED'
+    timer.state = 'dead'
+    assert m.run('schedule-once')['status'] == 'SCHEDULE_UNCONFIRMED'
+    timer.clock = m.START
+    assert m.run('authorize-once')['status'] == 'HANDOFF_UNCONFIRMED'
+    assert len(timer.timers) == 1 and not timer.launches
+
+
+@pytest.mark.parametrize('case,reason', [
+    ('late', 'OUTSIDE_DISPATCH_WINDOW'), ('slow', 'OUTSIDE_DISPATCH_WINDOW'),
+    ('precheck', 'LOCAL_PRECHECK_FAILED'),
+    ('changed', 'RESERVATION_MISMATCH'), ('disk', 'PROVIDER_STORAGE_REQUIRED'),
+    ('upgrade', 'MAINTENANCE_CONFLICT'), ('receipt', 'REPLAY_MISMATCH'),
+    *[(key, 'LOCAL_REVIEW_REQUIRED') for key in (
+        'cloud_init', 'root_password', 'market_read', 'model', 'configuration', 'ssh_connection')],
+])
+def test_dispatch_rechecks_without_renewal(timer, monkeypatch, case, reason):
+    assert m.run('schedule-once')['status'] == 'PROVIDER_SCHEDULED'
+    monkeypatch.setattr(m, 'ROOT', m.JOB / 'source')
+    timer.clock = m.START
+    if case == 'late':
+        timer.clock = m.END
+    elif case == 'slow':
+        def slow(*args):
+            timer.clock = m.END
+            return {'status': 'SCENARIO_FITS'}
+        m.provider.candidate.pinned_storage.side_effect = slow
+    elif case == 'changed':
+        m.host.save(m.JOB / 'claim.json', dict(m.reservation(), image_id='other'))
+    elif case == 'receipt':
+        m.host.save(m.STAGE / 'build/check.json', dict(m.PIN, release='other'))
+    elif case == 'upgrade':
+        timer.due = 900000001
+    elif case == 'precheck':
+        m.provider.candidate.pinned_storage.side_effect = ValueError('private detail')
+    elif case == 'disk':
+        m.provider.candidate.pinned_storage.return_value = {'status': 'INSUFFICIENT_SPACE'}
+    else:
+        timer.change[case] = 'private detail'
+    result = m.run('dispatch')
+    assert result == {'status': 'BLOCKED', 'reason': reason}
+    if case not in ('late', 'changed'):
+        assert m.run('status')['reason'] == reason
+        # Even a clock correction back inside the window cannot authorize a retry.
+        timer.clock = m.START
+        assert m.run('dispatch')['status'] == 'ATTEMPT_ALREADY_CLAIMED'
+    m.run('authorize-once')
+    assert len(timer.timers) == 1 and not timer.launches
+
+
+def test_dispatch_interruption_leaves_durable_attempt(timer, monkeypatch):
+    m.run('schedule-once')
+    monkeypatch.setattr(m, 'ROOT', m.JOB / 'source')
+    timer.clock = m.START
+    monkeypatch.setattr(m.provider, 'start', Mock(side_effect=OSError('private error')))
+    with pytest.raises(OSError):
+        m.run('dispatch')
+    assert m.run('dispatch')['status'] == 'ATTEMPT_ALREADY_CLAIMED'
+    assert m.run('schedule-once')['status'] == 'HANDOFF_UNCONFIRMED'
+    m.provider.start.assert_called_once()
+
+
+@pytest.mark.parametrize('failure', ['none', 'timeout', 'malformed', 'duplicate', 'device', 'size'])
+def test_cache_preview_is_read_only_and_aggregated(tmp_path, monkeypatch, failure):
+    monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(m, 'now', lambda: m.OPEN)
+    old = dict(ID='cache id', LastUsedAt='2026-12-01T00:00:00Z', Size='140095488',
+               Mutable=False, Shared=False, Reclaimable=True, Type='regular', Description='private detail')
+    rows = [old, dict(old, Shared=True), dict(old, Mutable=True), dict(old, Reclaimable=False),
+            dict(old, Type='source.local'), dict(old, LastUsedAt='2026-12-20T00:00:00Z')]
+    if failure == 'duplicate':
+        rows.append(old)
+    if failure == 'size':
+        old['Size'] = 'unknown'
+
+    def command(args, **kwargs):
+        assert args[:3] == ['docker', '--context', 'default']
+        assert kwargs == dict(timeout=15, capture_output=True, check=True, text=True)
+        if args[3] == 'info':
+            return SimpleNamespace(stdout='relative' if failure == 'device' else str(tmp_path))
+        assert args[3:] == ['buildx', '--builder', 'default', 'du', '--format=json']
+        if failure == 'timeout':
+            raise subprocess.TimeoutExpired('private timeout', 15)
+        raw = 'invalid' if failure == 'malformed' else '\n'.join(map(json.dumps, rows))
+        return SimpleNamespace(stdout=raw)
+
+    monkeypatch.setattr(m.subprocess, 'run', command)
+    result = m.cache_preview()
+    if failure == 'none':
+        assert result == dict(status='ESTIMATE_ONLY', private_regular_7d_bytes=140095488,
+                              private_regular_7d_records=1)
+    else:
+        assert result['status'] == ('DEVICE_UNCONFIRMED' if failure == 'device' else 'UNAVAILABLE')
+    assert not any(s in json.dumps(result) for s in ('private detail', 'private timeout', 'cache id', str(tmp_path)))
