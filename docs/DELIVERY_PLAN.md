@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 21 • review access before provider checks
+## Current work on December 21 • one bounded provider check
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -49,12 +49,16 @@ The migration rehearsal and independent audit passed on a disposable
 copy of the original read-only PAPER owner. Reuse the retained evidence
 with helper `7b86a34` and runtime `0126433` after revalidation.
 
-Follow the [operator page](PAPER_NEXT_SESSION.md) for a local
-[access review](PAPER_ACCESS_REVIEW_20261221.md). Resolve the prior
-[provisioning concern](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
-before any provider operation. The remaining release checks are authentic
-DEGEN inputs for SPY/QQQ, independent replay and enrolled-model metadata.
-The release is still unqualified. Preserve the hold and LIVE prohibition.
+The [local review](PAPER_ACCESS_REVIEW_20261221.md) returned
+[matching observations](PAPER_ACCESS_REVIEW_HOST_20261221.json).
+The operator reports sole access and probable SSH keys. Historical
+password reuse remains unknown. Address any suspected unexpected access
+or ongoing reuse before proceeding. The [operator page](PAPER_NEXT_SESSION.md)
+offers a one-time [provider check](PAPER_PROVIDER_R3_20261221.md) at
+ce1a0bc. Only the operator can reserve the session. Revalidate the three
+offline stages, observe authentic DEGEN inputs for SPY/QQQ, replay the
+original samples and check enrolled-model metadata. The release is still
+unqualified. Preserve the hold and LIVE prohibition.
 
 ### Prior sequence through the failed follow
 
@@ -327,9 +331,8 @@ baseline and use the existing decision records for later comparisons.
   raises a testable question. Does adding a single feature improve net
   results under the same SPY/QQQ quotes, eligible contracts, sizing and
   fill assumptions? Compare each proposed change with the frozen baseline.
-  Count lost coverage and drawdown as well as returns. The title was
-  confirmed, but the slides could not be verified. No specific indicator
-  was selected. [Novy-Marx](https://www.nber.org/papers/w21329) examines
+  Count lost coverage and drawdown as well as returns. The operator has
+  now supplied all eight pages, summarized below. [Novy-Marx](https://www.nber.org/papers/w21329) examines
   the selection bias in combining many candidate signals.
 - The [xv0idde link](https://x.com/xv0idde/status/2134699960352305324)
   could not be matched conclusively to the [public author feed](https://www.sotwe.com/xv0idde).
@@ -340,8 +343,51 @@ baseline and use the existing decision records for later comparisons.
   Do not credit hypothetical avoided losses or infer execution quality
   from claimed wallet returns.
 
-These notes add no code dependency, parallel agent, new signal, trading
-authority, threshold change or real-money action.
+#### Operator-supplied slides • December 21
+
+The 18 uploads contain 17 distinct pages. The trading-desk set repeats
+page 7 and omits page 8. Treat the illustrated rules as hypotheses.
+None of the quoted performance figures establishes an edge for DEGEN.
+
+**Use now.** Separate research from deterministic risk and execution.
+Retain rejected, missed and failed attempts with the same attention as
+successes. The [R3 handoff](PAPER_PROVIDER_R3_20261221.md) consumes a
+reservation before calling the release helper and preserves uncertain
+outcomes without blind retries. A scheduled check, a usable quote, a
+valid decision, a veto and a simulated fill each require distinct evidence.
+
+**Test later.** The [existing strategy](../app/options/degen.py) already
+uses the opening range, VWAP, volume and completed five- and fifteen-minute
+structure. Start with separate ADX and band-width labels on saved
+underlying bars. Compare trend continuation, pullback and failed-break
+reversal separately. Measure missing labels and the performance of the
+unchanged strategy on both sides of each proposed filter before testing
+a veto. Preserve the baseline, stop rules and original slot denominator.
+
+| Idea from the slides | Possible offline comparison |
+| --- | --- |
+| ADX from DMI(14,14) | Label trend strength above 25. Record the smoothing seed and unavailable warmup bars. A directionless strength measure may affect reversal and continuation differently. |
+| Bollinger width (20,2) | Compare normalized width with its own 20-bar mean. Above average and increasing are distinct conditions. With complete windows and a session reset, the first comparison requires 39 five-minute bars, at 12:45 p.m. ET after a 9:30 open. Preserve the missing morning observations. |
+| McGinley Dynamic (14) | Compare price side plus slope alignment with an EMA control on the same data. Retain mixed cases. |
+| Supertrend (10,3) | Test whether direction agreement adds information beyond the current gates. Shared price inputs can duplicate existing confirmation. |
+| RSI (14) | Compare momentum above and below 50 as labels only. No universal reversal or exit at 70 or 30. |
+| ATR (14) | Record underlying volatility. Reject direct use of a 1.5 ATR stock-price distance or a crypto sizing formula as option loss limits. Preserve contract affordability, premium, multiplier, spread and expiry constraints. |
+| Donchian exit (20) | Exclude the signal bar from the prior 20 extremes. A 100-minute lookback could be slow for same-day options. Existing protection and forced exits remain authoritative. |
+
+For each trial, record the hypothesis, rules, version, all failed variants
+and original quotes and timestamps. Compare net results, trade count,
+HOLDs, vetoes, missing slots, drawdown and spread or slippage sensitivity
+on later untouched dates. Use realistic option bid and ask prices, fees
+and model costs. If tested, use two consecutive regime labels only for
+research. Never delay protection. Check stress coverage for price gaps,
+stale feeds, duplicate requests, missed exits, API timeouts, time-zone
+mistakes and partial fills. Whole-fill simulations cannot prove recovery
+of a real partial fill.
+
+**Discard as defaults.** No autonomous strategy promotion, round-the-clock
+execution, nightly self-editing, universal statistical cutoff, automatic
+four-week graduation or fixed live allocation. No dependency, strategy,
+limit or trading authority changes.
 
 ## Current evidence and boundaries
 
