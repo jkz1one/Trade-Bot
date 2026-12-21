@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 20 • verify R3 after cold charge validation
+## Current work on December 20 • check the image and rehearse migration offline
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -32,16 +32,22 @@ reporting and a complete duration workload. The worker recorded all 72
 decisions and six flat round trips. The independent verifier failed.
 The [stopped diagnosis](PAPER_DURATION_R3_VERIFIER_HOST_20261220.json)
 confirms one failed flat-accounting assertion. The terminal digest and
-three file hashes matched. R3 remains unqualified. Preserve the worker,
+three file hashes matched. Preserve the worker,
 verifier, logs and all earlier attempts. The [accounting check](PAPER_STOPPED_ACCOUNTING_HOST_20261220.json)
 reproduced the failure. All 12 approval replays finished. SQLite
 interrupted a later model-cost lookup. The warm diagnostic showed
 zero open positions and 12 fills. It cannot qualify duration.
-Use one [revised stopped verifier](PAPER_COST_AUDIT_20261220.md)
-through the [operator page](PAPER_NEXT_SESSION.md). Independently
-reconstruct all 66 model charges before one bounded account read and
-require agreement, original activity verification and the terminal
-seal. No trading workload replay, release handoff or connected operation.
+The [revised stopped verifier](PAPER_COST_AUDIT_20261220.md) has now
+[verified R3 duration](PAPER_COST_AUDIT_HOST_20261220.json) on the original
+image. All 66 charges matched. The account read took 0.655416 seconds.
+Retain this separate proof and the original failed controller.
+
+Use the [operator page](PAPER_NEXT_SESSION.md) for the [offline image
+check and migration rehearsal](PAPER_OFFLINE_RELEASE_20261220.md).
+Verify the stopped evidence, check the installed package, then migrate
+and audit only a disposable copy of the paused account. Stop before
+provider access. Resolve the open [credential review](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
+before connected checks. No trading workload replay or deployment.
 
 ### Prior sequence through the failed follow
 
