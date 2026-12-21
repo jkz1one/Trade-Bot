@@ -1,0 +1,37 @@
+{
+  "status": "OFFLINE_RELEASE_CHECKS_PASSED",
+  "active_stage": null,
+  "offline_only": true,
+  "offline_verified": true,
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-release-gate-86zxncqk",
+  "helper_release": "7b86a34ac768474b925749cba64a863a582959e1",
+  "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "stages": [
+    {
+      "stage": "duration",
+      "status": "PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-_0hdkdkv"
+    },
+    {
+      "stage": "production-image",
+      "status": "IMAGE_CHECK_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-image-check-png5_txr"
+    },
+    {
+      "stage": "migration",
+      "status": "MIGRATION_REHEARSAL_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-migration-check-om06myvp"
+    }
+  ],
+  "offline_receipts": {
+    "duration_qualification_sha256": "98fb7a899ca2769dc8b2af77feeb946ebd897a3096b2495825aa9f03343cde5a",
+    "duration_receipt_sha256": "1f93d8f4c30e564a4c91403466540f07fff613c8fbdb21980ad1d8ea8a1edc15",
+    "image_receipt_sha256": "403cfb06effd86a43fd0833c56822b642450e5d8a236ad3ffccd3144eedba958",
+    "migration_receipt_sha256": "05b0b6c7441986ebf187f7c22cdb1f0eac8bdd3d0264ec167adda1c0b5e1bb84"
+  },
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "trading_ready": false,
+  "connected_health": "UNVERIFIED"
+}
