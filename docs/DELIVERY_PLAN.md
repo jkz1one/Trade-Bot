@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 20 • check the stopped R3 accounting read
+## Current work on December 20 • verify R3 after cold charge validation
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -33,11 +33,15 @@ decisions and six flat round trips. The independent verifier failed.
 The [stopped diagnosis](PAPER_DURATION_R3_VERIFIER_HOST_20261220.json)
 confirms one failed flat-accounting assertion. The terminal digest and
 three file hashes matched. R3 remains unqualified. Preserve the worker,
-verifier, logs and all earlier attempts. The [accounting decision](PAPER_STOPPED_ACCOUNTING_20261220.md)
-permits one instrumented reconstruction followed only on exact success
-by one standard stopped verifier. Check the resulting receipt and links
-without automatic retries. Use the [operator page](PAPER_NEXT_SESSION.md).
-No new trading workload, release handoff or connected operation.
+verifier, logs and all earlier attempts. The [accounting check](PAPER_STOPPED_ACCOUNTING_HOST_20261220.json)
+reproduced the failure. All 12 approval replays finished. SQLite
+interrupted a later model-cost lookup. The warm diagnostic showed
+zero open positions and 12 fills. It cannot qualify duration.
+Use one [revised stopped verifier](PAPER_COST_AUDIT_20261220.md)
+through the [operator page](PAPER_NEXT_SESSION.md). Independently
+reconstruct all 66 model charges before one bounded account read and
+require agreement, original activity verification and the terminal
+seal. No trading workload replay, release handoff or connected operation.
 
 ### Prior sequence through the failed follow
 
@@ -284,6 +288,14 @@ validation and untouched evaluation periods/configurations before comparison.
 Do not tune against the same evaluation period repeatedly or require trades when
 the strategy correctly stays in cash. An unaffordable contract remains ineligible;
 the $200 cohort must not be topped up silently to manufacture an eligible trade.
+
+The [December 20 research suggestions](https://x.com/rvaniaaaa/status/2134757615788052847)
+include [PyBroker walk-forward analysis](https://www.pybroker.com/en/latest/notebooks/6.%20Training%20a%20Model.html).
+For the later economic review, consider its chronological train/test
+windows with a gap covering the prediction horizon. Keep the final
+sessions untouched. Replay original SPY and QQQ option quotes and costs
+using our own execution assumptions. Count skipped trades and HOLDs.
+This is a research reference only. No dependency or trading change.
 
 ## Current evidence and boundaries
 
