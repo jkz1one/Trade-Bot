@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK = Path('/run/lock/trade-bot-paper-release-gate.lock')
 VERSION = 'paper-release-gate-v1'
 PASSED = 'PAPER_RELEASE_GATES_PASSED'
+OFFLINE_PASSED = 'OFFLINE_RELEASE_CHECKS_PASSED'
 CONTROLLER_SECONDS = 1800
 IDENTITY = ('release', 'image_id', 'application_manifest_sha256', 'artifact_inputs_sha256', 'resources')
 BOUNDARIES = {'live_enabled': False, 'daily_paper_resumed': False,
@@ -99,7 +101,18 @@ def matching(record, artifact):
         raise ValueError('RELEASE_GATE_ARTIFACT_MISMATCH')
 
 
-def assemble(record, *, helper_root, runtime_root, require_current_provider=True):
+def require_image(image, checked, helper_release):
+    artifact = checked['artifact']
+    matching(image, artifact)
+    if (image.get('status') != 'IMAGE_CHECK_PASSED'
+            or image.get('helper_release') != helper_release
+            or image.get('application_manifest_sha256') != artifact['application_manifest_sha256']
+            or image.get('artifact_inputs_sha256') != artifact['artifact_inputs_sha256']
+            or Path(image['source_qualification']).resolve() != Path(checked['series_evidence'])):
+        raise ValueError('MATCHING_PRODUCTION_IMAGE_CHECK_REQUIRED')
+
+
+def offline_sources(record, *, helper_root, runtime_root):
     """Rebuild the handoff from verified sources, never from stored pass flags."""
     checked = duration_evidence(record['duration_evidence'], runtime_root, record['image_id'])
     artifact = checked['artifact']
@@ -110,17 +123,49 @@ def assemble(record, *, helper_root, runtime_root, require_current_provider=True
         raise ValueError('RELEASE_GATE_HELPER_CHANGED')
     image = module('paper-image-check').verify(Path(record['image_evidence']),
                 helper_root=Path(helper_root), runtime_root=Path(runtime_root))
-    matching(image, artifact)
-    if (image.get('status') != 'IMAGE_CHECK_PASSED'
-            or image.get('helper_release') != helper_release
-            or image.get('application_manifest_sha256') != artifact['application_manifest_sha256']
-            or image.get('artifact_inputs_sha256') != artifact['artifact_inputs_sha256']
-            or Path(image['source_qualification']).resolve() != Path(checked['series_evidence'])):
-        raise ValueError('MATCHING_PRODUCTION_IMAGE_CHECK_REQUIRED')
+    require_image(image, checked, helper_release)
     migration = module('paper-migration-check').verify(Path(record['migration_evidence']),
                 image_id=artifact['image_id'], series_evidence=Path(checked['series_evidence']),
                 storage_profile='row-checkpoint-v1')
     matching(migration, artifact)
+    return checked, image, migration
+
+
+def offline_receipts(record, helper_root, runtime):
+    if (record.get('offline_only') is not True or record.get('target_session') is not None
+            or 'provider_evidence' in record or 'bundle' in record
+            or any(record.get(k) != v for k, v in BOUNDARIES.items())):
+        raise ValueError('OFFLINE_SCOPE_REQUIRED')
+    checked, image, migration = offline_sources(record, helper_root=helper_root, runtime_root=runtime)
+    if (checked['duration_qualification_sha256'] != record['offline_pin']
+            or migration.get('status') != 'MIGRATION_REHEARSAL_PASSED'
+            or migration['result'].get('credentials_opened') is not False
+            or migration['result'].get('execution_authority') is not False or 'read_auth' in migration):
+        raise ValueError('OFFLINE_RECEIPTS_REQUIRED')
+    return {'duration_qualification_sha256': checked['duration_qualification_sha256'],
+            'duration_receipt_sha256': checked['duration_receipt_sha256'],
+            'image_receipt_sha256': host.digest(image), 'migration_receipt_sha256': host.digest(migration)}
+
+
+def verify_offline(output, record):
+    if (record.get('status') != OFFLINE_PASSED or record.get('active_stage') is not None
+            or record.get('version') != VERSION or record.get('unit') != output.name + '.service'
+            or record.get('runtime_checkout') != str(output / 'runtime')
+            or record.get('evidence_directory') != str(output)
+            or record.get('stages') != [
+                {'stage': k, 'status': v, 'evidence_directory': record[key]}
+                for k, v, key in (('duration', 'PASSED', 'duration_evidence'),
+                                  ('production-image', 'IMAGE_CHECK_PASSED', 'image_evidence'),
+                                  ('migration', 'MIGRATION_REHEARSAL_PASSED', 'migration_evidence'))]
+            or record.get('offline_receipts') != offline_receipts(record, output / 'source', output / 'runtime')):
+        raise ValueError('OFFLINE_RELEASE_EVIDENCE_CHANGED')
+
+
+def assemble(record, *, helper_root, runtime_root, require_current_provider=True):
+    if record.get('offline_only') or not record.get('target_session'):
+        raise ValueError('PROVIDER_STAGE_REQUIRED')
+    checked, image, migration = offline_sources(record, helper_root=helper_root, runtime_root=runtime_root)
+    artifact, helper_release = checked['artifact'], record['helper_release']
     provider = verified_provider(Path(record['provider_evidence']), helper_root=Path(helper_root),
                 runtime_root=Path(runtime_root), require_current=require_current_provider)
     matching(provider, artifact)
@@ -178,10 +223,23 @@ def verified_provider(evidence, *, helper_root, runtime_root, require_current):
     return record
 
 
-def start(checkout, target, *, duration, runtime_checkout, image_id, reuse=None):
+def offline_capacity():
+    # Use the live APT/shutdown observations, with the release controller's own ceiling.
+    window = module('paper-follow').upgrade_window()
+    if window['next_upgrade_usec'] - window['observed_usec'] <= CONTROLLER_SECONDS * 1_000_000:
+        raise ValueError('UPGRADE_OVERLAPS_OFFLINE_RELEASE')
+    space = candidate.pinned_storage(host.EVIDENCE, 'release')
+    if space.get('status') != 'SCENARIO_FITS':
+        raise ValueError('OFFLINE_RELEASE_STORAGE_REQUIRED')
+
+
+def start(checkout, target, *, duration, runtime_checkout, image_id, reuse=None, offline_pin=None):
     if os.geteuid() != 0:
         raise ValueError('ROOT_HOST_OPERATOR_REQUIRED')
-    target = date.fromisoformat(target).isoformat()
+    if offline_pin is None:
+        target = date.fromisoformat(target).isoformat()
+    elif target is not None or reuse is not None:
+        raise ValueError('OFFLINE_RELEASE_ONLY')
     checkout, runtime_checkout, duration = (Path(p).resolve(strict=True)
                                             for p in (checkout, runtime_checkout, duration))
     helper_release = candidate.source_identity(ROOT)
@@ -195,6 +253,14 @@ def start(checkout, target, *, duration, runtime_checkout, image_id, reuse=None)
             or observed['worker'].get('Status') != 'exited'):
         raise ValueError('DURATION_STILL_RUNNING_OR_UNAVAILABLE')
     with locked():
+        if offline_pin is not None:
+            link = duration / 'offline-release.json'
+            if link.exists() or link.is_symlink():
+                raise ValueError('OFFLINE_RELEASE_ALREADY_CLAIMED')
+            offline_capacity()
+            checked = duration_evidence(duration, runtime_checkout, image_id, allow_qualification=False)
+            if checked['duration_qualification_sha256'] != offline_pin:
+                raise ValueError('ORIGINAL_DURATION_PIN_REQUIRED')
         host.idle(checkout)
         host.resources.require_capacity(host.resources.PAPER)
         host.EVIDENCE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -210,8 +276,13 @@ def start(checkout, target, *, duration, runtime_checkout, image_id, reuse=None)
                   'evidence_directory': str(output), 'unit': output.name + '.service',
                   'created_at': datetime.now(UTC).isoformat(), 'stages': [], 'active_stage': None,
                   'controller_timeout_seconds': CONTROLLER_SECONDS}
+        if offline_pin is not None:
+            record.update(offline_only=True, offline_pin=offline_pin)
         if reuse is not None:
-            old = read(Path(reuse).resolve(strict=True) / 'gate.json')
+            prior = Path(reuse).resolve(strict=True)
+            old = read(prior / 'gate.json')
+            if old.get('offline_only'):
+                verify_offline(prior, old)
             if any(old.get(k) != record[k] for k in
                    ('version', 'release', 'image_id', 'helper_release', 'helper_inputs_sha256', 'duration_evidence')):
                 raise ValueError('MATCHING_OFFLINE_REUSE_REQUIRED')
@@ -221,31 +292,46 @@ def start(checkout, target, *, duration, runtime_checkout, image_id, reuse=None)
                 if old.get(key): record[key] = old[key]
             record['reused_offline_evidence'] = str(Path(reuse).resolve(strict=True))
         host.save(output / 'gate.json', record)
-        launch = ['systemd-run', '--quiet', '--collect', '--unit=' + record['unit'],
-                  '--property=Type=exec', f'--property=RuntimeMaxSec={CONTROLLER_SECONDS}',
-                  '--property=Restart=no',
-                  '--property=KillMode=mixed', '--property=TimeoutStopSec=60', '--property=UMask=0077',
-                  '--property=StandardOutput=append:' + str(output / 'controller.log'),
-                  '--property=StandardError=inherit', '--expand-environment=no',
-                  sys.executable, '-I', str(source / 'scripts/paper-release-gate.py'),
-                  'worker', '--evidence', str(output)]
-        status = 'STARTED'
-        try:
-            host.command(launch)
-        except (OSError, ValueError, subprocess.SubprocessError):
-            status = 'LAUNCH_UNCONFIRMED'
+        if offline_pin is not None:
+            host.save(link, {'evidence_directory': str(output), 'offline_pin': offline_pin})
+    # The reservation is durable. Release the nonblocking controller lock
+    # before systemd can start a worker that needs the same lock.
+    launch = ['systemd-run', '--quiet', '--collect', '--unit=' + record['unit'],
+              '--property=Type=exec', f'--property=RuntimeMaxSec={CONTROLLER_SECONDS}',
+              '--property=Restart=no',
+              '--property=KillMode=mixed', '--property=TimeoutStopSec=60', '--property=UMask=0077',
+              '--property=StandardOutput=append:' + str(output / 'controller.log'),
+              '--property=StandardError=inherit', '--expand-environment=no',
+              sys.executable, '-I', str(source / 'scripts/paper-release-gate.py'),
+              'offline-worker' if offline_pin is not None else 'worker', '--evidence', str(output)]
+    status = 'STARTED'
+    try:
+        host.command(launch)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        status = 'LAUNCH_UNCONFIRMED'
+    if offline_pin is not None:
+        return {'status': status, 'evidence_directory': str(output), 'offline_pin': offline_pin}
     return {'status': status, 'evidence_directory': str(output), 'live_enabled': False,
             'scope': 'Duration verification, production image, copy migration and authentic DEGEN inputs; no install or resume',
             'check_command': f'python3 {source}/scripts/paper-release-gate.py status --evidence {output}'}
 
 
-def worker(output):
+def worker(output, *, offline_only=False):
     output = Path(output).resolve(strict=True)
     if ROOT != output / 'source':
         raise ValueError('RETAINED_RELEASE_GATE_HELPER_REQUIRED')
     record = read(output / 'gate.json')
     if record.get('status') != 'CREATED' or record.get('stages'):
         raise ValueError('NEW_RELEASE_GATE_ONLY_NO_REPLAY')
+    if (record.get('offline_only', False) is not offline_only
+            or offline_only != (record.get('target_session') is None)
+            or offline_only and (not record.get('offline_pin') or record.get('version') != VERSION
+                                 or record.get('runtime_checkout') != str(output / 'runtime')
+                                 or record.get('evidence_directory') != str(output)
+                                 or any(record.get(k) != v for k, v in BOUNDARIES.items())
+                                 or any(k in record for k in ('provider_evidence', 'bundle',
+                                                              'image_evidence', 'migration_evidence')))):
+        raise ValueError('RELEASE_WORKER_MODE_MISMATCH')
     runtime, checkout = Path(record['runtime_checkout']), Path(record['checkout'])
     def persist():
         record['updated_at'] = datetime.now(UTC).isoformat()
@@ -257,6 +343,8 @@ def worker(output):
                 or host.artifact.inputs(ROOT) != record['helper_inputs_sha256']):
             raise ValueError('RELEASE_GATE_HELPER_CHANGED')
         host.idle(checkout)
+        if offline_only:
+            offline_capacity()
     def completed(name, value, path=None):
         record['stages'].append({'stage': name, 'status': value['status'],
                                  'evidence_directory': str(path) if path else None})
@@ -266,7 +354,9 @@ def worker(output):
         with locked():
             stage('duration')
             checked = duration_evidence(record['duration_evidence'], runtime, record['image_id'],
-                                        allow_qualification=True)
+                                        allow_qualification=not offline_only)
+            if offline_only and checked['duration_qualification_sha256'] != record['offline_pin']:
+                raise ValueError('ORIGINAL_DURATION_PIN_REQUIRED')
             record['series_evidence'] = checked['series_evidence']
             completed('duration', {'status': 'PASSED'}, record['duration_evidence'])
             series = Path(checked['series_evidence'])
@@ -277,16 +367,21 @@ def worker(output):
                 record['image_evidence'] = value['evidence_directory']
                 persist()
             value = image_check.verify(Path(record['image_evidence']), helper_root=ROOT, runtime_root=runtime)
+            require_image(value, checked, record['helper_release'])
             completed('production-image', value, record['image_evidence'])
             stage('migration')
             migration = module('paper-migration-check')
             if not record.get('migration_evidence'):
-                value = migration.start(series, checkout, storage_profile='row-checkpoint-v1')
+                value = migration.start(series, checkout, read_auth=False, storage_profile='row-checkpoint-v1')
                 record['migration_evidence'] = value['evidence_directory']
                 persist()
             value = migration.verify(Path(record['migration_evidence']), image_id=record['image_id'],
                                      series_evidence=series, storage_profile='row-checkpoint-v1')
             completed('migration', value, record['migration_evidence'])
+            if offline_only:
+                record['offline_receipts'] = offline_receipts(record, ROOT, runtime)
+                record.update(status=OFFLINE_PASSED, active_stage=None)
+                return record
             stage('provider')
             value = run_provider(checkout, record['target_session'], runtime, record['image_id'])
             record['provider_evidence'] = value['evidence_directory']
@@ -313,13 +408,34 @@ def run_provider(checkout, target, runtime, image_id):
                 runtime_checkout=runtime, image_id=image_id)
 
 
-def status(output):
+def status(output, *, offline_only=False):
     output = Path(output).resolve(strict=True)
-    record = read(output / 'gate.json')
-    if record.get('version') != VERSION or record.get('unit') != output.name + '.service':
-        raise ValueError('RELEASE_GATE_RECEIPT_REQUIRED')
+    def load_record():
+        record = read(output / 'gate.json')
+        if record.get('version') != VERSION or record.get('unit') != output.name + '.service':
+            raise ValueError('RELEASE_GATE_RECEIPT_REQUIRED')
+        if offline_only and (record.get('offline_only') is not True or record.get('target_session') is not None
+                             or record.get('status') == PASSED or 'provider_evidence' in record):
+            raise ValueError('OFFLINE_R3_JOB_MISMATCH')
+        return record
+    record = load_record()
+    if record['status'] in ('CREATED', 'RUNNING'):
+        observed = host.command(['systemctl', 'show', '--property=ActiveState', '--value', record['unit']])
+        if observed not in ('active', 'activating'):
+            # The terminal save may have landed between the read and systemctl.
+            record = load_record()
+            if record['status'] in ('CREATED', 'RUNNING'):
+                record.update(status='INTERRUPTED', controller_state=observed)
     result = dict(record, observed_at=datetime.now(UTC).isoformat())
-    if record['status'] == PASSED:
+    result.pop('offline_verified', None)
+    if record['status'] == OFFLINE_PASSED:
+        try:
+            verify_offline(output, record)
+            result['offline_verified'] = True
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            result.update(status='INCOMPLETE', reason='OFFLINE_RELEASE_EVIDENCE_UNVERIFIED',
+                          verification_error_class=type(exc).__name__)
+    elif record['status'] == PASSED:
         try:
             verify(output, helper_root=output / 'source', runtime_root=Path(record['runtime_checkout']),
                    require_current_provider=False)
@@ -330,10 +446,6 @@ def status(output):
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
             result.update(status='INCOMPLETE', reason='RELEASE_GATE_EVIDENCE_UNVERIFIED',
                           verification_error_class=type(exc).__name__, paused_installation_current=False)
-    elif record['status'] in ('CREATED', 'RUNNING'):
-        observed = host.command(['systemctl', 'show', '--property=ActiveState', '--value', record['unit']])
-        if observed not in ('active', 'activating'):
-            result.update(status='INTERRUPTED', controller_state=observed)
     elif record['status'] == 'FAILED' and record.get('active_stage') == 'duration':
         # Surface the prerequisite's cause without qualifying, rerunning or
         # changing either retained result. Missing evidence must stay explicit.
@@ -347,6 +459,45 @@ def status(output):
     return result
 
 
+def offline_r3(checkout):
+    """One reservation per stopped duration. A reconnect only reads the existing job."""
+    original = read(ROOT / 'docs/PAPER_DURATION_R3_HOST_20261219.json')
+    proof = read(ROOT / 'docs/PAPER_COST_AUDIT_HOST_20261220.json')
+    prior = Path(original['evidence_directory'])
+    duration = Path(original['duration_evidence'])
+    pin = proof['duration_qualification_sha256']
+    if (checkout.resolve(strict=True) != Path(original['checkout'])
+            or prior.parent != host.EVIDENCE or duration.parent != host.EVIDENCE
+            or read(prior / 'stopped-cost-audit-v1/result.json') != proof
+            or proof['duration'] != 'DURATION_VERIFIED' or proof['standard_verifier'] != 'PASSED'
+            or host.digest(read(duration / 'qualification.json')) != pin):
+        raise ValueError('R3_VERIFIED_DURATION_REQUIRED')
+    link = duration / 'offline-release.json'
+    if not link.exists():
+        start(checkout, None, duration=duration, runtime_checkout=Path(original['runtime_checkout']),
+              image_id=original['image_id'], offline_pin=pin)
+    claim = read(link)
+    output = Path(claim['evidence_directory']).resolve(strict=True)
+    if (claim['offline_pin'] != pin or output.parent != host.EVIDENCE
+            or not output.name.startswith('trade-bot-release-gate-')):
+        raise ValueError('R3_OFFLINE_RESERVATION_REQUIRED')
+    release = candidate.source_identity(ROOT)
+    until = time.monotonic() + CONTROLLER_SECONDS
+    while True:
+        record = status(output, offline_only=True)
+        if (record.get('offline_pin') != pin or record['helper_release'] != release
+                or any(record.get(k) != original[k] for k in ('duration_evidence', 'release', 'image_id', 'checkout'))
+                or any(record.get(k) != v for k, v in BOUNDARIES.items())):
+            raise ValueError('OFFLINE_R3_JOB_MISMATCH')
+        if record['status'] not in ('CREATED', 'RUNNING') or time.monotonic() >= until:
+            return {key: record[key] for key in (
+                'status', 'reason', 'error_class', 'verification_error_class', 'active_stage',
+                'offline_only', 'offline_verified', 'evidence_directory', 'helper_release', 'release',
+                'stages', 'offline_receipts', 'live_enabled', 'daily_paper_resumed',
+                'full_release_qualified', 'trading_ready', 'connected_health') if key in record}
+        time.sleep(4)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='operation', required=True)
@@ -357,13 +508,23 @@ if __name__ == '__main__':
     launch.add_argument('--duration-evidence', type=Path, required=True)
     launch.add_argument('--target-session', required=True)
     launch.add_argument('--reuse-offline-evidence', type=Path)
-    for operation in ('worker', 'status'):
+    sub.add_parser('offline-r3').add_argument('--checkout', type=Path, required=True)
+    for operation in ('worker', 'offline-worker', 'status'):
         sub.add_parser(operation).add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
     os.umask(0o077)
-    result = (start(args.checkout, args.target_session, duration=args.duration_evidence,
-                    runtime_checkout=args.runtime_checkout, image_id=args.image_id,
-                    reuse=args.reuse_offline_evidence) if args.operation == 'start'
-              else worker(args.evidence) if args.operation == 'worker' else status(args.evidence))
+    if args.operation == 'offline-r3':
+        try:
+            result = offline_r3(args.checkout)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            result = candidate.controller_failure(error, allow_reason=True)
+    elif args.operation == 'start':
+        result = start(args.checkout, args.target_session, duration=args.duration_evidence,
+                       runtime_checkout=args.runtime_checkout, image_id=args.image_id,
+                       reuse=args.reuse_offline_evidence)
+    elif args.operation in ('worker', 'offline-worker'):
+        result = worker(args.evidence, offline_only=args.operation == 'offline-worker')
+    else:
+        result = status(args.evidence)
     print(json.dumps(result, indent=2))
-    raise SystemExit(0 if result['status'] in (PASSED, 'STARTED', 'RUNNING', 'CREATED') else 1)
+    raise SystemExit(0 if result['status'] in (PASSED, OFFLINE_PASSED, 'STARTED', 'RUNNING', 'CREATED') else 1)

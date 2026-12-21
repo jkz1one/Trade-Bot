@@ -389,3 +389,220 @@ def test_completed_gate_uses_retained_runtime_if_installer_has_no_runtime_worktr
     g = graph
     value = m.verify(g.paths['gate'], helper_root=g.paths['helper'])
     assert value == g.record['bundle']
+
+
+@pytest.fixture
+def offline(graph, monkeypatch):
+    g = graph
+    output = g.paths['gate']
+    for child in ('source', 'runtime'):
+        (output / child).mkdir()
+    monkeypatch.setattr(m, 'ROOT', output / 'source')
+    g.migration['result'].update(credentials_opened=False, execution_authority=False)
+    g.record = {k: v for k, v in g.record.items() if k not in
+                ('bundle', 'bundle_sha256', 'provider_evidence', 'image_evidence', 'migration_evidence')}
+    g.record.update(status='CREATED', offline_only=True, target_session=None, stages=[],
+                    offline_pin=g.duration['duration_qualification_sha256'], evidence_directory=str(output),
+                    runtime_checkout=str(output / 'runtime'), checkout=str(g.paths['helper']))
+    write(output / 'gate.json', g.record)
+    g.operations = []
+    monkeypatch.setattr(m, 'locked', nullcontext)
+    monkeypatch.setattr(m.host, 'idle', lambda *a: None)
+    monkeypatch.setattr(m, 'offline_capacity', lambda: g.calls.append('capacity'))
+    def provider(*args, **kwargs):
+        g.operations.append('provider')
+        raise AssertionError('Provider stage reached')
+    monkeypatch.setattr(m, 'run_provider', provider)
+    monkeypatch.setattr(m, 'verified_provider', provider)
+    g.modules['paper-image-check'].start = lambda *a: g.operations.append('image') or {
+        'evidence_directory': str(g.paths['image'])}
+    def migrate(series, checkout, **kwargs):
+        assert series == g.paths['series'] and checkout == g.paths['helper']
+        assert kwargs == {'read_auth': False, 'storage_profile': 'row-checkpoint-v1'}
+        g.operations.append('copy')
+        return {'evidence_directory': str(g.paths['migration'])}
+    g.modules['paper-migration-check'].start = migrate
+    duration = m.duration_evidence
+    def existing_only(*a, **kwargs):
+        assert kwargs.get('allow_qualification', False) is False
+        return duration(*a, **kwargs)
+    monkeypatch.setattr(m, 'duration_evidence', existing_only)
+    return g
+
+
+def test_offline_stops_after_copy_and_cannot_install_or_replay(offline):
+    g = offline
+    output = g.paths['gate']
+    with pytest.raises(ValueError, match='RELEASE_WORKER_MODE_MISMATCH'):
+        m.worker(output)
+    result = m.worker(output, offline_only=True)
+    assert result['status'] == m.OFFLINE_PASSED
+    assert result['offline_receipts']['duration_qualification_sha256'] == g.record['offline_pin']
+    assert result['offline_receipts']['migration_receipt_sha256'] == m.host.digest(g.migration)
+    assert 'provider_evidence' not in result and 'bundle' not in result
+    assert g.calls.count('capacity') == 3
+    assert all(result[k] == v for k, v in m.BOUNDARIES.items())
+    assert m.status(output)['offline_verified'] is True
+    with pytest.raises(ValueError, match='PASSED_PAPER_RELEASE_GATE_REQUIRED'):
+        m.verify(output, helper_root=m.ROOT)
+    with pytest.raises(ValueError, match='PROVIDER_STAGE_REQUIRED'):
+        m.assemble(result, helper_root=m.ROOT, runtime_root=output / 'runtime')
+    with pytest.raises(ValueError, match='NO_REPLAY'):
+        m.worker(output, offline_only=True)
+    assert g.operations == ['image', 'copy']
+
+
+@pytest.mark.parametrize('defect', ['target', 'runtime', 'live', 'provider', 'pin', 'image', 'helper',
+                                    'credentials', 'authority', 'auth'])
+def test_offline_stops_at_first_invalid_stage(offline, defect):
+    g = offline
+    output = g.paths['gate']
+    changes = {'target': {'target_session': '2026-12-21'}, 'runtime': {'runtime_checkout': '/other'},
+               'live': {'live_enabled': True}, 'provider': {'provider_evidence': '/other'}}
+    if defect in changes:
+        write(output / 'gate.json', g.record | changes[defect])
+        with pytest.raises(ValueError, match='RELEASE_WORKER_MODE_MISMATCH'):
+            m.worker(output, offline_only=True)
+        assert not g.operations
+        return
+    if defect == 'pin':
+        g.duration['duration_qualification_sha256'] = '0' * 64
+    elif defect == 'image':
+        g.image['image_id'] = 'sha256:' + '0' * 64
+    elif defect == 'helper':
+        g.image['helper_release'] = '0' * 40
+    elif defect == 'credentials':
+        g.migration['result']['credentials_opened'] = True
+    elif defect == 'authority':
+        g.migration['result'].pop('execution_authority')
+    else:
+        g.migration['read_auth'] = {}
+    result = m.worker(output, offline_only=True)
+    assert result['status'] == 'FAILED' and 'offline_receipts' not in result
+    assert g.operations == {'pin': [], 'image': ['image'], 'helper': ['image']}.get(defect, ['image', 'copy'])
+
+
+@pytest.mark.parametrize('defect', ['owner', 'pin', 'receipt', 'stages', 'runtime', 'provider'])
+def test_offline_status_rebuilds_proof_without_launch(offline, defect):
+    g = offline
+    output = g.paths['gate']
+    result = m.worker(output, offline_only=True)
+    assert result['status'] == m.OFFLINE_PASSED
+    if defect == 'owner':
+        g.migration['result']['source_identity'] = {'original': 'changed'}
+    elif defect == 'pin':
+        g.duration['duration_qualification_sha256'] = '9' * 64
+    elif defect == 'receipt':
+        result['offline_receipts']['image_receipt_sha256'] = '9' * 64
+    elif defect == 'stages':
+        result['stages'].reverse()
+    elif defect == 'runtime':
+        result['runtime_checkout'] = str(g.paths['runtime'])
+    else:
+        result['provider_evidence'] = '/other'
+    write(output / 'gate.json', result)
+    assert m.status(output)['status'] == 'INCOMPLETE'
+    assert g.operations == ['image', 'copy']
+
+
+def test_offline_capacity_uses_controller_limit_and_release_forecast(graph, monkeypatch):
+    window = {'observed_usec': 10, 'next_upgrade_usec': 10 + m.CONTROLLER_SECONDS * 1_000_000}
+    graph.modules['paper-follow'] = SimpleNamespace(upgrade_window=lambda: window)
+    forecast = {}
+    def space(root, stage):
+        assert root == m.host.EVIDENCE and stage == 'release'
+        return forecast
+    monkeypatch.setattr(m.candidate, 'pinned_storage', space)
+    with pytest.raises(ValueError, match='UPGRADE_OVERLAPS'):
+        m.offline_capacity()
+    window['next_upgrade_usec'] += 1
+    with pytest.raises(ValueError, match='STORAGE_REQUIRED'):
+        m.offline_capacity()
+    forecast['status'] = 'SCENARIO_FITS'
+    m.offline_capacity()
+
+
+def test_offline_terminal_receipt_arriving_during_status_wins(offline, monkeypatch):
+    output = offline.paths['gate']
+    def command(args):
+        assert args[0] == 'systemctl'
+        m.worker(output, offline_only=True)
+        return 'inactive'
+    monkeypatch.setattr(m.host, 'command', command)
+    assert m.status(output)['offline_verified'] is True
+
+
+def test_offline_r3_launch_poll_and_reconnect_once(offline, monkeypatch, tmp_path):
+    g = offline
+    helper = m.ROOT
+    docs = helper / 'docs'
+    docs.mkdir()
+    prior = tmp_path / 'prior'
+    audit = prior / 'stopped-cost-audit-v1'
+    audit.mkdir(parents=True)
+    duration, checkout = g.paths['duration'], g.paths['helper']
+    original = dict(g.record, evidence_directory=str(prior), runtime_checkout=str(g.paths['runtime']))
+    write(docs / 'PAPER_DURATION_R3_HOST_20261219.json', original)
+    qualification = {'status': 'STOPPED_TIMING_VERIFIED'}
+    pin = g.duration['duration_qualification_sha256'] = m.host.digest(qualification)
+    proof = {'duration': 'DURATION_VERIFIED', 'standard_verifier': 'PASSED', 'duration_qualification_sha256': pin}
+    write(docs / 'PAPER_COST_AUDIT_HOST_20261220.json', proof)
+    monkeypatch.setattr(m.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(m.recovery, 'pinned_runtime', lambda *a: g.artifact)
+    monkeypatch.setattr(m.host.resources, 'require_capacity', lambda *a: None)
+    monkeypatch.setattr(m.host, 'status', lambda _: {'worker': {'Status': 'exited', 'Running': False}})
+    # An immediately starting systemd worker must see the launcher's lock released.
+    from contextlib import contextmanager
+    held = []
+    @contextmanager
+    def controller_lock():
+        assert not held
+        held.append(True)
+        try:
+            yield
+        finally:
+            held.pop()
+    monkeypatch.setattr(m, 'locked', controller_lock)
+    launches = []
+    def command(args):
+        if args[0] == 'git':
+            if 'worktree' in args:
+                Path(args[-2]).mkdir()
+        elif args[0] == 'systemd-run':
+            assert not held and (duration / 'offline-release.json').is_file()
+            assert args[-3:-1] == ['offline-worker', '--evidence']
+            assert '--property=RuntimeMaxSec=1800' in args and '--property=Restart=no' in args
+            launches.append(Path(args[-1]))
+        else:
+            assert args[0] == 'systemctl'
+            return 'active'
+    monkeypatch.setattr(m.host, 'command', command)
+    def tick(seconds):
+        assert seconds == 4
+        with monkeypatch.context() as child:
+            child.setattr(m, 'ROOT', launches[0] / 'source')
+            assert m.worker(launches[0], offline_only=True)['status'] == m.OFFLINE_PASSED
+    monkeypatch.setattr(m.time, 'sleep', tick)
+    write(audit / 'result.json', dict(proof, duration='UNVERIFIED'))
+    with pytest.raises(ValueError, match='R3_VERIFIED_DURATION_REQUIRED'):
+        m.offline_r3(checkout)
+    write(audit / 'result.json', proof)
+    write(duration / 'qualification.json', {})
+    with pytest.raises(ValueError, match='R3_VERIFIED_DURATION_REQUIRED'):
+        m.offline_r3(checkout)
+    assert not launches
+    write(duration / 'qualification.json', qualification)
+    result = m.offline_r3(checkout)
+    assert result['status'] == m.OFFLINE_PASSED and result['offline_verified'] is True
+    assert m.offline_r3(checkout) == result
+    with pytest.raises(ValueError, match='ALREADY_CLAIMED'):
+        m.start(checkout, None, duration=duration, runtime_checkout=g.paths['runtime'],
+                image_id=g.record['image_id'], offline_pin=pin)
+    assert len(launches) == 1 and g.operations == ['image', 'copy']
+
+
+def test_offline_status_rejects_a_connected_job_before_any_provider_read(graph):
+    with pytest.raises(ValueError, match='OFFLINE_R3_JOB_MISMATCH'):
+        m.status(graph.paths['gate'], offline_only=True)
+    assert not graph.calls

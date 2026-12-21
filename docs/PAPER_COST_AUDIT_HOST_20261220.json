@@ -1,0 +1,17 @@
+{
+  "scope": "R3_STOPPED_OFFLINE_ONLY",
+  "duration": "DURATION_VERIFIED",
+  "step": "COMPLETE",
+  "live_enabled": false,
+  "full_release_qualified": false,
+  "claimed": true,
+  "standard_verifier": "PASSED",
+  "cost_audit": {
+    "audit_seconds": 3.387182,
+    "calls": 66,
+    "report_seconds": 0.6554155140183866,
+    "status": "MATCHED",
+    "verifier_sha256": "a82cc1b6d4269cef36787ba7d2480612d67313684871b492ea583f5e93d65031"
+  },
+  "duration_qualification_sha256": "98fb7a899ca2769dc8b2af77feeb946ebd897a3096b2495825aa9f03343cde5a"
+}

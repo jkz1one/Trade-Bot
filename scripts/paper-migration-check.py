@@ -355,6 +355,11 @@ def start(evidence, checkout, *, read_auth=False, storage_profile=LEGACY_STORAGE
             if not re.fullmatch('[a-f0-9]{64}', container):
                 raise ValueError('NEW_CONTAINER_ID_REQUIRED')
             record['container_id'] = container
+            host.save(output / 'check.json', record)
+            item, = json.loads(host.command(['docker', 'container', 'inspect', container]))
+            if (not isolation_matches(item, record, output) or item['State'].get('Status') != 'created'
+                    or item['State'].get('Running') is not False or item['RestartCount'] != 0):
+                raise ValueError('MIGRATION_WORKER_ISOLATION_MISMATCH')
             with (output / 'worker.log').open('w') as log:
                 completed = subprocess.run(['docker', 'start', '--attach', container],
                     stdout=log, stderr=subprocess.STDOUT, timeout=180, check=False)
