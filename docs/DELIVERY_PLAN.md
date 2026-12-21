@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 20 • check the image and rehearse migration offline
+## Current work on December 21 • review access before provider checks
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -42,12 +42,19 @@ The [revised stopped verifier](PAPER_COST_AUDIT_20261220.md) has now
 image. All 66 charges matched. The account read took 0.655416 seconds.
 Retain this separate proof and the original failed controller.
 
-Use the [operator page](PAPER_NEXT_SESSION.md) for the [offline image
-check and migration rehearsal](PAPER_OFFLINE_RELEASE_20261220.md).
-Verify the stopped evidence, check the installed package, then migrate
-and audit only a disposable copy of the paused account. Stop before
-provider access. Resolve the open [credential review](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
-before connected checks. No trading workload replay or deployment.
+The [December 21 host result](PAPER_OFFLINE_RELEASE_HOST_20261221.json)
+confirms all three [offline release checks](PAPER_OFFLINE_RELEASE_20261220.md).
+The stopped duration matched. Production image verification passed.
+The migration rehearsal and independent audit passed on a disposable
+copy of the original read-only PAPER owner. Reuse the retained evidence
+with helper `7b86a34` and runtime `0126433` after revalidation.
+
+Follow the [operator page](PAPER_NEXT_SESSION.md) for a local
+[access review](PAPER_ACCESS_REVIEW_20261221.md). Resolve the prior
+[provisioning concern](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
+before any provider operation. The remaining release checks are authentic
+DEGEN inputs for SPY/QQQ, independent replay and enrolled-model metadata.
+The release is still unqualified. Preserve the hold and LIVE prohibition.
 
 ### Prior sequence through the failed follow
 
@@ -273,8 +280,8 @@ trading lifecycle correctness and strategy economics are distinct outcomes.
 | 7 — separate decision | Broader production | Credible held-out economics after all costs, acceptable drawdown and sustained operational evidence, followed by a reviewed production/scale decision. Neither a PAPER pass nor a small live pilot proves profitability or authorizes automatic scaling. |
 
 Steps 1A and 1B proceed alongside each other; later dependent steps do not skip
-their prerequisites. The duration and paused-installation gates now have explicit mechanisms;
-their required host evidence remains pending. Full connected-release acceptance
+their prerequisites. R3 duration, image and copied migration passed on the host.
+Provider evidence and paused installation remain pending. Full connected-release acceptance
 still requires the conditions below. Each additional
 strategy requires its own input, lifecycle and economic evidence.
 
@@ -302,6 +309,39 @@ windows with a gap covering the prediction horizon. Keep the final
 sessions untouched. Replay original SPY and QQQ option quotes and costs
 using our own execution assumptions. Count skipped trades and HOLDs.
 This is a research reference only. No dependency or trading change.
+
+### December 21 research references for later evaluation
+
+The strategy freeze stays in place. Keep the original strategy as the
+baseline and use the existing decision records for later comparisons.
+
+- [Roan's post](https://x.com/RohOnChain/status/2134718401088295204)
+  links to a [research workflow](https://www.teapawt.org/RohOnChain/article/2131731044215013816).
+  Keep a trial log with the predeclared rule, dataset and time split,
+  available inputs at decision time, code and configuration identity,
+  costs, outcomes and every failed or discarded variation. Include the
+  number tried when evaluating the winner. [Harvey, Liu and Zhu](https://www.nber.org/papers/w20592)
+  explain why repeated selection changes the evidence required. No universal
+  cutoff is assumed for intraday options.
+- [Davidd Tech's indicator post](https://x.com/DaviddDotTech/status/2134585851741151353)
+  raises a testable question. Does adding a single feature improve net
+  results under the same SPY/QQQ quotes, eligible contracts, sizing and
+  fill assumptions? Compare each proposed change with the frozen baseline.
+  Count lost coverage and drawdown as well as returns. The title was
+  confirmed, but the slides could not be verified. No specific indicator
+  was selected. [Novy-Marx](https://www.nber.org/papers/w21329) examines
+  the selection bias in combining many candidate signals.
+- The [xv0idde link](https://x.com/xv0idde/status/2134699960352305324)
+  could not be matched conclusively to the [public author feed](https://www.sotwe.com/xv0idde).
+  The related trading-desk example suggests a useful reporting check.
+  Group blocked proposals by the actual deterministic veto reason,
+  separate them from strategy HOLDs and missing observations, and show
+  each count against all decision slots. A veto has no realized P&L.
+  Do not credit hypothetical avoided losses or infer execution quality
+  from claimed wallet returns.
+
+These notes add no code dependency, parallel agent, new signal, trading
+authority, threshold change or real-money action.
 
 ## Current evidence and boundaries
 

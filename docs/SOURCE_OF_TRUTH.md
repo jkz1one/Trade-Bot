@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.335. December 20, 2026, New York. Acceptance still requires a
+Version 1.336. December 21, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -75,9 +75,14 @@ confirms **DURATION_VERIFIED**. All 66 model charges matched in 3.387182
 seconds. The account read took 0.655416 seconds under the original
 two-second limit. The standard verifier passed. Preserve the failed
 follow and earlier attempts. This qualifies one synthetic duration on
-the pinned runtime. The [offline release checks](PAPER_OFFLINE_RELEASE_20261220.md)
-come next through the [operator procedure](PAPER_NEXT_SESSION.md).
-Daily PAPER stays paused. LIVE remains disabled.
+the pinned runtime. The [December 21 server receipt](PAPER_OFFLINE_RELEASE_HOST_20261221.json)
+confirms **OFFLINE_RELEASE_CHECKS_PASSED** with independent revalidation.
+The [production image and copy rehearsal](PAPER_OFFLINE_RELEASE_20261220.md)
+passed on the same runtime. Preserve the original read-only account
+and use helper `7b86a34` to revalidate these receipts before reuse.
+Daily PAPER stays paused. LIVE remains disabled. The
+[operator procedure](PAPER_NEXT_SESSION.md) now covers only the
+[local access review](PAPER_ACCESS_REVIEW_20261221.md).
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 showed 10.94 GiB available and projected 4.94 GiB after planned growth,
@@ -88,10 +93,9 @@ observation. The automatic reboot setting was not printed. The [security
 decision](PAPER_OFFLINE_FOLLOW_20261217.md#offline-handoff-after-authentication-review)
 permits the isolated offline run. Historical exposure and credential reuse
 remain open. Recheck maintenance and capacity at handoff.
-Use the same image for reporting and duration, stop at the first failure
-and preserve the earlier [local timing warning](PAPER_ENTRY_MARGINS_20261217.md).
-The uninterrupted session, release gates and connected operation remain
-unverified. Keep the review hold and financial settings unchanged.
+Preserve the earlier [local timing warning](PAPER_ENTRY_MARGINS_20261217.md).
+The connected session, provider readings and model authentication on this
+image remain unverified. Keep the review hold and financial settings unchanged.
 
 [Prior operator status](PAPER_SPLIT_RECOVERY_HOST_20261217.json) for
 `trade-bot-candidate-7ujqcjsv` confirms **FAILED** in CALL with
@@ -200,14 +204,14 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The [corrected follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting and stopped during duration. [R3](PAPER_DURATION_R3_HOST_20261219.json) finished the workload. The [separate audit](PAPER_COST_AUDIT_HOST_20261220.json) verified duration. Check the image and copied owner offline. Keep the earlier failed `7ujqcjsv` and its child evidence. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The [corrected follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting and stopped during duration. [R3](PAPER_DURATION_R3_HOST_20261219.json) finished the workload. The [separate audit](PAPER_COST_AUDIT_HOST_20261220.json) verified duration. The [image and copy rehearsal](PAPER_OFFLINE_RELEASE_HOST_20261221.json) passed. Review local access next. Keep the earlier failed `7ujqcjsv` and its child evidence. |
 | Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [390-second check](PAPER_DURATION_R2_HOST_20261218.json) passed on the host. R2 duration failed a dashboard read. [R3](PAPER_DURATION_R3_HOST_20261219.json) completed reporting and duration activity with no recorded dashboard failure. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. R3 duration is verified on `0126433`. Broader qualification remains pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
 | First implementation slice under the approved plan | [Packet storage boundary](PAPER_PACKET_HISTORY_20261205.md) and [validation](PAPER_PACKET_HISTORY_VALIDATION_20261205.json). Exact payload/metadata preservation, native lifecycle/reader checks and finite generated-volume scan comparison. The later row-checkpoint protocol supersedes its repeated write scans only after explicit migration; no existing account is migrated automatically and no host deadline qualification is claimed. |
 | Current engineering review | [December 17 review](TRADING_SYSTEM_REVIEW_20261217.md) and [combined reliability decision](PAPER_INTEGRATED_RELIABILITY_20261215.md) track remaining evidence. Review by the implementing agent. Independent validation remains open. |
 | Connected deployment | Last operator-confirmed release `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`; no later deployment is established. Preserve account, enrollment, limits, timer and review hold. |
-| Retained-account migration | Repaired helper `445307a` produced `MIGRATION_REHEARSAL_PASSED` on the host: original source read-only/unchanged, copied financial history and configuration unchanged, migrated-copy dashboard published. [Observed evidence](PAPER_MIGRATION_HOST_20261203.json) includes 9,412 events, 7,577 snapshots and 2,520 archived timing rows. The original account remains v1. The prior startup failure remains historical evidence. A new rehearsal and audit on the R3 image are pending. |
+| Retained-account migration | Repaired helper `445307a` produced `MIGRATION_REHEARSAL_PASSED` on the host: original source read-only/unchanged, copied financial history and configuration unchanged, migrated-copy dashboard published. [Observed evidence](PAPER_MIGRATION_HOST_20261203.json) includes 9,412 events, 7,577 snapshots and 2,520 archived timing rows. The original account remains v1. The prior startup failure remains historical evidence. The [R3 rehearsal and audit](PAPER_OFFLINE_RELEASE_HOST_20261221.json) passed on a disposable copy. Original migration remains pending. |
 | Short offline lifecycle | [Current host entry proofs](PAPER_PUBLICATION_PASSED_HOST_20261217.json) cover a single entry and three repeat trials with 11 read pairs each. The [older series](PAPER_ENTRY_SERIES_HOST_20261203.json) and [contention repair](PAPER_REPORT_CONTENTION_20261203.md) remain under their original images. |
 | Same-owner recovery | [December 3 recovery design](PAPER_CONTINUOUS_RECOVERY_20261203.md) and [original host record](PAPER_RECOVERY_HOST_20261203.json) remain available. The [December 17 recheck](PAPER_PUBLICATION_PASSED_HOST_20261217.json) includes the integrated history workload and passed CALL and PUT cases on the current image. R3 verified a continuous synthetic session. Connected acceptance remains open. |
 | Declared history workload | [Latest host result](PAPER_PUBLICATION_PASSED_HOST_20261217.json) verifies flat accounting and both recoveries with 31.18% headroom through PUT. The [15.68% setup failure](PAPER_PREPARATION_HOST_20261217.json) and [11.21% through trading](PAPER_RECOVERY_MEMORY_HOST_20261216.json) covered different workloads. |
@@ -216,7 +220,7 @@ qualification below does not establish the remaining promotion requirements.
 | Host capacity | [Resize observation](PAPER_HOST_RESIZE_20261130.json) and [older SHADOW health](PAPER_SHADOW_HEALTH_20261130.json) remain historical. The [latest storage sample](PAPER_REPORTING_FORECAST_HOST_20261217.json) projected 4.94 GiB free after planned growth. Recheck at each handoff. The qualification worker contract remains two CPUs and 2 GiB. |
 | Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |
 | Provider and strategies | [Operator output](PAPER_PROVIDER_HOST_20261203.json) now verifies `CATALOG_CAPTURED` for December 4 and December 11 using the same repaired `b6c3b15` image, eight provider tool calls each. The [schema repair](PAPER_SCHEMA_IDENTITY_20261203.md) requires outer/nested equity identity agreement. Both captures explicitly report `all_fresh_at_capture=false`, `trading_ready=false`; sustained fresh feed, strategy inputs and connected lifecycle remain unverified. The original owner still reports FAILED/review required at revision 9,412. |
-| Current change | [Offline image and copy checks](PAPER_OFFLINE_RELEASE_20261220.md) reuse verified R3 duration, stop before provider access and recheck saved evidence on reconnect. No change to the pinned runtime, financial controls or trading deadlines. |
+| Current change | [Local access review](PAPER_ACCESS_REVIEW_20261221.md) checks the connection-specific SSH settings and private staging paths. Provider use remains pending. No change to the pinned runtime, financial controls or trading deadlines. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify
