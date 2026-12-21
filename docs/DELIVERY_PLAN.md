@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 20 • inspect the stopped duration verifier
+## Current work on December 20 • check the stopped R3 accounting read
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -30,12 +30,14 @@ The [R3 controller](PAPER_READER_FOLLOW_20261218.md) ran after the
 [December 19 results](PAPER_DURATION_R3_HOST_20261219.json) show verified
 reporting and a complete duration workload. The worker recorded all 72
 decisions and six flat round trips. The independent verifier failed.
-Keep the duration gate incomplete. Preserve this candidate, image,
-worker, verifier and all earlier evidence. Run only the [stopped diagnostic](PAPER_DURATION_R3_20261220.md)
-via the [operator page](PAPER_NEXT_SESSION.md). Review file integrity,
-the verifier log and container state before deciding whether the same
-stopped evidence can be independently verified. No new trading workload
-or release handoff.
+The [stopped diagnosis](PAPER_DURATION_R3_VERIFIER_HOST_20261220.json)
+confirms one failed flat-accounting assertion. The terminal digest and
+three file hashes matched. R3 remains unqualified. Preserve the worker,
+verifier, logs and all earlier attempts. The [accounting decision](PAPER_STOPPED_ACCOUNTING_20261220.md)
+permits one instrumented reconstruction followed only on exact success
+by one standard stopped verifier. Check the resulting receipt and links
+without automatic retries. Use the [operator page](PAPER_NEXT_SESSION.md).
+No new trading workload, release handoff or connected operation.
 
 ### Prior sequence through the failed follow
 
