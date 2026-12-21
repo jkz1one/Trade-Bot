@@ -70,9 +70,13 @@ passed at 15:11 New York on 8c2890c and image 592e1c417cbb. Keep this image.
 The 8 GiB history/recovery forecast was short by 116,879,360 bytes.
 Keep that stage blocked until its full forecast passes. The
 [short provider diagnostic](PAPER_SCHEMA_PROVIDER_20261221.md) has its own
-3 GiB forecast. Use the [operator page](PAPER_NEXT_SESSION.md) for separate
-one-time authorization. Review the post-check disk estimate before any
-removal or storage decision. Preserve the order below.
+3 GiB forecast. The [15:56 request](PAPER_SCHEMA_WINDOW_HOST_20261221.json)
+missed the cutoff and made no provider call. The deficit for the longer
+run grew to 140,095,488 bytes. The [December 22 option](PAPER_SCHEMA_TIMER_20261222.md)
+lets the operator reserve the same single check in advance through the
+[operator page](PAPER_NEXT_SESSION.md). No timer is assumed. Review the
+read-only build cache estimate before any storage decision. Keep the full
+reserve. Preserve the order below.
 Require new bounded lifecycle, reporting, duration, image, migration and
 fresh provider proofs on that same image before any paused installation.
 
