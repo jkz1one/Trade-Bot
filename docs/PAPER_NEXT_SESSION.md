@@ -1,73 +1,37 @@
 # Current PAPER operator procedure
 
-## December 21, 2026 • prepare before the 10:05 a.m. New York diagnostic
+## December 21, 2026 • build once and replay the saved plan
 
-The [reservation](PAPER_PROVIDER_R3_SCHEDULED_HOST_20261221.json) is already
-on the server. Leave it alone. The [preparation helper](PAPER_R3_INSTALL_20261221.md)
-uses the retained [offline result](PAPER_OFFLINE_RELEASE_HOST_20261221.json).
-The following command stages a separate worktree and a private local backup.
-It leaves the installed checkout, account format, timer and review hold alone.
-There are no provider calls in preparation.
+The [R3 check](PAPER_SCHEMA_HOST_20261221.json) stopped before the first
+market read. No installation window opened. The backup at
+`/root/paper-r3-1221` remains in place. Preserve it and the previous gate.
+The [repair](PAPER_SCHEMA_20261221.md) needs a new image.
 
-### 1. Run once now in the usual root SSH terminal
+### Run once in the usual root SSH terminal
 
-```bash
-(set +x; set -euo pipefail; umask 077; ulimit -c 0; cd /opt/trade-bot-dashboard; h=b28dec21dc332b6802fa8a32fcbc263c14f600ba; d=/root/paper-r3-1221; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; mkdir -p -m 700 "$d"; test ! -L "$d"; if [ ! -e "$d/source" ]; then git worktree add -q --detach "$d/source" "$h"; fi; test "$(git -C "$d/source" rev-parse HEAD)" = "$h"; test -z "$(git -C "$d/source" status --porcelain)"; python3 -IB "$d/source/scripts/paper-r3-install.py" prepare)
-```
-
-Look for `R3_INSTALL_PREPARED` and `BYTES_AND_INTEGRITY_VERIFIED`.
-Return only the JSON. Preserve the files under `/root/paper-r3-1221`.
-If preparation fails, stop here and report the result. No effect on the
-scheduled diagnostic is required. The phone can disconnect until step 2.
-
-### 2. At 10:04 a.m. New York time, run the printed watch command
+Keep the connection open. This creates a separate private checkout and
+build directory, checks space, then builds the pinned image. Docker may
+download build dependencies. The replay has networking disabled and no
+host mounts. No new broker or model request, account migration, installation,
+timer change, order or daily resume is part of this step.
 
 ```bash
-python3 -IB /root/paper-r3-1221/source/scripts/paper-r3-install.py watch
+(set +x; set -euo pipefail; umask 077; ulimit -c 0; cd /opt/trade-bot-dashboard; h=8c2890c9cf369b08de0655115f5cb25b10ba1ffd; d=/root/paper-schema-1221; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; mkdir -m 700 "$d"; git worktree add -q --detach "$d/source" "$h"; test "$(git -C "$d/source" rev-parse HEAD)" = "$h"; python3 -IB "$d/source/scripts/paper-schema-check.py" prepare)
 ```
 
-Keep this terminal open. The watcher checks the existing job for up to
-35 minutes. The 10:05 start time is separate from the five minutes that
-begin with the last verified market sample. The watcher displays the
-result and offers installation only for a verified current
-`PAPER_RELEASE_GATES_PASSED`. An old pass alone cannot authorize installation.
+The build can take up to 20 minutes. Its log stays private. Return only
+the resulting JSON. If the terminal disconnects or reports an existing
+directory, leave everything in place and report what happened. Do not
+repeat the build or the old provider reservation.
 
-If you want to install now, type **INSTALL** at that prompt and press Enter.
-This approves a single paused PAPER installation, a second verified backup,
-migration of the original PAPER account and a dashboard update. If Swing
-history is already enrolled, the installer also requests the additional
-expiration catalog and may refresh the stored OAuth token. The prompt
-flags this case. Any other response or timeout leaves the installation staged.
+### Interpret the result
 
-The installer rechecks freshness. A delay can still close the window.
-No fresh prompt means stop and report the JSON. Do not repeat provider
-authorization or run the legacy installer by hand.
+- `OFFLINE_SCHEMA_PLAN_VERIFIED` means the new image accepted the saved
+  three-call plan against the original discovered schema. Keep the image,
+  worktree and receipt. No market call was executed.
+- Check `candidate_forecast.status` separately. A shortfall pauses the
+  later candidate run. Preserve all evidence and backups.
+- `BLOCKED` identifies the step that stopped. Leave the files where they are.
 
-### 3. Check the result
-
-`PAUSED_INSTALL_REQUESTED` acknowledges a request. The terminal watches it
-for up to five more minutes. If the connection drops after submitting
-or the result is `INSTALL_RUNNING`, use this read-only check.
-
-```bash
-python3 -IB /root/paper-r3-1221/source/scripts/paper-r3-install.py status
-```
-
-Success reads `RELEASE_INSTALLED_PAUSED`, `BACKUP_VERIFIED` and
-`ACCOUNT_MIGRATED`, with unchanged history and configuration. Share only
-the result JSON. If anything is unconfirmed, interrupted or failed, preserve
-the request and backups for review. Never resubmit, reset or restore over
-a possibly migrated account.
-
-If the watcher disconnects before you approve anything, reconnect and run
-the same watch command while the diagnostic is still current. An existing
-request routes to status. If preparation blocked, the original provider
-result remains readable independently.
-
-```bash
-python3 -IB /var/lib/trade-bot-paper-soak/trade-bot-release-gate-86zxncqk/provider-20261221/source/scripts/paper-r3-provider.py status
-```
-
-Even a successful installation leaves daily PAPER paused, keeps the November
-review hold and leaves LIVE disabled. No orders or model generations are
-part of these steps.
+Stop here. The next connected diagnostic needs separate authorization.
+Daily PAPER remains paused and LIVE stays disabled.

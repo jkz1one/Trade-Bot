@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 21 • one provider check and paused installation preparation
+## Current work on December 21 • restore catalog validation before a new connected check
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -46,8 +46,8 @@ The [December 21 host result](PAPER_OFFLINE_RELEASE_HOST_20261221.json)
 confirms all three [offline release checks](PAPER_OFFLINE_RELEASE_20261220.md).
 The stopped duration matched. Production image verification passed.
 The migration rehearsal and independent audit passed on a disposable
-copy of the original read-only PAPER owner. Reuse the retained evidence
-with helper `7b86a34` and runtime `0126433` after revalidation.
+copy of the original read-only PAPER owner. These results remain evidence
+for the original runtime only.
 
 The [local review](PAPER_ACCESS_REVIEW_20261221.md) returned
 [matching observations](PAPER_ACCESS_REVIEW_HOST_20261221.json).
@@ -57,13 +57,20 @@ or ongoing reuse before proceeding. The [host receipt](PAPER_PROVIDER_R3_SCHEDUL
 confirms a single [provider check](PAPER_PROVIDER_R3_20261221.md) scheduled
 with ce1a0bc for December 21 at 10:05 a.m. Eastern. The operator requested
 [advance backup and installation preparation](PAPER_R3_INSTALL_20261221.md).
-Use the [operator page](PAPER_NEXT_SESSION.md) to check the retained
-configuration, stage an extra private account copy and observe that same
-reservation. Only a verified current pass and an explicit operator decision
-can start a paused installation with the original verified backup and
-migration checks. Host preparation, provider results and installation
-remain unconfirmed. Preserve the review hold. Daily PAPER remains paused
-and LIVE stays disabled.
+The operator confirmed a private five-file backup and verified its
+bytes and integrity. The reservation ran. At catalog validation,
+the [saved provider result](PAPER_SCHEMA_HOST_20261221.json) shows
+`SchemaContractChanged` and zero completed market reads. The installation
+window never opened. Keep the backup and the blocked gate intact.
+The review hold stays in place, daily PAPER stays paused and LIVE stays off.
+
+The [reader repair](PAPER_SCHEMA_20261221.md) changes application bytes.
+Use the [operator page](PAPER_NEXT_SESSION.md) to build once and replay the
+failed plan offline. Stop for the image ID and storage result. With separate
+provider authorization, test the original DEGEN inputs early on this image
+before committing to extended qualification. Preserve the order below.
+Require new bounded lifecycle, reporting, duration, image, migration and
+fresh provider proofs on that same image before any paused installation.
 
 ### Prior sequence through the failed follow
 
