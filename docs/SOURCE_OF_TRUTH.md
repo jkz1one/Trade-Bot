@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.337. December 21, 2026, New York. Acceptance still requires a
+Version 1.338. December 21, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -86,10 +86,11 @@ The [local access result](PAPER_ACCESS_REVIEW_HOST_20261221.json) at
 01:31 New York matches all six checks. No provider call or staged
 credential read occurred. The operator reports sole access and recalls
 probable SSH key setup. Historical reuse and actual login method remain
-unconfirmed. The [operator procedure](PAPER_NEXT_SESSION.md) now offers
-one bounded [R3 provider diagnostic](PAPER_PROVIDER_R3_20261221.md)
-on explicit operator action. No host schedule or provider result has
-been observed for this step.
+unconfirmed. The [host receipt](PAPER_PROVIDER_R3_SCHEDULED_HOST_20261221.json)
+confirms the operator reserved one [R3 provider diagnostic](PAPER_PROVIDER_R3_20261221.md)
+for December 21 at 10:05 a.m. New York time. Dispatch and provider results
+remain unverified. The [operator procedure](PAPER_NEXT_SESSION.md) now
+reads status only.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 showed 10.94 GiB available and projected 4.94 GiB after planned growth,
@@ -211,7 +212,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The [corrected follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting and stopped during duration. [R3](PAPER_DURATION_R3_HOST_20261219.json) finished the workload. The [separate audit](PAPER_COST_AUDIT_HOST_20261220.json) verified duration. The [image and copy rehearsal](PAPER_OFFLINE_RELEASE_HOST_20261221.json) passed. [Local access checks](PAPER_ACCESS_REVIEW_HOST_20261221.json) matched. One operator-authorized provider diagnostic remains pending. Keep the earlier failed `7ujqcjsv` and its child evidence. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Candidate `txlcy3pb` is **host verified** for all three bounded stages. The ConfigDrive precheck stopped the earlier command. The first follow failed reporting. The [corrected follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting and stopped during duration. [R3](PAPER_DURATION_R3_HOST_20261219.json) finished the workload. The [separate audit](PAPER_COST_AUDIT_HOST_20261220.json) verified duration. The [image and copy rehearsal](PAPER_OFFLINE_RELEASE_HOST_20261221.json) passed. [Local access checks](PAPER_ACCESS_REVIEW_HOST_20261221.json) matched. The [timer](PAPER_PROVIDER_R3_SCHEDULED_HOST_20261221.json) is acknowledged for December 21 at 10:05 a.m. Eastern. Await the retained status reader. Keep the earlier failed `7ujqcjsv` and its child evidence. |
 | Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [390-second check](PAPER_DURATION_R2_HOST_20261218.json) passed on the host. R2 duration failed a dashboard read. [R3](PAPER_DURATION_R3_HOST_20261219.json) completed reporting and duration activity with no recorded dashboard failure. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. R3 duration is verified on `0126433`. Broader qualification remains pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
@@ -227,7 +228,7 @@ qualification below does not establish the remaining promotion requirements.
 | Host capacity | [Resize observation](PAPER_HOST_RESIZE_20261130.json) and [older SHADOW health](PAPER_SHADOW_HEALTH_20261130.json) remain historical. The [latest storage sample](PAPER_REPORTING_FORECAST_HOST_20261217.json) projected 4.94 GiB free after planned growth. Recheck at each handoff. The qualification worker contract remains two CPUs and 2 GiB. |
 | Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |
 | Provider and strategies | [Operator output](PAPER_PROVIDER_HOST_20261203.json) now verifies `CATALOG_CAPTURED` for December 4 and December 11 using the same repaired `b6c3b15` image, eight provider tool calls each. The [schema repair](PAPER_SCHEMA_IDENTITY_20261203.md) requires outer/nested equity identity agreement. Both captures explicitly report `all_fresh_at_capture=false`, `trading_ready=false`; sustained fresh feed, strategy inputs and connected lifecycle remain unverified. The original owner still reports FAILED/review required at revision 9,412. |
-| Current change | [R3 provider handoff](PAPER_PROVIDER_R3_20261221.md) at ce1a0bc is fixture verified. Administrator and qualified release checkouts remain separate. Authentic samples, replay and model metadata remain pending. No change to the pinned runtime, financial controls or trading deadlines. |
+| Current change | [R3 provider handoff](PAPER_PROVIDER_R3_20261221.md) at ce1a0bc returned PROVIDER_SCHEDULED. Administrator and qualified release checkouts remain separate. Authentic samples, replay and model metadata remain pending. No change to the pinned runtime, financial controls or trading deadlines. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify

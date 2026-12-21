@@ -53,12 +53,13 @@ The [local review](PAPER_ACCESS_REVIEW_20261221.md) returned
 [matching observations](PAPER_ACCESS_REVIEW_HOST_20261221.json).
 The operator reports sole access and probable SSH keys. Historical
 password reuse remains unknown. Address any suspected unexpected access
-or ongoing reuse before proceeding. The [operator page](PAPER_NEXT_SESSION.md)
-offers a one-time [provider check](PAPER_PROVIDER_R3_20261221.md) at
-ce1a0bc. Only the operator can reserve the session. Revalidate the three
-offline stages, observe authentic DEGEN inputs for SPY/QQQ, replay the
-original samples and check enrolled-model metadata. The release is still
-unqualified. Preserve the hold and LIVE prohibition.
+or ongoing reuse before proceeding. The [host receipt](PAPER_PROVIDER_R3_SCHEDULED_HOST_20261221.json)
+confirms a single [provider check](PAPER_PROVIDER_R3_20261221.md) scheduled
+with ce1a0bc for December 21 at 10:05 a.m. Eastern. Use the retained
+[status reader](PAPER_NEXT_SESSION.md) only. Dispatch, revalidation of the
+three offline stages, authentic DEGEN samples for SPY/QQQ, replay and
+enrolled-model metadata are still unconfirmed. Preserve the review hold.
+Daily PAPER remains paused and LIVE stays disabled.
 
 ### Prior sequence through the failed follow
 
@@ -388,6 +389,40 @@ of a real partial fill.
 execution, nightly self-editing, universal statistical cutoff, automatic
 four-week graduation or fixed live allocation. No dependency, strategy,
 limit or trading authority changes.
+
+#### Research tools and prior-session context
+
+The [20-repository list](https://x.com/ludoonchart/status/2134800401102966952)
+covers validation, storage, analytics, dashboards and agents. Keep the
+existing Pydantic checks and explicit rejection reasons. Consider DataFusion
+only if a measured offline historical scan warrants a comparison. No new
+server dependencies or changes to the release.
+
+The [strategy collection](https://github.com/ThewindMom/151-trading-strategies/tree/cf296c8e5fdefa7e4557781eba931258c02cbc61)
+advertises 68 non-options strategies. Two descriptive features could be
+tested separately on the underlying after the freeze. Use the previous
+completed regular session known at each decision time.
+
+- [Internal bar strength](https://github.com/ThewindMom/151-trading-strategies/blob/cf296c8e5fdefa7e4557781eba931258c02cbc61/src/strategies/etfs/mean_reversion.py)
+  locates the prior close within that session's range using
+  `(close - low) / (high - low)`. Mark a missing or zero range unavailable.
+  Never use the current day's eventual extremes or close.
+- [Pivot](https://github.com/ThewindMom/151-trading-strategies/blob/cf296c8e5fdefa7e4557781eba931258c02cbc61/src/strategies/stocks/support_resistance.py)
+  uses `(high + low + close) / 3`. Record the underlying's signed distance
+  from that pivot. Keep missing inputs unavailable.
+
+Compare continuation and failed-break reversal outcomes separately on
+untouched dates with the same option quotes and costs. The collection's
+[channel](https://github.com/ThewindMom/151-trading-strategies/blob/cf296c8e5fdefa7e4557781eba931258c02cbc61/src/strategies/stocks/channel.py)
+includes the latest price and fades the boundary. The proposed Donchian
+exit above uses only previous bars for its boundary. Keep the trials separate.
+
+For an offline affordability check, preserve the original contract selection
+and count otherwise eligible proposals that could fund one contract after
+adverse tick rounding, both fee reserves and all existing risk limits.
+Report that count over all otherwise eligible proposals. Also report all
+slots, HOLDs and stale or missing quotes separately. A synthetic threshold
+alone cannot establish how frequently a contract would fit.
 
 ## Current evidence and boundaries
 
