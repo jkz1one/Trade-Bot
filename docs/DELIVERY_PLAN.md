@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 18 • qualify reporting and duration with a separate reader
+## Current work on December 20 • inspect the stopped duration verifier
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -25,16 +25,17 @@ met the decision criterion on the original terminal display. Both
 continuous shared loads failed the stored read. Both split controls
 verified in under 0.8 seconds. The original exception remains unknown.
 
-The [R3 timer](PAPER_READER_R3_SCHEDULED_HOST_20261218.json) was accepted
-for [helper `0a2a497`](PAPER_READER_FOLLOW_20261218.md). Earliest activation
-is 02:15:42 Eastern on December 19. Use the [operator page](PAPER_NEXT_SESSION.md)
-to inspect that reservation only. The controller rechecks the candidate
-and both earlier attempts. Require fresh 390-second reporting with
-the same isolated reader used for duration, both completed round trips
-and stopped accounting. Advance only on verified success to the full
-21,480 seconds on that image and harness. Keep both failures and all
-subsequent release gates. Stop on any failure or at verified offline
-completion. Host results are pending.
+The [R3 controller](PAPER_READER_FOLLOW_20261218.md) ran after the
+[scheduled delay](PAPER_READER_R3_SCHEDULED_HOST_20261218.json).
+[December 19 results](PAPER_DURATION_R3_HOST_20261219.json) show verified
+reporting and a complete duration workload. The worker recorded all 72
+decisions and six flat round trips. The independent verifier failed.
+Keep the duration gate incomplete. Preserve this candidate, image,
+worker, verifier and all earlier evidence. Run only the [stopped diagnostic](PAPER_DURATION_R3_20261220.md)
+via the [operator page](PAPER_NEXT_SESSION.md). Review file integrity,
+the verifier log and container state before deciding whether the same
+stopped evidence can be independently verified. No new trading workload
+or release handoff.
 
 ### Prior sequence through the failed follow
 

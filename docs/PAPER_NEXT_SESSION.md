@@ -1,31 +1,26 @@
 # Current PAPER operator procedure
 
-The [server receipt](PAPER_READER_R3_SCHEDULED_HOST_20261218.json) confirms
-**OFFLINE_SCHEDULED** for `trade-bot-follow-txlcy3pb-r3`. The server
-accepted the timer on December 18. It can activate no earlier than
-02:15:42 New York time on Saturday, December 19, 2026. Activation and
-both test results remain unconfirmed. Leave the timer and workers alone.
+December 20, 2026, New York. [R3](PAPER_DURATION_R3_HOST_20261219.json)
+finished the 21,480-second workload and all six planned round trips.
+The controller failed at independent verification. Keep the original
+worker, verifier container, logs, timing records and earlier attempts.
 
-## Check the existing R3 reservation
+## Inspect the stopped R3 verifier once
 
-Check around 08:45 New York time and return the JSON. The earliest
-possible finish is 08:20:12 before setup and verification. This command
-only reads the status of the reserved run.
+Run this line on the trade-bot server and return only its JSON. The
+[diagnostic](PAPER_DURATION_R3_20261220.md) checks retained container
+state, extracts filtered errors and compares saved hashes. It has a
+105-second outer limit. It uses a temporary detached checkout and leaves
+the deployed version and worker evidence in place.
 
 ```bash
-(cd /var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r3 && python3 -IB source/scripts/paper-follow.py status --evidence .)
+(set +x; set -euo pipefail; cd /opt/trade-bot-dashboard; h=9d5f4388d3cfd4f199bb3bc0a5c3db47d138bbe9; git fetch -q --no-tags --no-auto-maintenance origin slice2/robinhood-read-shadow; git merge-base --is-ancestor "$h" FETCH_HEAD; w=$(mktemp -d); git worktree add -q --detach "$w" "$h"; trap 'git worktree remove "$w"' EXIT; timeout 105s python3 -IB "$w/scripts/paper-verifier-check.py")
 ```
 
-- `OFFLINE_SCHEDULED` means the timer is waiting. `RUNNING` means the
-  controller is active. Check `active_stage` and `current` for progress.
-- [R3](PAPER_READER_FOLLOW_20261218.md) rechecks maintenance, the original
-  candidate and both earlier attempts. The 390-second reporting test must
-  verify two round trips, flat accounting, paired reads and reader shutdown
-  before the full 21,480-second duration test can start.
-- `OFFLINE_CHECKS_PASSED` requires a fresh `verified_offline` result.
-  Stop for review before later release gates. For any failure, interruption
-  or incomplete evidence, preserve the output and all workers. Do not
-  repeat the launch or delete earlier evidence.
+`INSPECTED` means the diagnostic completed. Qualification remains
+incomplete even if all file hashes match. If the check stops early,
+return the step and error class. Preserve evidence and wait for review.
+Do not repeat the workload or run qualification again.
 
 Keep daily PAPER paused, LIVE disabled, enrollment unchanged and the
 $1,000 PAPER balance, $1 daily and $5 total AI budgets and risk limits
