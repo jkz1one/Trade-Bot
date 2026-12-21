@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 21 • one bounded provider check
+## Current work on December 21 • one provider check and paused installation preparation
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -55,11 +55,15 @@ The operator reports sole access and probable SSH keys. Historical
 password reuse remains unknown. Address any suspected unexpected access
 or ongoing reuse before proceeding. The [host receipt](PAPER_PROVIDER_R3_SCHEDULED_HOST_20261221.json)
 confirms a single [provider check](PAPER_PROVIDER_R3_20261221.md) scheduled
-with ce1a0bc for December 21 at 10:05 a.m. Eastern. Use the retained
-[status reader](PAPER_NEXT_SESSION.md) only. Dispatch, revalidation of the
-three offline stages, authentic DEGEN samples for SPY/QQQ, replay and
-enrolled-model metadata are still unconfirmed. Preserve the review hold.
-Daily PAPER remains paused and LIVE stays disabled.
+with ce1a0bc for December 21 at 10:05 a.m. Eastern. The operator requested
+[advance backup and installation preparation](PAPER_R3_INSTALL_20261221.md).
+Use the [operator page](PAPER_NEXT_SESSION.md) to check the retained
+configuration, stage an extra private account copy and observe that same
+reservation. Only a verified current pass and an explicit operator decision
+can start a paused installation with the original verified backup and
+migration checks. Host preparation, provider results and installation
+remain unconfirmed. Preserve the review hold. Daily PAPER remains paused
+and LIVE stays disabled.
 
 ### Prior sequence through the failed follow
 
