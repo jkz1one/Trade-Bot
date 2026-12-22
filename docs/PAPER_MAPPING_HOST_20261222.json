@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied status, digest-checked projection, c53eaa8 replay, e722c41 clock comparison, ff6059f storage stop and b5c963d dependency inspection. Private paths and cache identifiers omitted.",
+  "source": "Operator-supplied status, digest-checked projection, c53eaa8 replay, e722c41 clock comparison, ff6059f storage stop, b5c963d dependency inspection and 2ba6ebf launch. The launch identifies the candidate by directory name. Private paths, shell commands and cache IDs omitted.",
   "session_status": {
     "status": "BLOCKED",
     "target_session": "2026-12-22",
@@ -182,5 +182,35 @@
       "shortfall_bytes": 223420416,
       "shortfall_inodes": 0
     }
+  },
+  "candidate_launch": {
+    "candidate": "trade-bot-candidate-uqox5ypm",
+    "status": "STARTED",
+    "step": "CANDIDATE",
+    "cache": "REMOVED",
+    "scope": "Entry, entry-series and history/recovery only; no deployment or daily resume",
+    "daily_paper_resumed": false,
+    "live_enabled": false,
+    "full_release_qualified": false,
+    "helper": "2ba6ebfe5281b925a2b3ccaeaf0100343b3b52e5",
+    "before": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8366297088,
+      "shortfall_bytes": 223637504,
+      "shortfall_inodes": 0
+    },
+    "group_sha256": "42dfc6dda601d4872011b1a5aac41c8c4a60ce133b9a6b7daa792658152c7765",
+    "remaining_records": 0,
+    "after": {
+      "status": "SCENARIO_FITS",
+      "available_bytes": 8718925824,
+      "shortfall_bytes": 0,
+      "shortfall_inodes": 0
+    },
+    "space_change_bytes": 352628736,
+    "release": "8c2890c9cf369b08de0655115f5cb25b10ba1ffd",
+    "harness_release": "2ba6ebfe5281b925a2b3ccaeaf0100343b3b52e5",
+    "artifact_selection": "PINNED_IMAGE",
+    "storage_profile": "row-checkpoint-v1"
   }
 }

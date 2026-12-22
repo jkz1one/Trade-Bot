@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 22 • recover space for the bounded offline run
+## Current work on December 22 • verify the bounded offline run
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -86,10 +86,14 @@ returned STILL_PRESENT. The deficit rose to 223,248,384 bytes. No
 candidate started. Preserve that claim. The [inspection](PAPER_MAPPING_HOST_20261222.json)
 on b5c963d found four dependent records. The five together have an
 estimated 444,883,310 bytes against a 223,420,416-byte deficit.
-Use the [group handoff](PAPER_NEXT_SESSION.md) once with the inspected
-fingerprint. Require measured capacity before the offline run. Keep
-the full reserve and existing stage order. If space remains insufficient,
-assess added capacity before expanding cleanup.
+The [2ba6ebf launch result](PAPER_MAPPING_HOST_20261222.json) confirms
+no matching records remained. The measured 352,628,736-byte increase
+covered the actual 223,637,504-byte gap. Candidate uqox5ypm started.
+Preserve both claims. [Verify that candidate](PAPER_NEXT_SESSION.md)
+and measure reporting capacity before any further action. If space falls
+short again, compare added capacity before expanding cleanup. Apply the
+[existing separate reader check](PAPER_SCHEMA_CANDIDATE_20261222.md)
+to the first reporting and duration run on the new image.
 Require new bounded lifecycle, reporting, duration, image, migration and
 fresh provider proofs on that same image before any paused installation.
 

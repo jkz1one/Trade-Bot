@@ -30,6 +30,15 @@ def queued(tmp_path, monkeypatch):
     state = SimpleNamespace(output=output, run=run, checkout=checkout, initial=record, launches=[],
                             lost_ack=False, unit_state='active')
 
+    # Reuse measured reader evidence from the installed reporting fixture.
+    sample = m.gate.read(m.ROOT / 'docs/PAPER_READER_CONTENTION_LOCAL_20261218.json')['installed_reporting']['progress']
+    state.reader = {k: sample[k] for k in ('reader_process', 'dashboard_reads', 'report_reads')}
+
+    def save_reader(folder):
+        (folder / 'data/run').mkdir(parents=True)
+        m.host.save(folder / 'data/run/progress.json', state.reader)
+
+    state.save_reader = save_reader
     state.now = 1797566400
     state.next_upgrade = state.now + 86400
     state.last_upgrade = state.now - 72000
@@ -185,7 +194,7 @@ def test_delayed_worker_rechecks_after_upgrade_and_at_handoffs(queued, monkeypat
     def launch(checkout, *, profile, **kwargs):
         calls.append(profile)
         folder = queued.output / profile
-        folder.mkdir()
+        queued.save_reader(folder)
         return {'status': 'STARTED', 'evidence_directory': str(folder)}
 
     def wait(folder, profile):
@@ -249,7 +258,8 @@ def test_start_cli_refuses_missing_mixed_or_abbreviated_scope_before_host_access
 @pytest.mark.parametrize('damage', [None, 'mode', 'candidate', 'stage', 'provider', 'scope', 'helper',
                                     'duration', 'reporting', 'image', 'unreadable', 'race', 'changed-read',
                                     'execution', 'directory', 'lost-proof', 'source-link', 'candidate-swap',
-                                    'wrong-revision', 'follow-link'])
+                                    'wrong-revision', 'follow-link', 'reader-missing', 'reader-mismatch',
+                                    'reader-type', 'reader-failed'])
 def test_offline_status_requires_fresh_matching_proof_without_qualification(queued, monkeypatch, damage):
     queued.save(status=m.PASS)
     m.start(queued.checkout, queued.run, queued.initial['image_id'], offline_only=True)
@@ -260,20 +270,30 @@ def test_offline_status_requires_fresh_matching_proof_without_qualification(queu
     proof = dict(artifact={k: record[k] for k in ('release', 'image_id')},
                  candidate_evidence=str(queued.run), duration_receipt_sha256='1' * 64,
                  duration_qualification_sha256='2' * 64)
-    for stage, suffix, status, seconds in (('reporting', 'abc12345', 'ENTRY_GATE_PASSED', 335),
+    for stage, suffix, status, seconds in (('reporting', 'abc12345', 'ENTRY_GATE_PASSED', 390),
                                            ('duration', 'def67890', 'PASSED', 21480)):
         folder = m.host.EVIDENCE / ('trade-bot-offline-soak-' + record['release'][:12] + '-' + suffix)
         run = folder / 'data/run'
         run.mkdir(parents=True)
         record[stage + '_evidence'] = proof[stage + '_evidence'] = str(folder)
         execution = {'completed_round_trips': 2}
-        record['stages'].append(dict(stage=stage, status=status, execution=execution))
+        record['stages'].append({'stage': stage, 'status': status, 'execution': execution,
+                                 'reader_process': dict(queued.reader['reader_process'])})
         m.host.save(folder / 'host.json', dict(helper_release=record['helper_release'], checkout=record['checkout']))
-        m.host.save(run / 'progress.json', dict(execution=execution, elapsed_seconds=seconds, report_reads=11,
-                                                dashboard_reads=11, final_accounting='VERIFIED_FLAT'))
+        m.host.save(run / 'progress.json', queued.reader | {'execution': execution, 'elapsed_seconds': seconds,
+                                                            'final_accounting': 'VERIFIED_FLAT'})
         m.host.save(run / 'summary.json', {'cgroup_memory': {'peak_bytes': 123}})
     if damage == 'mode':
         del record['offline_only']
+    elif damage == 'reader-missing':
+        del record['stages'][1]['reader_process']
+    elif damage == 'reader-mismatch':
+        record['stages'][2]['reader_process']['pid'] += 1
+    elif damage == 'reader-type':
+        record['stages'][1]['reader_process']['reaped'] = 1
+    elif damage == 'reader-failed':
+        progress = run / 'progress.json'
+        m.host.save(progress, m.gate.read(progress) | {'reader_failure': {'message': 'private detail'}})
     elif damage == 'candidate':
         queued.save(status='FAILED')
     elif damage == 'stage':
@@ -334,7 +354,9 @@ def test_offline_status_requires_fresh_matching_proof_without_qualification(queu
         verified = result['verified_offline']
         assert verified['duration_receipt_sha256'] == '1' * 64
         assert verified['duration_qualification_sha256'] == '2' * 64
-        assert verified['reporting']['elapsed_seconds'] == 335
+        assert verified['reporting']['elapsed_seconds'] == 390
+        for stage in ('reporting', 'duration'):
+            assert verified[stage]['reader_process'] == queued.reader['reader_process']
         assert verified['duration']['elapsed_seconds'] == 21480
         assert verified['duration']['peak_bytes'] == 123
     else:
@@ -464,7 +486,7 @@ def test_completed_build_advances_without_rebuilding_or_repeating_candidate(buil
             assert kwargs['reporting_evidence'] == built.output / 'entry'
         calls.append(profile)
         folder = built.output / profile
-        folder.mkdir()
+        built.save_reader(folder)
         return {'status': 'RUNNING', 'evidence_directory': str(folder)}
 
     def release(checkout, target, **kwargs):
@@ -767,8 +789,8 @@ def test_follow_from_candidate_to_deferred_release_reuses_exact_offline_work(clo
     monkeypatch.setattr(m.candidate, 'verified_stages', lambda p, r: [])
     smoke = closed.output / 'short'
     duration = closed.output / 'long'
-    smoke.mkdir()
-    duration.mkdir()
+    closed.save_reader(smoke)
+    closed.save_reader(duration)
     called = []
 
     def launch(checkout, *, profile, **kw):
@@ -951,12 +973,11 @@ def test_corrected_probe_reverifies_candidate_then_duration_and_old_failure(requ
         progress = dict(execution=dict(completed_round_trips=2 if profile == 'entry' else 6),
                         elapsed_seconds=seconds, final_accounting='VERIFIED_FLAT',
                         activity_evidence={'running_report': {'exit_margin_seconds': 55}})
-        if scenario != 'r2':
-            progress.update({k: f.reader[k] for k in ('reader_process', 'dashboard_reads', 'report_reads')})
-            if scenario == 'failed-' + profile:
-                progress['reader_process']['reaped'] = False
-            if scenario == 'handoff-drift':
-                m.host.save(f.duration / 'data/run/summary.json', {'status': 'changed'})
+        progress.update(f.reader)
+        if scenario == 'failed-' + profile:
+            progress['reader_process']['reaped'] = False
+        if scenario == 'handoff-drift':
+            m.host.save(f.duration / 'data/run/summary.json', {'status': 'changed'})
         m.host.save(folder/'data/run/progress.json', progress)
         m.host.save(folder/'data/run/summary.json', {'cgroup_memory': {'peak_bytes': 123}})
         return dict(status='ENTRY_GATE_PASSED' if profile == 'entry' else 'PASSED', progress=progress)
@@ -983,9 +1004,9 @@ def test_corrected_probe_reverifies_candidate_then_duration_and_old_failure(requ
     assert measured['reporting']['elapsed_seconds'] == 390
     assert measured['reporting']['running_report']['exit_margin_seconds'] == 55
     assert measured['duration']['elapsed_seconds'] == 21480
+    for stage in ('reporting', 'duration'):
+        assert measured[stage]['reader_process'] == f.reader['reader_process']
     if scenario == 'r3':
-        for stage in ('reporting', 'duration'):
-            assert measured[stage]['reader_process'] == f.reader['reader_process']
         assert proof['reporting_evidence'] != str(f.report) and proof['duration_evidence'] != str(f.duration)
         progress = Path(proof['duration_evidence']) / 'data/run/progress.json'
         original = m.gate.read(progress)
@@ -1018,7 +1039,6 @@ def failed_duration(failed_report, monkeypatch):
     record = {k: v for k, v in pin.items() if k not in ('source', 'current', 'evidence_directory')}
     record.update(m.gate.BOUNDARIES, checkout=str(f.checkout), runtime_checkout=str(f.run / 'runtime'))
     pin['prior_reporting_sha256'] = record['prior_reporting_sha256'] = m.prior_reporting_failure('nkxb6ltu', record)
-    f.reader = m.gate.read(m.ROOT / 'docs/PAPER_READER_CONTENTION_LOCAL_20261218.json')['installed_reporting']['progress']
     f.helper = m.host.EVIDENCE / 'helper'
     (f.helper / 'docs').mkdir(parents=True)
     m.host.save(f.helper / doc, pin)
@@ -1162,9 +1182,17 @@ def test_reader_coverage_requires_complete_measurements(failed_duration, damage)
         m.verified_reader(progress)
 
 
-def test_reader_follow_failure_returns_only_safe_frames(failed_duration, monkeypatch):
-    f = failed_duration
-    f.retry()
+@pytest.mark.parametrize('prior', [False, True])
+def test_reader_follow_failure_returns_only_safe_frames(request, monkeypatch, prior):
+    f = request.getfixturevalue('failed_duration' if prior else 'queued')
+    if prior:
+        f.retry()
+    else:
+        f.save(status=m.PASS)
+        f.offline()
+        f.next = f.output
+        f.duration = f.output / 'duration'
+        (f.duration / 'data/run').mkdir(parents=True)
     monkeypatch.setattr(m, 'ROOT', f.next / 'source')
     path = f.next / 'follow.json'
     m.host.save(path, m.gate.read(path) | dict(status='FAILED', active_stage='duration', duration_evidence=str(f.duration)))

@@ -202,7 +202,7 @@ def prior_reporting_failure(suffix, binding):
 
 
 def prior_duration_failure(suffix, binding):
-    """Only the diagnosed, stopped R2 run may precede a separate-reader follow."""
+    """Only the diagnosed, stopped R2 run permits the R3 successor."""
     prior = host.EVIDENCE / ('trade-bot-follow-' + suffix + '-r2')
     read = host.harness_module().read
     pin = json.loads(read(ROOT / 'docs/PAPER_DURATION_R2_HOST_20261218.json'))
@@ -413,7 +413,7 @@ def provider(output):
 
 def verified_reader(progress):
     """Independent check of the separate process after the stopped proof was sealed."""
-    reader = progress.get('reader_process')
+    reader = progress.get('reader_process') if isinstance(progress, dict) else None
     if (not isinstance(reader, dict)
             or any(type(reader.get(k)) is not int or reader[k] <= 0 for k in ('pid', 'owner_pid', 'pairs'))
             or reader['pid'] == reader['owner_pid'] or reader.get('reaped') is not True
@@ -440,8 +440,8 @@ def worker(output, *, offline_only=False):
                 or (offline_only and record.get('provider_session') is not None)
                 or record['active_stage'] is not None or record['live_enabled'] is not False):
             raise ValueError('FOLLOW_NO_REPLAY')
-        reader_follow = output.name.endswith('-r3') or 'prior_duration_sha256' in record
-        if not reader_follow:
+        duration_successor = output.name.endswith('-r3') or 'prior_duration_sha256' in record
+        if not duration_successor:
             check_successor(output, record, offline_only)
         checkout, runtime = Path(record['checkout']), Path(record['runtime_checkout'])
         pinned = {'runtime_checkout': runtime, 'image_id': record['image_id']}
@@ -469,14 +469,14 @@ def worker(output, *, offline_only=False):
         previous = candidate.install_signal_handlers()
         try:
             # Retain a reason if the old evidence changes during a scheduled wait.
-            if reader_follow:
+            if duration_successor:
                 check_successor(output, record, offline_only)
             begin('candidate')
             await_candidate(record)
             record['stages'].append({'stage': 'candidate', 'status': PASS})
             for stage, profile, expected in (('reporting', 'entry', 'ENTRY_GATE_PASSED'),
                                              ('duration', 'duration', 'PASSED')):
-                if reader_follow and stage == 'duration':
+                if duration_successor and stage == 'duration':
                     check_successor(output, record, offline_only)
                 begin(stage)
                 prerequisites = {} if profile == 'entry' else {
@@ -494,11 +494,12 @@ def worker(output, *, offline_only=False):
                 if verified['status'] != expected:
                     raise ValueError('SOAK_PROOF_REQUIRED')
                 owned = None
+                # Every activity run uses the separate reader, including the first
+                # run on a new image. Only predecessor checks depend on retry history.
+                progress = json.loads(host.harness_module().read(folder / 'data/run/progress.json'))
                 item = {'stage': stage, 'status': expected,
-                        'execution': (verified.get('progress') or {}).get('execution')}
-                if reader_follow:
-                    progress = json.loads(host.harness_module().read(folder / 'data/run/progress.json'))
-                    item['reader_process'] = verified_reader(progress)
+                        'execution': (verified.get('progress') or {}).get('execution'),
+                        'reader_process': verified_reader(progress)}
                 record['stages'].append(item)
             if offline_only:
                 record.update(status=OFFLINE_PASS, active_stage=None)
@@ -582,11 +583,10 @@ def verified_offline(output, record):
             'elapsed_seconds', 'first_current_report_seconds', 'report_reads', 'dashboard_reads',
             'native_snapshot_calls', 'native_snapshot_failures', 'final_accounting')} | {
                 'peak_bytes': summary['cgroup_memory']['peak_bytes']}
-        if 'prior_duration_sha256' in record:
-            reader = verified_reader(progress)
-            if reader != item.get('reader_process'):
-                raise ValueError('FOLLOW_READER_CHANGED')
-            measured[item['stage']]['reader_process'] = reader
+        reader = verified_reader(progress)
+        if host.digest(reader) != host.digest(item.get('reader_process')):
+            raise ValueError('FOLLOW_READER_CHANGED')
+        measured[item['stage']]['reader_process'] = reader
     activity = snapshot['reporting'][1].get('activity_evidence') or {}
     measured['reporting']['running_report'] = activity.get('running_report')
     return measured
@@ -637,7 +637,7 @@ def status(output):
             else:
                 child = host.status(Path(folder))
                 progress_file = Path(folder) / 'data/run/progress.json'
-                if 'prior_duration_sha256' in record and child['status'] == 'FAILED' and progress_file.is_file():
+                if child['status'] == 'FAILED' and isinstance(child.get('progress'), dict) and progress_file.is_file():
                     raw = json.loads(host.harness_module().read(progress_file))
                     for key in ('reader_failure', 'observer_failure'):
                         if key in raw:

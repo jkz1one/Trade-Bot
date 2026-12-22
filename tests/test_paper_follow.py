@@ -35,6 +35,12 @@ def flow(tmp_path, monkeypatch):
     state = SimpleNamespace(output=output, receipt=receipt, calls=[], fail_at=None, terminate_at=None,
                             stops=[], ack='STARTED', identities={source: record['helper_release'], runtime: record['release']},
                             proofs={'entry': 'ENTRY_GATE_PASSED', 'duration': 'PASSED'})
+    state.progress = {
+        profile: {'reader_process': {'pid': 12, 'owner_pid': 7, 'pairs': 13, 'reaped': True,
+                                     'startup_seconds': 2.5, 'max_pair_seconds': 1.1},
+                  'dashboard_reads': 13, 'report_reads': 13}
+        for profile in ('entry', 'duration')
+    }
     pinned = {'runtime_checkout': runtime, 'image_id': record['image_id']}
 
     class Clock(datetime):
@@ -74,6 +80,8 @@ def flow(tmp_path, monkeypatch):
         stage = 'reporting' if profile == 'entry' else profile
         assert saved['active_stage'] == stage and saved[stage + '_evidence'] == str(folder)
         step('wait-' + profile)
+        (folder / 'data/run').mkdir(parents=True)
+        m.host.save(folder / 'data/run/progress.json', state.progress[profile])
         return {'status': state.proofs[profile]}
 
     def release(path, target, **kwargs):
@@ -106,6 +114,26 @@ def assert_no_replay(flow):
     with pytest.raises(ValueError, match='NO_REPLAY'):
         m.worker(flow.output)
     assert flow.receipt.read_bytes() == before and flow.calls == calls
+
+
+@pytest.mark.parametrize('profile', ['entry', 'duration'])
+@pytest.mark.parametrize('damage', ['missing', 'same_process', 'not_reaped', 'mismatched_counts'])
+def test_first_offline_follow_requires_independent_reader_before_advancing(flow, monkeypatch, profile, damage):
+    m.host.save(flow.receipt, dict(m.gate.read(flow.receipt), offline_only=True, upgrade_window={'delay_seconds': 0}))
+    monkeypatch.setattr(m, 'upgrade_window', lambda *, plan: plan)
+    progress = flow.progress[profile]
+    if damage == 'missing':
+        del progress['reader_process']
+    elif damage == 'same_process':
+        progress['reader_process']['pid'] = progress['reader_process']['owner_pid']
+    elif damage == 'not_reaped':
+        progress['reader_process']['reaped'] = False
+    else:
+        progress['report_reads'] -= 1
+    result = m.worker(flow.output, offline_only=True)
+    assert result['status'] == 'FAILED' and result['reason'] == 'SEPARATE_READER_PROOF_REQUIRED'
+    assert flow.calls == ORDER[:ORDER.index('wait-' + profile) + 1]
+    assert result == m.gate.read(flow.receipt) and not flow.stops
 
 
 def test_offline_reservation_cannot_fall_through_to_release(flow):
