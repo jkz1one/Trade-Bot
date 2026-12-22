@@ -131,3 +131,91 @@ and allowed a fresh four-quote cycle after restart at the next poll.
 The implementing engineer reviewed the diff for authority, data exposure,
 timing, recovery and capacity. These tests use host doubles and do not
 establish server clock health, recovered space or release eligibility.
+
+## Host comparison and disposition
+
+The [e722c41 result](PAPER_MAPPING_HOST_20261222.json) reproduced the two
+earlier successes and the final rejection on the retained image. Signed
+maxima below are milliseconds from each read's receipt to its latest source.
+The equity column uses venue sides. Neither series measures network latency.
+
+| Sample | Options ahead of receipt | Still ahead at check | Latest option | Latest equity | Largest wall versus monotonic gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0/4 | 0 | −119 | −853 | 0 |
+| 2 | 0/4 | 0 | −91 | −805 | 0 |
+| 3 | 2/4 | 2 | +411 | −806 | 0 |
+
+All twelve option timestamps had fractional seconds. The nine local read
+intervals agreed to the displayed precision. At inspection, timesyncd
+reported synchronization and an absolute offset of 0.944 ms. Neither
+a whole-second timestamp nor a local step during a read explains the
+observed pattern. A constant host offset or a step outside the measured
+intervals cannot be ruled out. The evidence points to intermittent
+option timestamp skew. It cannot attribute the error to a particular
+provider clock. There is no demonstrated mapper defect.
+
+Keep the two affected quotes out of entry and fills. Keep the original
+blocked attempt, three-sample gate, quote deadlines, strategy and HOLD
+behavior. Do not modify the host clock, delay validation or repeat this
+provider reservation. The fresh provider gate remains outstanding after
+offline qualification. A new failure must retain its own original evidence.
+
+Buildx 0.37.1 returned a formatted size and relative age for the selected
+private, immutable, reclaimable regular record. This confirms the preview
+format incompatibility. Available storage was 8,367,058,944 bytes with no
+inode deficit. The 222,875,648-byte shortfall exceeds all 15,626,240
+reported package archive bytes. The 437,600,000-byte record estimate may
+cover this stage. It cannot qualify storage or guarantee sufficient room
+for reporting. Keep the separate forecasts and full 2 GiB reserve.
+
+## Bounded handoff decision
+
+The existing [candidate controller](../scripts/paper-candidate-check.py)
+already pins the offline worker and checks the evidence volume before
+each stage. Keep it. The previous [start](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
+and [reporting forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json)
+are about 3.06 GB apart. Other writes can contribute. A fresh measurement
+is needed after the bounded checks. Expanding storage can become necessary
+for retention. Reducing the reserve, deleting prior evidence or rebuilding
+the image does not address the observed requirement.
+
+The [0.37.1 Buildx formatter](https://github.com/docker/buildx/blob/v0.37.1/commands/diskusage.go)
+uses decimal display sizes and human durations. The same version's
+[filter conversion](https://github.com/docker/buildx/blob/v0.37.1/commands/prune.go)
+shares the ID and type selectors with the preview and handles time as a
+separate retention interval. The [Docker filter reference](https://docs.docker.com/reference/cli/docker/buildx/prune/#provide-filter-values---filter)
+requires all selectors to match. A proposed one-record action must be
+explicitly authorized, recheck the exact private record and prevent a
+second invocation from consuming another record. Stop on uncertain scope,
+unavailable space or interruption. Only [actual available blocks and
+inodes](https://docs.python.org/3.12/library/os.html#os.statvfs) count.
+If the full forecast already fits, skip cleanup.
+
+Before any handoff, verify the replay receipt, the exact image and source,
+the review hold, idle workers, capacity and maintenance window. Keep the
+existing [detached service](https://manpages.ubuntu.com/manpages/noble/man1/systemd-run.1.html)
+with Type=exec and a 9,000-second ceiling. Startup confirmation cannot
+establish a pass. Stop at the first failing stage. Verify all three
+terminal receipts before considering reporting. Do not start reporting,
+contact providers, install, migrate or resume the scheduler from this step.
+
+### Handoff verification
+
+The [helper](../scripts/paper-schema-candidate.py) cannot remove cache
+records. It checks host readiness before making an exclusive private
+reservation. It releases the preflight locks before the candidate takes
+its own lock. A second invocation sees the reservation even after an
+interrupted launch. The candidate has its own current storage checks
+before claiming its retained trees and again before all three stages.
+
+Eleven focused tests passed with host operations simulated. After making
+the persisted claim explicitly say CLAIMED, an overlapping 32-test
+selection passed with warnings treated as errors. A disposable Git
+rehearsal used the exact 8c2890c tree and a local revision identifier.
+Simulated counters stopped at the observed 222,875,648-byte deficit.
+With a simulated fit, the real launcher retained both Git worktrees,
+requested one service from the test double, blocked a second invocation
+and left the installed checkout simulation clean. No Docker daemon,
+server cleanup, service activation, account change or provider access
+was involved. The implementing engineer reviewed the diff, locking,
+interruption paths, storage, image binding and limited authority.

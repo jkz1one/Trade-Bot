@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.344. December 22, 2026, New York. Acceptance still requires a
+Version 1.345. December 22, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -105,9 +105,12 @@ ran. Catalog passed. The third option read failed with `ValueError` after
 two usable samples. The [offline investigation](PAPER_MAPPING_20261222.md)
 reproduced the rejection at the saved clocks. An option source timestamp
 was over 100 ms and at most one second ahead of its receipt, still ahead
-at check time. The original gate stands. Inspect clock health and the
-selected build cache record. History/recovery now lacks 222,642,176 bytes.
-No deletion has been authorized. Keep this image and the reserve.
+at check time. The [host comparison](PAPER_MAPPING_HOST_20261222.json)
+found two of four option rows ahead in sample 3, up to 411 ms.
+No step was evident within a read. Current sync cannot prove the historical
+offset. Keep the rejection, the sealed attempt, the reviewed image and
+the 8 GiB threshold. The latest deficit is 222,875,648 bytes. The selected
+cache estimate of 437,600,000 bytes provides no capacity credit.
 Model authentication and new qualification remain unverified.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)

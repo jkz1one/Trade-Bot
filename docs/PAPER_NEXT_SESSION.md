@@ -1,31 +1,31 @@
 # Current PAPER operator procedure
 
-## Check clock health and the selected cache record
+## Clear the storage gate for the offline candidate
 
-[The December 22 replay](PAPER_MAPPING_HOST_20261222.json) reproduced an
-option timestamp ahead of receipt and check. The input attempt is closed.
-Do not use the earlier timer, provider launch or first replay command again.
+The [December 22 clock comparison](PAPER_MAPPING_HOST_20261222.json)
+is complete. Two of four option timestamps in sample 3 were in the
+future at receipt and at check. The largest lead was 411 ms. The
+[disposition](PAPER_MAPPING_20261222.md) keeps the rejection, unchanged
+mapper and consumed reservation. No further replay or provider call.
 
-Use the privately supplied single root SSH command for the
-[clock comparison](PAPER_MAPPING_20261222.md). It runs the updated
-[offline helper](../scripts/paper-mapping-replay.py) in a temporary
-checkout with the selected build cache ID. Only the helper checkout is
-removed. Share the JSON only. Keep free-form logs, addresses and raw
-records on the host.
+The operator measured 8,367,058,944 bytes available. The 8 GiB forecast
+was 222,875,648 bytes short. One eligible build cache record has an
+estimated size of 437.6 MB. Do not delete anything without explicit
+approval. Recheck identity, eligibility and device immediately before
+any removal. Preserve the full reserve. Do not use a broad prune.
 
-Check the three samples in order. Positive maximum offsets mean a source
-ahead of its own receipt. Counts use unrounded comparisons. Check host
-synchronization separately. If synchronization is unavailable or timing
-suggests a local problem, investigate before a fresh provider request.
-No result here makes the third sample usable.
+Use the [bounded handoff](../scripts/paper-schema-candidate.py) with
+the separately supplied pinned SSH command once capacity is available.
+It cannot reclaim space. It checks the exact verified image and stage
+receipt, maintenance, host readiness and space. A shortage starts no job.
+A successful reservation permits one detached history, CALL and PUT
+recovery, entry and repeat entry run on retained image 592e1c417cbb.
+Keep the private reservation and every candidate directory. An existing
+claim or lost reply requires inspection. Do not start a second run.
+Use the returned status command for the retained worker. Verify the
+terminal result and obtain a fresh reporting forecast before advancing.
 
-Inspect the filtered cache estimate and actual filesystem forecast. Stop
-on an unavailable or ambiguous result. No deletion without explicit
-approval, a fresh record check and a new free-space measurement afterward.
-Keep the full 8 GiB forecast including the 2 GiB reserve. Once the
-forecast passes, the next stage is bounded offline history, recovery and
-entry on retained image 592e1c417cbb. No rebuild or release approval here.
-
-Preserve the original account, five-file backup, images, evidence, review
-hold and previous installation watcher. Daily PAPER stays paused. LIVE
-stays disabled.
+Keep daily PAPER paused and LIVE disabled. Preserve the original account,
+review hold, five-file backup, previous installation watcher, timers,
+images and evidence. This step has no provider, installation, migration
+or release authority.

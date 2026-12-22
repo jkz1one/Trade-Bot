@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied status, digest-checked inputs projection and offline c53eaa8 replay. Private directory omitted.",
+  "source": "Operator-supplied status, digest-checked inputs projection, c53eaa8 replay and e722c41 clock comparison. Private directory and cache identifier omitted.",
   "session_status": {
     "status": "BLOCKED",
     "target_session": "2026-12-22",
@@ -69,6 +69,71 @@
     },
     "cache_preview": {
       "status": "UNAVAILABLE"
+    }
+  },
+  "clock_comparison": {
+    "status": "REJECTION_REPRODUCED",
+    "prior_samples_matched": 2,
+    "failure": {
+      "sample": 3,
+      "tool": "get_option_quotes",
+      "error": "ValueError",
+      "reason": "SOURCE_AFTER_RECEIPT",
+      "lead": "UP_TO_1_S",
+      "clock": "AFTER_CHECK",
+      "sample_clocks": [
+        {
+          "options": 4,
+          "ahead": 0,
+          "after_check": 0,
+          "whole_second": 0,
+          "option_max_ms": -119,
+          "equity_max_ms": -853,
+          "wall_gap_ms": 0
+        },
+        {
+          "options": 4,
+          "ahead": 0,
+          "after_check": 0,
+          "whole_second": 0,
+          "option_max_ms": -91,
+          "equity_max_ms": -805,
+          "wall_gap_ms": 0
+        },
+        {
+          "options": 4,
+          "ahead": 2,
+          "after_check": 2,
+          "whole_second": 0,
+          "option_max_ms": 411,
+          "equity_max_ms": -806,
+          "wall_gap_ms": 0
+        }
+      ]
+    },
+    "full_release_qualified": false,
+    "live_enabled": false,
+    "clock_now": {
+      "synchronized": true,
+      "timesyncd_abs_offset_ms": 0.944
+    },
+    "cache_preview": {
+      "status": "ESTIMATE_ONLY",
+      "size_format": "DISPLAY",
+      "age_format": "RELATIVE",
+      "selected_private_regular_7d_bytes": 437600000
+    },
+    "buildx_version": "0.37.1",
+    "candidate_storage": {
+      "forecast": "INSUFFICIENT_SPACE",
+      "available_bytes": 8367058944,
+      "shortfall_bytes": 222875648,
+      "shortfall_inodes": 0,
+      "apt_archive_bytes": 15626240,
+      "docker_build_cache": {
+        "size": "15.47GB",
+        "docker_estimate": "5.964GB"
+      }
     }
   }
 }
