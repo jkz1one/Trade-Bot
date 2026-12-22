@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 21 • check real inputs on the replayed image
+## Current work on December 22 • diagnose the rejected option read
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -72,11 +72,12 @@ Keep that stage blocked until its full forecast passes. The
 [short provider diagnostic](PAPER_SCHEMA_PROVIDER_20261221.md) has its own
 3 GiB forecast. The [15:56 request](PAPER_SCHEMA_WINDOW_HOST_20261221.json)
 missed the cutoff and made no provider call. The deficit for the longer
-run grew to 140,095,488 bytes. The [December 22 option](PAPER_SCHEMA_TIMER_20261222.md)
-lets the operator reserve the same single check in advance through the
-[operator page](PAPER_NEXT_SESSION.md). No timer is assumed. Review the
-read-only build cache estimate before any storage decision. Keep the full
-reserve. Preserve the order below.
+run grew to 140,095,488 bytes. The [December 22 result](PAPER_MAPPING_HOST_20261222.json)
+supersedes the timer instructions. After two usable samples, the third
+option read returned `NATIVE_MAPPING_REJECTED` with `ValueError`.
+Resolve that condition using the [retained evidence](PAPER_MAPPING_20261222.md).
+The longer run now lacks 190,906,368 bytes. Recheck storage on the actual
+evidence device. Keep the full reserve. Preserve the order below.
 Require new bounded lifecycle, reporting, duration, image, migration and
 fresh provider proofs on that same image before any paused installation.
 
