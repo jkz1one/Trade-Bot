@@ -222,6 +222,17 @@ class ProviderHandoff(unittest.TestCase):
         self.assertEqual(detail, {'failure_stage': 'MARKET_READ', 'error_classes': ['ReadTimeout'],
                                   'http_statuses': [429]})
 
+    def test_mapping_failures_keep_only_sample_tool_and_exception_class(self):
+        samples = [{'issues': []}, {'issues': []}, {'issues': ['equities:NATIVE_MAPPING_REJECTED'],
+            'reads': [{'status': 'MAPPED'}, {'reason': 'NATIVE_MAPPING_REJECTED',
+                       'tool': 'get_equity_quotes', 'error_class': 'ValueError',
+                       'label': 'private', 'raw': 'private'},
+                      {'reason': 'NATIVE_MAPPING_REJECTED', 'tool': 'private', 'error_class': 'private'}]}]
+        detail = m.failure_details({'last_stage_result': {'samples': samples}})
+        self.assertEqual(detail, {'issues': ['NATIVE_MAPPING_REJECTED'], 'mapping_failures': [
+            {'sample': 3, 'tool': 'get_equity_quotes', 'error': 'ValueError'},
+            {'sample': 3, 'tool': 'OTHER', 'error': 'OTHER'}]})
+
     def test_reject_changed_ssh_if_context_present(self):
         self.queue()
         self.local.update(ssh_connection='REVIEW')

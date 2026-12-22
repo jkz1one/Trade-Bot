@@ -151,6 +151,25 @@ def dispatch():
     return result
 
 
+MAPPING_TOOLS = ('get_equity_historicals', 'get_equity_quotes', 'get_option_quotes')
+MAPPING_ERRORS = ('ValueError', 'TypeError', 'KeyError', 'ArithmeticError', 'SchemaError',
+                  'ValidationError', 'InvalidOperation', 'ZeroDivisionError', 'OverflowError')
+
+
+def mapping_failures(samples):
+    failures = []
+    for index, sample in enumerate(samples[:3], 1):
+        reads = sample.get('reads')
+        if not isinstance(reads, list):
+            continue
+        for read in reads[:3]:
+            if isinstance(read, dict) and read.get('reason') == 'NATIVE_MAPPING_REJECTED':
+                tool, error = read.get('tool'), read.get('error_class')
+                failures.append({'sample': index, 'tool': tool if tool in MAPPING_TOOLS else 'OTHER',
+                                 'error': error if error in MAPPING_ERRORS else 'OTHER'})
+    return failures
+
+
 def failure_details(provider):
     # Do not forward provider text, raw plans, credentials, configuration or logs.
     last = provider.get('last_stage_result') or {}
@@ -170,6 +189,9 @@ def failure_details(provider):
               if isinstance(i, str) and i.split(':')[-1] in known}
     if issues:
         detail['issues'] = sorted(issues)
+    failures = mapping_failures(last.get('samples', []))
+    if failures:
+        detail['mapping_failures'] = failures
     failure = last.get('failure') or {}
     if failure.get('stage') in ('PRIVATE_AUTH', 'CONNECT', 'SDK_IMPORTS', 'OAUTH_SETUP', 'MCP_INITIALIZE',
                                 'DISCOVER', 'VALIDATE_PLAN', 'MARKET_READ', 'CLOSE', 'PARENT', 'SESSION_SETUP',

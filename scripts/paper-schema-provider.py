@@ -245,7 +245,7 @@ def observe(wait):
     return result
 
 
-def cache_preview():
+def cache_preview(record_id=None):
     # Only advisory totals from the local default builder. Never credit these
     # sizes to a forecast or expose cache descriptions, paths or record IDs.
     def docker(*args):
@@ -270,8 +270,11 @@ def cache_preview():
             if not re.fullmatch('[0-9]{1,18}', str(row['Size'])) or not row['ID'] or row['ID'] in sizes:
                 raise ValueError('Invalid cache record')
             sizes[row['ID']] = int(row['Size'])
-        return {'status': 'ESTIMATE_ONLY', 'private_regular_7d_records': len(sizes),
-                'private_regular_7d_bytes': sum(sizes.values())}
+        result = {'status': 'ESTIMATE_ONLY', 'private_regular_7d_records': len(sizes),
+                  'private_regular_7d_bytes': sum(sizes.values())}
+        if record_id is not None:
+            result['selected_private_regular_7d_bytes'] = sizes.get(record_id)
+        return result
     except (OSError, KeyError, TypeError, ValueError, OverflowError, subprocess.SubprocessError):
         return {'status': 'UNAVAILABLE'}
 

@@ -384,3 +384,21 @@ def test_cache_preview_is_read_only_and_aggregated(tmp_path, monkeypatch, failur
     else:
         assert result['status'] == ('DEVICE_UNCONFIRMED' if failure == 'device' else 'UNAVAILABLE')
     assert not any(s in json.dumps(result) for s in ('private detail', 'private timeout', 'cache id', str(tmp_path)))
+
+
+@pytest.mark.parametrize('field,value', [('Shared', True), ('Mutable', True), ('Reclaimable', False),
+                                        ('Type', 'internal'), ('ID', 'different'), ('Size', 437600000)])
+def test_selected_cache_record_is_advisory_only(tmp_path, monkeypatch, field, value):
+    monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(m, 'now', lambda: m.OPEN)
+    target = 'x' * 25
+    row = {'ID': target, 'LastUsedAt': '2026-12-03T12:00:00Z', 'Size': '437600000',
+           'Type': 'regular', 'Shared': False, 'Mutable': False, 'Reclaimable': True}
+    row[field] = value
+    def command(args, **kwargs):
+        assert args[3] == 'info' or args[3:] == ['buildx', '--builder', 'default', 'du', '--format=json']
+        return SimpleNamespace(stdout=str(tmp_path) if args[3] == 'info' else json.dumps(row))
+    monkeypatch.setattr(m.subprocess, 'run', command)
+    result = m.cache_preview(target)
+    assert result['selected_private_regular_7d_bytes'] == (437600000 if field == 'Size' else None)
+    assert target not in json.dumps(result)
