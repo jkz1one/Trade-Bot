@@ -1,35 +1,29 @@
 # Current PAPER operator procedure
 
-## Recover capacity and start one offline candidate
+## Inspect the retained build cache record
 
-The [December 22 diagnosis](PAPER_MAPPING_20261222.md) is complete.
-Two option timestamps exceeded receipt and check in sample 3, with a
-maximum lead of 411 ms. Keep the original rejection and all safeguards.
-Do not replay or reauthorize the consumed provider attempt.
+The [host result](PAPER_MAPPING_HOST_20261222.json) on ff6059f stopped
+at CACHE with STILL_PRESENT. The selected record remained after the
+single-ID request. Available space fell by 8,192 bytes. The current
+deficit is 223,248,384 bytes. No candidate launched. Preserve the claim
+and storage receipt. Do not retry the start command or clear its claim.
 
-The operator approved one specific private Docker build cache record
-estimated at 437.6 MB. The last measured deficit was 222,875,648 bytes.
-Use the single privately supplied root SSH command for the
-[bounded handoff](../scripts/paper-schema-candidate.py). It passes the
-reviewed ID to the pinned helper. Plain start has no cleanup authority.
-The approval covers no other cache record, image, account or evidence.
+Use the privately supplied pinned SSH command for
+[inspect-cache](../scripts/paper-schema-candidate.py) once. Share its
+JSON only. The inspection verifies the storage stop, checks the local
+builder and evidence device and reads the complete Buildx record list.
+It does not delete cache, start a worker or modify the prior reservation.
 
-The helper checks the runtime, idle state, review hold, maintenance
-window and capacity. If space is already sufficient it skips removal.
-Otherwise it checks the exact record, remeasures space and reserves
-one attempt before contacting the local builder for removal. It checks
-for the record again and measures actual bytes and inodes. The controller
-requires 8 GiB including a 2 GiB reserve and 24,576 available inodes.
+- Check the direct and total dependent counts. Any dependent can keep
+  the requested layer referenced. A zero count requires checking the
+  daemon and filter behavior before drawing a conclusion.
+- The group covers the selected record and its descendants. A positive
+  outside_policy count prevents a group estimate. Independent leaf
+  estimates exclude the group. No estimate counts toward available space.
+- Stop on inconsistent evidence. Keep the 8 GiB requirement including
+  the 2 GiB reserve and 24,576 available inodes. The next workload is
+  still bounded offline history, recovery and repeated entry on 592e1c417cbb.
 
-- On STARTED, the detached candidate runs history, CALL and PUT recovery,
-  entry and repeat entry on image 592e1c417cbb. The phone can disconnect.
-  Use the returned status command when checking the retained run.
-- On a block, uncertain reply or existing claim, inspect the JSON first.
-  Keep the claim, storage receipt, launch receipt and all candidate
-  evidence. Do not repeat cleanup or launch a second worker.
-- Verify terminal results and obtain a fresh reporting forecast before
-  advancing. No estimate counts as space. No automatic follow runs.
-
-Preserve the original account, five-file backup, previous watcher,
-timers and images. Daily PAPER stays paused. LIVE stays disabled.
-This step has no provider, installation, migration or release authority.
+Keep the [December 22 rejection](PAPER_MAPPING_20261222.md) and the
+consumed provider reservation closed. Preserve accounts, backups, images,
+timers, review hold and evidence. Daily PAPER stays paused. LIVE stays off.

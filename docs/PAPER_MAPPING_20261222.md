@@ -261,3 +261,46 @@ increase allowed one request for the detached service. A second invocation
 issued no cleanup or launch. The implementing engineer reviewed scope,
 receipt durability, accounting isolation, concurrency and failure paths.
 Actual server recovery and candidate status remain unverified.
+
+### Host stop after the single-record request
+
+The [operator result](PAPER_MAPPING_HOST_20261222.json) from ff6059f
+supersedes the simulated fit. Buildx returned success but the exact
+record remained. Available space decreased by 8,192 bytes during the
+check. The deficit is 223,248,384 bytes. No candidate started. Keep the
+one-time claim and storage receipt. A repeat of that request cannot
+establish why it returned no space.
+
+The [Buildx 0.37.1 formatter](https://github.com/docker/buildx/blob/v0.37.1/commands/diskusage.go)
+sets Reclaimable from the inverse of InUse. In the [BuildKit 0.33.0
+reference implementation](https://github.com/moby/buildkit/blob/v0.33.0/cache/manager.go),
+DiskUsage discounts references from other removable records before
+applying a display filter. In contrast, pruneOnce requires an actual
+zero reference count before selecting a record. A matching parent may
+therefore stay pinned by a child omitted from a single-ID selection.
+This is a hypothesis. The daemon can use a different BuildKit version
+from the client library.
+
+Inspect the local builder version and one complete [disk usage
+listing](https://docs.docker.com/reference/cli/docker/buildx/du/).
+Check all parent edges, including shared or recently used children.
+A dependent record would explain the observed stop. With no dependents,
+review the actual builder and filter behavior before any action. Measure
+the available alternatives without printing descriptions, paths or IDs.
+No cache changes, new claim, worker start or provider requests in this
+inspection. No forecast credit for possible savings.
+
+The [inspection](../scripts/paper-schema-candidate.py) checks the
+original receipt and refuses any recorded launch. It uses the Python
+[TopologicalSorter](https://docs.python.org/3.12/library/graphlib.html)
+to visit parents before children. Descendants reached through multiple
+paths count once. The digest covers the exact IDs, parent links and byte
+estimates in a fully eligible group. It grants no removal authority.
+
+The first local run passed 53 cases. Two redaction assertions matched
+the public private_7d_bytes field name. Specific test markers now check
+the description and endpoint values. Unknown parents also stop inspection.
+The adjusted selection passed 61 cases with warnings treated as errors.
+The implementing engineer reviewed the CLI dispatch, edge direction,
+redaction, unchanged capacity checks and preservation of the failed
+claim. Tests used simulated host calls. The host graph remains unknown.

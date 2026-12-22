@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 22 • recover capacity for bounded checks
+## Current work on December 22 • inspect the retained Docker cache record
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -81,10 +81,11 @@ rule. Two of four sample 3 options were ahead by up to 411 ms, without
 evidence of a local step during the reads. No application change is
 justified. Do not repeat this provider attempt. The longer run now lacks
 222,875,648 bytes. One eligible build cache record was estimated at
-437,600,000 bytes. The operator approved removing that record if still
-needed. Use the [guarded handoff](PAPER_NEXT_SESSION.md) to recheck
-eligibility, measure actual space and start only when capacity passes.
-Preserve all other records, the full reserve and the existing stage order.
+437,600,000 bytes. The approved single-record request on ff6059f
+returned STILL_PRESENT. The deficit rose to 223,248,384 bytes. No
+candidate started. Preserve the claim and [inspect dependencies](PAPER_NEXT_SESSION.md)
+before choosing the next capacity action. Keep the full reserve and
+existing stage order.
 Require new bounded lifecycle, reporting, duration, image, migration and
 fresh provider proofs on that same image before any paused installation.
 

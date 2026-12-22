@@ -257,3 +257,83 @@ def test_failed_or_uncertain_storage_handoff_preserves_receipt_and_never_retries
     assert 'private' not in json.dumps(result)
     assert m.start(approved.target)['status'] == 'ALREADY_CLAIMED' and approved.prunes == 1
     assert not any(cmd[0] == 'systemd-run' for cmd in approved.calls)
+
+
+def cache_row(letter, parents='', **fields):
+    return {'ID': letter * 25, 'Parents': [p * 25 for p in parents] or None, 'Type': 'regular',
+            'Size': '1MB', 'Shared': False, 'Reclaimable': True, 'Mutable': False,
+            'LastUsedAt': '2 weeks ago', 'Description': 'private control sentinel'} | fields
+
+
+def dependencies(rows):
+    return m.cache_dependencies('\n'.join(map(json.dumps, rows)), 'a' * 25)
+
+
+def test_reclaimable_parent_needs_all_descendants_with_merge_and_branch():
+    rows = [cache_row('d', 'cb'), cache_row('c', 'a'), cache_row('b', 'a'),
+            cache_row('a', Size='437.6MB'), cache_row('x', Size='25MB')]
+    result = dependencies(rows)
+    assert result == dependencies(reversed(rows))
+    assert result['direct_dependents'] == 2 and result['total_dependents'] == 3
+    assert result['group_estimate_bytes'] == 440600000 and result['outside_policy'] == 0
+    assert result['independent_leaf_max_bytes'] == 25000000 and result['independent_leaf_total_bytes'] == 25000000
+    assert not any(k in json.dumps(result) for k in ('private control sentinel', 'b' * 25, 'a' * 25))
+    assert dependencies([*rows, cache_row('f', 'c')])['group_sha256'] != result['group_sha256']
+
+
+@pytest.mark.parametrize('change', [{'Shared': True}, {'Reclaimable': False}, {'Mutable': True},
+                                    {'Type': 'internal'}, {'LastUsedAt': '2 days ago'}])
+def test_filtered_children_still_hold_the_parent(change):
+    result = dependencies([cache_row('a'), cache_row('b', 'a', **change), cache_row('c', 'b')])
+    assert result['total_dependents'] == 2 and result['outside_policy'] == 1
+    assert 'group_sha256' not in result and 'group_estimate_bytes' not in result
+
+
+def test_independent_and_missing_record():
+    result = dependencies([cache_row('a')])
+    assert result['direct_dependents'] == result['total_dependents'] == 0
+    assert result['group_estimate_bytes'] == 1000000
+    result = dependencies([cache_row('x')])
+    assert result['target_present'] is False and 'group_sha256' not in result
+
+
+@pytest.mark.parametrize('rows', [[], [cache_row('a'), cache_row('a')], [cache_row('a', 'a')],
+                                  [cache_row('a', 'b'), cache_row('b', 'a')],
+                                  [cache_row('a', 'z')], [cache_row('a', Parents='not a list')]])
+def test_ambiguous_cache_graph_is_unavailable(rows):
+    with pytest.raises(ValueError):
+        dependencies(rows)
+
+
+@pytest.mark.parametrize('damage', ['none', 'driver', 'receipt', 'launch', 'unknown', 'bad-data'])
+def test_inspection_never_prunes_or_launches_and_preserves_receipts(approved, monkeypatch, damage):
+    record = json.loads((m.ROOT / 'docs/PAPER_MAPPING_HOST_20261222.json').read_bytes())['storage_stop']
+    m.JOB.mkdir()
+    if damage == 'receipt':
+        record['cache'] = 'REMOVED'
+    host.save(m.JOB / 'storage.json', record)
+    if damage == 'launch':
+        host.save(m.JOB / 'launch.json', {})
+    originals = {p: p.read_bytes() for p in m.JOB.iterdir()}
+    commands = []
+
+    def command(args):
+        commands.append(args)
+        if args == [*m.BUILDX, 'inspect']:
+            driver = 'docker-container' if damage == 'driver' else 'docker'
+            return f'Name: default\nDriver:  {driver}\nNodes:\nBuildKit version: v0.32.1\nEndpoint: private control sentinel'
+        if args == ['docker', '--context', 'default', 'info', '--format', '{{.DockerRootDir}}']:
+            return str(host.EVIDENCE)
+        assert args == [*m.BUILDX, 'du', '--format=json']
+        return 'private control sentinel' if damage == 'bad-data' else json.dumps(cache_row('r'))
+
+    monkeypatch.setattr(host, 'command', command)
+    result = m.inspect_cache('z' * 25 if damage == 'unknown' else approved.target)
+    if damage == 'none':
+        assert result['status'] == 'INSPECTED' and result['buildkit'] == '0.32.1'
+        assert result['cache']['target_present'] and len(commands) == 3
+    else:
+        assert result['status'] == 'INSPECTION_UNVERIFIED'
+    assert 'private control sentinel' not in json.dumps(result)
+    assert originals == {p: p.read_bytes() for p in m.JOB.iterdir()}
+    assert not list(host.EVIDENCE.iterdir()) and not approved.calls

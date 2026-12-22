@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied status, digest-checked inputs projection, c53eaa8 replay and e722c41 clock comparison. Private directory and cache identifier omitted.",
+  "source": "Operator-supplied status, digest-checked projection, c53eaa8 replay, e722c41 clock comparison and ff6059f storage stop. Private paths and cache identifier omitted.",
   "session_status": {
     "status": "BLOCKED",
     "target_session": "2026-12-22",
@@ -135,5 +135,28 @@
         "docker_estimate": "5.964GB"
       }
     }
+  },
+  "storage_stop": {
+    "status": "BLOCKED",
+    "step": "CACHE",
+    "cache": "STILL_PRESENT",
+    "scope": "BOUNDED_OFFLINE_ONLY",
+    "daily_paper_resumed": false,
+    "live_enabled": false,
+    "full_release_qualified": false,
+    "helper": "ff6059fef3aed8ce9e8147063124e8be2556d049",
+    "before": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8366694400,
+      "shortfall_bytes": 223240192,
+      "shortfall_inodes": 0
+    },
+    "after": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8366686208,
+      "shortfall_bytes": 223248384,
+      "shortfall_inodes": 0
+    },
+    "space_change_bytes": -8192
   }
 }
