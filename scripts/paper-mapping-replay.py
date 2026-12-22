@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -94,6 +95,44 @@ def explain(native, instruments, capture, checked):
     raise ValueError('REJECTION_NOT_REPRODUCED')
 
 
+def read_clocks(capture, checked):
+    """Aggregates only. Compare every source to its own read, including healthy peers."""
+    from app.options.read_mapping import instant
+
+    equity, options = capture.observations[1:]
+    def quotes(read):
+        return [r['quote'] for r in read['raw']['structuredContent']['data']['results']]
+
+    eq = max(instant(q[k]) for q in quotes(equity) for k in ('venue_bid_time', 'venue_ask_time'))
+    sources = [instant(q['updated_at']) for q in quotes(options)]
+    receipt = instant(options['received_at'])
+    # Per-read brackets are close. The full worker and parent start at different points.
+    errors = []
+    for read in capture.observations:
+        if 'attempted_at' in read and 'elapsed_seconds' in read:
+            wall = instant(read['received_at']) - instant(read['attempted_at'])
+            errors.append(abs(wall.total_seconds() - read['elapsed_seconds']))
+    return {'options': len(sources), 'ahead': sum(t > receipt for t in sources),
+            'after_check': sum(t > checked for t in sources),
+            'whole_second': sum(t.microsecond == 0 for t in sources),
+            'option_max_ms': round(1000 * (max(sources) - receipt).total_seconds()),
+            'equity_max_ms': round(1000 * (eq - instant(equity['received_at'])).total_seconds()),
+            'wall_gap_ms': round(1000 * max(errors)) if len(errors) == 3 else None}
+
+
+def bounded_clocks(reads):
+    require(isinstance(reads, list) and len(reads) == 3)
+    for item in reads:
+        require(set(item) == {'options', 'ahead', 'after_check', 'whole_second',
+                              'option_max_ms', 'equity_max_ms', 'wall_gap_ms'})
+        require(all(type(v) is int and abs(v) <= 86400000 or (k == 'wall_gap_ms' and v is None)
+                    for k, v in item.items()))
+        require(1 <= item['options'] <= 6 and 0 <= item['after_check'] <= item['ahead'] <= item['options']
+                and 0 <= item['whole_second'] <= item['options'])
+    require([r['ahead'] > 0 for r in reads] == [False, False, True])
+    return reads
+
+
 def replay(catalog, inputs, config, session):
     from app.mixed import feed_readiness as native
     from app.options.operator_inbox import private_directory, read
@@ -123,7 +162,7 @@ def replay(catalog, inputs, config, session):
     require(native.digest({k: report[k] for k in expected}) == native.digest(expected)
             and len(report['samples']) == 3 and set(expected['symbols']) == {'SPY', 'QQQ'}
             and policy.calls_per_minute >= 9)
-    seen, prior = set(), None
+    seen, prior, samples = set(), None, []
     for i, sample in enumerate(report['samples'], 1):
         plan = CapturePlan.model_validate(value(inputs / f'sample-{i}-plan.json'))
         capture = native.CaptureResult.model_validate(value(inputs / f'sample-{i}-capture.json'))
@@ -135,6 +174,7 @@ def replay(catalog, inputs, config, session):
                 and capture.request_id not in seen and capture.status == 'COMPLETE'
                 and len(capture.observations) == 3
                 and (prior is None or capture.started_at >= prior + timedelta(seconds=policy.poll_seconds)))
+        samples.append((capture, checked))
         seen.add(capture.request_id)
         prior = checked
         # Reconstruct the request at its stored bar boundary, never at today's clock.
@@ -148,7 +188,10 @@ def replay(catalog, inputs, config, session):
                 and assessed['inputs_observed'] is (i < 3))
     require(assessed['issues'] == ['options:NATIVE_MAPPING_REJECTED']
             and assessed['reads'][2]['error_class'] == OBSERVED['error'])
-    return explain(native, instruments, capture, checked)
+    result = explain(native, instruments, capture, checked)
+    if result['reason'] == 'SOURCE_AFTER_RECEIPT':
+        result['sample_clocks'] = [read_clocks(*s) for s in samples]
+    return result
 
 
 def snapshot(admin, output, record):
@@ -217,8 +260,35 @@ def inspect_saved(admin):
     detail = OBSERVED | {'reason': info['reason']}
     if info['reason'] == 'SOURCE_AFTER_RECEIPT':
         require(info['lead'] in LEADS and info['clock'] in CLOCKS)
-        detail.update(lead=info['lead'], clock=info['clock'])
+        detail.update(lead=info['lead'], clock=info['clock'],
+                      sample_clocks=bounded_clocks(info['sample_clocks']))
     return detail
+
+
+def local_output(*args):
+    try:
+        return subprocess.run(args, text=True, capture_output=True, timeout=5, check=True,
+                              env=dict(os.environ, LC_ALL='C', SYSTEMD_COLORS='0')).stdout.strip()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ''
+
+
+def current_clock():
+    """Current state only. Never print the time server name, address or tracking text."""
+    state = local_output('timedatectl', 'show', '--property=NTPSynchronized', '--value')
+    result = {'synchronized': {'yes': True, 'no': False}.get(state)}
+    if local_output('systemctl', 'is-active', 'systemd-timesyncd.service') == 'active':
+        report = local_output('timedatectl', '--no-pager', 'timesync-status')
+        offset = re.search(r'^\s*Offset:\s*([+-]?\d{1,6}(?:\.\d+)?)\s*(us|µs|ms|s)\s*$', report, re.MULTILINE)
+        if offset:
+            scale = {'us': 0.001, 'µs': 0.001, 'ms': 1, 's': 1000}
+            result['timesyncd_abs_offset_ms'] = round(abs(float(offset[1])) * scale[offset[2]], 3)
+    elif local_output('systemctl', 'is-active', 'chrony.service') == 'active':
+        report = local_output('chronyc', '-n', '-h', '/run/chrony/chronyd.sock', 'tracking')
+        offset = re.search(r'^System time\s*:\s*(\d{1,6}(?:\.\d+)?) seconds (fast|slow) of NTP time', report, re.MULTILINE)
+        if offset:
+            result['chrony_abs_correction_ms'] = round(float(offset[1]) * 1000, 3)
+    return result
 
 
 def main(args):
@@ -235,10 +305,15 @@ def main(args):
     failure = inspect_saved(admin)
     result = {'status': 'REJECTION_REPRODUCED', 'prior_samples_matched': 2, 'failure': failure,
               'full_release_qualified': False, 'live_enabled': False}
+    if failure['reason'] == 'SOURCE_AFTER_RECEIPT':
+        result['clock_now'] = current_clock()
+    if args:
+        result['cache_preview'] = admin.cache_preview(args[0])
+        version = local_output('docker', '--context', 'default', 'buildx', 'version')
+        match = re.search(r'\bv(\d{1,3}\.\d{1,3}\.\d{1,3})\b', version)
+        result['buildx_version'] = match[1] if match else None
     try:
         result['candidate_storage'] = admin.storage()
-        if args:
-            result['cache_preview'] = admin.cache_preview(args[0])
     except (OSError, ValueError):
         result['candidate_storage'] = {'forecast': 'UNAVAILABLE'}
     print(json.dumps(result, indent=2))

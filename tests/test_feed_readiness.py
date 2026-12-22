@@ -225,3 +225,49 @@ def test_cli_retains_bound_report_and_cannot_overwrite_evidence(tmp_path, captur
     assert json.loads(capsys.readouterr().out)['status'] == 'INPUTS_UNAVAILABLE'
     assert {p: p.read_bytes() for p in output.iterdir()} == saved
     assert {p: p.read_bytes() for p in before} == before
+
+
+def test_future_option_blocks_entry_preserves_evidence_and_recovers_on_normal_poll(tmp_path, captures, schemas):
+    from app.mixed.continuous_feed import ContinuousFeed
+    from app.options.runtime import read_packet
+
+    policy, _ = setup(captures)
+    directory = tmp_path / 'feed'
+    originals = []
+
+    def reader(at, index):
+        async def capture(cp, **request):
+            result = await market_reader(at, policy)(cp, **request)
+            if index == 0:
+                options = result.observations[2]
+                future = m.instant(options['received_at']) + timedelta(milliseconds=540)
+                options['raw']['structuredContent']['data']['results'][0]['quote']['updated_at'] = future.isoformat()
+            result = result.model_copy(update={'request_id': str(index + 1) * 32})
+            originals.append(result.model_dump(mode='json'))
+            return result
+        return capture
+
+    for index in (0, 1):
+        at = AT + timedelta(seconds=index * policy.poll_seconds)
+        feed = ContinuousFeed(directory, policy, schemas, create=index == 0)
+        try:
+            result = asyncio.run(feed.tick(now=at, reader=reader(at, index), source_settings=configuration()[0],
+                                           window=XNYSCalendar().current_window(at)))
+            assert result['status'] == 'DELIVERED'
+            packet = read_packet(directory / 'feed.json')
+            assert packet.kind == ('MARKET' if index == 0 else 'CYCLE')
+            assert bool(packet.frame.histories) == bool(index)
+            assert all(q.source_at == at for q in packet.frame.quotes)
+            assert len(packet.frame.quotes) == len(policy.candidates) - 1 + index
+            if index == 0:
+                missing = originals[0]['plan']['calls'][2]['arguments']['instrument_ids'][0]
+                assert 'UNUSABLE_OPTION:' + missing in packet.coverage_issues
+                assert all(q.instrument.instrument_id != missing for q in packet.frame.quotes)
+                limited = asyncio.run(feed.tick(now=at + timedelta(seconds=1), reader=reader(at, index)))
+                assert limited['status'] == 'RATE_LIMITED'
+            else:
+                assert len(originals) == 2
+                rows = feed.db.execute('SELECT raw_json FROM attempts ORDER BY sequence')
+                assert [json.loads(row[0]) for row in rows] == originals
+        finally:
+            feed.close()

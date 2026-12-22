@@ -396,9 +396,59 @@ def test_selected_cache_record_is_advisory_only(tmp_path, monkeypatch, field, va
            'Type': 'regular', 'Shared': False, 'Mutable': False, 'Reclaimable': True}
     row[field] = value
     def command(args, **kwargs):
-        assert args[3] == 'info' or args[3:] == ['buildx', '--builder', 'default', 'du', '--format=json']
+        assert args[3] == 'info' or args[3:] == ['buildx', '--builder', 'default', 'du', '--format=json',
+                                               '--filter', 'id~=^' + target + '$', '--filter', 'type=regular']
         return SimpleNamespace(stdout=str(tmp_path) if args[3] == 'info' else json.dumps(row))
     monkeypatch.setattr(m.subprocess, 'run', command)
     result = m.cache_preview(target)
-    assert result['selected_private_regular_7d_bytes'] == (437600000 if field == 'Size' else None)
+    if field == 'ID':
+        assert result == {'status': 'UNAVAILABLE', 'stage': 'RECORD'}
+    else:
+        assert result['selected_private_regular_7d_bytes'] == (437600000 if field == 'Size' else None)
     assert target not in json.dumps(result)
+
+@pytest.mark.parametrize('size,last,expected', [
+    ('437.6MB', '2 weeks ago', 437600000),
+    ('437.6MB', '8 days ago', 437600000),
+    ('1.234GB', '2 months ago', 1234000000),
+    ('437.6MB', '7 days ago', None),  # HumanDuration rounds to nearest hour first.
+    ('437.6MB', 'About an hour ago', None),
+    ('437.6MB', 'Less than a second ago', None),
+    ('437.6MB', '', 437600000),
+    ('437600000', '2026-12-03T00:00:00Z', 437600000),
+])
+def test_buildx_display_preview(tmp_path, monkeypatch, size, last, expected):
+    monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(m, 'now', lambda: m.OPEN)
+    target = 'x' * 25
+    row = {'ID': target, 'LastUsedAt': last, 'Size': size, 'CreatedAt': '2026-12-03 00:00:00.123456789 +0000 UTC',
+           'Type': 'regular', 'Mutable': False, 'Reclaimable': True, 'Shared': False, 'Description': 'private detail'}
+    commands = []
+
+    def command(args, **kwargs):
+        commands.append(args)
+        assert args[:3] == ['docker', '--context', 'default']
+        return SimpleNamespace(stdout=str(tmp_path) if args[3] == 'info' else json.dumps(row))
+
+    monkeypatch.setattr(m.subprocess, 'run', command)
+    result = m.cache_preview(target)
+    assert result['status'] == 'ESTIMATE_ONLY'
+    assert result['selected_private_regular_7d_bytes'] == expected
+    assert not any(s in json.dumps(result) for s in (target, 'private detail', str(tmp_path)))
+    assert [args[3] for args in commands] == ['info', 'buildx']
+    assert commands[-1][4:] == ['--builder', 'default', 'du', '--format=json',
+                                '--filter', 'id~=^' + target + '$', '--filter', 'type=regular']
+
+
+@pytest.mark.parametrize('fault,stage', [('multiple', 'RECORD'), ('id', 'DEVICE'),
+                                         ('bad-row', 'RECORD'), ('invalid_time', 'AGE')])
+def test_selected_filter_refuses_ambiguous_output(tmp_path, monkeypatch, fault, stage):
+    monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    target = 'x' * 25
+    row = {'ID': target, 'LastUsedAt': 'private', 'Size': '437.6MB', 'Type': 'regular',
+           'Mutable': False, 'Reclaimable': True, 'Shared': False}
+    output = {'multiple': '{}\n{}', 'bad-row': '[]'}.get(fault, json.dumps(row))
+    command = Mock(side_effect=[SimpleNamespace(stdout=str(tmp_path)), SimpleNamespace(stdout=output)])
+    monkeypatch.setattr(m.subprocess, 'run', command)
+    assert m.cache_preview('.*' if fault == 'id' else target) == {'status': 'UNAVAILABLE', 'stage': stage}
+    assert command.call_count == (0 if fault == 'id' else 2)

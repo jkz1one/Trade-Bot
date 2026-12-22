@@ -28,6 +28,13 @@ def rejected(evidence, damage):
         quote['bid_price'] = '2.00'
     elif damage == 'future':
         quote['updated_at'] = (native.instant(options['received_at']) + timedelta(microseconds=1)).isoformat()
+    elif damage == 'december':
+        capture.observations[1]['received_at'] = (capture.collected_at - timedelta(milliseconds=100)).isoformat()
+        for row in capture.observations:
+            row['attempted_at'] = capture.started_at.isoformat()
+            row['elapsed_seconds'] = (native.instant(row['received_at']) - capture.started_at).total_seconds() + .002
+        for row, ms in zip(quotes[:2], (540, 545), strict=True):
+            row['quote']['updated_at'] = (capture.collected_at + timedelta(milliseconds=ms)).isoformat()
     elif damage == 'lead':
         options['received_at'] = (capture.collected_at - timedelta(milliseconds=300)).isoformat()
         quote['updated_at'] = (capture.collected_at - timedelta(milliseconds=200)).isoformat()
@@ -217,3 +224,44 @@ def test_host_refuses_mismatch_or_untrusted_output(host_case, change):
     with pytest.raises(ValueError, match='EVIDENCE_MISMATCH'):
         m.inspect_saved(admin)
     assert docker.call_count == int(change in ('during', 'unknown_code', 'container_error'))
+
+
+def test_sample_clocks_show_all_peers_with_separate_receipts(sample_evidence):
+    catalog, inputs, config, session = rejected(sample_evidence, 'december')
+    info = m.replay(catalog, inputs, config, session)
+    assert info['lead'] == 'UP_TO_1_S' and info['clock'] == 'AFTER_CHECK'
+    first, second, third = m.bounded_clocks(info['sample_clocks'])
+    assert first == second
+    assert first['ahead'] == 0 and first['option_max_ms'] == -1000
+    assert first['wall_gap_ms'] is None
+    assert third == {'options': 4, 'ahead': 2, 'after_check': 2, 'whole_second': 2,
+                     'option_max_ms': 545, 'equity_max_ms': -900, 'wall_gap_ms': 2}
+    with pytest.raises(ValueError, match='EVIDENCE_MISMATCH'):
+        m.bounded_clocks([first, second, third | {'raw': 'private'}])
+    with pytest.raises(ValueError, match='EVIDENCE_MISMATCH'):
+        m.bounded_clocks([first, second, third | {'options': 'private'}])
+
+
+@pytest.mark.parametrize('service,body,expected', [
+    ('chrony', 'System time     : 0.001234000 seconds slow of NTP time', {'chrony_abs_correction_ms': 1.234}),
+    ('systemd-timesyncd', '         Offset: -353us', {'timesyncd_abs_offset_ms': 0.353}),
+    ('systemd-timesyncd', 'Offset: +4.1ms', {'timesyncd_abs_offset_ms': 4.1}),
+    ('systemd-timesyncd', 'Offset: +0.2s', {'timesyncd_abs_offset_ms': 200}),
+    ('systemd-timesyncd', 'Offset: private', {}),
+    ('other', 'private', {}),
+])
+def test_clock_status_only_discloses_local_metrics(monkeypatch, service, body, expected):
+    def run(args, **kwargs):
+        assert kwargs['timeout'] == 5 and kwargs['capture_output'] and kwargs['check']
+        if args[:2] == ('timedatectl', 'show'):
+            assert args[2:] == ('--property=NTPSynchronized', '--value')
+            return SimpleNamespace(stdout='yes\n')
+        if args[:2] == ('systemctl', 'is-active'):
+            return SimpleNamespace(stdout='active' if args[2] == service + '.service' else 'inactive')
+        assert args in (('chronyc', '-n', '-h', '/run/chrony/chronyd.sock', 'tracking'),
+                        ('timedatectl', '--no-pager', 'timesync-status'))
+        return SimpleNamespace(stdout='Server: private\n' + body + '\n')
+    monkeypatch.setattr(m.subprocess, 'run', run)
+    assert m.current_clock() == {'synchronized': True, **expected}
+    monkeypatch.setattr(m.subprocess, 'run', Mock(side_effect=OSError('private')))
+    assert m.current_clock() == {'synchronized': None}

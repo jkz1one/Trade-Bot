@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 22 • diagnose the rejected option read
+## Current work on December 22 • check clock health and capacity
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -75,9 +75,13 @@ missed the cutoff and made no provider call. The deficit for the longer
 run grew to 140,095,488 bytes. The [December 22 result](PAPER_MAPPING_HOST_20261222.json)
 supersedes the timer instructions. After two usable samples, the third
 option read returned `NATIVE_MAPPING_REJECTED` with `ValueError`.
-Resolve that condition using the [retained evidence](PAPER_MAPPING_20261222.md).
-The longer run now lacks 190,906,368 bytes. Recheck storage on the actual
-evidence device. Keep the full reserve. Preserve the order below.
+The [replay](PAPER_MAPPING_20261222.md) found a future option timestamp
+at both receipt and check. Keep the rejection and the strict receipt
+rule. Compare the local clock evidence and affected peers without another
+provider request. The longer run now lacks 222,642,176 bytes. The cache
+estimate was unavailable. Check the selected record. Require explicit
+approval before deletion and remeasure on the evidence device. Keep the
+full reserve. Preserve the order below.
 Require new bounded lifecycle, reporting, duration, image, migration and
 fresh provider proofs on that same image before any paused installation.
 

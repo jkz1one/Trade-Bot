@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied status and separate digest-checked inputs projection. Private directory omitted.",
+  "source": "Operator-supplied status, digest-checked inputs projection and offline c53eaa8 replay. Private directory omitted.",
   "session_status": {
     "status": "BLOCKED",
     "target_session": "2026-12-22",
@@ -42,5 +42,33 @@
       "tool": "get_option_quotes",
       "error": "ValueError"
     }
-  ]
+  ],
+  "replay": {
+    "status": "REJECTION_REPRODUCED",
+    "prior_samples_matched": 2,
+    "failure": {
+      "sample": 3,
+      "tool": "get_option_quotes",
+      "error": "ValueError",
+      "reason": "SOURCE_AFTER_RECEIPT",
+      "lead": "UP_TO_1_S",
+      "clock": "AFTER_CHECK"
+    },
+    "full_release_qualified": false,
+    "live_enabled": false,
+    "candidate_storage": {
+      "forecast": "INSUFFICIENT_SPACE",
+      "available_bytes": 8367292416,
+      "shortfall_bytes": 222642176,
+      "shortfall_inodes": 0,
+      "apt_archive_bytes": 15626240,
+      "docker_build_cache": {
+        "size": "15.47GB",
+        "docker_estimate": "5.964GB"
+      }
+    },
+    "cache_preview": {
+      "status": "UNAVAILABLE"
+    }
+  }
 }

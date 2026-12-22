@@ -245,6 +245,44 @@ def observe(wait):
     return result
 
 
+def cache_age_ok(row, cutoff):
+    """HumanDuration rounds to the nearest hour before displaying whole days."""
+    last = row.get('LastUsedAt')
+    if last and last.endswith(' ago'):
+        relative = re.fullmatch(r'([1-9][0-9]{0,4}) (day|week|month|year)s? ago', last)
+        if relative:
+            count, unit = relative.groups()
+            return int(count) * {'day': 1, 'week': 7, 'month': 30, 'year': 365}[unit] >= 8
+        return False
+    when = last or row['CreatedAt']
+    # Go time.Time.String() on the default local UTC builder.
+    if when.endswith(' +0000 UTC'):
+        when = when.removesuffix(' +0000 UTC') + '+00:00'
+    stamp = datetime.fromisoformat(when)
+    if stamp.tzinfo is None or stamp.year < 2000:
+        return False
+    return stamp.timestamp() <= cutoff
+
+
+def cache_size(value):
+    from decimal import Decimal
+
+    raw = str(value)
+    if re.fullmatch('[0-9]{1,18}', raw):
+        return int(raw)
+    display = re.fullmatch(r'([0-9]{1,4}(?:\.[0-9]{1,6})?)([kKMGT]?)B', raw)
+    if not display:
+        raise ValueError('Invalid cache size')
+    number, unit = display.groups()
+    return int(Decimal(number) * 1000 ** ('', 'K', 'M', 'G', 'T').index(unit.upper()))
+
+
+def cache_filters(record_id):
+    if not re.fullmatch('[a-z0-9]{25}', record_id):
+        raise ValueError('Invalid cache ID')
+    return ['--filter', f'id~=^{record_id}$', '--filter', 'type=regular']
+
+
 def cache_preview(record_id=None):
     # Only advisory totals from the local default builder. Never credit these
     # sizes to a forecast or expose cache descriptions, paths or record IDs.
@@ -252,31 +290,45 @@ def cache_preview(record_id=None):
         return subprocess.run(['docker', '--context', 'default', *args], capture_output=True,
                               timeout=15, text=True, check=True).stdout.strip()
 
+    stage = 'DEVICE'
     try:
+        filters = cache_filters(record_id) if record_id is not None else []
         root = Path(docker('info', '--format', '{{.DockerRootDir}}'))
         if not root.is_absolute() or root.stat().st_dev != host.EVIDENCE.stat().st_dev:
             return {'status': 'DEVICE_UNCONFIRMED'}
-        raw = docker('buildx', '--builder', 'default', 'du', '--format=json')
+        stage = 'BUILDX_DU'
+        raw = docker('buildx', '--builder', 'default', 'du', '--format=json', *filters)
+        stage = 'RECORD'
+        rows = raw.splitlines()
+        if filters and len(rows) > 1:
+            raise ValueError('Ambiguous filter')
         cutoff = now().timestamp() - 7 * 86400
         sizes = {}
-        for line in raw.splitlines():
+        result = {'status': 'ESTIMATE_ONLY'}
+        for line in rows:
             row = json.loads(line)
+            if not isinstance(row, dict) or (filters and row['ID'] != record_id):
+                raise ValueError('Unexpected cache record')
             if (row['Type'] != 'regular' or row['Shared'] is not False
                     or row['Mutable'] is not False or row['Reclaimable'] is not True):
                 continue
-            stamp = datetime.fromisoformat(row.get('LastUsedAt') or row['CreatedAt'])
-            if stamp.tzinfo is None or stamp.year < 2000 or stamp.timestamp() > cutoff:
+            stage = 'AGE'
+            if not cache_age_ok(row, cutoff):
                 continue
-            if not re.fullmatch('[0-9]{1,18}', str(row['Size'])) or not row['ID'] or row['ID'] in sizes:
+            stage = 'SIZE'
+            if not row['ID'] or row['ID'] in sizes:
                 raise ValueError('Invalid cache record')
-            sizes[row['ID']] = int(row['Size'])
-        result = {'status': 'ESTIMATE_ONLY', 'private_regular_7d_records': len(sizes),
-                  'private_regular_7d_bytes': sum(sizes.values())}
-        if record_id is not None:
+            sizes[row['ID']] = cache_size(row['Size'])
+            if filters:
+                result['size_format'] = 'BYTES' if str(row['Size']).isdigit() else 'DISPLAY'
+                result['age_format'] = 'RELATIVE' if (row.get('LastUsedAt') or '').endswith(' ago') else 'DATE'
+        if filters:
             result['selected_private_regular_7d_bytes'] = sizes.get(record_id)
+        else:
+            result.update(private_regular_7d_records=len(sizes), private_regular_7d_bytes=sum(sizes.values()))
         return result
-    except (OSError, KeyError, TypeError, ValueError, OverflowError, subprocess.SubprocessError):
-        return {'status': 'UNAVAILABLE'}
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, OverflowError, subprocess.SubprocessError):
+        return {'status': 'UNAVAILABLE', 'stage': stage}
 
 
 def storage():
