@@ -628,3 +628,69 @@ def test_follow_stops_before_cleanup_on_changed_scope(reporting, fault):
     assert m.follow_offline(s.approval)['status'] == ('ALREADY_CLAIMED' if fault == 'existing' else 'BLOCKED')
     assert not s.job.exists() and not s.prunes
     s.follow.start.assert_not_called()
+
+
+@pytest.fixture
+def partial_stop(reporting, monkeypatch):
+    s = reporting
+    s.action = 'partial'
+    s.reclaimed = m.PASSED['reporting_stop']['space_change_bytes']
+    result = m.follow_offline(s.approval)
+    assert result['cache'] == 'STILL_PRESENT' and result['remaining_records'] == 1
+    assert result == schema.read(s.job / 'storage.json')
+    monkeypatch.setitem(m.PASSED, 'reporting_stop', result)
+    candidate.status.reset_mock()
+    monkeypatch.setattr(m, 'reclaim', Mock(side_effect=AssertionError('second cleanup')))
+    monkeypatch.setattr(m, 'disk_usage', Mock(side_effect=AssertionError('cache scan')))
+    return s
+
+
+@pytest.mark.parametrize('case', ['short', 'fit', 'inodes', 'lost_space', 'launch', 'output', 'claim',
+                                  'receipt', 'no_claim', 'stage_hash', 'lost_ack', 'unknown_forecast'])
+def test_post_cleanup_only_advances_on_fresh_fit_without_prune(partial_stop, monkeypatch, case):
+    s = partial_stop
+    if case != 'short':
+        s.space = FIT
+    if case == 'inodes':
+        s.inodes -= 1
+    if case == 'lost_space':
+        def status(path):
+            s.space -= 1
+            return s.receipt
+        candidate.status.side_effect = status
+    if case == 'launch':
+        host.save(s.job / 'launch.json', {})
+    if case == 'output':
+        (host.EVIDENCE / s.run.name.replace('candidate', 'follow')).mkdir()
+    if case == 'claim':
+        host.save(s.job / 'claim.json', schema.read(s.job / 'claim.json') | {'helper': 'x' * 40})
+    if case == 'receipt':
+        host.save(s.job / 'storage.json', schema.read(s.job / 'storage.json') | {'remaining_records': 0})
+    if case == 'no_claim':
+        (s.job / 'claim.json').unlink()
+    if case == 'stage_hash':
+        s.receipt['verified_stages'][0]['receipt_sha256'] = '1' * 64
+    if case == 'lost_ack':
+        def lose(*args, **kwargs):
+            (host.EVIDENCE / s.run.name.replace('candidate', 'follow')).mkdir()
+            raise subprocess.TimeoutExpired('private control sentinel', 30)
+        s.follow.start.side_effect = lose
+    if case == 'unknown_forecast':
+        monkeypatch.setattr(candidate, 'pinned_storage', Mock(side_effect=OSError('private control sentinel')))
+    saved = {f: f.read_bytes() for f in s.job.iterdir()}
+    result = m.advance_offline()
+    assert result['cache'] == 'SKIPPED' and s.prunes == 1 and s.lookups == 3
+    assert 'private control sentinel' not in json.dumps(result)
+    assert {f: f.read_bytes() for f in s.job.iterdir()} == saved
+    if case in ('fit', 'lost_ack'):
+        assert result['status'] == ('OFFLINE_SCHEDULED' if case == 'fit' else 'HANDOFF_UNCONFIRMED')
+        if case == 'lost_ack':
+            assert m.advance_offline()['status'] == 'ALREADY_CLAIMED'
+        s.follow.start.assert_called_once_with(schema.CHECKOUT, s.run, schema.PIN['image_id'], offline_only=True)
+    else:
+        assert result['status'] == ('ALREADY_CLAIMED' if case in ('launch', 'output') else 'BLOCKED')
+        s.follow.start.assert_not_called()
+    if case in ('short', 'inodes'):
+        candidate.status.assert_not_called()
+    if case == 'lost_space':
+        assert result['reporting']['shortfall_bytes'] == 1

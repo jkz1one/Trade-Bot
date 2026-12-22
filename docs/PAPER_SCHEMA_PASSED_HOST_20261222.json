@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied 449cbf7 reporting preview. Directory names replace private paths. Verified stages include the original stage names and results.",
+  "source": "Operator-supplied 449cbf7 reporting preview. Directory names replace private paths. Verified stages include the original stage names and results. Operator-supplied 5e86470 partial cleanup result retained as reporting_stop.",
   "status": "INSUFFICIENT_SPACE",
   "step": "COMPLETE",
   "candidate": {
@@ -149,5 +149,30 @@
     "reviewable_records": 55,
     "reviewable_estimate_bytes": 3368415700,
     "reviewable_sha256": "8ea9b913c1c76c127a824d169d26c0a38e1b258e8b6bbc1e39532866ac90ec79"
+  },
+  "reporting_stop": {
+    "status": "BLOCKED",
+    "step": "CACHE",
+    "cache": "STILL_PRESENT",
+    "offline_only": true,
+    "daily_paper_resumed": false,
+    "live_enabled": false,
+    "full_release_qualified": false,
+    "helper": "5e8647010d5040f72d4eaab665590fdb5f836150",
+    "before": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 5641117696,
+      "shortfall_bytes": 2948816896,
+      "shortfall_inodes": 0
+    },
+    "group_sha256": "8ea9b913c1c76c127a824d169d26c0a38e1b258e8b6bbc1e39532866ac90ec79",
+    "remaining_records": 7,
+    "after": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8158392320,
+      "shortfall_bytes": 431542272,
+      "shortfall_inodes": 0
+    },
+    "space_change_bytes": 2517274624
   }
 }

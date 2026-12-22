@@ -90,9 +90,10 @@ The [2ba6ebf launch result](PAPER_MAPPING_HOST_20261222.json) confirms
 no matching records remained. The measured 352,628,736-byte increase
 covered the actual 223,637,504-byte gap. [Candidate uqox5ypm](PAPER_SCHEMA_PASSED_HOST_20261222.json)
 passed all three bounded stages. Preserve the receipts and use the same
-image. [The reporting decision](PAPER_SCHEMA_CANDIDATE_20261222.md)
-allows one scoped build cache request, only if needed. Keep the 8 GiB
-gate. If actual capacity passes, [advance offline](PAPER_NEXT_SESSION.md)
+image. [The single reporting cleanup](PAPER_SCHEMA_CANDIDATE_20261222.md)
+stopped with seven records remaining. Do not retry it. The immediate
+measurement was 431,542,272 bytes short of 8 GiB. Recheck usable space
+without deleting anything. Only on a fit [advance offline](PAPER_NEXT_SESSION.md)
 through reporting and duration with both independent reader checks.
 A continuing shortage requires a capacity decision.
 Require reporting, duration, production image, migration and fresh provider

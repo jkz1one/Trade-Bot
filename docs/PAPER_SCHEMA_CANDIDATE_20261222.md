@@ -1,5 +1,51 @@
 # December 22 • bounded candidate launch and reporting checks
 
+## After 5e86470 • preserve the partial result
+
+The [saved result](PAPER_SCHEMA_PASSED_HOST_20261222.json) supersedes the
+cleanup decision below. Of 55 selected records, seven still matched
+after the request. Available space increased from 5,641,117,696 to
+8,158,392,320 bytes. The 431,542,272-byte deficit stopped reporting.
+The helper saved a group digest and the survivor count. The digest
+cannot establish which individual records remained or why. BuildKit's
+[prune loop](https://github.com/moby/buildkit/blob/v0.33.1/cache/manager.go)
+can stop when no records were released. Eligibility, reference counts
+and age at prune time matter. The result does not identify a single cause.
+
+The helper only waited for delayed block recovery on a zero-survivor
+result. The [snapshot implementation](https://github.com/containerd/containerd/blob/v2.3.6/plugins/snapshots/overlay/overlay.go)
+can defer removal. Check once for a changed measurement before a paid
+capacity decision. Other writes can also change the result. Keep the
+original failure and its claim. No retry, broader selector or estimate
+credit. A fit can support an independent offline start even with cache
+records present. No successful cleanup is inferred.
+
+The [new action](../scripts/paper-schema-candidate.py) matches both saved
+receipts and rejects any earlier launch or follow directory. It calls
+the [existing forecast](../scripts/paper-storage.py) using ordinary-user
+[available blocks and inodes](https://man7.org/linux/man-pages/man3/statvfs.3.html)
+before expensive proof reads. A shortfall leaves no new reservation.
+On a fit, reuse the pinned receipt checks and remeasure. The existing
+follow controller owns exclusive creation, subsequent forecasts and
+the offline boundary. If capacity remains insufficient, compare host
+expansion with separately backed up storage as discussed below.
+Attaching an empty disk alone cannot increase available blocks at the
+existing evidence path. Never mount over existing evidence.
+
+The first local regression lacked the new action. All 12 focused tests
+then passed, including lost replies, altered receipts, one byte short
+after verification and inadequate inodes. All 338 installed tests in the
+schema candidate, storage and follow host modules passed with warnings
+treated as errors. Ruff passed. A local rehearsal used the actual prior
+reservation and storage writers with simulated Docker responses and
+the supplied counters. The original shortage blocked before stage reads.
+At a simulated exact fit the existing controller reverified all three
+stages and requested one delayed offline service from a stand-in.
+A duplicate stopped. No cache operations or prior receipt writes occurred
+during advancement. The implementing engineer reviewed the diff for
+scope, stage binding, race handling and preservation. No later host
+measurement or offline launch is confirmed.
+
 ## 15:45 New York • bounded pass and reporting decision
 
 [449cbf7 reverified the three receipts](PAPER_SCHEMA_PASSED_HOST_20261222.json)

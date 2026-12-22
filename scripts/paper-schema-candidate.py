@@ -349,6 +349,68 @@ def start(record_id=None):
     return result
 
 
+def verified_reporting_space(run):
+    expected = PASSED['candidate']
+    schema.private(run, True)
+    launch = schema.read(JOB / 'launch.json')
+    if (launch['status'] != 'STARTED' or launch['evidence_directory'] != str(run)
+            or any((run / name).resolve(strict=True) != run / name for name in ('source', 'runtime'))
+            or candidate.source_identity(run / 'source') != expected['harness_release']):
+        raise ValueError('CANDIDATE_CHANGED')
+    check_host(run / 'runtime')
+    preview = reporting_preview(inspect=False)
+    stages = [dict(row, evidence_directory=str(host.EVIDENCE / row['evidence_directory']))
+              for row in expected['verified_stages']]
+    if (preview['step'] != 'COMPLETE' or preview['candidate']['status'] != 'BOUNDED_CHECKS_PASSED'
+            or preview['candidate']['verified_stages'] != stages):
+        raise ValueError('CANDIDATE_CHANGED')
+    return preview['reporting']
+
+
+def advance_offline():
+    """After the recorded partial cleanup, use measured capacity only. Never prune."""
+    result = {'status': 'BLOCKED', 'step': 'OPERATOR', 'offline_only': True, 'cache': 'SKIPPED',
+              'daily_paper_resumed': False, 'live_enabled': False, 'full_release_qualified': False}
+    if os.geteuid() != 0 or Path.cwd() != schema.CHECKOUT:
+        return result
+    job = schema.STAGE / 'reporting-1222'
+    expected = PASSED['candidate']
+    run = host.EVIDENCE / expected['candidate']
+    output = host.EVIDENCE / run.name.replace('trade-bot-candidate-', 'trade-bot-follow-', 1)
+    try:
+        result['step'] = 'PRIOR_RECEIPTS'
+        schema.private(schema.STAGE, True)
+        schema.private(host.EVIDENCE, True)
+        with locked(schema.provider.LOCK), locked(host.LOCK):
+            if os.path.lexists(job / 'launch.json') or os.path.lexists(output):
+                return dict(result, status='ALREADY_CLAIMED', step='INSPECT_SAVED_HANDOFF')
+            stop = PASSED['reporting_stop']
+            claim = {k: v for k, v in stop.items() if k not in ('remaining_records', 'after', 'space_change_bytes')}
+            claim.update(status='CLAIMED', step='STORAGE', cache='SKIPPED')
+            if (host.digest(schema.read(job / 'claim.json')) != host.digest(claim)
+                    or host.digest(schema.read(job / 'storage.json')) != host.digest(stop)):
+                return result
+            result['step'] = 'STORAGE'
+            sample = candidate.pinned_storage(host.EVIDENCE, 'reporting')
+            if sample['stage'] == 'reporting' and sample['status'] == 'SCENARIO_FITS':
+                result['step'] = 'CANDIDATE_PROOF'
+                sample = verified_reporting_space(run)
+            result.update(step='STORAGE', reporting=sample | shortfall(sample),
+                          change_since_cleanup_bytes=sample['available_bytes'] - stop['after']['available_bytes'])
+            if sample['stage'] != 'reporting' or sample['status'] != 'SCENARIO_FITS':
+                result['shares_root_filesystem'] = host.EVIDENCE.stat().st_dev == Path('/').stat().st_dev
+                return result
+        # The existing controller remeasures before its exclusive claim and each worker.
+        follow = schema.load('paper-follow')
+        result['step'] = 'OFFLINE_FOLLOW'
+        result.update(follow.start(schema.CHECKOUT, run, expected['image_id'], offline_only=True))
+    except (OSError, ValueError, KeyError, AttributeError, TypeError, OverflowError, subprocess.SubprocessError) as exc:
+        result['error_class'] = type(exc).__name__
+        if result['step'] == 'OFFLINE_FOLLOW':
+            result['status'] = 'HANDOFF_UNCONFIRMED'
+    return result
+
+
 def follow_offline(approval):
     """One exact cache request at most, followed only by the existing offline controller."""
     result = {'status': 'BLOCKED', 'step': 'OPERATOR', 'cache': 'SKIPPED', 'offline_only': True,
@@ -368,21 +430,9 @@ def follow_offline(approval):
             if os.path.lexists(job) or os.path.lexists(output):
                 return dict(result, status='ALREADY_CLAIMED', step='INSPECT_SAVED_HANDOFF')
             result['step'] = 'CANDIDATE_PROOF'
-            schema.private(run, True)
-            launch = schema.read(JOB / 'launch.json')
-            if (launch['status'] != 'STARTED' or launch['evidence_directory'] != str(run)
-                    or any((run / name).resolve(strict=True) != run / name for name in ('source', 'runtime'))
-                    or candidate.source_identity(run / 'source') != expected['harness_release']):
-                return result
-            check_host(run / 'runtime')
-            preview = reporting_preview(inspect=False)
-            stages = [dict(row, evidence_directory=str(host.EVIDENCE / row['evidence_directory']))
-                      for row in expected['verified_stages']]
-            if (preview['step'] != 'COMPLETE' or preview['candidate']['status'] != 'BOUNDED_CHECKS_PASSED'
-                    or preview['candidate']['verified_stages'] != stages):
-                return result
+            space = verified_reporting_space(run)
             result['step'] = 'STORAGE'
-            before = result['before'] = shortfall(preview['reporting'])
+            before = result['before'] = shortfall(space)
             selector = None
             estimate = cache['reviewable_estimate_bytes']
             if before['status'] != 'SCENARIO_FITS':
@@ -427,11 +477,14 @@ if __name__ == '__main__':
     actions.add_parser('inspect-cache', allow_abbrev=False).add_argument('record')
     actions.add_parser('reporting-preview', allow_abbrev=False)
     actions.add_parser('follow-offline', allow_abbrev=False).add_argument('--approved-cache-sha256', required=True)
+    actions.add_parser('advance-offline', allow_abbrev=False)
     args = parser.parse_args()
     if args.action == 'start':
         report = start(args.approved_cache_group)
     elif args.action == 'inspect-cache':
         report = inspect_cache(args.record)
+    elif args.action == 'advance-offline':
+        report = advance_offline()
     elif args.action == 'follow-offline':
         report = follow_offline(args.approved_cache_sha256)
     else:
