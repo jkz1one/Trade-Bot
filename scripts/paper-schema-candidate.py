@@ -21,6 +21,7 @@ locked = schema.provider.preflight.locked
 PRIOR_JOB = schema.STAGE / 'bounded-1222'
 JOB = schema.STAGE / 'bounded-1222-group'
 OBSERVATIONS = json.loads((ROOT / 'docs/PAPER_MAPPING_HOST_20261222.json').read_bytes())
+PASSED = json.loads((ROOT / 'docs/PAPER_SCHEMA_PASSED_HOST_20261222.json').read_bytes())
 INSPECTED = OBSERVATIONS['cache_inspection']
 GROUP_SHA256 = INSPECTED['cache']['group_sha256']
 CACHE_SHA256 = '56484cb3c9c20410eeb918bc8cec95815bb53bb05f772d0737ccdbdb570bfd97'
@@ -34,8 +35,8 @@ def maintenance_clear():
     return remaining > (candidate.CONTROLLER_TIMEOUT_SECONDS + 120) * 1_000_000
 
 
-def forecast():
-    return shortfall(candidate.pinned_storage(host.EVIDENCE, 'history-recovery'))
+def forecast(stage='history-recovery'):
+    return shortfall(candidate.pinned_storage(host.EVIDENCE, stage))
 
 
 def shortfall(space):
@@ -44,12 +45,12 @@ def shortfall(space):
             'shortfall_inodes': max(0, space['reserve_inodes'] - space['projected_available_inodes'])}
 
 
-def check_host():
+def check_host(runtime=None):
     schema.private(host.EVIDENCE, True)
     receipt = schema.read(schema.STAGE / 'build/check.json')
     if host.digest(receipt) != host.digest(schema.PIN) or receipt['status'] != 'OFFLINE_SCHEMA_PLAN_VERIFIED':
         raise ValueError('REPLAY_RECEIPT_CHANGED')
-    artifact = candidate.recovery.pinned_runtime(host, schema.STAGE / 'source', schema.PIN['image_id'])
+    artifact = candidate.recovery.pinned_runtime(host, runtime or schema.STAGE / 'source', schema.PIN['image_id'])
     if any(artifact[k] != schema.PIN[k] for k in ('release', 'image_id')):
         raise ValueError('RUNTIME_CHANGED')
     host.command(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
@@ -58,15 +59,15 @@ def check_host():
     host.resources.require_capacity(host.resources.PAPER)
 
 
-def reserve(record):
+def reserve(record, job):
     # Persist the one-off reservation before the first irreversible action.
-    JOB.mkdir(mode=0o700)
-    fd = os.open(JOB.parent, os.O_DIRECTORY | os.O_RDONLY)
+    job.mkdir(mode=0o700)
+    fd = os.open(job.parent, os.O_DIRECTORY | os.O_RDONLY)
     try:
         os.fsync(fd)
     finally:
         os.close(fd)
-    host.save(JOB / 'claim.json', {**record, 'status': 'CLAIMED'})
+    host.save(job / 'claim.json', {**record, 'status': 'CLAIMED'})
 
 
 def stopped_before_launch():
@@ -134,7 +135,7 @@ def cache_dependencies(raw, record_id):
     return summary, sorted(group)
 
 
-def reporting_cache(raw):
+def reporting_group(raw):
     """Exclude every ancestor of a retained record. No credit to available storage."""
     parents, eligible, order = cache_graph(raw)
     retained = parents.keys() - eligible.keys()
@@ -147,7 +148,11 @@ def reporting_cache(raw):
               'reviewable_estimate_bytes': sum(eligible[key] for key in group)}
     if group:
         result['reviewable_sha256'] = fingerprint(group, parents, eligible)
-    return result
+    return result, sorted(group)
+
+
+def reporting_cache(raw):
+    return reporting_group(raw)[0]
 
 
 def local_builder():
@@ -186,7 +191,7 @@ def inspect_cache(record_id):
     return result
 
 
-def reporting_preview():
+def reporting_preview(*, inspect=True):
     """Reverify the retained candidate before measuring the next stage. Read only."""
     result = {'status': 'INSPECTION_UNVERIFIED', 'step': 'CANDIDATE'}
     if os.geteuid() != 0 or Path.cwd() != schema.CHECKOUT:
@@ -213,7 +218,7 @@ def reporting_preview():
         if sample['stage'] != 'reporting':
             raise ValueError('Wrong forecast')
         space = result['reporting'] = sample | shortfall(sample)
-        if (space['status'] == 'INSUFFICIENT_SPACE' and space['shortfall_bytes']
+        if (inspect and space['status'] == 'INSUFFICIENT_SPACE' and space['shortfall_bytes']
                 and not space['shortfall_inodes']):
             result['step'] = 'DEPENDENCIES'
             require_builder()
@@ -241,17 +246,21 @@ def checked_selector(record_id):
     if (len(ids) != 5 or summary.get('group_sha256') != GROUP_SHA256
             or summary.get('group_estimate_bytes') != CACHE_ESTIMATE):
         raise ValueError('Group changed')
+    return exact_selector(ids, GROUP_SHA256)
+
+
+def exact_selector(ids, expected):
     # Only eligible 25-character alphanumeric IDs can contribute to the digest.
     selector = 'id~=^(' + '|'.join(ids) + ')$'
     # Filtered rows may point outside the selection. Match their original edges
     # without treating this second listing as a self-contained graph.
     parents, eligible = cache_records(disk_usage('--filter', selector, '--filter', 'type=regular'))
-    if sorted(parents) != ids or sorted(eligible) != ids or fingerprint(ids, parents, eligible) != GROUP_SHA256:
+    if sorted(parents) != ids or sorted(eligible) != ids or fingerprint(ids, parents, eligible) != expected:
         raise ValueError('Selector mismatch')
     return selector
 
 
-def reclaim(selector, result):
+def reclaim(selector, result, job, stage):
     result.update(step='CACHE', cache='UNCONFIRMED')
     try:
         host.command([*BUILDX, 'prune', '--force', '--filter', selector,
@@ -262,19 +271,19 @@ def reclaim(selector, result):
         result['cache'] = 'STILL_PRESENT' if remaining else 'REMOVED'
     finally:
         # Even a lost client reply can follow a completed deletion. Never retry.
-        after = forecast()
+        after = forecast(stage)
         if result['cache'] == 'REMOVED' and after['status'] == 'INSUFFICIENT_SPACE':
             # A snapshot can disappear before its blocks are released.
             time.sleep(3)
-            after = forecast()
+            after = forecast(stage)
         result['after'] = after
         result['space_change_bytes'] = after['available_bytes'] - result['before']['available_bytes']
-        host.save(JOB / 'storage.json', result)
+        host.save(job / 'storage.json', result)
 
 
-def can_reclaim(space):
+def can_reclaim(space, estimate):
     return (space['status'] == 'INSUFFICIENT_SPACE' and space['shortfall_inodes'] == 0
-            and 0 < space['shortfall_bytes'] <= CACHE_ESTIMATE)
+            and 0 < space['shortfall_bytes'] <= estimate)
 
 
 def start(record_id=None):
@@ -302,7 +311,7 @@ def start(record_id=None):
             result['step'] = 'STORAGE'
             before = result['before'] = forecast()
             if before['status'] != 'SCENARIO_FITS':
-                if not record_id or not can_reclaim(before):
+                if not record_id or not can_reclaim(before, CACHE_ESTIMATE):
                     return result
                 result['step'] = 'CACHE_CHECK'
                 selector = checked_selector(record_id)
@@ -313,11 +322,11 @@ def start(record_id=None):
                 result['step'] = 'STORAGE'
                 # Space can change while the builder is answering.
                 before = result['before'] = forecast()
-                if before['status'] != 'SCENARIO_FITS' and not can_reclaim(before):
+                if before['status'] != 'SCENARIO_FITS' and not can_reclaim(before, CACHE_ESTIMATE):
                     return result
-            reserve(result)
+            reserve(result, JOB)
             if before['status'] != 'SCENARIO_FITS':
-                reclaim(selector, result)
+                reclaim(selector, result, JOB, 'history-recovery')
                 if result['cache'] != 'REMOVED':
                     return result
                 result['step'] = 'STORAGE_AFTER_CACHE'
@@ -340,6 +349,76 @@ def start(record_id=None):
     return result
 
 
+def follow_offline(approval):
+    """One exact cache request at most, followed only by the existing offline controller."""
+    result = {'status': 'BLOCKED', 'step': 'OPERATOR', 'cache': 'SKIPPED', 'offline_only': True,
+              'daily_paper_resumed': False, 'live_enabled': False, 'full_release_qualified': False}
+    cache = PASSED['cache']
+    if os.geteuid() != 0 or Path.cwd() != schema.CHECKOUT or approval != cache['reviewable_sha256']:
+        return result
+    job = schema.STAGE / 'reporting-1222'
+    expected = PASSED['candidate']
+    run = host.EVIDENCE / expected['candidate']
+    output = host.EVIDENCE / run.name.replace('trade-bot-candidate-', 'trade-bot-follow-', 1)
+    try:
+        schema.private(schema.STAGE, True)
+        follow = schema.load('paper-follow')
+        result['helper'] = candidate.source_identity(ROOT)
+        with locked(schema.provider.LOCK), locked(host.LOCK):
+            if os.path.lexists(job) or os.path.lexists(output):
+                return dict(result, status='ALREADY_CLAIMED', step='INSPECT_SAVED_HANDOFF')
+            result['step'] = 'CANDIDATE_PROOF'
+            schema.private(run, True)
+            launch = schema.read(JOB / 'launch.json')
+            if (launch['status'] != 'STARTED' or launch['evidence_directory'] != str(run)
+                    or any((run / name).resolve(strict=True) != run / name for name in ('source', 'runtime'))
+                    or candidate.source_identity(run / 'source') != expected['harness_release']):
+                return result
+            check_host(run / 'runtime')
+            preview = reporting_preview(inspect=False)
+            stages = [dict(row, evidence_directory=str(host.EVIDENCE / row['evidence_directory']))
+                      for row in expected['verified_stages']]
+            if (preview['step'] != 'COMPLETE' or preview['candidate']['status'] != 'BOUNDED_CHECKS_PASSED'
+                    or preview['candidate']['verified_stages'] != stages):
+                return result
+            result['step'] = 'STORAGE'
+            before = result['before'] = shortfall(preview['reporting'])
+            selector = None
+            estimate = cache['reviewable_estimate_bytes']
+            if before['status'] != 'SCENARIO_FITS':
+                if not can_reclaim(before, estimate):
+                    return result
+                result['step'] = 'CACHE_CHECK'
+                require_builder()
+                observed, ids = reporting_group(disk_usage())
+                if observed != cache or len(ids) != 55:
+                    return result
+                selector = exact_selector(ids, approval)
+                result['group_sha256'] = approval
+            result['step'] = 'MAINTENANCE'
+            window = follow.upgrade_window()
+            if window['next_upgrade_usec'] - window['observed_usec'] <= 120_000_000:
+                return result
+            result['step'] = 'STORAGE'
+            before = result['before'] = forecast('reporting')
+            if before['status'] != 'SCENARIO_FITS' and (not selector or not can_reclaim(before, estimate)):
+                return result
+            reserve(result, job)
+            if before['status'] != 'SCENARIO_FITS':
+                reclaim(selector, result, job, 'reporting')
+                if result['cache'] != 'REMOVED' or result['after']['status'] != 'SCENARIO_FITS':
+                    return result
+        # The existing follow owns its service, fresh forecasts and possible APT delay.
+        result['step'] = 'OFFLINE_FOLLOW'
+        result.update(follow.start(schema.CHECKOUT, run, expected['image_id'], offline_only=True))
+        host.save(job / 'launch.json', result)
+    except (OSError, ValueError, KeyError, AttributeError, TypeError, OverflowError, subprocess.SubprocessError) as exc:
+        result['error_class'] = type(exc).__name__
+        if result['step'] == 'OFFLINE_FOLLOW':
+            result['status'] = 'HANDOFF_UNCONFIRMED'
+    return result
+
+
 if __name__ == '__main__':
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
@@ -347,13 +426,16 @@ if __name__ == '__main__':
     actions.add_parser('start', allow_abbrev=False).add_argument('--approved-cache-group')
     actions.add_parser('inspect-cache', allow_abbrev=False).add_argument('record')
     actions.add_parser('reporting-preview', allow_abbrev=False)
+    actions.add_parser('follow-offline', allow_abbrev=False).add_argument('--approved-cache-sha256', required=True)
     args = parser.parse_args()
     if args.action == 'start':
         report = start(args.approved_cache_group)
     elif args.action == 'inspect-cache':
         report = inspect_cache(args.record)
+    elif args.action == 'follow-offline':
+        report = follow_offline(args.approved_cache_sha256)
     else:
         report = reporting_preview()
     print(json.dumps(report, indent=2))
-    success = ('STARTED', 'INSPECTED', 'SCENARIO_FITS', 'CANDIDATE_PENDING')
+    success = ('STARTED', 'OFFLINE_SCHEDULED', 'INSPECTED', 'SCENARIO_FITS', 'CANDIDATE_PENDING')
     raise SystemExit(0 if report['status'] in success else 1)

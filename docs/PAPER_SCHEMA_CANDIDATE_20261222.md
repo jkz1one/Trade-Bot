@@ -1,5 +1,63 @@
 # December 22 • bounded candidate launch and reporting checks
 
+## 15:45 New York • bounded pass and reporting decision
+
+[449cbf7 reverified the three receipts](PAPER_SCHEMA_PASSED_HOST_20261222.json)
+on the original image. The candidate finished at 15:31:43 in 4,917.83
+seconds. Its 72 slots produced 12 simulated fills, six round trips and
+verified flat accounting. CALL and PUT recovered in 6.061 and 6.551
+seconds to first current report. Minimum completed entry budget was
+3.85 times transport. Each of four entry trials had 11 report reads.
+Worst observed memory margin was 35.99% against 2 GiB in the repeat
+series. These fixture results cannot validate the provider clock.
+
+Reporting measured 5,641,273,344 available bytes. The deficit is
+2,948,661,248 bytes. Inodes passed. The 55 records matching the prior
+private cache policy have no blocked ancestors in the selection.
+Their estimate exceeds the gap by 419,754,452 bytes. The earlier
+five-record result shows that this margin can disappear. An expanded
+disk or separately backed up volume remains an alternative if measured
+capacity fails. This request uses the operator's storage authorization
+for this exact set only. No purchase, image removal or evidence retirement.
+
+Reuse [the existing helper](../scripts/paper-schema-candidate.py) under
+the same locks. Match the original launch, clean runtime, pinned image,
+three verified receipt hashes and retained directories. Skip cleanup
+on a fit. Stop if the estimate cannot cover the shortage or inodes fail.
+Require the full graph, count, totals and digest, then reproduce the
+digest in a filtered listing. [Buildx 0.37.1](https://github.com/docker/buildx/blob/v0.37.1/commands/prune.go)
+combines the anchored ID expression with regular type and translates
+until into a keep duration. [BuildKit 0.33.1](https://github.com/moby/buildkit/blob/v0.33.1/cache/manager.go)
+excludes referenced and shared records in the default prune path.
+Use one request with 168 hours of retention and no broad fallback.
+The preview and prune are separate calls. Concurrent changes can
+reduce recovery. Require a durable separate claim, zero survivors and
+a measured fit. A lost response or shortfall stops the handoff.
+
+The [follow controller](../scripts/paper-follow.py) rechecks storage
+and handles a maintenance delay. Its offline scope ends after verified
+reporting and duration. Preserve the earlier provider rejection, the
+active review hold and both prior cache claims. No server launch or
+additional recovery of space is inferred from this change.
+
+### Verification
+
+The initial regression exposed the absent handoff. Of 24 focused cases,
+23 passed initially. The partial-removal test inserted a record from
+the earlier selection, so it did not simulate a survivor. The corrected
+test retains an actual selected ID with a changed type. All 504 installed
+tests across candidate, schema handoff, storage and both follow modules
+passed with warnings treated as errors. Ruff passed on the edited files.
+
+A separate rehearsal used synthetic receipts, local filesystem doubles
+and simulated Docker and systemd responses. The first run stopped when
+simulated available blocks exceeded total free blocks. With consistent
+counters and 3 GiB simulated recovery, the existing controller requested
+one delayed offline service. All earlier receipts remained unchanged
+and a duplicate was refused. The implementing engineer reviewed the
+diff for scope, receipt binding, cache selection, lock release, storage
+accounting and no replay. Actual recovery and qualification remain open.
+
 ## Host observation
 
 The [operator result](PAPER_MAPPING_HOST_20261222.json) from 2ba6ebf
@@ -88,7 +146,7 @@ remote refused an unprivileged checkout and removed only its temporary
 worktree. The operator draft and checkout were unchanged. The implementing
 engineer reviewed the diff for stage ordering, graph direction, private
 data, capacity accounting and preservation of the existing one-shot claims.
-No host result from this preview yet.
+The subsequent host preview is recorded above.
 
 ## First reporting run on a new candidate
 

@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.350. December 22, 2026, New York. Acceptance still requires a
+Version 1.351. December 22, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -118,13 +118,15 @@ All five records met the age and isolation checks. The
 [group request and launch](PAPER_MAPPING_HOST_20261222.json) on 2ba6ebf
 left zero matching records. Available space increased by 352,628,736
 bytes to 8,718,925,824. Both deficits cleared at handoff. The pinned
-candidate uqox5ypm started at 14:09:45 New York on 8c2890c. At 14:21
-it had committed 2,500 inputs and 10,000 snapshots. Financial history
-was running. The separate reporting forecast was 760,590,336 bytes
-short with adequate inodes. No terminal proof or further cleanup.
-[Verify the existing run and remeasure](PAPER_NEXT_SESSION.md).
-Require [independent reader evidence](PAPER_SCHEMA_CANDIDATE_20261222.md)
-on the first follow, including both reporting and duration.
+candidate uqox5ypm started at 14:09:45 New York on 8c2890c.
+[The 15:45 check](PAPER_SCHEMA_PASSED_HOST_20261222.json) supersedes the
+running observation. History and both recoveries passed with 72 decision
+slots and six round trips ending flat. Entry and all three repeats passed.
+The reporting forecast was 2,948,661,248 bytes short. The 55 reviewed
+records have an estimated 3,368,415,700 bytes. No new space or follow
+launch is confirmed. [One offline handoff](PAPER_NEXT_SESSION.md) may
+use the exact reviewed set if necessary. Require actual capacity and the
+[independent reader](PAPER_SCHEMA_CANDIDATE_20261222.md) at both stages.
 Model authentication and new qualification remain unverified.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
@@ -260,7 +262,7 @@ qualification below does not establish the remaining promotion requirements.
 | Declared history workload | [Latest host result](PAPER_PUBLICATION_PASSED_HOST_20261217.json) verifies flat accounting and both recoveries with 31.18% headroom through PUT. The [15.68% setup failure](PAPER_PREPARATION_HOST_20261217.json) and [11.21% through trading](PAPER_RECOVERY_MEMORY_HOST_20261216.json) covered different workloads. |
 | Duration qualification | [Six hourly lifecycles](PAPER_DURATION_GATE_20261207.md) on one continuous owner. The [d2bbcb7 attempt](PAPER_DURATION_FAILURE_HOST_20261215.json) failed after 5h 1m 36s. Its last live report recorded six round trips and twelve fills. Stopped accounting and duration remain unverified. On `0126433`, [R2](PAPER_DURATION_R2_20261218.md) failed at about 4h 37m 26s. The final running report showed five round trips. The [host comparison](PAPER_READER_CONTENTION_HOST_20261218.json) reproduced the deadline failure only under shared load. [R3](PAPER_DURATION_R3_20261220.md) completed both workloads. A [cold account read](PAPER_STOPPED_ACCOUNTING_HOST_20261220.json) reproduced the flat-accounting failure during model-cost validation. The [separate verifier](PAPER_COST_AUDIT_HOST_20261220.json) reconciled all 66 charges and verified R3 duration without rerunning the workload. |
 | Memory | On `txlcy3pb`, the peak through history and both recoveries was 1,477,935,104 bytes. Single entry peaked at 851,353,600 bytes. The three repeat trials shared a container, ending at a cumulative peak of 1,389,539,328 bytes. All limits were 2 GiB. R2 stopped at 1,241,419,776 bytes lifetime peak with no recorded memory limit event. [R3](PAPER_DURATION_R3_VERIFIER_HOST_20261220.json) peaked at 1,547,636,736 bytes with 599,846,912 bytes of headroom and no recorded limit event. |
-| Host capacity | [Resize observation](PAPER_HOST_RESIZE_20261130.json) and [older SHADOW health](PAPER_SHADOW_HEALTH_20261130.json) remain historical. The [December 17 forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json) projected 4.94 GiB free after planned growth. [December 22 observations](PAPER_MAPPING_HOST_20261222.json) show history/recovery fit after scoped cleanup. The provisional reporting forecast fell short. Recheck at each handoff. The qualification worker contract remains two CPUs and 2 GiB. |
+| Host capacity | [Resize observation](PAPER_HOST_RESIZE_20261130.json) and [older SHADOW health](PAPER_SHADOW_HEALTH_20261130.json) remain historical. The [December 17 forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json) projected 4.94 GiB free after planned growth. [December 22 observations](PAPER_MAPPING_HOST_20261222.json) show history/recovery fit after scoped cleanup. The [post-run reporting forecast](PAPER_SCHEMA_PASSED_HOST_20261222.json) fell short by 2,948,661,248 bytes. Recheck at each handoff. The qualification worker contract remains two CPUs and 2 GiB. |
 | Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |
 | Provider and strategies | [Operator output](PAPER_PROVIDER_HOST_20261203.json) now verifies `CATALOG_CAPTURED` for December 4 and December 11 using the same repaired `b6c3b15` image, eight provider tool calls each. The [schema repair](PAPER_SCHEMA_IDENTITY_20261203.md) requires outer/nested equity identity agreement. Both captures explicitly report `all_fresh_at_capture=false`, `trading_ready=false`; sustained fresh feed, strategy inputs and connected lifecycle remain unverified. The original owner still reports FAILED/review required at revision 9,412. |
 | Current change | [December 21 provider compatibility](PAPER_SCHEMA_20261221.md). The revised reader accepts only the reviewed optional nullable string list at equity quote `data.not_found`. Strict coverage rejects a missing subject. Partial batches retain healthy peers. No change to financial controls, trading deadlines or enrollment. The server verified the saved schema and plan. The next catalog passed but input verification stopped on sample 3. |

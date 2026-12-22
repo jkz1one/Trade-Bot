@@ -1,34 +1,29 @@
 # Current PAPER operator procedure
 
-## Observe the existing bounded run
+## Advance the verified candidate once
 
-[The launch receipt](PAPER_MAPPING_HOST_20261222.json) identifies
-`trade-bot-candidate-uqox5ypm` with helper 2ba6ebf and runtime 8c2890c.
-At 14:21 New York it was running financial history, 11 minutes after
-launch. The separate reporting estimate was 760,590,336 bytes short.
-Preserve both reservations. Never repeat either cleanup or start command.
+[The 15:45 New York check](PAPER_SCHEMA_PASSED_HOST_20261222.json)
+reverified all three stages of uqox5ypm on 8c2890c. The reporting forecast
+was short by 2,948,661,248 bytes. Keep the 8 GiB minimum including the
+2 GiB reserve and require 24,576 available inodes.
 
-Use the supplied SSH command once at or after 15:40 New York on December 22.
-The detached service started at 14:09:45 with a 9,000-second ceiling.
-The [reporting-preview action](../scripts/paper-schema-candidate.py) uses
-the unchanged [candidate reader](../scripts/paper-candidate-check.py).
-Share the output. This updates Git metadata and uses a temporary detached
-worktree. It never claims work, prunes cache or starts reporting.
+Use the supplied pinned [follow-offline command](../scripts/paper-schema-candidate.py)
+once. It checks the saved proofs, runtime, review hold, locks and capacity.
+If needed it can prune only the [55 reviewed build cache records](PAPER_SCHEMA_CANDIDATE_20261222.md)
+under the exact fingerprint from the check. It remeasures before starting
+the existing offline controller. It cannot advance to release or provider.
+Share the returned summary. No server result from this command is recorded yet.
 
-- CANDIDATE_PENDING leaves the outcome open. Leave the service alone.
-- On a failed, interrupted or incomplete result, retain the original
-  evidence and diagnose that stage. Do not advance on a missing receipt.
-- Require BOUNDED_CHECKS_PASSED with all three verified stages, image
-  592e1c417cbb, row-checkpoint-v1 and the original release and helper.
-  Review history, CALL and PUT recovery, single entry and all three repeats.
-- Before the next step require a fresh reporting forecast of 8 GiB including
-  the 2 GiB reserve, and 24,576 available inodes. A shortfall blocks reporting.
-  The preview only checks build cache dependencies on a byte shortage with
-  sufficient inodes. ESTIMATE_ONLY grants no space or deletion authority.
-  Preserve the result and stop on any shortage or unverified inspection.
+- STARTED or OFFLINE_SCHEDULED means a detached service or delayed timer
+  was requested. Preserve it. Use its returned status command after the
+  reporting and duration window. Allow about 6.5 hours from actual activation.
+- On BLOCKED, ALREADY_CLAIMED, a missing reply or any uncertainty, stop.
+  Inspect the existing reporting-1222 claim, storage and launch receipts
+  and any trade-bot-follow-uqox5ypm record before further action. Never
+  retry cleanup, launch the candidate again or widen the selector.
+- If storage remains short, review added capacity and backup coverage.
+  Never credit estimated savings or spend the reserve.
 
-For a later offline follow use the [reviewed controller](PAPER_SCHEMA_CANDIDATE_20261222.md)
-from a separately pinned revision including the 8d6f50d reader check.
-Do not use the candidate's older follow script. No follow has been requested.
-Keep the December 22 provider attempt closed, all evidence, images, backups,
-accounts, timers and review hold intact. Daily PAPER stays paused. LIVE stays off.
+Keep the December 22 provider attempt closed. Preserve evidence, images,
+backups, accounts, timers and review hold. Daily PAPER stays paused.
+LIVE stays disabled. Offline success alone cannot authorize installation.

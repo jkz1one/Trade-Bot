@@ -192,7 +192,7 @@ def approved(server, monkeypatch):
                     rows.pop()
             return SimpleNamespace(stdout='\n'.join(map(json.dumps, reversed(rows))), returncode=0)
         assert args[6:] == ['prune', '--force', *server.filters, '--filter', 'until=168h']
-        assert schema.read(m.JOB / 'claim.json')['status'] == 'CLAIMED'
+        assert schema.read(getattr(server, 'job', m.JOB) / 'claim.json')['status'] == 'CLAIMED'
         server.prunes += 1
         if server.action == 'timeout':
             raise subprocess.TimeoutExpired('private', 30)
@@ -205,7 +205,7 @@ def approved(server, monkeypatch):
         if server.action != 'still_present':
             server.cache = [r for r in server.cache if not re.search(args[9][4:], r['ID'])]
         if server.action == 'partial':
-            server.cache.append(cache_row('r', Type='internal'))
+            server.cache.append(cache_row('r', ID=server.ids[0], Type='internal'))
         server.space += server.reclaimed
         return SimpleNamespace(stdout='private', returncode=0)
 
@@ -515,3 +515,116 @@ def test_reporting_reader_never_previews_on_partial_evidence(server, monkeypatch
     assert 'verified_stages' not in result['candidate']
     assert 'cache' not in result and 'reporting' not in result
     assert receipt.read_bytes() == old and not server.calls
+
+
+def test_unapproved_reporting_cache_never_dispatches(server):
+    assert m.follow_offline('0' * 64)['status'] == 'BLOCKED'
+    assert not server.calls and not list(host.EVIDENCE.iterdir())
+
+
+@pytest.fixture
+def reporting(approved, monkeypatch):
+    state = approved
+    state.job = schema.STAGE / 'reporting-1222'
+    state.space = m.PASSED['reporting']['available_bytes']
+    state.reclaimed = FIT - state.space
+    state.run = host.EVIDENCE / m.PASSED['candidate']['candidate']
+    (state.run / 'source').mkdir(parents=True)
+    (state.run / 'runtime').mkdir()
+    m.JOB.mkdir()
+    host.save(m.JOB / 'launch.json', {'status': 'STARTED', 'evidence_directory': str(state.run)})
+    state.receipt = json.loads(json.dumps(m.PASSED['candidate']))
+    state.receipt.update(checkout=str(schema.CHECKOUT), runtime_checkout=str(state.run / 'runtime'))
+    for row in state.receipt['verified_stages']:
+        row['evidence_directory'] = str(host.EVIDENCE / row['evidence_directory'])
+    monkeypatch.setattr(candidate, 'status', Mock(return_value=state.receipt))
+    monkeypatch.setattr(candidate, 'source_identity', lambda path: state.receipt['harness_release'])
+    monkeypatch.setattr(candidate, 'start', Mock(side_effect=AssertionError('duplicate candidate')))
+    original = candidate.pinned_storage
+
+    def storage(root, stage):
+        assert stage == 'reporting'
+        return original(root, 'history-recovery') | {'stage': stage}
+
+    monkeypatch.setattr(candidate, 'pinned_storage', storage)
+    state.follow = schema.load('paper-follow')
+    state.follow.start = Mock(return_value={'status': 'OFFLINE_SCHEDULED'})
+    monkeypatch.setattr(schema, 'load', lambda name: state.follow)
+    state.ids = [f'{n:025d}' for n in range(55)]
+    state.cache = [cache_row('a', ID=key, Parents=state.ids[max(0, n-1):n], Size='60MB')
+                   for n, key in enumerate(state.ids)]
+    state.cache.append(cache_row('z', Shared=True))
+    state.filters = ['--filter', 'id~=^(' + '|'.join(state.ids) + ')$', '--filter', 'type=regular']
+    scope = m.reporting_cache('\n'.join(map(json.dumps, state.cache)))
+    monkeypatch.setitem(m.PASSED, 'cache', scope)
+    state.approval = scope['reviewable_sha256']
+    return state
+
+
+@pytest.mark.parametrize('case', ['exact', 'fit', 'fit_during_preview', 'timeout', 'partial', 'read_lost',
+                                  'under', 'inodes', 'lost_launch'])
+def test_follow_uses_only_measured_space_and_never_replays(reporting, case):
+    s = reporting
+    s.action = case
+    if case == 'fit':
+        s.space = FIT
+    if case == 'under':
+        s.reclaimed -= 1
+    if case == 'lost_launch':
+        s.follow.start.side_effect = subprocess.TimeoutExpired('private control sentinel', 30)
+    prior = (m.JOB / 'launch.json').read_bytes()
+    result = m.follow_offline(s.approval)
+    assert (m.JOB / 'launch.json').read_bytes() == prior
+    assert m.follow_offline(s.approval)['status'] == 'ALREADY_CLAIMED'
+    assert s.prunes == int(case not in ('fit', 'fit_during_preview'))
+    assert 'private control sentinel' not in json.dumps(result) and s.ids[0] not in json.dumps(result)
+    assert result['live_enabled'] is result['daily_paper_resumed'] is result['full_release_qualified'] is False
+    if case in ('exact', 'fit', 'fit_during_preview', 'lost_launch'):
+        s.follow.start.assert_called_once_with(schema.CHECKOUT, s.run, schema.PIN['image_id'], offline_only=True)
+        assert result['status'] == ('HANDOFF_UNCONFIRMED' if case == 'lost_launch' else 'OFFLINE_SCHEDULED')
+    else:
+        assert result['status'] == 'BLOCKED'
+        s.follow.start.assert_not_called()
+        assert not (s.job / 'launch.json').exists()
+    if case == 'exact':
+        assert result['after']['available_bytes'] == FIT and result['remaining_records'] == 0
+        assert [r['ID'] for r in s.cache] == ['z' * 25]
+    if case == 'under':
+        assert result['after']['shortfall_bytes'] == 1
+        s.sleep.assert_called_once_with(3)
+
+
+@pytest.mark.parametrize('fault', ['proof', 'source', 'prior', 'existing', 'added', 'edge', 'mutable', 'changed',
+                                   'missing', 'extra', 'maintenance', 'inodes', 'too_far', 'lock'])
+def test_follow_stops_before_cleanup_on_changed_scope(reporting, fault):
+    s = reporting
+    if fault == 'proof':
+        s.receipt['verified_stages'][2]['receipt_sha256'] = '0' * 64
+    elif fault == 'source':
+        s.receipt['harness_release'] = 'a' * 40
+    elif fault == 'prior':
+        host.save(m.JOB / 'launch.json', {'status': 'HANDOFF_UNCONFIRMED'})
+    elif fault == 'existing':
+        (host.EVIDENCE / s.run.name.replace('candidate', 'follow')).mkdir()
+    elif fault == 'added':
+        s.cache.append(cache_row('x', Parents=[s.ids[-1]], Shared=True))
+    elif fault == 'edge':
+        s.cache[5]['Parents'] = None
+    elif fault == 'mutable':
+        s.cache[10]['Mutable'] = True
+    elif fault == 'maintenance':
+        s.seconds = 120
+    elif fault == 'inodes':
+        s.inodes -= 1
+    elif fault == 'too_far':
+        s.space = FIT - 3300000001
+    elif fault == 'lock':
+        with m.locked(host.LOCK):
+            assert m.follow_offline(s.approval)['status'] == 'BLOCKED'
+        assert not s.job.exists() and not s.prunes
+        return
+    else:
+        s.action = fault
+    assert m.follow_offline(s.approval)['status'] == ('ALREADY_CLAIMED' if fault == 'existing' else 'BLOCKED')
+    assert not s.job.exists() and not s.prunes
+    s.follow.start.assert_not_called()
