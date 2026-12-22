@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """One guarded handoff to the existing pinned offline candidate. Never resume PAPER."""
 
+import argparse
+import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +17,9 @@ spec.loader.exec_module(schema)
 host, candidate = schema.host, schema.provider.candidate
 locked = schema.provider.preflight.locked
 JOB = schema.STAGE / 'bounded-1222'
+CACHE_SHA256 = '56484cb3c9c20410eeb918bc8cec95815bb53bb05f772d0737ccdbdb570bfd97'
+CACHE_ESTIMATE = 437600000
+BUILDX = ('docker', '--context', 'default', 'buildx', '--builder', 'default')
 
 
 def maintenance_clear():
@@ -55,11 +60,43 @@ def reserve(record):
     host.save(JOB / 'claim.json', {**record, 'status': 'CLAIMED'})
 
 
-def start():
-    result = {'status': 'BLOCKED', 'step': 'OPERATOR', 'scope': 'BOUNDED_OFFLINE_ONLY',
+def check_cache(record_id):
+    # Pin the inspected client and the one reviewed ID. No prefix matches or alternate builders.
+    version = host.command(['docker', '--context', 'default', 'buildx', 'version'])
+    if not re.search(r'\bv0\.37\.1\b', version):
+        return False
+    preview = schema.cache_preview(record_id)
+    return (preview['status'] == 'ESTIMATE_ONLY'
+            and preview.get('selected_private_regular_7d_bytes') == CACHE_ESTIMATE)
+
+
+def reclaim(record_id, result):
+    filters = schema.cache_filters(record_id)
+    result.update(step='CACHE', cache='UNCONFIRMED')
+    try:
+        host.command([*BUILDX, 'prune', '--force', *filters, '--filter', 'until=168h'])
+        remaining = host.command([*BUILDX, 'du', '--format=json', *filters])
+        result['cache'] = 'STILL_PRESENT' if remaining else 'REMOVED'
+    finally:
+        # Even a lost client reply can follow a completed deletion. Never retry.
+        after = result['after'] = forecast()
+        result['space_change_bytes'] = after['available_bytes'] - result['before']['available_bytes']
+        host.save(JOB / 'storage.json', result)
+
+
+def can_reclaim(space):
+    return (space['status'] == 'INSUFFICIENT_SPACE' and space['shortfall_inodes'] == 0
+            and 0 < space['shortfall_bytes'] <= CACHE_ESTIMATE)
+
+
+def start(record_id=None):
+    result = {'status': 'BLOCKED', 'step': 'OPERATOR', 'cache': 'SKIPPED', 'scope': 'BOUNDED_OFFLINE_ONLY',
               'daily_paper_resumed': False, 'live_enabled': False, 'full_release_qualified': False}
     if os.geteuid() != 0 or Path.cwd() != schema.CHECKOUT:
         return result
+    if record_id is not None and (not re.fullmatch('[a-z0-9]{25}', record_id)
+                                  or hashlib.sha256(record_id.encode()).hexdigest() != CACHE_SHA256):
+        return dict(result, step='UNAPPROVED_RECORD')
     try:
         schema.private(schema.STAGE, True)
         if JOB.exists():
@@ -74,8 +111,26 @@ def start():
             result['step'] = 'STORAGE'
             before = result['before'] = forecast()
             if before['status'] != 'SCENARIO_FITS':
-                return result
+                if not record_id or not can_reclaim(before):
+                    return result
+                result['step'] = 'CACHE_CHECK'
+                if not check_cache(record_id):
+                    return result
+                # Space can change while the builder is answering.
+                before = result['before'] = forecast()
+                if before['status'] != 'SCENARIO_FITS' and not can_reclaim(before):
+                    return result
             reserve(result)
+            if before['status'] != 'SCENARIO_FITS':
+                reclaim(record_id, result)
+                if result['cache'] != 'REMOVED':
+                    return result
+                result['step'] = 'STORAGE_AFTER_CACHE'
+                if result['after']['status'] != 'SCENARIO_FITS':
+                    return result
+                result['step'] = 'MAINTENANCE'
+                if not maintenance_clear():
+                    return result
         # The worker acquires its own nonblocking lock and checks the forecast
         # again before every stage. Do not launch while holding its lock.
         result['step'] = 'CANDIDATE'
@@ -92,8 +147,9 @@ def start():
 
 if __name__ == '__main__':
     os.umask(0o077)
-    if sys.argv[1:] != ['start']:
-        raise SystemExit('EXPLICIT_START_REQUIRED')
-    report = start()
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('action', choices=['start'])
+    parser.add_argument('--approved-cache-record', help='Only the separately approved record, if still needed')
+    report = start(parser.parse_args().approved_cache_record)
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report['status'] == 'STARTED' else 1)

@@ -18,6 +18,10 @@ within that plan remain authorized; do not create a competing work order.
 - Read applicable official documentation for the actual dependency/protocol version.
   Cite the behavior being relied on in the decision or change description. A link
   alone does not establish correctness; inspect integration code and failure cases.
+- Look for a working project helper, supported platform feature or maintained
+  library before building a new component. Prefer reuse when it meets the
+  reliability, safety and resource requirements. Explain any gap that needs
+  custom code in the existing decision record.
 - Compare a simpler established design, a targeted repair and capacity changes when
   relevant. Do not preserve growing complexity solely because it is already written.
 - Review the completed diff separately for correctness, complexity, concurrency,

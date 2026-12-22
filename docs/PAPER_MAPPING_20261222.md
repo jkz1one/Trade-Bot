@@ -201,7 +201,7 @@ contact providers, install, migrate or resume the scheduler from this step.
 
 ### Handoff verification
 
-The [helper](../scripts/paper-schema-candidate.py) cannot remove cache
+The initial [52843ec helper](https://github.com/jkz1one/Trade-Bot/blob/52843ecc3a156a73f4d4cc1217c3da309ff05e97/scripts/paper-schema-candidate.py) could not remove cache
 records. It checks host readiness before making an exclusive private
 reservation. It releases the preflight locks before the candidate takes
 its own lock. A second invocation sees the reservation even after an
@@ -219,3 +219,45 @@ and left the installed checkout simulation clean. No Docker daemon,
 server cleanup, service activation, account change or provider access
 was involved. The implementing engineer reviewed the diff, locking,
 interruption paths, storage, image binding and limited authority.
+
+### Decision after approval
+
+The operator approved the single identified build-cache record and the
+bounded offline handoff. The 52843ec launcher stops at the measured
+222,875,648-byte deficit. Keep its locks and one-time claim. Reuse the
+existing filtered preview, Docker's own age and identity selectors, the
+filesystem forecast and the candidate controller. Avoid a new cleanup
+service or any change to retained images, accounts, the review hold or
+storage thresholds. A test double must show that the approved action
+can request one launch only after measured capacity passes. Simulate
+changed scope, insufficient recovery and interruption before host use.
+
+The [updated handoff](../scripts/paper-schema-candidate.py) requires an
+explicit argument whose digest matches the approved record. It uses the
+same local context, default builder, anchored ID and regular type for
+preview, removal and absence check. It verifies Buildx 0.37.1 and the
+original display estimate. The preview also checks immutability, sharing,
+reclaimability, age and device. The Buildx request adds a 168-hour
+retention interval. No broad fallback. Never count the estimate as
+available space. Skip removal if the forecast already fits or the
+estimated size cannot close the gap.
+
+The private claim precedes removal. The helper remeasures even after a
+timeout and requires a successful command, an empty filtered lookup, a
+passing forecast and another clear maintenance window to continue. The
+net byte change can include other filesystem activity. Keep an uncertain
+outcome for inspection. Never repeat the action on a lost reply.
+
+The initial new test stopped during setup because the previous helper
+had no approved record binding. After implementation the focused case
+passed. All 270 tests across schema candidate, schema provider, candidate
+controller and storage passed with warnings treated as errors. The
+new cases cover a changed or ineligible record, a concurrent increase
+in free space, a one-byte deficit, lost inodes, a maintenance conflict,
+a client timeout and a missing response. Ruff passed for the two edited
+Python files. A Git rehearsal with the original runtime tree and simulated
+host calls exercised the exact approval binding. A simulated 400 MiB
+increase allowed one request for the detached service. A second invocation
+issued no cleanup or launch. The implementing engineer reviewed scope,
+receipt durability, accounting isolation, concurrency and failure paths.
+Actual server recovery and candidate status remain unverified.

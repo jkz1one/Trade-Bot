@@ -81,9 +81,10 @@ rule. Two of four sample 3 options were ahead by up to 411 ms, without
 evidence of a local step during the reads. No application change is
 justified. Do not repeat this provider attempt. The longer run now lacks
 222,875,648 bytes. One eligible build cache record was estimated at
-437,600,000 bytes. Require explicit approval for removal, recheck the
-exact record and measure space again on the evidence device. Preserve
-all other records, the full reserve and the existing stage order.
+437,600,000 bytes. The operator approved removing that record if still
+needed. Use the [guarded handoff](PAPER_NEXT_SESSION.md) to recheck
+eligibility, measure actual space and start only when capacity passes.
+Preserve all other records, the full reserve and the existing stage order.
 Require new bounded lifecycle, reporting, duration, image, migration and
 fresh provider proofs on that same image before any paused installation.
 

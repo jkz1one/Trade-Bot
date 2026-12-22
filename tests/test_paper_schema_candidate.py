@@ -1,5 +1,6 @@
 """No Docker, broker, account, system service or network in these handoff tests."""
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -61,6 +62,7 @@ def server(tmp_path, monkeypatch):
     def upgrade_window():
         return {'next_upgrade_usec': (1 + state.seconds) * 10**6, 'observed_usec': 10**6}
 
+    state.command, state.dispatch = host.command, command
     monkeypatch.setattr(host, 'command', command)
     monkeypatch.setattr(candidate, 'pinned_storage', storage)
     monkeypatch.setattr(schema, 'load', lambda name: SimpleNamespace(upgrade_window=upgrade_window))
@@ -124,3 +126,134 @@ def test_lost_reply_does_not_dispatch_again(server, monkeypatch):
     assert 'private' not in json.dumps(result)
     assert m.start()['status'] == 'ALREADY_CLAIMED'
     start.assert_called_once()
+
+@pytest.fixture
+def approved(server, monkeypatch):
+    # Only synthetic identities. Exercise the real filter/preview and command construction.
+    token = 'r' * 25
+    monkeypatch.setattr(m, 'CACHE_SHA256', hashlib.sha256(token.encode()).hexdigest())
+    server.target = token
+    server.version = 'github.com/docker/buildx v0.37.1 fixture'
+    server.cache = [{'ID': token, 'Size': '437.6MB', 'LastUsedAt': '2 weeks ago', 'Type': 'regular',
+                     'Shared': False, 'Mutable': False, 'Reclaimable': True, 'Description': 'private'}]
+    server.reclaimed = 430000000
+    server.action = 'normal'
+    server.prunes = 0
+    server.lookups = 0
+    server.filters = ['--filter', 'id~=^' + token + '$', '--filter', 'type=regular']
+
+    def docker(args, **kwargs):
+        assert args[:3] == ['docker', '--context', 'default']
+        assert kwargs['capture_output'] and kwargs['text'] and kwargs['timeout'] in (15, 30)
+        if args[3] == 'info':
+            return SimpleNamespace(stdout=str(host.EVIDENCE), returncode=0)
+        if args[3:] == ['buildx', 'version']:
+            return SimpleNamespace(stdout=server.version, returncode=0)
+        assert args[3:6] == ['buildx', '--builder', 'default']
+        if args[6] == 'du':
+            assert args[7:] == ['--format=json', *server.filters]
+            server.lookups += 1
+            if server.action == 'fit_during_preview':
+                server.space = FIT
+            return SimpleNamespace(stdout='\n'.join(map(json.dumps, server.cache)), returncode=0)
+        assert args[6:] == ['prune', '--force', *server.filters, '--filter', 'until=168h']
+        assert schema.read(m.JOB / 'claim.json')['status'] == 'CLAIMED'
+        server.prunes += 1
+        if server.action == 'timeout':
+            raise subprocess.TimeoutExpired('private', 30)
+        if server.action == 'error':
+            return SimpleNamespace(returncode=1, stdout='private')
+        if server.action == 'maintenance':
+            server.seconds = 1
+        if server.action == 'inodes':
+            server.inodes -= 1
+        if server.action != 'still_present':
+            server.cache.clear()
+        server.space += server.reclaimed
+        return SimpleNamespace(stdout='private', returncode=0)
+
+    # The real command wrapper captures stderr and raises on nonzero exit.
+    original = server.command
+    monkeypatch.setattr(host, 'command', lambda args: original(args) if args[0] == 'docker'
+                        else server.dispatch(args))
+    monkeypatch.setattr(m.subprocess, 'run', docker)
+    return server
+
+
+def test_one_approved_reclaim_then_actual_capacity_and_pinned_start(approved):
+    result = m.start(approved.target)
+    assert result['status'] == 'STARTED' and result['cache'] == 'REMOVED'
+    assert result['before']['shortfall_bytes'] == 222875648
+    assert result['after']['available_bytes'] == SHORT + approved.reclaimed
+    assert result['space_change_bytes'] == approved.reclaimed
+    assert schema.read(m.JOB / 'storage.json')['after'] == result['after']
+    assert m.start(approved.target)['status'] == 'ALREADY_CLAIMED'
+    assert approved.lookups == 2 and approved.prunes == 1
+    assert sum(cmd[0] == 'systemd-run' for cmd in approved.calls) == 1
+    assert 'private' not in json.dumps(result) and approved.target not in json.dumps(result)
+
+
+@pytest.mark.parametrize('change', ['other_id', 'pattern', 'missing', 'different', 'many', 'shared',
+                                    'mutable', 'active', 'young', 'size', 'type', 'version',
+                                    'larger_gap', 'inodes', 'upgrade', 'image', 'receipt'])
+def test_changed_scope_or_unusable_host_leaves_cache_untouched(approved, change):
+    record_id = approved.target
+    changes = {'different': ('ID', 'y' * 25), 'shared': ('Shared', True), 'mutable': ('Mutable', True),
+               'active': ('Reclaimable', False), 'young': ('LastUsedAt', '3 hours ago'),
+               'size': ('Size', '501MB'), 'type': ('Type', 'source.local')}
+    if change in changes:
+        field, value = changes[change]
+        approved.cache[0][field] = value
+    elif change == 'other_id':
+        record_id = 'b' * 25
+    elif change == 'pattern':
+        record_id = '.*'
+    elif change == 'missing':
+        approved.cache.clear()
+    elif change == 'many':
+        approved.cache *= 2
+    elif change == 'version':
+        approved.version = 'github.com/docker/buildx v0.37.10 fixture'
+    elif change == 'larger_gap':
+        approved.space = FIT - 437600001
+    elif change == 'inodes':
+        approved.inodes -= 1
+    elif change == 'upgrade':
+        approved.seconds = 10
+    elif change == 'image':
+        candidate.recovery.pinned_runtime.return_value['image_id'] = 'other'
+    elif change == 'receipt':
+        host.save(schema.STAGE / 'build/check.json', {})
+    result = m.start(record_id)
+    assert result['status'] == 'BLOCKED' and result['cache'] == 'SKIPPED'
+    assert not approved.prunes and not m.JOB.exists() and not list(host.EVIDENCE.iterdir())
+    if change in ('other_id', 'pattern'):
+        assert result['step'] == 'UNAPPROVED_RECORD' and not approved.lookups
+
+
+@pytest.mark.parametrize('when', ['before', 'fit_during_preview'])
+def test_adequate_space_skips_even_approved_cleanup(approved, when):
+    if when == 'before':
+        approved.space = FIT
+    approved.action = when
+    result = m.start(approved.target)
+    assert result['status'] == 'STARTED' and result['cache'] == 'SKIPPED'
+    assert not approved.prunes and approved.lookups == int(when == 'fit_during_preview')
+
+
+@pytest.mark.parametrize('failure,expected', [
+    ('short', 'REMOVED'), ('inodes', 'REMOVED'), ('maintenance', 'REMOVED'),
+    ('still_present', 'STILL_PRESENT'), ('timeout', 'UNCONFIRMED'), ('error', 'UNCONFIRMED'),
+])
+def test_failed_or_uncertain_storage_handoff_preserves_receipt_and_never_retries(approved, failure, expected):
+    approved.action = failure
+    if failure == 'short':
+        approved.reclaimed = FIT - SHORT - 1
+    result = m.start(approved.target)
+    assert result['status'] == 'BLOCKED' and result['cache'] == expected
+    assert result['after']['available_bytes'] == approved.space
+    assert schema.read(m.JOB / 'storage.json')['cache'] == expected
+    assert not list(host.EVIDENCE.iterdir())
+    assert 'private' not in json.dumps(result)
+    assert m.start(approved.target)['status'] == 'ALREADY_CLAIMED' and approved.prunes == 1
+    assert not any(cmd[0] == 'systemd-run' for cmd in approved.calls)

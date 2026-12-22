@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.345. December 22, 2026, New York. Acceptance still requires a
+Version 1.346. December 22, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -110,7 +110,9 @@ found two of four option rows ahead in sample 3, up to 411 ms.
 No step was evident within a read. Current sync cannot prove the historical
 offset. Keep the rejection, the sealed attempt, the reviewed image and
 the 8 GiB threshold. The latest deficit is 222,875,648 bytes. The selected
-cache estimate of 437,600,000 bytes provides no capacity credit.
+cache estimate of 437,600,000 bytes provides no capacity credit. Approval
+covers that single record if needed. The [handoff](PAPER_NEXT_SESSION.md)
+requires a fresh passing forecast. Cleanup and launch await host evidence.
 Model authentication and new qualification remain unverified.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
