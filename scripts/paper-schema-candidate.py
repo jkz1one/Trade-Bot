@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One guarded handoff to the existing pinned offline candidate. Never resume PAPER."""
+"""Guard the pinned offline handoff and inspect its results. Never resume PAPER."""
 
 import argparse
 import hashlib
@@ -35,7 +35,10 @@ def maintenance_clear():
 
 
 def forecast():
-    space = candidate.pinned_storage(host.EVIDENCE, 'history-recovery')
+    return shortfall(candidate.pinned_storage(host.EVIDENCE, 'history-recovery'))
+
+
+def shortfall(space):
     return {'status': space['status'], 'available_bytes': space['available_bytes'],
             'shortfall_bytes': max(0, space['reserve_bytes'] - space['projected_available_bytes']),
             'shortfall_inodes': max(0, space['reserve_inodes'] - space['projected_available_inodes'])}
@@ -100,14 +103,21 @@ def fingerprint(group, parents, eligible):
     return host.digest([(key, sorted(parents[key]), eligible[key]) for key in sorted(group)])
 
 
+def cache_graph(raw):
+    parents, eligible = cache_records(raw)
+    order = list(TopologicalSorter(parents).static_order())
+    # graphlib automatically creates nodes for unknown parents.
+    if len(order) != len(parents):
+        raise ValueError('Unknown cache parent')
+    return parents, eligible, order
+
+
 def cache_dependencies(raw, record_id):
     """Keep every edge in the full listing. Only the summary is safe to print."""
-    parents, eligible = cache_records(raw)
+    parents, eligible, order = cache_graph(raw)
     group, referenced = set(), set()
     # Parent-first order lets us follow fan-out and merge edges in one pass.
-    for key in TopologicalSorter(parents).static_order():
-        if key not in parents:
-            raise ValueError('Unknown cache parent')
+    for key in order:
         referenced.update(parents[key])
         if key == record_id or not parents[key].isdisjoint(group):
             group.add(key)
@@ -122,6 +132,22 @@ def cache_dependencies(raw, record_id):
         summary.update(group_estimate_bytes=sum(eligible[k] for k in group),
                        group_sha256=fingerprint(group, parents, eligible))
     return summary, sorted(group)
+
+
+def reporting_cache(raw):
+    """Exclude every ancestor of a retained record. No credit to available storage."""
+    parents, eligible, order = cache_graph(raw)
+    retained = parents.keys() - eligible.keys()
+    for key in reversed(order):
+        if key in retained:
+            retained.update(parents[key])
+    group = eligible.keys() - retained
+    result = {'status': 'ESTIMATE_ONLY', 'private_7d_bytes': sum(eligible.values()),
+              'blocked_records': len(eligible) - len(group), 'reviewable_records': len(group),
+              'reviewable_estimate_bytes': sum(eligible[key] for key in group)}
+    if group:
+        result['reviewable_sha256'] = fingerprint(group, parents, eligible)
+    return result
 
 
 def local_builder():
@@ -160,15 +186,57 @@ def inspect_cache(record_id):
     return result
 
 
+def reporting_preview():
+    """Reverify the retained candidate before measuring the next stage. Read only."""
+    result = {'status': 'INSPECTION_UNVERIFIED', 'step': 'CANDIDATE'}
+    if os.geteuid() != 0 or Path.cwd() != schema.CHECKOUT:
+        return result
+    try:
+        launch = OBSERVATIONS['candidate_launch']
+        output = host.EVIDENCE / launch['candidate']
+        schema.private(host.EVIDENCE, True)
+        schema.private(output, True)
+        schema.private(output / 'candidate.json')
+        current = candidate.summary(candidate.status(output))
+        if current['status'] != 'BOUNDED_CHECKS_PASSED':
+            state = 'CANDIDATE_PENDING' if current['status'] in ('CREATED', 'RUNNING') else 'CANDIDATE_NOT_PASSED'
+            return dict(result, status=state, candidate=current)
+        expected = {'release': schema.PIN['release'], 'image_id': schema.PIN['image_id'],
+                    'created_at': OBSERVATIONS['candidate_running']['created_at'],
+                    'harness_release': launch['harness_release'], 'checkout': str(schema.CHECKOUT),
+                    'runtime_checkout': str(output / 'runtime'), 'artifact_selection': 'PINNED_IMAGE',
+                    'storage_profile': 'row-checkpoint-v1'}
+        if any(current.get(k) != v for k, v in expected.items()):
+            return dict(result, reason='CANDIDATE_BINDING_CHANGED')
+        result.update(candidate=current, step='STORAGE')
+        sample = candidate.pinned_storage(host.EVIDENCE, 'reporting')
+        if sample['stage'] != 'reporting':
+            raise ValueError('Wrong forecast')
+        space = result['reporting'] = sample | shortfall(sample)
+        if (space['status'] == 'INSUFFICIENT_SPACE' and space['shortfall_bytes']
+                and not space['shortfall_inodes']):
+            result['step'] = 'DEPENDENCIES'
+            require_builder()
+            result['cache'] = reporting_cache(disk_usage())
+        result.update(status=space['status'], step='COMPLETE')
+    except (OSError, ValueError, KeyError, AttributeError, TypeError, OverflowError, subprocess.SubprocessError) as exc:
+        result['error_class'] = type(exc).__name__
+    return result
+
+
 def approved_id(record_id):
     return (isinstance(record_id, str) and re.fullmatch('[a-z0-9]{25}', record_id)
             and hashlib.sha256(record_id.encode()).hexdigest() == CACHE_SHA256)
 
 
-def checked_selector(record_id):
+def require_builder():
     version = host.command(['docker', '--context', 'default', 'buildx', 'version'])
     if not re.search(r'\bv0\.37\.1\b', version) or local_builder() != INSPECTED['buildkit']:
         raise ValueError('Builder changed')
+
+
+def checked_selector(record_id):
+    require_builder()
     summary, ids = cache_dependencies(disk_usage(), record_id)
     if (len(ids) != 5 or summary.get('group_sha256') != GROUP_SHA256
             or summary.get('group_estimate_bytes') != CACHE_ESTIMATE):
@@ -278,7 +346,14 @@ if __name__ == '__main__':
     actions = parser.add_subparsers(dest='action', required=True)
     actions.add_parser('start', allow_abbrev=False).add_argument('--approved-cache-group')
     actions.add_parser('inspect-cache', allow_abbrev=False).add_argument('record')
+    actions.add_parser('reporting-preview', allow_abbrev=False)
     args = parser.parse_args()
-    report = inspect_cache(args.record) if args.action == 'inspect-cache' else start(args.approved_cache_group)
+    if args.action == 'start':
+        report = start(args.approved_cache_group)
+    elif args.action == 'inspect-cache':
+        report = inspect_cache(args.record)
+    else:
+        report = reporting_preview()
     print(json.dumps(report, indent=2))
-    raise SystemExit(0 if report['status'] in ('STARTED', 'INSPECTED') else 1)
+    success = ('STARTED', 'INSPECTED', 'SCENARIO_FITS', 'CANDIDATE_PENDING')
+    raise SystemExit(0 if report['status'] in success else 1)

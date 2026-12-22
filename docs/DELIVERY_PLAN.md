@@ -88,10 +88,11 @@ on b5c963d found four dependent records. The five together have an
 estimated 444,883,310 bytes against a 223,420,416-byte deficit.
 The [2ba6ebf launch result](PAPER_MAPPING_HOST_20261222.json) confirms
 no matching records remained. The measured 352,628,736-byte increase
-covered the actual 223,637,504-byte gap. Candidate uqox5ypm started.
-Preserve both claims. [Verify that candidate](PAPER_NEXT_SESSION.md)
-and measure reporting capacity before any further action. If space falls
-short again, compare added capacity before expanding cleanup. Apply the
+covered the actual 223,637,504-byte gap. At 14:21 candidate uqox5ypm
+was running financial history. Reporting was provisionally 760,590,336
+bytes short. Preserve both claims. [Verify that candidate](PAPER_NEXT_SESSION.md)
+before a new forecast. If still short, compare storage expansion with
+the cache estimate after excluding protected dependencies. Apply the
 [existing separate reader check](PAPER_SCHEMA_CANDIDATE_20261222.md)
 to the first reporting and duration run on the new image.
 Require new bounded lifecycle, reporting, duration, image, migration and

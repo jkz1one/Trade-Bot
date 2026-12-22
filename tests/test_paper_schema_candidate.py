@@ -419,3 +419,99 @@ def test_inspection_never_prunes_or_launches_and_preserves_receipts(approved, mo
     assert 'private control sentinel' not in json.dumps(result)
     assert originals == {p: p.read_bytes() for p in m.PRIOR_JOB.iterdir()}
     assert not list(host.EVIDENCE.iterdir()) and not approved.calls
+
+
+def test_reporting_cache_excludes_ancestor_of_protected_merge():
+    rows = [cache_row('a', Size='1GB'), cache_row('b', 'a'), cache_row('c'),
+            cache_row('d', 'bc', Shared=True), cache_row('e', 'a'), cache_row('f', 'e')]
+    raw = '\n'.join(map(json.dumps, rows))
+    # Of the five old private records, only the e-f branch can stand alone.
+    preview = m.reporting_cache(raw)
+    assert preview['private_7d_bytes'] == 1004000000
+    assert preview['blocked_records'] == 3
+    assert preview['reviewable_records'] == 2 and preview['reviewable_estimate_bytes'] == 2000000
+    assert preview == m.reporting_cache('\n'.join(reversed(raw.splitlines())))
+    assert preview['reviewable_sha256'] == host.digest([
+        ('e' * 25, ['a' * 25], 1000000), ('f' * 25, ['e' * 25], 1000000)])
+    assert 'private control sentinel' not in json.dumps(preview) and 'a' * 25 not in json.dumps(preview)
+
+
+@pytest.mark.parametrize('damage', [{'Mutable': True}, {'Shared': True}, {'LastUsedAt': '7 days ago'},
+                                    {'Reclaimable': False}, {'Type': 'internal'}])
+def test_retained_leaf_blocks_chain_without_a_review_group(damage):
+    rows = [cache_row('a'), cache_row('b', 'a'), cache_row('c', 'b', **damage)]
+    result = m.reporting_cache('\n'.join(map(json.dumps, rows)))
+    assert result['blocked_records'] == 2 and result['reviewable_estimate_bytes'] == 0
+    assert 'reviewable_sha256' not in result
+
+
+@pytest.mark.parametrize('case', ['short', 'fit', 'inodes', 'unknown-parent', 'builder', 'disk', 'wrong-stage',
+                                  'image_id', 'created_at', 'harness_release', 'release', 'runtime_checkout',
+                                  'storage_profile', 'artifact_selection', 'checkout'])
+def test_reporting_fresh_sample_only_for_bound_pass(approved, monkeypatch, case):
+    launch = m.OBSERVATIONS['candidate_launch']
+    output = host.EVIDENCE / launch['candidate']
+    running = m.OBSERVATIONS['candidate_running']
+    current = {key: running[key] for key in ('release', 'image_id', 'harness_release', 'created_at',
+                                              'artifact_selection', 'storage_profile')}
+    current.update(status='BOUNDED_CHECKS_PASSED', checkout=str(schema.CHECKOUT),
+                   runtime_checkout=str(output / 'runtime'))
+    changed = case in current
+    if changed:
+        current[case] = 'private control sentinel'
+    monkeypatch.setattr(candidate, 'status', Mock(return_value=current))
+    if case == 'builder':
+        approved.builder = 'v0.32.1'
+    if case == 'unknown-parent':
+        approved.cache.append(cache_row('v', 'z'))
+    if case == 'fit':
+        approved.space = FIT
+    if case == 'inodes':
+        approved.inodes -= 1
+
+    storage = candidate.module('paper-storage')
+
+    def forecast(root, stage):
+        assert root == host.EVIDENCE and stage == 'reporting'
+        if case == 'disk':
+            raise OSError('private control sentinel')
+        return storage.forecast(root, 'entry' if case == 'wrong-stage' else stage)
+
+    counters = SimpleNamespace(f_bavail=approved.space // 4096, f_frsize=4096, f_bfree=FIT, f_blocks=FIT,
+                               f_favail=approved.inodes, f_ffree=50000, f_files=50000)
+    monkeypatch.setattr(storage, 'os', SimpleNamespace(statvfs=lambda path: counters))
+    monkeypatch.setattr(candidate, 'pinned_storage', Mock(side_effect=forecast))
+    result = m.reporting_preview()
+    candidate.status.assert_called_once_with(output)
+    assert candidate.pinned_storage.call_count == int(not changed)
+    assert approved.lookups == int(case in ('short', 'unknown-parent'))
+    assert not approved.prunes and not approved.calls and not m.JOB.exists() and not list(host.EVIDENCE.iterdir())
+    assert 'private control sentinel' not in json.dumps(result)
+    if case == 'short':
+        assert result['status'] == 'INSUFFICIENT_SPACE'
+        assert result['reporting']['shortfall_bytes'] == FIT - SHORT
+        assert result['cache']['reviewable_estimate_bytes'] > FIT - SHORT
+        assert result['cache']['status'] == 'ESTIMATE_ONLY'
+    elif case == 'fit':
+        assert result['status'] == 'SCENARIO_FITS' and 'cache' not in result
+    elif case == 'inodes':
+        assert result['reporting']['shortfall_inodes'] == 1 and 'cache' not in result
+    else:
+        assert result['status'] == 'INSPECTION_UNVERIFIED' and 'cache' not in result
+
+
+@pytest.mark.parametrize('state', ['RUNNING', 'FAILED', 'INTERRUPTED', 'BOUNDED_CHECKS_PASSED'])
+def test_reporting_reader_never_previews_on_partial_evidence(server, monkeypatch, state):
+    path = host.EVIDENCE / m.OBSERVATIONS['candidate_launch']['candidate']
+    path.mkdir(mode=0o700)
+    receipt = path / 'candidate.json'
+    host.save(receipt, {'status': state, 'version': 'paper-candidate-check-v1', 'unit': path.name + '.service',
+                        'stages': [], 'release': schema.PIN['release'], 'verified_stages': ['stale']})
+    old = receipt.read_bytes()
+    monkeypatch.setattr(candidate.host, 'command', lambda args: 'active' if args[0] == 'systemctl' else pytest.fail())
+    monkeypatch.setattr(candidate, 'pinned_storage', Mock(side_effect=AssertionError('unexpected measurement')))
+    result = m.reporting_preview()
+    assert result['candidate']['status'] == ('INCOMPLETE' if state == 'BOUNDED_CHECKS_PASSED' else state)
+    assert 'verified_stages' not in result['candidate']
+    assert 'cache' not in result and 'reporting' not in result
+    assert receipt.read_bytes() == old and not server.calls

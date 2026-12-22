@@ -15,19 +15,80 @@ the detached service for uqox5ypm on runtime 8c2890c. Preserve the
 [earlier stop](PAPER_MAPPING_20261222.md) and both reservations.
 The [operator procedure](PAPER_NEXT_SESSION.md) requires the existing
 reader to reverify all three stopped results and the pinned image.
-There is no host result for this candidate beyond startup yet.
 
-Reporting has a [separate 8 GiB forecast](PAPER_STORAGE_20261217.md).
-A previous candidate's initial observation and the later reporting
-forecast differed by about 3 GiB, including other filesystem activity.
-Measure the evidence filesystem again. On a shortage, check only
-[block device sizes and types](https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html)
-and aggregate [build cache estimates](https://docs.docker.com/reference/cli/docker/buildx/du/).
-Neither grants removal authority. Compare existing capacity with added
-storage before expanding cleanup. A [Droplet disk increase](https://docs.digitalocean.com/products/droplets/how-to/resize/)
-is permanent. A [separate volume](https://docs.digitalocean.com/products/volumes/details/limits/)
-needs its own backups and a reviewed placement plan to keep historical
-paths valid. No spending, resize, data move or reserve change here.
+### 14:21 New York • provisional capacity
+
+The [operator sample](PAPER_MAPPING_HOST_20261222.json) is 680.53 seconds
+into the detached run. History committed all 2,500 inputs and 10,000
+snapshots. The financial lifecycle was running with two observations,
+zero restarts and no reported OOM. Setup peaked at 1,325,518,848 of
+2,147,483,648 bytes. No recovery case had completed. These observations
+cannot establish entry, recovery or sustained memory margin.
+
+The 8,695,681,024-byte reading inside the status was from 14:09:46.
+At 14:21:05 the separate [reporting forecast](PAPER_STORAGE_20261217.md)
+measured 7,829,344,256 bytes. Planned growth of 6 GiB left 1,386,893,312,
+a 760,590,336-byte deficit against the 2 GiB reserve. There were 8,234,742
+available inodes against 24,576 required. Preserve both limits. This
+forecast concerns a later stage. No interruption or new service.
+
+The four partitions in the [lsblk](https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html)
+output total 85,897,232,384 bytes. Assuming all belong to the 80 GiB disk,
+only 2,113,536 bytes remain outside them. The listing omitted parent and
+mount information. It establishes no useful expansion within that disk.
+A [Droplet disk increase](https://docs.digitalocean.com/products/droplets/how-to/resize/)
+cannot be undone. A [20 GiB Standard volume](https://docs.digitalocean.com/products/volumes/details/pricing/)
+would cost $2 per month before backups at the published rate. Long-term
+retention needs are still unknown. [Droplet backups exclude
+volumes](https://docs.digitalocean.com/products/volumes/details/limits/).
+Placement, independent backup and restore, cost and access to old evidence
+would need review. No purchase, migration, reserve change or cleanup.
+
+### Read once after the bounded run
+
+The earlier aggregate counted 55 private records estimated at 3,368,415,700
+bytes. The [Buildx 0.37.1 formatter](https://github.com/docker/buildx/blob/v0.37.1/commands/diskusage.go)
+reports a record's parents and individual reclaimability. [BuildKit 0.33.1](https://github.com/moby/buildkit/blob/v0.33.1/cache/manager.go)
+can discount references during listing that still exist at prune time.
+A [minimum free space prune](https://docs.docker.com/reference/cli/docker/buildx/prune/)
+can remove records. BuildKit calculates the target once and deducts
+released record sizes. The earlier five-record result shows why the
+displayed sizes cannot predict the measured change in free space.
+
+The [preview](../scripts/paper-schema-candidate.py) calls the unchanged
+status reader once. Only a reverified pass matching the original start,
+image, source, harness and layout leads to a fresh reporting sample.
+For a byte shortage alone, read one unfiltered local builder listing.
+[Python's TopologicalSorter](https://docs.python.org/3.12/library/graphlib.html)
+orders a parent before its children. Walk that order backwards to retain
+every ancestor of each out-of-policy row. Unknown parents and cycles
+invalidate the estimate. Preserve the original private, regular,
+immutable, reclaimable and age tests. Return totals and a fingerprint of
+the remaining records for comparison. Omit IDs, descriptions and selectors.
+Other references, concurrent use and shared blocks can reduce actual
+recovery. No estimated bytes enter the forecast. Measure again at launch.
+
+### Preview verification
+
+On a synthetic shared merge, the existing aggregate included 1,004,000,000
+bytes across five private records. The new preview excluded three blocked
+ancestors, leaving 2,000,000 estimated bytes. A direct comparison against
+repeated leaf removal agreed on 1,024 combinations of four-node graphs
+and eligibility. The first regression failed because the new view was
+missing. All 330 installed tests passed with warnings treated as errors
+across schema handoff, schema provider, storage and candidate verification.
+Ruff passed on both changed Python files.
+
+A local rehearsal with synthetic stopped results checked the three
+receipts, kept the shortage despite a larger cache estimate and withheld
+the forecast after a changed repeat result. Its first setup replaced
+the shared Docker stand-in with a rejecting stub. Correcting the test
+setup required no helper change. The shell command against a local Git
+remote refused an unprivileged checkout and removed only its temporary
+worktree. The operator draft and checkout were unchanged. The implementing
+engineer reviewed the diff for stage ordering, graph direction, private
+data, capacity accounting and preservation of the existing one-shot claims.
+No host result from this preview yet.
 
 ## First reporting run on a new candidate
 

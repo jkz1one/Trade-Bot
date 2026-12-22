@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied status, digest-checked projection, c53eaa8 replay, e722c41 clock comparison, ff6059f storage stop, b5c963d dependency inspection and 2ba6ebf launch. The launch identifies the candidate by directory name. Private paths, shell commands and cache IDs omitted.",
+  "source": "Operator-supplied status, digest-checked projection, c53eaa8 replay, e722c41 clock comparison, ff6059f storage stop, b5c963d dependency inspection, 2ba6ebf launch, 14:21 New York running summary and provisional reporting forecast. Evidence directories identified by name. Private paths, shell commands and cache IDs omitted.",
   "session_status": {
     "status": "BLOCKED",
     "target_session": "2026-12-22",
@@ -212,5 +212,147 @@
     "harness_release": "2ba6ebfe5281b925a2b3ccaeaf0100343b3b52e5",
     "artifact_selection": "PINNED_IMAGE",
     "storage_profile": "row-checkpoint-v1"
+  },
+  "candidate_running": {
+    "candidate": "trade-bot-candidate-uqox5ypm",
+    "version": "paper-candidate-check-v1",
+    "status": "RUNNING",
+    "release": "8c2890c9cf369b08de0655115f5cb25b10ba1ffd",
+    "stages": [
+      {
+        "stage": "history-recovery",
+        "status": "RUNNING",
+        "evidence": "trade-bot-recovery-check-6bzwefxb"
+      }
+    ],
+    "harness_release": "2ba6ebfe5281b925a2b3ccaeaf0100343b3b52e5",
+    "artifact_selection": "PINNED_IMAGE",
+    "storage_profile": "row-checkpoint-v1",
+    "controller_timeout_seconds": 9000,
+    "created_at": "2026-12-22T19:09:45.291694+00:00",
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "full_release_qualified": false,
+    "image_id": "sha256:592e1c417cbbc6b2c6eae6bdc5e3d37a526523504ebb19e919555b8bdb1580a2",
+    "active_stage": "history-recovery",
+    "updated_at": "2026-12-22T19:09:47.588416+00:00",
+    "observed_at": "2026-12-22T19:21:05.823559+00:00",
+    "last_stage_result": {
+      "status": "RUNNING",
+      "restart_count": 0,
+      "history_progress": {
+        "status": "PREPARED",
+        "stage": "COMPLETE",
+        "planned_inputs": 2500,
+        "planned_snapshots": 10000,
+        "completed_inputs": 2500,
+        "completed_snapshots": 10000,
+        "history_committed": true,
+        "elapsed_seconds": 612.9646011227742
+      },
+      "worker": {
+        "Status": "running",
+        "ExitCode": 0,
+        "OOMKilled": false
+      },
+      "workload": {
+        "status": "RUNNING",
+        "active_case": "FINANCIAL_HISTORY",
+        "financial_phase": "run_prepared"
+      },
+      "active": {
+        "status": "RUNNING",
+        "phase": "LIFECYCLE",
+        "elapsed_seconds": 650.5158692349214,
+        "observations": 2
+      },
+      "financial": {},
+      "cases": [],
+      "preparation": {
+        "seed_peak_rss_kib": 687196,
+        "migration_peak_rss_kib": 410680,
+        "sqlite_default_secure_delete": 1,
+        "sqlite_version": "3.40.1"
+      },
+      "lifetime_memory": {
+        "seed": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "peak_bytes": 1251069952,
+          "limit_bytes": 2147483648,
+          "headroom_target_met": true
+        },
+        "setup": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "peak_bytes": 1325518848,
+          "limit_bytes": 2147483648,
+          "headroom_target_met": true
+        }
+      }
+    },
+    "storage_forecast": {
+      "observed_at": "2026-12-22T19:09:46.463930+00:00",
+      "stage": "history-recovery",
+      "status": "SCENARIO_FITS",
+      "available_bytes": 8695681024,
+      "available_inodes": 8234827,
+      "planned_growth_bytes": 6442450944,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 2253230080,
+      "projected_available_inodes": 8226635,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384
+    }
+  },
+  "reporting_while_running": {
+    "forecast": {
+      "available_bytes": 7829344256,
+      "available_inodes": 8234742,
+      "observed_at": "2026-12-22T19:21:05.972150+00:00",
+      "planned_growth_bytes": 6442450944,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 1386893312,
+      "projected_available_inodes": 8226550,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384,
+      "stage": "reporting",
+      "status": "INSUFFICIENT_SPACE"
+    },
+    "block_devices": [
+      {
+        "type": "disk",
+        "size": 85899345920,
+        "fstype": null
+      },
+      {
+        "type": "part",
+        "size": 84824538624,
+        "fstype": "ext4"
+      },
+      {
+        "type": "part",
+        "size": 4194304,
+        "fstype": null
+      },
+      {
+        "type": "part",
+        "size": 111149056,
+        "fstype": "vfat"
+      },
+      {
+        "type": "disk",
+        "size": 501760,
+        "fstype": "iso9660"
+      },
+      {
+        "type": "part",
+        "size": 957350400,
+        "fstype": "ext4"
+      }
+    ],
+    "cache_preview": {
+      "status": "ESTIMATE_ONLY",
+      "private_regular_7d_records": 55,
+      "private_regular_7d_bytes": 3368415700
+    }
   }
 }
