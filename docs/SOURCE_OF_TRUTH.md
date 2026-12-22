@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.347. December 22, 2026, New York. Acceptance still requires a
+Version 1.348. December 22, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -111,9 +111,14 @@ No step was evident within a read. Current sync cannot prove the historical
 offset. Keep the rejection, the sealed attempt, the reviewed image and
 the 8 GiB threshold. The [storage stop](PAPER_MAPPING_HOST_20261222.json)
 shows the selected cache record remained after the approved request.
-The 437,600,000-byte estimate provided no capacity credit. The deficit
-is now 223,248,384 bytes. No worker started. Preserve both receipts and
-the one-time claim. Use the [read-only inspection](PAPER_NEXT_SESSION.md).
+No worker started. Preserve the claim and both receipts.
+The [dependency inspection](PAPER_MAPPING_HOST_20261222.json) on b5c963d
+confirmed one direct dependent and four in total on BuildKit 0.33.1.
+All five records met the age and isolation checks. The deficit is
+223,420,416 bytes. The 444,883,310-byte group estimate has no forecast
+credit. Use the [one-time group handoff](PAPER_NEXT_SESSION.md) only
+for this fingerprint and the same pinned offline candidate. The host
+has yet to confirm reclaimed space or a launch.
 Model authentication and new qualification remain unverified.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)

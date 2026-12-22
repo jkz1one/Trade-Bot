@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied status, digest-checked projection, c53eaa8 replay, e722c41 clock comparison and ff6059f storage stop. Private paths and cache identifier omitted.",
+  "source": "Operator-supplied status, digest-checked projection, c53eaa8 replay, e722c41 clock comparison, ff6059f storage stop and b5c963d dependency inspection. Private paths and cache identifiers omitted.",
   "session_status": {
     "status": "BLOCKED",
     "target_session": "2026-12-22",
@@ -158,5 +158,29 @@
       "shortfall_inodes": 0
     },
     "space_change_bytes": -8192
+  },
+  "cache_inspection": {
+    "status": "INSPECTED",
+    "step": "COMPLETE",
+    "live_enabled": false,
+    "buildkit": "0.33.1",
+    "cache": {
+      "target_present": true,
+      "target_estimate_bytes": 437600000,
+      "direct_dependents": 1,
+      "total_dependents": 4,
+      "outside_policy": 0,
+      "independent_leaf_max_bytes": 4671000,
+      "independent_leaf_total_bytes": 18389640,
+      "private_7d_bytes": 3813299010,
+      "group_estimate_bytes": 444883310,
+      "group_sha256": "42dfc6dda601d4872011b1a5aac41c8c4a60ce133b9a6b7daa792658152c7765"
+    },
+    "storage": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8366514176,
+      "shortfall_bytes": 223420416,
+      "shortfall_inodes": 0
+    }
   }
 }

@@ -1,29 +1,30 @@
 # Current PAPER operator procedure
 
-## Inspect the retained build cache record
+## Recover space and start the bounded offline candidate
 
-The [host result](PAPER_MAPPING_HOST_20261222.json) on ff6059f stopped
-at CACHE with STILL_PRESENT. The selected record remained after the
-single-ID request. Available space fell by 8,192 bytes. The current
-deficit is 223,248,384 bytes. No candidate launched. Preserve the claim
-and storage receipt. Do not retry the start command or clear its claim.
+The [host inspection](PAPER_MAPPING_HOST_20261222.json) found a group
+of five private build cache records including the selected layer and
+its four dependents. The [decision](PAPER_MAPPING_20261222.md) limits
+the operation to that group. Keep the stopped single-record attempt,
+its claim and its storage receipt intact.
 
-Use the privately supplied pinned SSH command for
-[inspect-cache](../scripts/paper-schema-candidate.py) once. Share its
-JSON only. The inspection verifies the storage stop, checks the local
-builder and evidence device and reads the complete Buildx record list.
-It does not delete cache, start a worker or modify the prior reservation.
+Use the privately supplied pinned SSH command once. The explicit
+`--approved-cache-group` option allows [the helper](../scripts/paper-schema-candidate.py)
+to remove only those five cache records if still needed. Changed
+membership, eligibility, size or dependencies block removal. The new
+reservation is separate. Do not repeat a launch after a lost response.
 
-- Check the direct and total dependent counts. Any dependent can keep
-  the requested layer referenced. A zero count requires checking the
-  daemon and filter behavior before drawing a conclusion.
-- The group covers the selected record and its descendants. A positive
-  outside_policy count prevents a group estimate. Independent leaf
-  estimates exclude the group. No estimate counts toward available space.
-- Stop on inconsistent evidence. Keep the 8 GiB requirement including
-  the 2 GiB reserve and 24,576 available inodes. The next workload is
-  still bounded offline history, recovery and repeated entry on 592e1c417cbb.
+- Share the resulting JSON only. If blocked, preserve the output and
+  inspect the recorded step. Do not clear either reservation.
+- STARTED means the detached service was requested. Retain its status
+  command for a later read. Allow up to 9,000 seconds. Verify all three
+  terminal receipts on runtime 8c2890c and image 592e1c417cbb.
+- The workload covers history, CALL and PUT recovery, one entry trial
+  and three more entry trials. Keep the 8 GiB forecast including the
+  2 GiB reserve and 24,576 available inodes. Require a fresh reporting
+  forecast after bounded verification. Stop on any uncertain result.
 
-Keep the [December 22 rejection](PAPER_MAPPING_20261222.md) and the
-consumed provider reservation closed. Preserve accounts, backups, images,
-timers, review hold and evidence. Daily PAPER stays paused. LIVE stays off.
+Keep the December 22 provider attempt closed. Preserve evidence, images,
+backups, accounts, review hold and timers. No reporting or duration launch,
+provider requests, installation, migration or daily PAPER resume from
+this step. LIVE stays disabled.

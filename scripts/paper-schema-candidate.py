@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from graphlib import TopologicalSorter
 from pathlib import Path
 
@@ -17,9 +18,13 @@ schema = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(schema)
 host, candidate = schema.host, schema.provider.candidate
 locked = schema.provider.preflight.locked
-JOB = schema.STAGE / 'bounded-1222'
+PRIOR_JOB = schema.STAGE / 'bounded-1222'
+JOB = schema.STAGE / 'bounded-1222-group'
+OBSERVATIONS = json.loads((ROOT / 'docs/PAPER_MAPPING_HOST_20261222.json').read_bytes())
+INSPECTED = OBSERVATIONS['cache_inspection']
+GROUP_SHA256 = INSPECTED['cache']['group_sha256']
 CACHE_SHA256 = '56484cb3c9c20410eeb918bc8cec95815bb53bb05f772d0737ccdbdb570bfd97'
-CACHE_ESTIMATE = 437600000
+CACHE_ESTIMATE = INSPECTED['cache']['group_estimate_bytes']
 BUILDX = ('docker', '--context', 'default', 'buildx', '--builder', 'default')
 
 
@@ -61,46 +66,78 @@ def reserve(record):
     host.save(JOB / 'claim.json', {**record, 'status': 'CLAIMED'})
 
 
-def cache_dependencies(raw, record_id):
-    """Count all descendants, including ones a regular/private filter would hide."""
-    rows, parents = {}, {}
+def stopped_before_launch():
+    prior = OBSERVATIONS['storage_stop']
+    claim = {k: prior[k] for k in ('before', 'helper', 'scope', 'daily_paper_resumed',
+                                   'live_enabled', 'full_release_qualified')}
+    claim.update(status='CLAIMED', step='CACHE_CHECK', cache='SKIPPED')
+    return (host.digest(schema.read(PRIOR_JOB / 'storage.json')) == host.digest(prior)
+            and host.digest(schema.read(PRIOR_JOB / 'claim.json')) == host.digest(claim)
+            and not os.path.lexists(PRIOR_JOB / 'launch.json'))
+
+
+def cache_records(raw):
+    parents, eligible = {}, {}
+    cutoff = schema.now().timestamp() - 7 * 86400
     for line in raw.splitlines():
         row = json.loads(line)
         key, links = row['ID'], row['Parents']
         if links is None:
             links = []
-        if (not isinstance(key, str) or not key or key in rows or not isinstance(links, list)
+        if (not isinstance(key, str) or not key or key in parents or not isinstance(links, list)
                 or any(not isinstance(p, str) or not p for p in links)):
             raise ValueError('Invalid cache graph')
-        rows[key], parents[key] = row, set(links)
-    if not rows:
-        raise ValueError('Empty cache graph')
-
-    # Parent-first order lets us follow fan-out and merge edges in one pass.
-    group, referenced, eligible = set(), set(), {}
-    cutoff = schema.now().timestamp() - 7 * 86400
-    for key in TopologicalSorter(parents).static_order():
-        if key not in rows:
-            raise ValueError('Unknown cache parent')
-        row = rows[key]
-        referenced.update(parents[key])
-        if key == record_id or not parents[key].isdisjoint(group):
-            group.add(key)
+        parents[key] = set(links)
         if (re.fullmatch('[a-z0-9]{25}', key) and row['Type'] == 'regular' and row['Shared'] is False
                 and row['Mutable'] is False and row['Reclaimable'] is True and schema.cache_age_ok(row, cutoff)):
             eligible[key] = schema.cache_size(row['Size'])
+    if not parents:
+        raise ValueError('Empty cache graph')
+    return parents, eligible
+
+
+def fingerprint(group, parents, eligible):
+    return host.digest([(key, sorted(parents[key]), eligible[key]) for key in sorted(group)])
+
+
+def cache_dependencies(raw, record_id):
+    """Keep every edge in the full listing. Only the summary is safe to print."""
+    parents, eligible = cache_records(raw)
+    group, referenced = set(), set()
+    # Parent-first order lets us follow fan-out and merge edges in one pass.
+    for key in TopologicalSorter(parents).static_order():
+        if key not in parents:
+            raise ValueError('Unknown cache parent')
+        referenced.update(parents[key])
+        if key == record_id or not parents[key].isdisjoint(group):
+            group.add(key)
     leaves = [size for key, size in eligible.items() if key not in referenced and key not in group]
-    summary = {'target_present': record_id in rows, 'target_estimate_bytes': eligible.get(record_id),
+    summary = {'target_present': record_id in parents, 'target_estimate_bytes': eligible.get(record_id),
                'direct_dependents': sum(record_id in links for links in parents.values()),
                'total_dependents': len(group - {record_id}),
                'outside_policy': len(group - eligible.keys()),
                'independent_leaf_max_bytes': max(leaves, default=0),
                'independent_leaf_total_bytes': sum(leaves), 'private_7d_bytes': sum(eligible.values())}
     if group and not summary['outside_policy']:
-        selected = [(key, sorted(parents[key]), eligible[key]) for key in sorted(group)]
         summary.update(group_estimate_bytes=sum(eligible[k] for k in group),
-                       group_sha256=host.digest(selected))
-    return summary
+                       group_sha256=fingerprint(group, parents, eligible))
+    return summary, sorted(group)
+
+
+def local_builder():
+    info = host.command([*BUILDX, 'inspect'])
+    driver = re.findall(r'^Driver:\s*(\S+)', info, re.MULTILINE)
+    versions = re.findall(r'^BuildKit version:\s*v?(\d+\.\d+\.\d+)\b', info, re.MULTILINE)
+    if driver != ['docker'] or len(versions) != 1:
+        raise ValueError('Unexpected local builder')
+    root = Path(host.command(['docker', '--context', 'default', 'info', '--format', '{{.DockerRootDir}}']))
+    if not root.is_absolute() or root.stat().st_dev != host.EVIDENCE.stat().st_dev:
+        raise ValueError('Different storage device')
+    return versions[0]
+
+
+def disk_usage(*filters):
+    return host.command([*BUILDX, 'du', '--format=json', *filters])
 
 
 def inspect_cache(record_id):
@@ -110,22 +147,12 @@ def inspect_cache(record_id):
         return result
     try:
         schema.private(schema.STAGE, True)
-        observed = json.loads((ROOT / 'docs/PAPER_MAPPING_HOST_20261222.json').read_bytes())['storage_stop']
-        if (host.digest(schema.read(JOB / 'storage.json')) != host.digest(observed)
-                or (JOB / 'launch.json').exists()):
+        if not stopped_before_launch():
             return result
         result['step'] = 'BUILDER'
-        info = host.command([*BUILDX, 'inspect'])
-        driver = re.findall(r'^Driver:\s*(\S+)', info, re.MULTILINE)
-        versions = re.findall(r'^BuildKit version:\s*v?(\d+\.\d+\.\d+)\b', info, re.MULTILINE)
-        result['buildkit'] = versions[0] if len(versions) == 1 else None
-        if driver != ['docker']:
-            return result
-        root = Path(host.command(['docker', '--context', 'default', 'info', '--format', '{{.DockerRootDir}}']))
-        if not root.is_absolute() or root.stat().st_dev != host.EVIDENCE.stat().st_dev:
-            return result
+        result['buildkit'] = local_builder()
         result['step'] = 'DEPENDENCIES'
-        result['cache'] = cache_dependencies(host.command([*BUILDX, 'du', '--format=json']), record_id)
+        result['cache'], _ = cache_dependencies(disk_usage(), record_id)
         result['storage'] = forecast()
         result.update(status='INSPECTED', step='COMPLETE')
     except (OSError, ValueError, KeyError, AttributeError, TypeError, OverflowError, subprocess.SubprocessError) as exc:
@@ -138,26 +165,41 @@ def approved_id(record_id):
             and hashlib.sha256(record_id.encode()).hexdigest() == CACHE_SHA256)
 
 
-def check_cache(record_id):
-    # Pin the inspected client and the one reviewed ID. No prefix matches or alternate builders.
+def checked_selector(record_id):
     version = host.command(['docker', '--context', 'default', 'buildx', 'version'])
-    if not re.search(r'\bv0\.37\.1\b', version):
-        return False
-    preview = schema.cache_preview(record_id)
-    return (preview['status'] == 'ESTIMATE_ONLY'
-            and preview.get('selected_private_regular_7d_bytes') == CACHE_ESTIMATE)
+    if not re.search(r'\bv0\.37\.1\b', version) or local_builder() != INSPECTED['buildkit']:
+        raise ValueError('Builder changed')
+    summary, ids = cache_dependencies(disk_usage(), record_id)
+    if (len(ids) != 5 or summary.get('group_sha256') != GROUP_SHA256
+            or summary.get('group_estimate_bytes') != CACHE_ESTIMATE):
+        raise ValueError('Group changed')
+    # Only eligible 25-character alphanumeric IDs can contribute to the digest.
+    selector = 'id~=^(' + '|'.join(ids) + ')$'
+    # Filtered rows may point outside the selection. Match their original edges
+    # without treating this second listing as a self-contained graph.
+    parents, eligible = cache_records(disk_usage('--filter', selector, '--filter', 'type=regular'))
+    if sorted(parents) != ids or sorted(eligible) != ids or fingerprint(ids, parents, eligible) != GROUP_SHA256:
+        raise ValueError('Selector mismatch')
+    return selector
 
 
-def reclaim(record_id, result):
-    filters = schema.cache_filters(record_id)
+def reclaim(selector, result):
     result.update(step='CACHE', cache='UNCONFIRMED')
     try:
-        host.command([*BUILDX, 'prune', '--force', *filters, '--filter', 'until=168h'])
-        remaining = host.command([*BUILDX, 'du', '--format=json', *filters])
+        host.command([*BUILDX, 'prune', '--force', '--filter', selector,
+                      '--filter', 'type=regular', '--filter', 'until=168h'])
+        # Never hide survivors behind an age, type or eligibility filter.
+        remaining = disk_usage('--filter', selector)
+        result['remaining_records'] = len(remaining.splitlines())
         result['cache'] = 'STILL_PRESENT' if remaining else 'REMOVED'
     finally:
         # Even a lost client reply can follow a completed deletion. Never retry.
-        after = result['after'] = forecast()
+        after = forecast()
+        if result['cache'] == 'REMOVED' and after['status'] == 'INSUFFICIENT_SPACE':
+            # A snapshot can disappear before its blocks are released.
+            time.sleep(3)
+            after = forecast()
+        result['after'] = after
         result['space_change_bytes'] = after['available_bytes'] - result['before']['available_bytes']
         host.save(JOB / 'storage.json', result)
 
@@ -176,11 +218,15 @@ def start(record_id=None):
         return dict(result, step='UNAPPROVED_RECORD')
     try:
         schema.private(schema.STAGE, True)
-        if JOB.exists():
+        if os.path.lexists(JOB):
             return dict(result, status='ALREADY_CLAIMED', step='INSPECT_SAVED_HANDOFF')
         result['step'] = 'PREFLIGHT'
         result['helper'] = candidate.source_identity(ROOT)
         with locked(schema.provider.LOCK), locked(host.LOCK):
+            result['step'] = 'PRIOR_RECEIPT'
+            if not stopped_before_launch():
+                return result
+            result['step'] = 'PREFLIGHT'
             check_host()
             result['step'] = 'MAINTENANCE'
             if not maintenance_clear():
@@ -191,15 +237,19 @@ def start(record_id=None):
                 if not record_id or not can_reclaim(before):
                     return result
                 result['step'] = 'CACHE_CHECK'
-                if not check_cache(record_id):
+                selector = checked_selector(record_id)
+                result['group_sha256'] = GROUP_SHA256
+                result['step'] = 'MAINTENANCE'
+                if not maintenance_clear():
                     return result
+                result['step'] = 'STORAGE'
                 # Space can change while the builder is answering.
                 before = result['before'] = forecast()
                 if before['status'] != 'SCENARIO_FITS' and not can_reclaim(before):
                     return result
             reserve(result)
             if before['status'] != 'SCENARIO_FITS':
-                reclaim(record_id, result)
+                reclaim(selector, result)
                 if result['cache'] != 'REMOVED':
                     return result
                 result['step'] = 'STORAGE_AFTER_CACHE'
@@ -215,7 +265,7 @@ def start(record_id=None):
                                  image_id=schema.PIN['image_id'], storage_profile='row-checkpoint-v1')
         result.update(launch)
         host.save(JOB / 'launch.json', result)
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, AttributeError, TypeError, OverflowError, subprocess.SubprocessError) as exc:
         result['error_class'] = type(exc).__name__
         if result['step'] == 'CANDIDATE':
             result['status'] = 'HANDOFF_UNCONFIRMED'
@@ -226,9 +276,9 @@ if __name__ == '__main__':
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='action', required=True)
-    actions.add_parser('start', allow_abbrev=False).add_argument('--approved-cache-record')
+    actions.add_parser('start', allow_abbrev=False).add_argument('--approved-cache-group')
     actions.add_parser('inspect-cache', allow_abbrev=False).add_argument('record')
     args = parser.parse_args()
-    report = inspect_cache(args.record) if args.action == 'inspect-cache' else start(args.approved_cache_record)
+    report = inspect_cache(args.record) if args.action == 'inspect-cache' else start(args.approved_cache_group)
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report['status'] in ('STARTED', 'INSPECTED') else 1)

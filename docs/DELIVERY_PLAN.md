@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 22 • inspect the retained Docker cache record
+## Current work on December 22 • recover space for the bounded offline run
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -79,13 +79,17 @@ The [replay](PAPER_MAPPING_20261222.md) found a future option timestamp
 at both receipt and check. Keep the rejection and the strict receipt
 rule. Two of four sample 3 options were ahead by up to 411 ms, without
 evidence of a local step during the reads. No application change is
-justified. Do not repeat this provider attempt. The longer run now lacks
+justified. Do not repeat this provider attempt. The longer run then lacked
 222,875,648 bytes. One eligible build cache record was estimated at
 437,600,000 bytes. The approved single-record request on ff6059f
 returned STILL_PRESENT. The deficit rose to 223,248,384 bytes. No
-candidate started. Preserve the claim and [inspect dependencies](PAPER_NEXT_SESSION.md)
-before choosing the next capacity action. Keep the full reserve and
-existing stage order.
+candidate started. Preserve that claim. The [inspection](PAPER_MAPPING_HOST_20261222.json)
+on b5c963d found four dependent records. The five together have an
+estimated 444,883,310 bytes against a 223,420,416-byte deficit.
+Use the [group handoff](PAPER_NEXT_SESSION.md) once with the inspected
+fingerprint. Require measured capacity before the offline run. Keep
+the full reserve and existing stage order. If space remains insufficient,
+assess added capacity before expanding cleanup.
 Require new bounded lifecycle, reporting, duration, image, migration and
 fresh provider proofs on that same image before any paused installation.
 

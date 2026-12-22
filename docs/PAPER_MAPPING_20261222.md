@@ -232,7 +232,7 @@ storage thresholds. A test double must show that the approved action
 can request one launch only after measured capacity passes. Simulate
 changed scope, insufficient recovery and interruption before host use.
 
-The [updated handoff](../scripts/paper-schema-candidate.py) requires an
+The [ff6059f handoff](https://github.com/jkz1one/Trade-Bot/blob/ff6059fef3aed8ce9e8147063124e8be2556d049/scripts/paper-schema-candidate.py) requires an
 explicit argument whose digest matches the approved record. It uses the
 same local context, default builder, anchored ID and regular type for
 preview, removal and absence check. It verifies Buildx 0.37.1 and the
@@ -290,7 +290,7 @@ the available alternatives without printing descriptions, paths or IDs.
 No cache changes, new claim, worker start or provider requests in this
 inspection. No forecast credit for possible savings.
 
-The [inspection](../scripts/paper-schema-candidate.py) checks the
+The [b5c963d inspection](https://github.com/jkz1one/Trade-Bot/blob/b5c963daf176975a05a4ffc0b36bca073bfb726f/scripts/paper-schema-candidate.py) checks the
 original receipt and refuses any recorded launch. It uses the Python
 [TopologicalSorter](https://docs.python.org/3.12/library/graphlib.html)
 to visit parents before children. Descendants reached through multiple
@@ -304,3 +304,69 @@ The adjusted selection passed 61 cases with warnings treated as errors.
 The implementing engineer reviewed the CLI dispatch, edge direction,
 redaction, unchanged capacity checks and preservation of the failed
 claim. Tests used simulated host calls. The host graph remains unknown.
+
+
+### Confirmed dependencies and bounded storage action
+
+The [b5c963d operator result](PAPER_MAPPING_HOST_20261222.json) identifies
+BuildKit 0.33.1, one direct child and four descendants in all. The
+[0.33.1 cache manager](https://github.com/moby/buildkit/blob/v0.33.1/cache/manager.go)
+discounts removable child references in DiskUsage. Prune requires zero
+actual references and keeps applying the selector while it removes
+records. [Releasing a child](https://github.com/moby/buildkit/blob/v0.33.1/cache/refs.go)
+releases its references to parents. This explains why selecting just
+the parent failed. The host must still prove removal and usable space.
+
+The 223,420,416-byte deficit exceeds the 18,389,640-byte estimate for
+all other eligible records with no dependents combined. The exact group
+adds 7,283,310 estimated bytes to the original 437,600,000-byte record.
+All five qualified. The operator authorized necessary storage work.
+Limit it to this fingerprint. Avoid a general cache sweep or a custom
+deletion loop. A capacity increase remains the alternative if measured
+space falls short, including at the later reporting forecast.
+
+The [helper](../scripts/paper-schema-candidate.py) checks the prior
+receipts and absence of any prior launch. It reuses the locks, storage
+forecast, maintenance check and detached candidate. Under those locks
+the full listing must reproduce the five eligible IDs, edges and size
+estimates. A second [filtered listing](https://docs.docker.com/reference/cli/docker/buildx/du/)
+must reproduce that fingerprint exactly. Any reference to a parent
+outside the group is retained in the fingerprint without selecting it.
+
+[Docker's filter rules](https://docs.docker.com/reference/cli/docker/buildx/prune/#provide-filter-values---filter)
+combine selectors. [Buildx 0.37.1](https://github.com/docker/buildx/blob/v0.37.1/commands/prune.go)
+passes a single regular expression for ID along with the regular type.
+The [containerd parser](https://github.com/containerd/containerd/blob/v2.3.6/pkg/filters/parser.go)
+supports alternatives within an anchored expression. All ID values
+come from the approved group and must be 25 alphanumeric characters.
+The [preview](https://github.com/docker/buildx/blob/v0.37.1/commands/diskusage.go)
+passes the selectors without the keep duration. Check the age locally
+in both listings and require 168 hours of retention at removal.
+
+Skip removal if measured space already fits. Make a separate durable
+claim before one scoped request. Check all five IDs for survivors
+without age or type restrictions. If the IDs are gone and space still
+falls short, allow one measurement after three seconds because [snapshot
+cleanup can be deferred](https://github.com/containerd/containerd/blob/v2.3.6/plugins/snapshots/overlay/overlay.go).
+No second removal. Require actual available blocks and inodes, the
+existing reserve and a clear maintenance window before handing off.
+No follow, provider, account, application or trading change.
+
+### Verification of the group handoff
+
+The initial focused test could not set up a separate prior job on the
+old helper. After the change it passed. The four related test files
+passed 305 of 305 cases with warnings treated as errors. Ruff passed on
+both edited Python files. Tests include changed membership and parent
+links, stale approvals, mismatched previews, partial removal, uncertain
+replies, delayed space recovery, lock contention and maintenance.
+
+A local Git rehearsal used the verified 8c2890c runtime tree with a
+local commit identifier. The ff6059f code produced the expected stopped
+receipts using simulated host responses. The new helper preserved both.
+With four synthetic child IDs, a test fingerprint and 400 MiB of simulated
+recovery, it requested one detached service from a stand-in and refused
+a duplicate. Both retained source trees matched. The implementing engineer
+reviewed selection, failure paths, lock release, reservation durability
+and capacity accounting. No actual Docker removal or server run was
+performed in this rehearsal.

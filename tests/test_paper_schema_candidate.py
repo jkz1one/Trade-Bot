@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,7 +15,7 @@ m = load('paper-schema-candidate')
 schema, candidate, host = m.schema, m.candidate, m.host
 GIB = 1024**3
 FIT = 8 * GIB
-SHORT = 8367058944
+SHORT = 8366514176
 
 
 @pytest.fixture
@@ -24,7 +25,8 @@ def server(tmp_path, monkeypatch):
     evidence.mkdir()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(m.os, 'geteuid', lambda: 0)
-    monkeypatch.setattr(m, 'JOB', stage / 'bounded-1222')
+    monkeypatch.setattr(m, 'PRIOR_JOB', stage / 'bounded-1222')
+    monkeypatch.setattr(m, 'JOB', stage / 'bounded-1222-group')
     monkeypatch.setattr(schema, 'STAGE', stage)
     monkeypatch.setattr(schema, 'CHECKOUT', tmp_path)
     monkeypatch.setattr(schema, 'private', Mock())
@@ -35,6 +37,12 @@ def server(tmp_path, monkeypatch):
     monkeypatch.setattr(host, 'idle', Mock())
     monkeypatch.setattr(host.resources, 'require_capacity', Mock())
     host.save(stage / 'build/check.json', schema.PIN)
+    prior = json.loads((m.ROOT / 'docs/PAPER_MAPPING_HOST_20261222.json').read_bytes())['storage_stop']
+    m.PRIOR_JOB.mkdir(mode=0o700)
+    claim = {key: prior[key] for key in ('before', 'helper', 'daily_paper_resumed', 'live_enabled',
+                                         'scope', 'full_release_qualified')}
+    host.save(m.PRIOR_JOB / 'claim.json', dict(claim, status='CLAIMED', step='CACHE_CHECK', cache='SKIPPED'))
+    host.save(m.PRIOR_JOB / 'storage.json', prior)
     pin = {k: schema.PIN[k] for k in ('release', 'image_id')}
     monkeypatch.setattr(candidate.recovery, 'pinned_runtime', Mock(return_value=pin))
     monkeypatch.setattr(candidate, 'source_identity', Mock(return_value='a' * 40))
@@ -73,7 +81,7 @@ def server(tmp_path, monkeypatch):
 def test_shortfall_never_starts_or_claims_without_capacity(server):
     result = m.start()
     assert result['status'] == 'BLOCKED' and result['step'] == 'STORAGE'
-    assert result['before']['shortfall_bytes'] == 222875648
+    assert result['before']['shortfall_bytes'] == 223420416
     assert not m.JOB.exists() and not list(host.EVIDENCE.iterdir())
 
 
@@ -127,6 +135,7 @@ def test_lost_reply_does_not_dispatch_again(server, monkeypatch):
     assert m.start()['status'] == 'ALREADY_CLAIMED'
     start.assert_called_once()
 
+
 @pytest.fixture
 def approved(server, monkeypatch):
     # Only synthetic identities. Exercise the real filter/preview and command construction.
@@ -134,13 +143,21 @@ def approved(server, monkeypatch):
     monkeypatch.setattr(m, 'CACHE_SHA256', hashlib.sha256(token.encode()).hexdigest())
     server.target = token
     server.version = 'github.com/docker/buildx v0.37.1 fixture'
-    server.cache = [{'ID': token, 'Size': '437.6MB', 'LastUsedAt': '2 weeks ago', 'Type': 'regular',
-                     'Shared': False, 'Mutable': False, 'Reclaimable': True, 'Description': 'private'}]
+    server.builder = 'v0.33.1'
+    server.cache = [cache_row('r', 'w', Size='437.6MB'), cache_row('b', 'r', Size='4.671MB'),
+                    cache_row('c', 'b', Size='2MB'), cache_row('d', 'b', Size='600kB'),
+                    cache_row('e', 'cd', Size='12.31kB'), cache_row('x'), cache_row('w', Shared=True)]
+    selected = sorted((r['ID'], sorted(r['Parents']), schema.cache_size(r['Size'])) for r in server.cache[:5])
+    server.ids = [row[0] for row in selected]
+    monkeypatch.setattr(m, 'GROUP_SHA256', host.digest(selected))
     server.reclaimed = 430000000
     server.action = 'normal'
+    server.sleep = Mock()
+    monkeypatch.setattr(m, 'time', SimpleNamespace(sleep=server.sleep))
     server.prunes = 0
     server.lookups = 0
-    server.filters = ['--filter', 'id~=^' + token + '$', '--filter', 'type=regular']
+    server.selector = 'id~=^(' + '|'.join(server.ids) + ')$'
+    server.filters = ['--filter', server.selector, '--filter', 'type=regular']
 
     def docker(args, **kwargs):
         assert args[:3] == ['docker', '--context', 'default']
@@ -150,12 +167,30 @@ def approved(server, monkeypatch):
         if args[3:] == ['buildx', 'version']:
             return SimpleNamespace(stdout=server.version, returncode=0)
         assert args[3:6] == ['buildx', '--builder', 'default']
+        if args[6] == 'inspect':
+            return SimpleNamespace(stdout=f'Driver: docker\nBuildKit version: {server.builder}', returncode=0)
         if args[6] == 'du':
-            assert args[7:] == ['--format=json', *server.filters]
             server.lookups += 1
-            if server.action == 'fit_during_preview':
-                server.space = FIT
-            return SimpleNamespace(stdout='\n'.join(map(json.dumps, server.cache)), returncode=0)
+            rows = server.cache
+            if server.lookups == 1:
+                assert args[7:] == ['--format=json']
+            else:
+                expected = server.filters[:2] if server.prunes else server.filters
+                assert args[7:] == ['--format=json', *expected]
+                rows = [r for r in rows if re.search(args[9][4:], r['ID'])]
+                if server.action == 'read_lost' and server.prunes:
+                    raise subprocess.TimeoutExpired('private', 30)
+                if server.action == 'maintenance_during_preview':
+                    server.seconds = 9000
+                if server.action == 'fit_during_preview':
+                    server.space = FIT
+                if server.action == 'extra':
+                    rows.append(cache_row('j'))
+                if server.action == 'changed':
+                    rows[0] = rows[0] | {'Reclaimable': False}
+                if server.action == 'missing':
+                    rows.pop()
+            return SimpleNamespace(stdout='\n'.join(map(json.dumps, reversed(rows))), returncode=0)
         assert args[6:] == ['prune', '--force', *server.filters, '--filter', 'until=168h']
         assert schema.read(m.JOB / 'claim.json')['status'] == 'CLAIMED'
         server.prunes += 1
@@ -168,7 +203,9 @@ def approved(server, monkeypatch):
         if server.action == 'inodes':
             server.inodes -= 1
         if server.action != 'still_present':
-            server.cache.clear()
+            server.cache = [r for r in server.cache if not re.search(args[9][4:], r['ID'])]
+        if server.action == 'partial':
+            server.cache.append(cache_row('r', Type='internal'))
         server.space += server.reclaimed
         return SimpleNamespace(stdout='private', returncode=0)
 
@@ -180,17 +217,21 @@ def approved(server, monkeypatch):
     return server
 
 
-def test_one_approved_reclaim_then_actual_capacity_and_pinned_start(approved):
+def test_only_inspected_group_then_actual_capacity_and_pinned_start(approved):
+    prior = {p: p.read_bytes() for p in m.PRIOR_JOB.iterdir()}
     result = m.start(approved.target)
     assert result['status'] == 'STARTED' and result['cache'] == 'REMOVED'
-    assert result['before']['shortfall_bytes'] == 222875648
+    assert {r['ID'] for r in approved.cache} == {'w' * 25, 'x' * 25}
+    assert prior == {p: p.read_bytes() for p in m.PRIOR_JOB.iterdir()}
+    assert schema.read(m.JOB / 'claim.json')['group_sha256'] == m.GROUP_SHA256
+    assert result['before']['shortfall_bytes'] == 223420416
     assert result['after']['available_bytes'] == SHORT + approved.reclaimed
     assert result['space_change_bytes'] == approved.reclaimed
     assert schema.read(m.JOB / 'storage.json')['after'] == result['after']
     assert m.start(approved.target)['status'] == 'ALREADY_CLAIMED'
-    assert approved.lookups == 2 and approved.prunes == 1
+    assert approved.lookups == 3 and approved.prunes == 1
     assert sum(cmd[0] == 'systemd-run' for cmd in approved.calls) == 1
-    assert 'private' not in json.dumps(result) and approved.target not in json.dumps(result)
+    assert all(value not in json.dumps(result) for value in ['private', *approved.ids])
 
 
 @pytest.mark.parametrize('change', ['other_id', 'pattern', 'missing', 'different', 'many', 'shared',
@@ -215,7 +256,7 @@ def test_changed_scope_or_unusable_host_leaves_cache_untouched(approved, change)
     elif change == 'version':
         approved.version = 'github.com/docker/buildx v0.37.10 fixture'
     elif change == 'larger_gap':
-        approved.space = FIT - 437600001
+        approved.space = FIT - 444883311
     elif change == 'inodes':
         approved.inodes -= 1
     elif change == 'upgrade':
@@ -238,12 +279,13 @@ def test_adequate_space_skips_even_approved_cleanup(approved, when):
     approved.action = when
     result = m.start(approved.target)
     assert result['status'] == 'STARTED' and result['cache'] == 'SKIPPED'
-    assert not approved.prunes and approved.lookups == int(when == 'fit_during_preview')
+    assert not approved.prunes and approved.lookups == 2 * int(when == 'fit_during_preview')
 
 
 @pytest.mark.parametrize('failure,expected', [
     ('short', 'REMOVED'), ('inodes', 'REMOVED'), ('maintenance', 'REMOVED'),
-    ('still_present', 'STILL_PRESENT'), ('timeout', 'UNCONFIRMED'), ('error', 'UNCONFIRMED'),
+    ('still_present', 'STILL_PRESENT'), ('partial', 'STILL_PRESENT'),
+    ('timeout', 'UNCONFIRMED'), ('error', 'UNCONFIRMED'), ('read_lost', 'UNCONFIRMED'),
 ])
 def test_failed_or_uncertain_storage_handoff_preserves_receipt_and_never_retries(approved, failure, expected):
     approved.action = failure
@@ -252,11 +294,52 @@ def test_failed_or_uncertain_storage_handoff_preserves_receipt_and_never_retries
     result = m.start(approved.target)
     assert result['status'] == 'BLOCKED' and result['cache'] == expected
     assert result['after']['available_bytes'] == approved.space
+    assert approved.sleep.call_count == int(failure in ('short', 'inodes'))
+    if failure == 'partial':
+        assert result['remaining_records'] == 1
     assert schema.read(m.JOB / 'storage.json')['cache'] == expected
     assert not list(host.EVIDENCE.iterdir())
     assert 'private' not in json.dumps(result)
     assert m.start(approved.target)['status'] == 'ALREADY_CLAIMED' and approved.prunes == 1
     assert not any(cmd[0] == 'systemd-run' for cmd in approved.calls)
+
+
+@pytest.mark.parametrize('fault', ['prior_claim', 'prior_stop', 'prior_launch', 'builder', 'digest',
+                                   'new_child', 'moved_child', 'young_child', 'replaced_child',
+                                   'changed', 'missing', 'extra', 'maintenance_during_preview'])
+def test_group_must_match_before_reserving(approved, fault, monkeypatch):
+    if fault.startswith('prior_'):
+        path = {'prior_claim': 'claim', 'prior_stop': 'storage', 'prior_launch': 'launch'}[fault]
+        host.save(m.PRIOR_JOB / (path + '.json'), {})
+    elif fault == 'builder':
+        approved.builder = 'v0.33.10'
+    elif fault == 'digest':
+        monkeypatch.setattr(m, 'GROUP_SHA256', '0' * 64)
+    elif fault == 'new_child':
+        approved.cache.append(cache_row('j', 'e'))
+    elif fault == 'moved_child':
+        approved.cache[4]['Parents'] = ['c' * 25]
+    elif fault == 'young_child':
+        approved.cache[4]['LastUsedAt'] = '7 days ago'
+    elif fault == 'replaced_child':
+        approved.cache[4]['ID'] = 'j' * 25
+    else:
+        approved.action = fault
+    result = m.start(approved.target)
+    assert result['status'] == 'BLOCKED' and result['cache'] == 'SKIPPED'
+    assert not approved.prunes and not m.JOB.exists() and not list(host.EVIDENCE.iterdir())
+    if fault.startswith('prior_'):
+        assert result['step'] == 'PRIOR_RECEIPT' and not approved.lookups
+    assert all(value not in json.dumps(result) for value in ['private', *approved.ids])
+
+
+def test_delayed_free_blocks_only_remeasure_never_repeat_cleanup(approved):
+    approved.reclaimed = 0
+    approved.sleep.side_effect = lambda delay: setattr(approved, 'space', FIT)
+    result = m.start(approved.target)
+    assert result['status'] == 'STARTED' and result['after']['available_bytes'] == FIT
+    approved.sleep.assert_called_once_with(3)
+    assert approved.prunes == 1 and approved.lookups == 3
 
 
 def cache_row(letter, parents='', **fields):
@@ -266,7 +349,7 @@ def cache_row(letter, parents='', **fields):
 
 
 def dependencies(rows):
-    return m.cache_dependencies('\n'.join(map(json.dumps, rows)), 'a' * 25)
+    return m.cache_dependencies('\n'.join(map(json.dumps, rows)), 'a' * 25)[0]
 
 
 def test_reclaimable_parent_needs_all_descendants_with_merge_and_branch():
@@ -308,13 +391,12 @@ def test_ambiguous_cache_graph_is_unavailable(rows):
 @pytest.mark.parametrize('damage', ['none', 'driver', 'receipt', 'launch', 'unknown', 'bad-data'])
 def test_inspection_never_prunes_or_launches_and_preserves_receipts(approved, monkeypatch, damage):
     record = json.loads((m.ROOT / 'docs/PAPER_MAPPING_HOST_20261222.json').read_bytes())['storage_stop']
-    m.JOB.mkdir()
     if damage == 'receipt':
         record['cache'] = 'REMOVED'
-    host.save(m.JOB / 'storage.json', record)
+    host.save(m.PRIOR_JOB / 'storage.json', record)
     if damage == 'launch':
-        host.save(m.JOB / 'launch.json', {})
-    originals = {p: p.read_bytes() for p in m.JOB.iterdir()}
+        host.save(m.PRIOR_JOB / 'launch.json', {})
+    originals = {p: p.read_bytes() for p in m.PRIOR_JOB.iterdir()}
     commands = []
 
     def command(args):
@@ -335,5 +417,5 @@ def test_inspection_never_prunes_or_launches_and_preserves_receipts(approved, mo
     else:
         assert result['status'] == 'INSPECTION_UNVERIFIED'
     assert 'private control sentinel' not in json.dumps(result)
-    assert originals == {p: p.read_bytes() for p in m.JOB.iterdir()}
+    assert originals == {p: p.read_bytes() for p in m.PRIOR_JOB.iterdir()}
     assert not list(host.EVIDENCE.iterdir()) and not approved.calls
