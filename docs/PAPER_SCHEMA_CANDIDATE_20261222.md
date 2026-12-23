@@ -1,5 +1,37 @@
 # December 22 • bounded candidate launch and reporting checks
 
+## 23:38 New York • capacity decision
+
+The [operator recheck](PAPER_SCHEMA_PASSED_HOST_20261222.json) completed
+the single measurement requested below. Evidence shares the root filesystem.
+Available space fell another 2,617,344 bytes to 8,155,774,976. Planned
+growth would leave 1,713,324,032 bytes, 434,159,616 below reserve. Inodes
+passed. The check skipped cache operations and stopped before launch.
+No more polling, pruning, reserve changes or repeats of passed stages.
+
+Prefer increasing the existing 80 GiB disk to 120 GiB while keeping the
+[2 vCPU and 4 GiB host](PAPER_RESOURCES_20261129.md). The worker retained
+35.99% memory headroom in the worst bounded trial. The storage check
+failed before worker execution. Another 40 GiB of raw capacity provides
+room for subsequent evidence while keeping paths, image and receipt
+checks intact. It cannot establish long-term retention capacity. Track
+free space at the existing stage boundaries and plan off-host storage
+with verified restores before any future evidence retirement.
+
+Confirm the actual quote, availability, backup costs and downtime with
+the operator. [DigitalOcean's resize procedure](https://docs.digitalocean.com/products/droplets/how-to/resize/)
+requires downtime and disk growth is permanent. Keeping storage fixed
+would leave this blocker intact. A [40 GiB Standard volume](https://docs.digitalocean.com/products/volumes/details/pricing/)
+would add $4/month at $0.10 per GiB plus [separate backup costs](https://docs.digitalocean.com/products/volumes/details/limits/).
+It requires a deliberate change to the location of new writes and a
+restore check. Attachment alone adds no space at the current path.
+
+The deciding check after expansion is usable space on the evidence
+filesystem with unchanged receipts and hold. Use [the operator procedure](PAPER_NEXT_SESSION.md).
+The implementing engineer reviewed the arithmetic, preservation of
+prior receipts and unchanged admission rules. No purchase, resize,
+deployment or successful reporting run is established.
+
 ## After 5e86470 • preserve the partial result
 
 The [saved result](PAPER_SCHEMA_PASSED_HOST_20261222.json) supersedes the

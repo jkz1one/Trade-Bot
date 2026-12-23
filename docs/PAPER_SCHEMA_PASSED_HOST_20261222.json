@@ -174,5 +174,32 @@
       "shortfall_inodes": 0
     },
     "space_change_bytes": 2517274624
+  },
+  "reporting_recheck_source": "Operator-supplied advance-offline summary at 23:38 New York on December 22. The pasted command omits the helper hash.",
+  "reporting_recheck": {
+    "status": "BLOCKED",
+    "step": "STORAGE",
+    "offline_only": true,
+    "cache": "SKIPPED",
+    "daily_paper_resumed": false,
+    "live_enabled": false,
+    "full_release_qualified": false,
+    "reporting": {
+      "observed_at": "2026-12-23T04:38:18.872241+00:00",
+      "stage": "reporting",
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8155774976,
+      "available_inodes": 8362545,
+      "planned_growth_bytes": 6442450944,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 1713324032,
+      "projected_available_inodes": 8354353,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384,
+      "shortfall_bytes": 434159616,
+      "shortfall_inodes": 0
+    },
+    "change_since_cleanup_bytes": -2617344,
+    "shares_root_filesystem": true
   }
 }

@@ -92,10 +92,12 @@ covered the actual 223,637,504-byte gap. [Candidate uqox5ypm](PAPER_SCHEMA_PASSE
 passed all three bounded stages. Preserve the receipts and use the same
 image. [The single reporting cleanup](PAPER_SCHEMA_CANDIDATE_20261222.md)
 stopped with seven records remaining. Do not retry it. The immediate
-measurement was 431,542,272 bytes short of 8 GiB. Recheck usable space
-without deleting anything. Only on a fit [advance offline](PAPER_NEXT_SESSION.md)
-through reporting and duration with both independent reader checks.
-A continuing shortage requires a capacity decision.
+measurement was 431,542,272 bytes short of 8 GiB. The [23:38 recheck](PAPER_SCHEMA_PASSED_HOST_20261222.json)
+confirmed a 434,159,616-byte deficit on the root filesystem. Stop cache
+work and unchanged probes. [Expand evidence capacity](PAPER_SCHEMA_CANDIDATE_20261222.md)
+after the operator selects a hosting option. Preserve the review hold,
+image and passed stages. Verify the actual filesystem and [advance offline](PAPER_NEXT_SESSION.md)
+only on a fit through reporting and duration with both independent reader checks.
 Require reporting, duration, production image, migration and fresh provider
 proofs on that same image before any paused installation.
 
