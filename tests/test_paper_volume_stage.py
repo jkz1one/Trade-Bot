@@ -120,3 +120,86 @@ def test_copy_only(server, case):
     assert (s.src / m.CANDIDATE / 'candidate.json').read_bytes() == b'original'
     if case in ('fit', 'diff'):
         assert (s.vol / m.COPY / 'marker').read_text() == 'staged'
+
+
+@pytest.mark.parametrize('case', ['fit', 'different', 'busy', 'old', 'unit', 'guard', 'uncertain',
+                                  'wrong_bind', 'disabled', 'no_mount', 'changed', 'no_space'])
+def test_switch(tmp_path, monkeypatch, case):
+    switch = load('paper-volume-switch')
+    stage = switch.stage
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(switch.os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(switch.shutil, 'which', lambda name: '/usr/bin/chattr')
+    monkeypatch.setattr(switch, 'SYSTEM', tmp_path)
+    monkeypatch.setattr(switch.schema, 'CHECKOUT', tmp_path)
+    monkeypatch.setattr(switch.schema, 'private', Mock())
+    monkeypatch.setattr(switch.schema.provider.connected, 'private', Mock())
+    monkeypatch.setattr(switch.schema.provider, 'LOCK', tmp_path / 'provider.lock')
+    monkeypatch.setattr(switch.host, 'LOCK', tmp_path / 'offline.lock')
+    monkeypatch.setattr(stage, 'VOLUME', tmp_path / 'volume')
+    monkeypatch.setattr(stage, 'volume', lambda: case != 'no_mount')
+    monkeypatch.setattr(stage, 'DEVICE', SimpleNamespace(stat=lambda: SimpleNamespace(st_rdev=tmp_path.stat().st_dev)))
+    monkeypatch.setattr(switch.schema.provider.candidate, 'pinned_storage',
+                        lambda *_: {'status': 'SHORT' if case == 'no_space' else 'SCENARIO_FITS'})
+    src = tmp_path / 'evidence'
+    old = tmp_path / 'evidence.root-1223'
+    clone = stage.VOLUME / stage.COPY
+    src.mkdir()
+    clone.mkdir(parents=True)
+    for folder in (clone, src):
+        (folder / 'data').write_text('original')
+    monkeypatch.setattr(switch.host, 'EVIDENCE', src)
+    monkeypatch.setattr(switch.host, 'idle', Mock())
+    monkeypatch.setattr(stage, 'stopped', Mock(side_effect=ValueError if case == 'busy' else None))
+    if case == 'old':
+        old.mkdir()
+    if case == 'unit':
+        (tmp_path / switch.BIND).write_text('existing')
+
+    def compare(verify):
+        assert verify is True and src.is_dir() and not old.exists()
+        if case == 'different':
+            raise ValueError('COPY_DIFFERENCE')
+        if case == 'changed':
+            clone.rename(tmp_path / 'displaced')
+            clone.mkdir()
+
+    monkeypatch.setattr(stage, 'transfer', compare)
+    calls = []
+
+    def command(args):
+        calls.append(args[1])
+        if args[0] == 'chattr':
+            if case == 'guard' and args[1] == '+i':
+                raise ValueError('guard')
+            return ''
+        if args[1] == 'show':
+            return 'not-found' if args[3] == 'LoadState' else str(tmp_path / switch.BIND)
+        if args[1] == 'start':
+            assert not any(src.iterdir()) and '+i' in calls
+            if case == 'uncertain':
+                raise subprocess.TimeoutExpired(args, 30)
+            if case != 'wrong_bind':
+                # Stand in for a mount with the same device and inode as the clone.
+                src.rmdir()
+                src.symlink_to(clone)
+            monkeypatch.setattr(Path, 'is_mount', lambda path: path == src)
+        if args[1] == 'is-enabled':
+            return 'disabled' if case == 'disabled' else 'enabled'
+        return ''
+
+    monkeypatch.setattr(switch.host, 'command', command)
+    advance = Mock(return_value={'status': 'STARTED'})
+    monkeypatch.setattr(switch.schema, 'load', lambda name: SimpleNamespace(advance_offline=advance))
+    result = switch.switch()
+    assert result['status'] == ('STARTED' if case == 'fit' else 'BLOCKED'), result
+    assert advance.call_count == int(case == 'fit')
+    assert not result['live_enabled'] and not result['daily_paper_resumed']
+    if case in ('fit', 'uncertain', 'wrong_bind', 'disabled'):
+        assert (old / 'data').read_text() == 'original'
+        assert (tmp_path / switch.BIND).read_text() == switch.unit_text()
+    else:
+        assert (src / 'data').read_text() == 'original'
+        assert 'start' not in calls
+    if case == 'guard':
+        assert result['restored'] and not old.exists()

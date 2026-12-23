@@ -1,41 +1,36 @@
 # Current PAPER operator procedure
 
-## Increase usable storage before offline reporting
+## Switch the verified copy and advance offline
 
-The [December 22 recheck](PAPER_SCHEMA_PASSED_HOST_20261222.json) at 23:38
-New York confirmed a 434,159,616-byte shortfall on the root filesystem.
-Reporting never started. Preserve both cleanup claims, all receipts and
-the passed candidate. No more cleanup, unchanged probes or candidate reruns.
+The [December 23 host journal](PAPER_SCHEMA_CANDIDATE_20261222.md) confirms
+COPY_VERIFIED. The duplicate stopped at EXISTING_COPY. Do not repeat staging.
+The original remains authoritative until the switch succeeds.
 
-The operator attached a separate 60 GiB volume. Keep the Droplet size
-and existing disk. [Stage a copy](../scripts/paper-volume-stage.py) once
-under a temporary systemd service named paper-volume-1223. Use the pinned
-branch helper with argument `stage` from the installed checkout. Allow
-45 minutes per pass and 95 minutes overall. The service owns its temporary
-worktree. Never stop the timer, write fstab, remount or rename evidence
-during staging.
+Use the pinned [switch-offline helper](../scripts/paper-volume-switch.py)
+once in a transient paper-switch-1223 service from the installed checkout,
+with a detached helper worktree. Keep the timer, review hold, accounts,
+images and backups. No fstab changes. The helper checks the device, systemd
+mount file, space and inactive workers under the existing locks. It repeats
+only the read-only checksum comparison. It renames the original to
+`/var/lib/trade-bot-paper-soak.root-1223`, protects the empty underlying
+directory against writes and starts a persistent systemd bind mount.
+It checks the mounted inode and enablement before calling advance-offline
+in the same revision. Require 8 GiB including the 2 GiB reserve and
+24,576 available inodes. The existing handoff revalidates the image,
+three passed receipts, host resources and space before launch.
 
-- COPY_VERIFIED confirms a checksum comparison and capacity on the copy
-  only. The installed path still uses root. Keep both trees.
-- On a block, timeout or lost reply, inspect the unit and its PAPER_VOLUME
-  journal entry. Keep partial data. Do not repeat the copy or advance.
-- Before switching, verify the persistent source mount and separate
-  backup plan, recheck inactivity and compare the trees again under lock.
-  Retain the original as rollback. Never mount over data. Require a
-  reversible mapping at the original path that prevents writes to the
-  underlying disk if the volume disappears. Revalidate mounted identity,
-  receipts, host headroom and review hold before any offline handoff.
+Inspect PAPER_SWITCH in the unit journal if SSH disconnects. On an
+uncertain result do not repeat either action. Check the unit, mount
+identity and both trees before any repair. If the original was renamed,
+keep it intact. Before rollback, exclude pending services and workers,
+preserve any new volume writes separately, disable and stop only the new
+bind unit, verify an empty unmounted placeholder, remove its immutable
+flag and replace that empty directory with the retained original. Never
+restore stale evidence over newer work. Root remains short of space.
 
-## Only after confirmed cutover
-
-Use the pinned [advance-offline command](../scripts/paper-schema-candidate.py)
-from `c03f79830549385359f12c6ad4dcf4d82806f8d5` once. It has no cleanup
-action. It checks the prior receipts and absence of a follow claim,
-then measures the evidence filesystem. Require 8 GiB
-including the 2 GiB reserve and 24,576 available inodes. A fit triggers
-reverification of candidate uqox5ypm on 8c2890c, followed by another
-measurement. Only a continuing fit can start or schedule offline reporting
-and duration. Share the summary.
+After the workers stop, plan a separate volume snapshot and restore check
+before relying on new evidence for promotion. Keep the original until
+explicit retirement approval. No reboot test or snapshot is established.
 
 - BLOCKED at STORAGE requires reviewing actual filesystem growth and the
   new forecast. No repeated polls, reserve change or cleanup.

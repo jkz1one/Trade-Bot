@@ -1,5 +1,30 @@
 # December 22 • bounded candidate launch and reporting checks
 
+## December 23 • operator journal and storage handoff
+
+At 19:24:20 UTC, helper 1ba1b2f reported COPY_VERIFIED, COMPLETE,
+mount_unit_in_etc true, 26,782,916,608 source bytes, 42,433,564,672
+available bytes and SCENARIO_FITS. At 20:07:07 UTC a duplicate stopped
+at EXISTING_COPY. Both reported switched, live_enabled and daily_paper_resumed
+false. The operator found the service inactive. Rounded du results were
+25 GiB on root and 17 GiB on the volume. [rsync sparse mode](https://manpages.ubuntu.com/manpages/noble/man1/rsync.1.html)
+can omit physical allocation for zero runs. The checksum dry run governs
+content equality. Allocation counts alone cannot determine the cause.
+
+Use a [systemd bind mount](https://manpages.ubuntu.com/manpages/noble/man5/systemd.mount.5.html)
+bound to and ordered after the existing volume unit. An [immutable](https://manpages.ubuntu.com/manpages/noble/man1/chattr.1.html)
+empty directory blocks fallback writes if the mount disappears. The
+original remains a rollback copy, with no root capacity recovery. New
+writes on the volume require separate [backup coverage](https://docs.digitalocean.com/products/volumes/details/limits/).
+The operator procedure defines rollback and snapshot boundaries.
+
+The implementing engineer reviewed path and device identity, lock order,
+uncertain start handling and duplicate prevention. All 35 focused cases
+passed with warnings as errors, including 12 switch cases. Ruff and
+systemd-analyze verify passed with a fixture volume unit. Device, privileged
+mount, service and transfer operations were simulated. No host switch,
+reboot persistence, snapshot, or completed follow is established.
+
 ## December 23 • separate volume selected
 
 The operator supplied lsblk, df, findmnt, du and systemctl results. The

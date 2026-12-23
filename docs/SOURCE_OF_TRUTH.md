@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.354. December 23, 2026, New York. Acceptance still requires a
+Version 1.355. December 23, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -132,8 +132,9 @@ before advancing. Keep the 8 GiB threshold. Require the
 Model authentication and new qualification remain unverified.
 
 December 23 operator output confirms the separate 60 GiB ext4 volume,
-57 GiB available, and 25 GiB of evidence still on root. [Copy staging](PAPER_NEXT_SESSION.md)
-is next. Neither a switch nor volume backup coverage is established.
+with a [verified copy](PAPER_SCHEMA_CANDIDATE_20261222.md) and 42,433,564,672
+bytes still available. The original remains on root. [Switch and advance
+offline](PAPER_NEXT_SESSION.md) next. No cutover or backup coverage inferred.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 showed 10.94 GiB available and projected 4.94 GiB after planned growth,
