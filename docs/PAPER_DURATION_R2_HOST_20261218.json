@@ -1,0 +1,75 @@
+{
+  "source": "OPERATOR_SUPPLIED_FOLLOW_STATUS_SELECTED_FIELDS",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r2",
+  "version": "paper-follow-v1",
+  "helper_release": "91a6e575e78a5e3db0f2e835273619e537d9ebd7",
+  "candidate_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb",
+  "candidate_helper_release": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+  "candidate_artifact_selection": "PINNED_IMAGE",
+  "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+  "unit": "trade-bot-release-gate-txlcy3pb-r2.service",
+  "provider_session": null,
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "trading_ready": false,
+  "connected_health": "UNVERIFIED",
+  "paused_installation_only": true,
+  "enrollment_modified": false,
+  "status": "FAILED",
+  "stages": [
+    {"stage": "candidate", "status": "BOUNDED_CHECKS_PASSED"},
+    {
+      "stage": "reporting",
+      "status": "ENTRY_GATE_PASSED",
+      "execution": {
+        "status": "RECORDED",
+        "entry_fills": 2,
+        "exit_fills": 2,
+        "completed_round_trips": 2,
+        "carry_in_exits": 0
+      }
+    }
+  ],
+  "active_stage": "duration",
+  "offline_only": true,
+  "prior_reporting_sha256": "419149a49b8f4976f91969ae34ff9855d82efb7b55f846d4069ccd89048ffaab",
+  "controller_timeout_seconds": 33780,
+  "created_at": "2026-12-18T14:31:09.776396+00:00",
+  "updated_at": "2026-12-18T19:16:31.620813+00:00",
+  "reporting_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-4fzepdcv",
+  "duration_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-64zo93zh",
+  "error_class": "ValueError",
+  "reason": "CONTROLLER_FAILED",
+  "current": {
+    "status": "FAILED",
+    "reason": "SOAK_EXIT_OR_ASSERTION_FAILURE",
+    "planned_seconds": 21480,
+    "progress": {
+      "status": "FAILED",
+      "elapsed_seconds": 16645.769211580046,
+      "native_snapshot_calls": 9148,
+      "native_snapshot_failures": 0,
+      "native_snapshot_max_seconds": 0.5387819549068809,
+      "capture_attempts": 1663,
+      "peak_tree_rss_bytes": 1191657472,
+      "source_database_bytes": 217722880,
+      "report_copy_storage": "EVIDENCE_DIRECTORY",
+      "decision_coverage": null,
+      "execution": null,
+      "final_accounting": null,
+      "activity_evidence": null,
+      "fixture_entry_failure": null,
+      "dashboard_failure": {"http_status": 503, "reason": "STORED_EVIDENCE_UNAVAILABLE"},
+      "failure_class": "ValueError",
+      "failure": "SOAK_DASHBOARD_UNAVAILABLE"
+    },
+    "activity_input_check": {
+      "status": "ELIGIBLE_SYNTHETIC_SCHEDULE",
+      "scope": "SYNTHETIC_INPUT_SCHEDULE_ONLY",
+      "samples_checked": 12,
+      "failure_sample": null
+    }
+  }
+}

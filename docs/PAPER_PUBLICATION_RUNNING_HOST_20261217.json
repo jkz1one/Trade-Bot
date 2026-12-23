@@ -1,0 +1,116 @@
+{
+  "version": "paper-candidate-check-v1",
+  "status": "RUNNING",
+  "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "checkout": "/opt/trade-bot-dashboard",
+  "unit": "trade-bot-candidate-txlcy3pb.service",
+  "stages": [
+    {
+      "stage": "history-recovery",
+      "status": "RUNNING",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-o5urwb8_"
+    }
+  ],
+  "harness_release": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+  "runtime_checkout": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb/runtime",
+  "artifact_selection": "PINNED_IMAGE",
+  "storage_profile": "row-checkpoint-v1",
+  "controller_timeout_seconds": 9000,
+  "created_at": "2026-12-17T20:49:15.269218+00:00",
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+  "active_stage": "history-recovery",
+  "updated_at": "2026-12-17T20:49:17.297732+00:00",
+  "observed_at": "2026-12-17T21:27:42.812427+00:00",
+  "last_stage_result": {
+    "status": "RUNNING",
+    "restart_count": 0,
+    "history_progress": {
+      "status": "PREPARING",
+      "stage": "INGEST",
+      "planned_inputs": 2500,
+      "planned_snapshots": 10000,
+      "completed_inputs": 371,
+      "completed_snapshots": 1484,
+      "history_committed": false,
+      "elapsed_seconds": 86.99484575795941
+    },
+    "worker": {
+      "Status": "running",
+      "ExitCode": 0,
+      "OOMKilled": false
+    },
+    "workload": {
+      "status": "RUNNING",
+      "active_case": "PUT",
+      "financial_phase": "complete"
+    },
+    "active": {
+      "status": "RUNNING"
+    },
+    "financial": {
+      "status": "INTEGRATED_HISTORY_PASSED",
+      "orders": {
+        "FILLED": 12
+      },
+      "model_calls": 66,
+      "decision_slots": 72,
+      "completed_round_trips": 6,
+      "final_accounting": "VERIFIED_FLAT"
+    },
+    "cases": [
+      {
+        "right": "CALL",
+        "status": "LOCAL_CONTINUOUS_RECOVERY_PASSED",
+        "final_accounting": "VERIFIED_FLAT"
+      }
+    ],
+    "preparation": {
+      "seed_peak_rss_kib": 687132,
+      "migration_peak_rss_kib": 410568,
+      "sqlite_default_secure_delete": 1,
+      "sqlite_version": "3.40.1"
+    },
+    "lifetime_memory": {
+      "seed": {
+        "status": "NO_LIMIT_EVENT_RECORDED",
+        "peak_bytes": 1259618304,
+        "limit_bytes": 2147483648,
+        "headroom_target_met": true
+      },
+      "setup": {
+        "status": "NO_LIMIT_EVENT_RECORDED",
+        "peak_bytes": 1429970944,
+        "limit_bytes": 2147483648,
+        "headroom_target_met": true
+      },
+      "financial": {
+        "status": "NO_LIMIT_EVENT_RECORDED",
+        "peak_bytes": 1429970944,
+        "limit_bytes": 2147483648,
+        "headroom_target_met": true
+      },
+      "CALL": {
+        "status": "NO_LIMIT_EVENT_RECORDED",
+        "peak_bytes": 1477935104,
+        "limit_bytes": 2147483648,
+        "headroom_target_met": true
+      }
+    }
+  },
+  "storage_forecast": {
+    "observed_at": "2026-12-17T20:49:16.315301+00:00",
+    "stage": "history-recovery",
+    "status": "SCENARIO_FITS",
+    "available_bytes": 14807244800,
+    "available_inodes": 8278754,
+    "planned_growth_bytes": 6442450944,
+    "planned_inodes": 8192,
+    "projected_available_bytes": 8364793856,
+    "projected_available_inodes": 8270562,
+    "reserve_bytes": 2147483648,
+    "reserve_inodes": 16384
+  }
+}

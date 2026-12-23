@@ -1,0 +1,232 @@
+{
+  "date_new_york": "2026-12-18",
+  "scope": "OFFLINE_LOCAL_ONLY",
+  "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "helper_with_matching_file_bytes": "91a6e575e78a5e3db0f2e835273619e537d9ebd7",
+  "local_manifest_uses_placeholder_helper_and_image": true,
+  "helper_files": {
+    "scripts/paper-soak.py": "400d489dbcd6866f029ed1cc5b2749baecd6083bc239dcf1a34a37c95cfe2b1f",
+    "scripts/paper-soak-host.py": "817ef0642131ccdf2a056a2ca5bfc793510374859e5d86af774928b27dcfdf49",
+    "scripts/paper-soak-proof.py": "0102834dd7fee2df817e3bee2236010bf71de43212a01b1f3331efcce79b7ab3",
+    "scripts/paper-soak-harness.py": "c4db7370810bbf7628e149bb36e3d82036a662ddd7157603dcd4edd4bf89ddb5",
+    "scripts/paper-session-report.py": "2ad70320f0a40cc53a33f31b16868945584a2817b39cc351def6b9c08c10ec63",
+    "tests/soak_worker.py": "31c0c761ed2b0917e9b9b04c561634336a8502c62e3631f3b8f791ca90922294"
+  },
+  "effective_inputs_sha256": "7b7fc4e3db961e9b9edba2f4e531b9d492c424e5b2a4c4fa1f78353a25b3adcd",
+  "docker": false,
+  "systemd": false,
+  "target_qualification": false,
+  "timing_qualification": "LOCAL_FIXTURE_ONLY",
+  "app_or_strategy_changed": false,
+  "local_tests": {
+    "initial_new_cutoff_cases": "15 missing API failures, then 15 passed",
+    "initial_new_follow_cases": "17 missing API failures, then 17 passed",
+    "setup_failures": "Two 427-test selections each had 339 passes, 42 failures and 46 errors with the AnyIO pytest marker unavailable. Explicit plugin loading resolved all 88. One failed single-case import isolated the warning.",
+    "corrected_selection": "427 passed",
+    "follow_selection": "164 passed",
+    "extra_integration": "3 passed",
+    "counts_overlap": true,
+    "final_installed_selection": {
+      "tests": 1070,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "by_module": {
+        "tests.test_paper_soak": 63,
+        "tests.test_paper_soak_harness": 32,
+        "tests.test_paper_soak_host": 174,
+        "tests.test_paper_soak_promotion": 79,
+        "tests.test_paper_reporting_cutoff": 15,
+        "tests.test_paper_duration": 65,
+        "tests.test_paper_follow": 34,
+        "tests.test_paper_follow_host": 132,
+        "tests.test_paper_terminal_evidence": 37,
+        "tests.test_paper_runtime_artifact": 22,
+        "tests.test_paper_release_gate": 48,
+        "tests.test_paper_candidate_check": 136,
+        "tests.test_paper_resources": 13,
+        "tests.test_paper_storage": 30,
+        "tests.test_paper_recovery_check": 190
+      },
+      "report_sha256": "efb31fc563f2da57fa1cbd531a3875dfb3cd2af4fccc333051075e6947fb797d",
+      "seconds": 41.965
+    },
+    "git_rehearsal": "Old and new controller sources in detached worktrees. Existing candidate header and failure fields reconstructed. Simulated host checks and launch reply loss. One new dispatch, duplicate returned existing claim, original preserved, temporary worktree removed."
+  },
+  "launcher": {
+    "status": "PASSED",
+    "application_files": 349,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f",
+    "seconds": 390,
+    "seed_mib": 112,
+    "logical_cpus": 2,
+    "memory_limit_bytes": 2147483648,
+    "network": "ISOLATED",
+    "synthetic": true,
+    "live_enabled": false,
+    "provider_calls": false,
+    "model_service_calls": false,
+    "child_exit_code": 0,
+    "cgroup_memory": {
+      "status": "UNAVAILABLE"
+    },
+    "host_acceptance": "UNVERIFIED"
+  },
+  "progress": {
+    "elapsed_seconds": 390.16346860199974,
+    "first_current_report_seconds": 5.952799500999845,
+    "report_reads": 13,
+    "dashboard_reads": 13,
+    "capture_attempts": 39,
+    "native_snapshot_calls": 328,
+    "native_snapshot_failures": 0,
+    "native_snapshot_p99_seconds": 0.27351374099998793,
+    "native_headroom_target_met": true,
+    "peak_tree_rss_bytes": 965070848,
+    "children_reaped": true,
+    "activity_evidence": {
+      "status": "VERIFIED",
+      "profile": "same-owner-targets-v2",
+      "entry_slots": [
+        0,
+        1
+      ],
+      "running_report": {
+        "window_end": "2026-10-28T14:06:13.294469+00:00",
+        "published_at": "2026-10-28T14:06:12.716282+00:00",
+        "last_fill_at": "2026-10-28T14:05:34.341956+00:00",
+        "exit_margin_seconds": 55.658044
+      },
+      "completed_round_trips": 2,
+      "storage_profile": "row-checkpoint-v1",
+      "counts": {
+        "execution_portfolio_orders": 4,
+        "execution_model_calls": 2,
+        "execution_snapshots": 329,
+        "execution_events": 439,
+        "execution_mixed_runtime_inputs": 39,
+        "execution_option_runtime_slots": 8
+      },
+      "decision_coverage": {
+        "expected": 2,
+        "evaluated": 2,
+        "coverage_percent": 100.0,
+        "unmeasured_slots": [],
+        "target_met": true
+      }
+    },
+    "final_accounting": "VERIFIED_FLAT"
+  },
+  "stopped_report": {
+    "window_start": "2026-10-28T14:00:00+00:00",
+    "window_end": "2026-10-28T14:06:30.163479+00:00",
+    "account_total_fills": 4,
+    "run_execution": {
+      "status": "RECORDED",
+      "entry_fills": 2,
+      "exit_fills": 2,
+      "completed_round_trips": 2,
+      "carry_in_exits": 0
+    },
+    "collection": [
+      {
+        "status": "DELIVERED",
+        "attempts": 39,
+        "first_sequence": 1,
+        "last_sequence": 39
+      }
+    ],
+    "accepted_packet": {
+      "sequence": 39,
+      "accepted_at": "2026-10-28T14:06:24.550882+00:00",
+      "kind": [
+        "MARKET"
+      ],
+      "coverage_issues": [
+        "SCOPE_CURRENT_INPUT_UNAVAILABLE",
+        "SWING_ORIGINAL_SOURCES_UNAVAILABLE"
+      ]
+    },
+    "run_issues": []
+  },
+  "last_running_execution": {
+    "status": "RECORDED",
+    "entry_fills": 2,
+    "exit_fills": 2,
+    "completed_round_trips": 2,
+    "carry_in_exits": 0
+  },
+  "ledger": {
+    "orders": [
+      [
+        "BUY",
+        "2026-10-28T14:00:24.078802Z"
+      ],
+      [
+        "SELL",
+        "2026-10-28T14:00:44.111520Z"
+      ],
+      [
+        "BUY",
+        "2026-10-28T14:05:14.342377Z"
+      ],
+      [
+        "SELL",
+        "2026-10-28T14:05:34.341956Z"
+      ]
+    ],
+    "accepted": [
+      [
+        39,
+        "2026-10-28T14:06:24.550882+00:00"
+      ],
+      [
+        38,
+        "2026-10-28T14:06:14.372765+00:00"
+      ],
+      [
+        37,
+        "2026-10-28T14:06:04.581466+00:00"
+      ],
+      [
+        36,
+        "2026-10-28T14:05:54.309773+00:00"
+      ],
+      [
+        35,
+        "2026-10-28T14:05:44.480978+00:00"
+      ],
+      [
+        34,
+        "2026-10-28T14:05:34.278787+00:00"
+      ],
+      [
+        33,
+        "2026-10-28T14:05:24.822672+00:00"
+      ],
+      [
+        32,
+        "2026-10-28T14:05:14.279974+00:00"
+      ],
+      [
+        31,
+        "2026-10-28T14:05:04.403783+00:00"
+      ]
+    ],
+    "files_unchanged": 29
+  },
+  "fresh_process": {
+    "status": "TERMINAL_TIMING_VERIFIED",
+    "source_modified": false,
+    "receipt_sha256": "f3f0ec78bd3a4fdd8bf9cad91e593168ebcb8e8da6926a66f9aeb69a7c158efb",
+    "matched_worker_activity": true
+  },
+  "output_sha256": {
+    "summary.json": "405677c510dfccce07841725f37538db4de3451a533f9c8281c9af5dfdf0b82c",
+    "report.json": "b2afb5d7ddd8013ac9ca808b464027f0c677de8fa5164a9faaeb0db98a7081c4",
+    "progress.json": "3fcc701b3e59b668c5568d9942eb9de5a4a9fe79d6bbb88b00936d0cf465c3af",
+    "latest-report.json": "3881d27cb4391900df56a087e400d938b3d322fd31859c330eab5de27b583689",
+    "terminal.json": "f3f0ec78bd3a4fdd8bf9cad91e593168ebcb8e8da6926a66f9aeb69a7c158efb"
+  }
+}

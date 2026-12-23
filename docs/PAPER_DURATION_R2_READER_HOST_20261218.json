@@ -1,0 +1,61 @@
+{
+  "source": "OPERATOR_SUPPLIED_DIAGNOSTIC",
+  "helper_release": "27bc7252e5ca399802e3c2c447943d0bc6880e14",
+  "result": {
+    "scope": "STOPPED_SYNTHETIC_DIAGNOSIS_ONLY",
+    "qualified": false,
+    "retained": {
+      "exit_code": 1,
+      "oom_killed": false,
+      "restart_count": 0,
+      "memory_pressure": {
+        "status": "NO_LIMIT_EVENT_RECORDED",
+        "scope": "container lifetime; not failure-phase attribution",
+        "limit_bytes": 2147483648,
+        "peak_bytes": 1241419776,
+        "peak_headroom_bytes": 906063872,
+        "minimum_headroom_percent": 20,
+        "headroom_target_met": true,
+        "events": {"max": 0, "oom": 0, "oom_kill": 0},
+        "failure_causality": "UNDETERMINED"
+      },
+      "worker_io": {"rbytes": 1077248, "wbytes": 32859594752, "rios": 55, "wios": 597624},
+      "worker_cpu": {"usage_usec": 10255680091, "nr_periods": 144019,
+                     "nr_throttled": 134, "throttled_usec": 146084},
+      "errors": [
+        {"phase": "OBSERVATION", "evidence_available": true, "frames": [], "error_class": "ValueError"}
+      ],
+      "last_report": {
+        "source": "latest-report.json",
+        "status": "RECORDED",
+        "window_end": "2026-10-28T18:36:55.517371+00:00",
+        "cycle_count": 56,
+        "decision_count": 56,
+        "execution": {"entry_fills": 5, "exit_fills": 5, "completed_round_trips": 5, "carry_in_exits": 0},
+        "sequence": 1659
+      },
+      "incident_check": "STORED_EVENTS_READ",
+      "recent_publication_failures": [],
+      "dashboard_reads": 545,
+      "report_reads": 545,
+      "elapsed_seconds": 16645.769211580046
+    },
+    "copy": {"database_bytes": 19443712},
+    "display": {
+      "clock": "RETAINED_SYNTHETIC_PUBLICATION",
+      "published_at": "2026-10-28T18:37:29.335888+00:00",
+      "terminal": true,
+      "checkpoint": {"owner_revision": 9550, "runtime_generation": 2, "feed_sequence": 1663},
+      "read_limit_seconds": 2,
+      "response_limit_bytes": 1048576,
+      "reads": [
+        {"reader": "default_first", "seconds": 0.700542, "cpu_seconds": 0.700254, "status": "VERIFIED",
+         "response_bytes": 205366, "positions": 0, "fill_count": 10},
+        {"reader": "default_repeat", "seconds": 0.744484, "cpu_seconds": 0.744259, "status": "VERIFIED",
+         "response_bytes": 205366, "positions": 0, "fill_count": 10},
+        {"reader": "accounting", "seconds": 0.383669, "cpu_seconds": 0.383333, "status": "VERIFIED",
+         "response_bytes": 365, "positions": 0, "fill_count": 10}
+      ]
+    }
+  }
+}

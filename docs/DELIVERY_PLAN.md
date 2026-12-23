@@ -1,0 +1,553 @@
+# Trade-Bot delivery plan
+
+Approved delivery plan: December 5 New York, 2026. The user explicitly committed
+to this path and requested that it change only when a more efficient, logical path
+is supported by new evidence. This is the authoritative work order; dated reviews
+are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
+current host procedure.
+
+## Current work on December 22 • reporting capacity and offline duration
+
+The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
+fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
+the [second follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting.
+The duration worker stopped after 16,645.769 of 21,480 seconds with HTTP
+503 and `STORED_EVIDENCE_UNAVAILABLE`. The [retained read](PAPER_DURATION_R2_READER_HOST_20261218.json)
+verifies five prior round trips and a later flat display. CPU and memory
+counters describe the container as a whole. No terminal promotion.
+
+Two [controlled comparisons](PAPER_READER_CONTENTION_20261218.md)
+reproduced the error locally under shared Python load and preserved
+verified responses under separate-process load. The revised activity
+fixture separates both authenticated reads and financial reporting from
+the owner. The [server comparison](PAPER_READER_CONTENTION_HOST_20261218.json)
+met the decision criterion on the original terminal display. Both
+continuous shared loads failed the stored read. Both split controls
+verified in under 0.8 seconds. The original exception remains unknown.
+
+The [R3 controller](PAPER_READER_FOLLOW_20261218.md) ran after the
+[scheduled delay](PAPER_READER_R3_SCHEDULED_HOST_20261218.json).
+[December 19 results](PAPER_DURATION_R3_HOST_20261219.json) show verified
+reporting and a complete duration workload. The worker recorded all 72
+decisions and six flat round trips. The independent verifier failed.
+The [stopped diagnosis](PAPER_DURATION_R3_VERIFIER_HOST_20261220.json)
+confirms one failed flat-accounting assertion. The terminal digest and
+three file hashes matched. Preserve the worker,
+verifier, logs and all earlier attempts. The [accounting check](PAPER_STOPPED_ACCOUNTING_HOST_20261220.json)
+reproduced the failure. All 12 approval replays finished. SQLite
+interrupted a later model-cost lookup. The warm diagnostic showed
+zero open positions and 12 fills. It cannot qualify duration.
+The [revised stopped verifier](PAPER_COST_AUDIT_20261220.md) has now
+[verified R3 duration](PAPER_COST_AUDIT_HOST_20261220.json) on the original
+image. All 66 charges matched. The account read took 0.655416 seconds.
+Retain this separate proof and the original failed controller.
+
+The [December 21 host result](PAPER_OFFLINE_RELEASE_HOST_20261221.json)
+confirms all three [offline release checks](PAPER_OFFLINE_RELEASE_20261220.md).
+The stopped duration matched. Production image verification passed.
+The migration rehearsal and independent audit passed on a disposable
+copy of the original read-only PAPER owner. These results remain evidence
+for the original runtime only.
+
+The [local review](PAPER_ACCESS_REVIEW_20261221.md) returned
+[matching observations](PAPER_ACCESS_REVIEW_HOST_20261221.json).
+The operator reports sole access and probable SSH keys. Historical
+password reuse remains unknown. Address any suspected unexpected access
+or ongoing reuse before proceeding. The [host receipt](PAPER_PROVIDER_R3_SCHEDULED_HOST_20261221.json)
+confirms a single [provider check](PAPER_PROVIDER_R3_20261221.md) scheduled
+with ce1a0bc for December 21 at 10:05 a.m. Eastern. The operator requested
+[advance backup and installation preparation](PAPER_R3_INSTALL_20261221.md).
+The operator confirmed a private five-file backup and verified its
+bytes and integrity. The reservation ran. At catalog validation,
+the [saved provider result](PAPER_SCHEMA_HOST_20261221.json) shows
+`SchemaContractChanged` and zero completed market reads. The installation
+window never opened. Keep the backup and the blocked gate intact.
+The review hold stays in place, daily PAPER stays paused and LIVE stays off.
+
+The [reader repair](PAPER_SCHEMA_20261221.md) changes application bytes.
+The [operator's saved-schema replay](PAPER_SCHEMA_REPLAY_HOST_20261221.json)
+passed at 15:11 New York on 8c2890c and image 592e1c417cbb. Keep this image.
+The 8 GiB history/recovery forecast was short by 116,879,360 bytes.
+Keep that stage blocked until its full forecast passes. The
+[short provider diagnostic](PAPER_SCHEMA_PROVIDER_20261221.md) has its own
+3 GiB forecast. The [15:56 request](PAPER_SCHEMA_WINDOW_HOST_20261221.json)
+missed the cutoff and made no provider call. The deficit for the longer
+run grew to 140,095,488 bytes. The [December 22 result](PAPER_MAPPING_HOST_20261222.json)
+supersedes the timer instructions. After two usable samples, the third
+option read returned `NATIVE_MAPPING_REJECTED` with `ValueError`.
+The [replay](PAPER_MAPPING_20261222.md) found a future option timestamp
+at both receipt and check. Keep the rejection and the strict receipt
+rule. Two of four sample 3 options were ahead by up to 411 ms, without
+evidence of a local step during the reads. No application change is
+justified. Do not repeat this provider attempt. The longer run then lacked
+222,875,648 bytes. One eligible build cache record was estimated at
+437,600,000 bytes. The approved single-record request on ff6059f
+returned STILL_PRESENT. The deficit rose to 223,248,384 bytes. No
+candidate started. Preserve that claim. The [inspection](PAPER_MAPPING_HOST_20261222.json)
+on b5c963d found four dependent records. The five together have an
+estimated 444,883,310 bytes against a 223,420,416-byte deficit.
+The [2ba6ebf launch result](PAPER_MAPPING_HOST_20261222.json) confirms
+no matching records remained. The measured 352,628,736-byte increase
+covered the actual 223,637,504-byte gap. [Candidate uqox5ypm](PAPER_SCHEMA_PASSED_HOST_20261222.json)
+passed all three bounded stages. Preserve the receipts and use the same
+image. [The single reporting cleanup](PAPER_SCHEMA_CANDIDATE_20261222.md)
+stopped with seven records remaining. Do not retry it. The immediate
+measurement was 431,542,272 bytes short of 8 GiB. The [23:38 recheck](PAPER_SCHEMA_PASSED_HOST_20261222.json)
+confirmed a 434,159,616-byte deficit on the root filesystem. Stop cache
+work and unchanged probes. [Expand evidence capacity](PAPER_SCHEMA_CANDIDATE_20261222.md)
+after the operator selects a hosting option. Preserve the review hold,
+image and passed stages. Verify the actual filesystem and [advance offline](PAPER_NEXT_SESSION.md)
+only on a fit through reporting and duration with both independent reader checks.
+Require reporting, duration, production image, migration and fresh provider
+proofs on that same image before any paused installation.
+
+### Prior sequence through the failed follow
+
+Acceptance remains a complete session with reconciled trades, adequate operating
+margin and demonstrated recovery from expected failures. Feature additions and
+strategy tuning remain frozen. The previous `d2bbcb7` duration failure remains
+failed; its six recorded round trips did not qualify elapsed duration or stopped
+accounting. [Retained result](PAPER_DURATION_FAILURE_HOST_20261215.json).
+
+The [first attempt](PAPER_COMBINED_HOST_20261216.json) on `0126433` completed
+the accelerated financial workload, then the parent failed to import
+`soak_memory`. The server log confirmed that failure. The
+[pinned retry](PAPER_RECOVERY_MEMORY_HOST_20261216.json) with harness `898963b`
+reached verified flat accounting and recorded peak memory. The checker then
+failed to find `/workload/paper-soak-host.py` before either recovery case.
+The independent margin failure was 11.21% headroom against 20% required.
+Preserve `trade-bot-candidate-wo6jkjco`, `trade-bot-recovery-check-8jhxpi2p`,
+`trade-bot-candidate-fslrvcy6` and `trade-bot-recovery-check-t62go52u`.
+
+The [third host attempt](PAPER_PREPARATION_HOST_20261217.json) used
+[harness](PAPER_RECOVERY_MEMORY_20261216.md) `d5c1181` with runtime
+`0126433ae39f4e960718caf771af5f3d63afe969` and image
+`sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec`.
+It stopped at the 20% margin check before trading, with 15.68% headroom.
+Preserve `trade-bot-candidate-7g8es9kl` and `trade-bot-recovery-check-_6xuy8vn`.
+The [matched offline check](PAPER_PREPARATION_20261217.md) supports separating
+seeding from stopped migration. It cannot qualify the target.
+Keep one cumulative cgroup peak, the 1,200-second aggregate financial budget,
+2 CPU/2 GiB and the full workload. No unchanged retry or duration launch.
+[Storage preflight](PAPER_STORAGE_20261217.md) checks the remaining bounded
+work before each stage. Do not count any cleanup savings. The
+[local lifecycle](PAPER_PREPARATION_20261217.md#full-size-offline-follow-up-failed)
+missed read and entry margins and preserved an uncertain reservation across
+restart. Retain those failures alongside the earlier successful local case.
+The [fourth host attempt](PAPER_SPLIT_RECOVERY_HOST_20261217.json) confirms
+the same image on harness `65cebcf`. The financial fixture completed six
+round trips with verified flat accounting. Peak headroom was 30.91% through
+the stop. CALL failed with `UNEXPECTED_LIFECYCLE_PROCESS_EXIT`. Preserve
+`trade-bot-candidate-7ujqcjsv` and `trade-bot-recovery-check-evm004a1`.
+The [trade child](PAPER_CALL_PUBLICATION_HOST_20261217.json) exited 1 on
+the first live report. A [controlled delay](PAPER_CALL_PUBLICATION_20261217.md)
+reproduced the prepared display race. Keep the original runtime and image.
+The revised diagnostic requires a verified first current report before 30
+seconds and rejects any stopped replacement. With harness `4555787`,
+[both full local recovery cases](PAPER_CALL_PUBLICATION_20261217.md#full-continuous-recovery)
+passed once with verified flat accounting. These isolated runs cannot
+qualify the image, host margin or concurrent reporting.
+
+The [fifth host run](PAPER_PUBLICATION_PASSED_HOST_20261217.json)
+passed all three bounded stages on the requested image. The earlier
+[PUT preparation observation](PAPER_PUBLICATION_RUNNING_HOST_20261217.json)
+is superseded by this stopped result. Reader `e702795` rechecked history,
+both recoveries, single entry and the three repeat trials. Preserve
+`trade-bot-candidate-txlcy3pb`, all linked receipts and earlier failures.
+Do not rebuild or replay this candidate.
+
+The first follow attempted two scheduled slots in 335 seconds using
+the same runtime and image. Preserve the [narrow cutoff margin](PAPER_ENTRY_MARGINS_20261217.md)
+as a diagnostic comparison. Only a verified reporting pass may lead
+to duration with the identical reporting harness. The [storage forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json)
+fit at the time of the check. Recheck capacity before each handoff.
+The [operator observation](PAPER_UPGRADE_WINDOW_HOST_20261217.json) placed
+an Ubuntu upgrade inside the intended uninterrupted window. The subsequent
+[prelaunch check](PAPER_CONFIGDRIVE_HOST_20261217.json) stopped before
+reservation or activation. The [authentication review](PAPER_CONFIGDRIVE_AUTH_HOST_20261218.json)
+supports resuming isolated offline qualification. The [December 18 launch](PAPER_OFFLINE_FOLLOW_START_HOST_20261218.json)
+confirms STARTED with no delay. That reservation failed in reporting. Keep OS maintenance and the daily
+scheduler unchanged. Preserve the bounded run and failed reservation.
+The [offline controller](PAPER_OFFLINE_FOLLOW_20261217.md#avoiding-an-upgrade-during-qualification) at `7d618dd`
+keeps those two workloads together without scheduling a provider or
+starting a release gate. It is fixture verified. After a fresh host
+verification of both, reuse the stopped duration for the separate
+production-image, copied-account migration and authentic-input gates.
+
+Require all combined operating-margin checks, at least 20% cgroup memory headroom
+with no max/OOM events, both CALL/PUT recovery cases, single entry and repeated
+entry on that same image. The controller must stop at the first failure. Only then
+proceed through reporting, uninterrupted 21,480-second duration, copied-account
+migration and authentic-provider gates. Strategy/provider qualification stays
+separate from synthetic lifecycle proof. Preserve the original account, enrollment,
+$1,000 PAPER bankroll, $1 daily/$5 total AI budgets, timer, review hold and deployment.
+Qualification does not authorize deployment, daily PAPER resumption or LIVE.
+
+The agreed execution order within the milestones below remains in force.
+
+1. Close the interruption. The host verified effective configuration and signal
+   handling with the disposable probe. The follow controller rechecked all three
+   bounded stages. Preserve that evidence under the original runtime and image.
+2. Review the complete path for completion/accounting defects: startup, inputs,
+   decisions, execution, reporting, recovery and shutdown. Maintain focused
+   reproductions for known failures; a broad audit without a concrete finding is
+   not a reason to delay a representative run.
+3. Exercise the whole session's functional boundaries quickly, including repeated
+   trades, retained history, unknown acceptance, cutoff and cold reconciliation.
+   Accelerated checks prove logic, not sustained resource or operational behavior.
+4. Freeze one image/configuration and complete its declared duration through the
+   existing gates. Automatically retain phase/evidence paths and first failure.
+   Reuse matching successful evidence; never transfer a pass to changed bytes.
+5. Complete authentic-provider release checks, then the separately controlled
+   connected PAPER handoff. Record decisions, trades, costs, legitimate HOLDs and
+   failures before tuning. Live funding/orders remain a later user decision.
+
+Completion means the declared session finishes without manual repair, all decision
+slots are accounted for, trade records reconcile, and no unresolved order is
+hidden by shutdown. Controlled lifecycle fixtures require their planned trades;
+authentic sessions may legitimately HOLD. If a failure survives its targeted
+repair, stop qualification and reassess that design. Rebuilding unchanged code,
+extending timeouts without evidence, or counting partial passes as completion is
+not progress against this acceptance result. This consolidates the user's current
+direction into this work order; it does not create a separate SOP or waive gates.
+
+The older `fd36022` image passed [bounded recovery/entry checks](PAPER_ENTRY_HISTORY_HOST_20261207.json)
+and the [reporting check](PAPER_REPORTING_HOST_20261207.json). Its subsequent
+[duration failed](PAPER_DURATION_FAILURE_HOST_20261209.json) after 65 minutes:
+one completed round trip, then missing scheduled activity. The release controller
+stopped at that prerequisite; production-image, migration and authentic-provider
+checks did not run. Daily PAPER remains paused.
+
+The [December 9 repair](PAPER_DURATION_REPAIR_20261209.md) records the new reason
+for fresh qualification: flat synthetic history removed later setups, and a
+whole-session reproduction exposed a stock-source exception at the entry cutoff.
+The repaired path preserves native admission and risk rules. It also corrects
+CPU-dependent duration labeling and checks the fixture's later scheduled inputs
+before a measured run. [Installed validation](PAPER_DURATION_REPAIR_VALIDATION_20261209.json)
+distinguishes the accelerated functional session from actual continuous elapsed
+workload and host proof.
+
+That December 9 application change required a new immutable image and fresh step 2
+host qualification. The subsequent `d2bbcb7` image passed bounded and short
+activity checks but [failed duration](PAPER_DURATION_FAILURE_HOST_20261215.json).
+The publisher and cold-reader repair on `0126433` now has its own bounded
+pass. It still needs reporting and duration before a
+[release-gate attempt](PAPER_RELEASE_GATES_20261207.md).
+Retain older passes under their original identity; never transfer them to new
+application bytes. Do not retry the failed duration or release controller unchanged.
+This is a targeted correction within the approved sequence, not a new work order.
+No original account, enrollment, model budget, timer or review hold is changed.
+
+The earlier failed [supplied host preflight](PAPER_PREFLIGHT_HOST_20261207.json) is the
+`2f4f620` preflight: current window, catalog and input checks passed; full history
+committed in 632.79 seconds; CALL then failed with an inner `TimeoutError` after
+193.45 trading seconds. This is before the 720-second outer trading deadline.
+The supplied traceback identifies `REPORT_SOURCE_COPY_DEADLINE` in the test
+observer. The [correction](PAPER_LIVE_REPORTING_20261207.md) uses the production
+published view for live reporting and retains a mandatory full audit after
+shutdown. Installed regression checks pass. The single loaded local CALL completed
+two round trips and 21 live reads, then timed out during the third native acceptance
+with 1.06 seconds remaining at spawn. Its full stopped report and cold integrity
+check are retained, but neither makes the failed lifecycle pass. Original entry
+deadlines remain. Preserve its image and evidence, the original account, timer and
+review hold. LIVE remains disabled.
+
+Implementation progress: [runtime packet storage](PAPER_PACKET_HISTORY_20261205.md)
+completes the first lossless receipt/payload separation in step 1A. Native readers,
+exports and reports support it; every historical byte remains under the full
+restore checks. The finite local comparison reduces duplicated scan cost but does
+not complete bounded working state or qualify a host trading deadline. Step 1B's
+DEGEN read path now has a [bounded native input check](PAPER_INPUT_READINESS_20261206.md)
+with retained attempts, original clocks and explicit failure stages. The December 7
+operator status reports its first `INPUTS_OBSERVED`; the individual sample reports
+have not been supplied, and sustained freshness remains unverified. The ordered
+milestones and completion criteria below are unchanged.
+
+The earlier [December 7 preflight](PAPER_PREFLIGHT_20261207.md) provided an operator
+handoff: one production image, a current calendar/catalog/input check first, then
+the explicit checkpoint profile through both loaded recovery cases. It stops at
+the first unavailable prerequisite. Its 245 installed-code checks pass; this is
+not connected acceptance. The subsequent host run failed despite matching
+application bytes and runtime pins. That failure takes precedence over the local
+passes when judging server readiness. The reporting and entry-history repairs now
+pass both loaded local cases and all three bounded host stages. Continue with
+duration and release mechanisms. The daily controller and older duration harness
+now use published live reads with a full audit after shutdown. Their newer
+scripts/fixtures require an explicitly bound, validated harness in later host
+qualification; the current retained candidate does not exercise these edits.
+A dependable loop remains the priority over tuning.
+
+The [row-checkpoint write protocol](PAPER_ROW_CHECKPOINT_20261207.md) now removes
+repeated full-journal scans from a continuously verified writer after explicit
+stopped migration on copies. Full open/recovery verification and every native
+financial row remain. The initial installed 497-check regression and finite
+comparison pass; the final reporting revision passes 180 affected installed checks (one privilege-dependent
+skip). Loaded local CALL and PUT now each complete three round trips, both forced
+crash recoveries, exact final accounting and a full cold restore verification
+with 2,500 native inputs per table and 10,000 added flat snapshots. These are
+installed-package/two-CPU results on local tmpfs, not Docker/host-disk evidence.
+This closes the write-fence implementation portion of 1A, not order-history capacity or host
+qualification. Financial reducers still consume retained trade history. No
+release gate, deadline or operator boundary changes.
+
+## Outcome
+
+Deliver a small, dependable PAPER release that produces usable trade records for
+evaluation and tuning, followed by a closely monitored live research pilot funded
+with approximately $200. Broader production follows only after separate operational
+and economic acceptance. This plan authorizes engineering work, not live funding,
+order execution or activation.
+
+The first PAPER release qualifies one existing strategy and a small declared
+universe through the complete execution loop. Select the existing strategy using
+authentic input coverage and implementation readiness; record the choice and
+configuration before evaluation. Completing every strategy family or polishing
+the dashboard is not a prerequisite. Reuse the existing journal and reporting
+system, retaining the operator information needed to understand and halt trading.
+Do not silently change the original account's enrollment to obtain this scope.
+
+Original fresh provider data, eligible decisions, deterministic admission,
+durable simulated execution, independent protection and accurate accounting and
+recovery remain mandatory. A legitimate HOLD day is allowed. Connected operation,
+trading lifecycle correctness and strategy economics are distinct outcomes.
+
+## Ordered work
+
+| Order | Deliverable | Completion evidence |
+| --- | --- | --- |
+| 1A — immediate | Bound financial-history work | Explicit active-state/history consumer map, versioned checkpoint/migration design and preserved tamper/rollback/accounting semantics. Keep current integrity checks until replacement equivalence is demonstrated on copies. The telemetry split and read-only screening do not remove these scans. Do not add another cache or increase active deadlines. |
+| 1B — alongside 1A | Establish real-data feasibility early | Short, bounded checks of authentic required inputs, original timestamps, identity and read latency for the proposed first strategy/universe. Resolve SDK/protocol or entitlement blockers before expensive qualification. Continue independent offline work while host-only evidence is pending. Fixtures cannot establish connected feasibility; early checks do not replace sustained freshness acceptance. |
+| 2 | Qualify the loaded trading lifecycle | Repeated original-deadline entries, protective exits and uncertain-order recovery on one owner at representative retained history, with concurrent publication/reporting. Verify no duplicate submits or financial effects across restarts. Record supported capacity, elapsed time and failures on the exact immutable artifact before another long host run. |
+| 3 | Complete release gates and PAPER handoff | Implement the currently refused duration/full-release gates using matching artifact/configuration/workload receipts and terminal verification. Duration tests accumulation and repeated activity. Complete verified backup/migration/install and essential operator-state checks before reviewed PAPER resume. Preserve the original account and unresolved outcomes; do not rebuild between qualification and promotion. |
+| 4 | Operate one strategy in connected PAPER | Demonstrate authentic fresh inputs, legitimate decisions, simulated entries/fills/exits, reconciled cash/positions/costs, restart recovery and a complete journal. Meet the connected acceptance conditions below. Running services alone are not completion. |
+| 5 | Evaluate and tune reproducibly | Freeze strategy/configuration versions, retain every attempted version and evaluate net outcomes with complete denominators. Make one justified change at a time and evaluate on subsequent untouched data. Use a separate approximately $200 PAPER configuration to test the intended pilot's sizing and costs while preserving the original $1,000 account. |
+| 6 — later, explicitly activated | Closely monitored approximately $200 live research pilot | Verify the actual broker execution path, account permissions, order/recovery behavior, explicit per-trade/day/total loss caps, independent alerts and tested halt/reconciliation. Match the reviewed PAPER configuration and record real versus simulated execution. Funding is not a per-trade loss allowance; live activation remains a separate user decision. |
+| 7 — separate decision | Broader production | Credible held-out economics after all costs, acceptable drawdown and sustained operational evidence, followed by a reviewed production/scale decision. Neither a PAPER pass nor a small live pilot proves profitability or authorizes automatic scaling. |
+
+Steps 1A and 1B proceed alongside each other; later dependent steps do not skip
+their prerequisites. R3 duration, image and copied migration passed on the host.
+Provider evidence and paused installation remain pending. Full connected-release acceptance
+still requires the conditions below. Each additional
+strategy requires its own input, lifecycle and economic evidence.
+
+## Required trade and decision record
+
+Use the existing journal/reporting path to preserve original inputs and timestamps,
+source identity, strategy/configuration version, decision rationale and risk checks;
+intended orders versus simulated fills, execution assumptions, position changes,
+exit reasons and reconciled cash; and net P&L, drawdown, transaction and model costs.
+Report data/host costs separately where allocated. Retain HOLDs, rejections, missing
+inputs, missed slots, failures and unresolved outcomes so apparent performance
+cannot hide gaps. Live evaluation must additionally retain actual broker receipts
+and execution differences. Do not replace missing evidence with invented fills.
+
+Keep lifecycle proof and economic evaluation separate. Freeze development,
+validation and untouched evaluation periods/configurations before comparison.
+Do not tune against the same evaluation period repeatedly or require trades when
+the strategy correctly stays in cash. An unaffordable contract remains ineligible;
+the $200 cohort must not be topped up silently to manufacture an eligible trade.
+
+The [December 20 research suggestions](https://x.com/rvaniaaaa/status/2134757615788052847)
+include [PyBroker walk-forward analysis](https://www.pybroker.com/en/latest/notebooks/6.%20Training%20a%20Model.html).
+For the later economic review, consider its chronological train/test
+windows with a gap covering the prediction horizon. Keep the final
+sessions untouched. Replay original SPY and QQQ option quotes and costs
+using our own execution assumptions. Count skipped trades and HOLDs.
+This is a research reference only. No dependency or trading change.
+
+### December 21 research references for later evaluation
+
+The strategy freeze stays in place. Keep the original strategy as the
+baseline and use the existing decision records for later comparisons.
+
+- [Roan's post](https://x.com/RohOnChain/status/2134718401088295204)
+  links to a [research workflow](https://www.teapawt.org/RohOnChain/article/2131731044215013816).
+  Keep a trial log with the predeclared rule, dataset and time split,
+  available inputs at decision time, code and configuration identity,
+  costs, outcomes and every failed or discarded variation. Include the
+  number tried when evaluating the winner. [Harvey, Liu and Zhu](https://www.nber.org/papers/w20592)
+  explain why repeated selection changes the evidence required. No universal
+  cutoff is assumed for intraday options.
+- [Davidd Tech's indicator post](https://x.com/DaviddDotTech/status/2134585851741151353)
+  raises a testable question. Does adding a single feature improve net
+  results under the same SPY/QQQ quotes, eligible contracts, sizing and
+  fill assumptions? Compare each proposed change with the frozen baseline.
+  Count lost coverage and drawdown as well as returns. The operator has
+  now supplied all eight pages, summarized below. [Novy-Marx](https://www.nber.org/papers/w21329) examines
+  the selection bias in combining many candidate signals.
+- The [xv0idde link](https://x.com/xv0idde/status/2134699960352305324)
+  could not be matched conclusively to the [public author feed](https://www.sotwe.com/xv0idde).
+  The related trading-desk example suggests a useful reporting check.
+  Group blocked proposals by the actual deterministic veto reason,
+  separate them from strategy HOLDs and missing observations, and show
+  each count against all decision slots. A veto has no realized P&L.
+  Do not credit hypothetical avoided losses or infer execution quality
+  from claimed wallet returns.
+
+#### Operator-supplied slides • December 21
+
+The 18 uploads contain 17 distinct pages. The trading-desk set repeats
+page 7 and omits page 8. Treat the illustrated rules as hypotheses.
+None of the quoted performance figures establishes an edge for DEGEN.
+
+**Use now.** Separate research from deterministic risk and execution.
+Retain rejected, missed and failed attempts with the same attention as
+successes. The [R3 handoff](PAPER_PROVIDER_R3_20261221.md) consumes a
+reservation before calling the release helper and preserves uncertain
+outcomes without blind retries. A scheduled check, a usable quote, a
+valid decision, a veto and a simulated fill each require distinct evidence.
+
+**Test later.** The [existing strategy](../app/options/degen.py) already
+uses the opening range, VWAP, volume and completed five- and fifteen-minute
+structure. Start with separate ADX and band-width labels on saved
+underlying bars. Compare trend continuation, pullback and failed-break
+reversal separately. Measure missing labels and the performance of the
+unchanged strategy on both sides of each proposed filter before testing
+a veto. Preserve the baseline, stop rules and original slot denominator.
+
+| Idea from the slides | Possible offline comparison |
+| --- | --- |
+| ADX from DMI(14,14) | Label trend strength above 25. Record the smoothing seed and unavailable warmup bars. A directionless strength measure may affect reversal and continuation differently. |
+| Bollinger width (20,2) | Compare normalized width with its own 20-bar mean. Above average and increasing are distinct conditions. With complete windows and a session reset, the first comparison requires 39 five-minute bars, at 12:45 p.m. ET after a 9:30 open. Preserve the missing morning observations. |
+| McGinley Dynamic (14) | Compare price side plus slope alignment with an EMA control on the same data. Retain mixed cases. |
+| Supertrend (10,3) | Test whether direction agreement adds information beyond the current gates. Shared price inputs can duplicate existing confirmation. |
+| RSI (14) | Compare momentum above and below 50 as labels only. No universal reversal or exit at 70 or 30. |
+| ATR (14) | Record underlying volatility. Reject direct use of a 1.5 ATR stock-price distance or a crypto sizing formula as option loss limits. Preserve contract affordability, premium, multiplier, spread and expiry constraints. |
+| Donchian exit (20) | Exclude the signal bar from the prior 20 extremes. A 100-minute lookback could be slow for same-day options. Existing protection and forced exits remain authoritative. |
+
+For each trial, record the hypothesis, rules, version, all failed variants
+and original quotes and timestamps. Compare net results, trade count,
+HOLDs, vetoes, missing slots, drawdown and spread or slippage sensitivity
+on later untouched dates. Use realistic option bid and ask prices, fees
+and model costs. If tested, use two consecutive regime labels only for
+research. Never delay protection. Check stress coverage for price gaps,
+stale feeds, duplicate requests, missed exits, API timeouts, time-zone
+mistakes and partial fills. Whole-fill simulations cannot prove recovery
+of a real partial fill.
+
+**Discard as defaults.** No autonomous strategy promotion, round-the-clock
+execution, nightly self-editing, universal statistical cutoff, automatic
+four-week graduation or fixed live allocation. No dependency, strategy,
+limit or trading authority changes.
+
+#### Research tools and prior-session context
+
+The [20-repository list](https://x.com/ludoonchart/status/2134800401102966952)
+covers validation, storage, analytics, dashboards and agents. Keep the
+existing Pydantic checks and explicit rejection reasons. Consider DataFusion
+only if a measured offline historical scan warrants a comparison. No new
+server dependencies or changes to the release.
+
+The [strategy collection](https://github.com/ThewindMom/151-trading-strategies/tree/cf296c8e5fdefa7e4557781eba931258c02cbc61)
+advertises 68 non-options strategies. Two descriptive features could be
+tested separately on the underlying after the freeze. Use the previous
+completed regular session known at each decision time.
+
+- [Internal bar strength](https://github.com/ThewindMom/151-trading-strategies/blob/cf296c8e5fdefa7e4557781eba931258c02cbc61/src/strategies/etfs/mean_reversion.py)
+  locates the prior close within that session's range using
+  `(close - low) / (high - low)`. Mark a missing or zero range unavailable.
+  Never use the current day's eventual extremes or close.
+- [Pivot](https://github.com/ThewindMom/151-trading-strategies/blob/cf296c8e5fdefa7e4557781eba931258c02cbc61/src/strategies/stocks/support_resistance.py)
+  uses `(high + low + close) / 3`. Record the underlying's signed distance
+  from that pivot. Keep missing inputs unavailable.
+
+Compare continuation and failed-break reversal outcomes separately on
+untouched dates with the same option quotes and costs. The collection's
+[channel](https://github.com/ThewindMom/151-trading-strategies/blob/cf296c8e5fdefa7e4557781eba931258c02cbc61/src/strategies/stocks/channel.py)
+includes the latest price and fades the boundary. The proposed Donchian
+exit above uses only previous bars for its boundary. Keep the trials separate.
+
+For an offline affordability check, preserve the original contract selection
+and count otherwise eligible proposals that could fund one contract after
+adverse tick rounding, both fee reserves and all existing risk limits.
+Report that count over all otherwise eligible proposals. Also report all
+slots, HOLDs and stale or missing quotes separately. A synthetic threshold
+alone cannot establish how frequently a contract would fit.
+
+## Current evidence and boundaries
+
+The [hardening review](ENGINEERING_HARDENING_20261205.md) records the current code
+fixes and [validation](ENGINEERING_HARDENING_VALIDATION_20261205.json). These are
+local engineering results, not deployment approval or connected acceptance.
+
+Earlier host results remain evidence under their exact artifacts:
+[short entry/repeat](PAPER_ENTRY_SERIES_HOST_20261203.json),
+[continuous recovery without the later retained-history workload](PAPER_RECOVERY_HOST_20261203.json),
+[copy-only migration rehearsal](PAPER_MIGRATION_HOST_20261203.json), and
+[catalog/schema captures that were not trading-ready](PAPER_PROVIDER_HOST_20261203.json).
+The [retained-history entry failure](PAPER_HISTORY_ENTRY_FAILURE_20261204.json)
+and [later preparation timeout](PAPER_SETUP_TIMEOUT_HOST_20261204.json) remain
+failed. None qualifies the December 5 changed runtime.
+
+Host resize and saved SHADOW health observations are complete; do not request the
+same inventory again or clear either retained halt. The current selected worker
+profile remains 2 CPU/2 GiB, with the original capital/model/risk settings. Capacity
+changes must be supported by workload evidence. Source work, dependency research
+and reversible offline tests remain authorized without repeated operator questions.
+
+## Evidence and stop conditions
+
+Every substantial work item has a short decision record: failed observable,
+artifact/config, official versioned reference, alternatives, hypothesis and
+falsifier, representative check and measured result. Review the completed diff
+for correctness and complexity before publishing it. Test relevant invariants and
+failure recovery; a large passing test count cannot close an untested workload.
+Start with the smallest representative reproducing check, then the required
+broader gates. Reuse immutable artifacts and valid completed evidence when its
+inputs remain unchanged; invalidate evidence explicitly when the change affects
+its guarantee. Every experiment must state the decision it can change, bounded
+cost/duration, success and stop conditions, and retained result. Do not rerun the
+full suite for documentation-only changes or begin another open-ended audit.
+
+The existing targets include original strict quote/plan deadlines, no ambiguous
+resubmission or duplicate accounting, protection independent of entry/model work,
+p95 source-quote age at admission at most five seconds with an adequate declared
+sample plan, and accounting for every scheduled decision slot. Measure acceptance
+age separately. Full-session operation must include actual evaluation, not only a
+running container or an active timer. The previous proposed connected scan target
+is 99% after warmup; retain all outages in the report denominator. Two consecutive
+scheduled sessions without manual repair are the existing operational acceptance
+target, not a profitability claim; a connected entry/exit remains a separate gate.
+
+A single or three short passes do not establish a latency percentile. The existing
+2x spawn-budget heuristic and zero-memory-max-event rule are diagnostic constraints
+under review; they are not calibrated release SLOs. Do not relabel failed historic
+runs after changing a test criterion.
+
+Stop a qualification run on its declared failure and retain the result. Repeat
+unchanged code only for a predeclared variability/causality experiment. New resource
+settings are a separate measured candidate. Authentication/host limitations are
+reported explicitly; never fabricate connected evidence or claim remote execution.
+
+## Rule for changing this plan
+
+Follow this sequence unless new evidence establishes a more efficient, logical
+path to the same outcome. Before changing direction, record in this plan or a
+linked decision record: the new evidence; current versus proposed path; expected
+time/resource benefit and switching cost; accounting/recovery/risk implications;
+and the smallest check that can distinguish the alternatives. Preserve acceptance
+requirements and invariants, then update this authoritative plan and explain the
+change to the user. An unchanged failure, a new feature idea or a preference for
+another rewrite is not by itself evidence of a better path.
+
+Routine implementation choices within the plan remain authorized and do not need
+another permission request. Material scope, spending, risk or live-activation
+decisions remain the user's. A failed prerequisite changes the specific hypothesis
+or repair; it does not justify bypassing the prerequisite or restarting the project.
+
+## Decisions belonging to the user
+
+Ask for spending/hosting tradeoffs once actual capacity and prices are known,
+material strategy/product choices, or original source documents that cannot be
+retrieved. Normal coding, official-source research and reversible offline checks
+remain authorized. Resolve the one-position product text versus enrolled two-play
+cap before changing a future enrollment; preserve existing limits meanwhile.
+The user has stated approximately $200 as the intended live pilot funding. Exact
+per-trade/day/total loss caps and broker permissions remain to be established before
+live activation. Preserve the original $1,000 PAPER bankroll, $1 daily/$5 total AI
+budgets and risk settings; the separate pilot-sized PAPER configuration must be
+identified explicitly in its evidence and journal.
+
+The server remains operator-managed. `main`, `feat/event-awareness-baseline`,
+newer work and draft PR #1 metadata are preserved. Current host instructions live
+only in [PAPER_NEXT_SESSION.md](PAPER_NEXT_SESSION.md).

@@ -1,0 +1,531 @@
+{
+  "version": "paper-entry-deadline-repair-v1",
+  "observed_date_new_york": "2026-12-14",
+  "base_commit": "0f476dba9ade7e2a5aca8ceb79eaa92415855868",
+  "original_runtime": "e88cb0623529d3f106744de66681f5a852e833fa",
+  "original_image_id": "sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334",
+  "final_source_files_sha256": {
+    "app/mixed/portfolio_store.py": "3d11e81b7522fbef60f87d73a0863c848347b34f591ee5c73e932594914e0e17",
+    "tests/accumulated_entry_check.py": "8b5da987ed2c63f2e6ece9164d635addc844c8d329f87ad1bc4739eb15ec4ec6",
+    "tests/test_paper_activity_market.py": "402ccee62d99ffec48337ea960e4af164b8741c6f8d108f1b71a086f92df5a74",
+    "tests/test_portfolio_approval_proofs.py": "d04189dd50c3255d07b134105093ff59ca7ede25ff8bc3668573763e24aecf87",
+    "scripts/paper-recovery-check.py": "712cd4333372b8615543d76f1aaba674dca4c6d6a055e5828d4000cd7a643dbd",
+    "scripts/paper-candidate-check.py": "6eac0ed62dc13776223e778c775897cc53289a9721dd59aa518592bd6b68156b"
+  },
+  "installed_wheel_sha256": "f77a654c4b00b3de9aafac351be86b920608447ea34cc7fd8a19ee616d078b45",
+  "local_environment": {
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "pydantic": "2.13.5",
+    "pydantic_core": "2.46.5",
+    "noneditable_installed": true,
+    "isolated_python": true,
+    "network": "LOOPBACK_ONLY_NAMESPACE",
+    "runtime_pin_count": 60,
+    "docker_cgroup_2cpu_2g_qualified": false
+  },
+  "original_reproduction": {
+    "exit_code": 1,
+    "seconds": 157.16214301699983,
+    "scope": "Six scheduled native lifecycles with real elapsed entry clocks and synthetic jumps between sparse fixture deliveries; not sustained host proof",
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "affinity": [
+      0,
+      1
+    ],
+    "rss_peak_bytes": 375418880,
+    "full_original_replays_during_entry": {
+      "degen:5977320:portfolio:0": 5,
+      "degen:5977332:portfolio:0": 27,
+      "degen:5977344:portfolio:0": 49,
+      "degen:5977356:portfolio:0": 71,
+      "degen:5977368:portfolio:0": 93,
+      "degen:5977380:portfolio:0": 115
+    },
+    "entries": [
+      {
+        "slot": 5977320,
+        "cycle_seconds": 1.19156,
+        "settlement_seconds": 0.327412,
+        "remaining_at_spawn_seconds": 4.526602,
+        "transport_seconds": 0.573931,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977332,
+        "cycle_seconds": 1.562349,
+        "settlement_seconds": 0.647948,
+        "remaining_at_spawn_seconds": 4.055309,
+        "transport_seconds": 0.476536,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977344,
+        "cycle_seconds": 2.495656,
+        "settlement_seconds": 1.150261,
+        "remaining_at_spawn_seconds": 3.248293,
+        "transport_seconds": 0.572711,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977356,
+        "cycle_seconds": 3.495657,
+        "settlement_seconds": 1.613679,
+        "remaining_at_spawn_seconds": 2.410635,
+        "transport_seconds": 0.671626,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977368,
+        "cycle_seconds": 4.489543,
+        "settlement_seconds": 2.351271,
+        "remaining_at_spawn_seconds": 1.337277,
+        "transport_seconds": 0.564407,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977380,
+        "cycle_seconds": 5.300462,
+        "settlement_seconds": 3.114106,
+        "remaining_at_spawn_seconds": 0.070835,
+        "transport_seconds": 0.073623,
+        "transport_status": "FAILED"
+      }
+    ],
+    "order_counts": [
+      [
+        "FILLED",
+        10
+      ],
+      [
+        "UNKNOWN",
+        1
+      ]
+    ],
+    "paid_calls": [
+      61,
+      0.0012200000000000002
+    ],
+    "halted": 1
+  },
+  "rejected_settlement_only_variant": {
+    "exit_code": 0,
+    "seconds": 211.67439336799998,
+    "scope": "Six scheduled native lifecycles with real elapsed entry clocks and synthetic jumps between sparse fixture deliveries; not sustained host proof",
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "affinity": [
+      0,
+      1
+    ],
+    "rss_peak_bytes": 384020480,
+    "full_original_replays_during_entry": {
+      "degen:5977320:portfolio:0": 1,
+      "degen:5977332:portfolio:0": 3,
+      "degen:5977344:portfolio:0": 5,
+      "degen:5977356:portfolio:0": 7,
+      "degen:5977368:portfolio:0": 9,
+      "degen:5977380:portfolio:0": 11
+    },
+    "entries": [
+      {
+        "slot": 5977320,
+        "cycle_seconds": 1.163536,
+        "settlement_seconds": 0.334121,
+        "remaining_at_spawn_seconds": 4.50977,
+        "transport_seconds": 0.553353,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977332,
+        "cycle_seconds": 1.62109,
+        "settlement_seconds": 0.655752,
+        "remaining_at_spawn_seconds": 4.016516,
+        "transport_seconds": 0.472535,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977344,
+        "cycle_seconds": 2.018219,
+        "settlement_seconds": 0.769722,
+        "remaining_at_spawn_seconds": 3.68881,
+        "transport_seconds": 0.546954,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977356,
+        "cycle_seconds": 3.578474,
+        "settlement_seconds": 1.246859,
+        "remaining_at_spawn_seconds": 2.262927,
+        "transport_seconds": 0.594395,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977368,
+        "cycle_seconds": 3.96094,
+        "settlement_seconds": 1.570584,
+        "remaining_at_spawn_seconds": 1.880429,
+        "transport_seconds": 0.556847,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977380,
+        "cycle_seconds": 4.863567,
+        "settlement_seconds": 1.481723,
+        "remaining_at_spawn_seconds": 1.13449,
+        "transport_seconds": 0.64071,
+        "transport_status": "COMPLETE"
+      }
+    ],
+    "order_counts": [
+      [
+        "FILLED",
+        12
+      ]
+    ],
+    "paid_calls": [
+      66,
+      0.0013200000000000002
+    ],
+    "halted": 1,
+    "acceptance_margin_met": false,
+    "note": "Six functional round trips passed; sixth native budget/transport ratio below 2. Halt field is after the required cold operator-review fence."
+  },
+  "rejected_transaction_scope_variant": {
+    "status": "FAILED",
+    "variant": "TRANSACTION_SCOPE_SCREENING_AND_SETTLEMENT",
+    "orders": {
+      "FILLED": 10,
+      "UNKNOWN": 1
+    },
+    "entries": [
+      {
+        "slot": 5977320,
+        "settlement_seconds": 0.337894,
+        "remaining_at_spawn_seconds": 4.517378,
+        "transport_seconds": 0.586468,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977332,
+        "settlement_seconds": 0.622071,
+        "remaining_at_spawn_seconds": 4.056193,
+        "transport_seconds": 0.524849,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977344,
+        "settlement_seconds": 0.875604,
+        "remaining_at_spawn_seconds": 3.579289,
+        "transport_seconds": 0.578444,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977356,
+        "settlement_seconds": 1.139049,
+        "remaining_at_spawn_seconds": 2.946614,
+        "transport_seconds": 0.597102,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977368,
+        "settlement_seconds": 1.337717,
+        "remaining_at_spawn_seconds": 2.471505,
+        "transport_seconds": 0.618644,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977380,
+        "settlement_seconds": 2.0151,
+        "remaining_at_spawn_seconds": 0.392713,
+        "transport_seconds": 0.399643,
+        "transport_status": "FAILED"
+      }
+    ],
+    "terminal_accounting_verified": false
+  },
+  "environment_interruption": {
+    "status": "INTERRUPTED",
+    "reason": "EXECUTION_ENVIRONMENT_RESTARTED",
+    "process_session_unavailable": true,
+    "runtime_leases_free": true,
+    "completed_cycles": 24,
+    "order_counts": {
+      "FILLED": 4
+    },
+    "terminal_accounting_verified": false,
+    "qualification_ready": false
+  },
+  "profiling_experiment": {
+    "fifth_original_approval_replays": 93,
+    "history_reads": 11,
+    "original_approval_replay_seconds_profiled": 1.662026,
+    "enclosing_test": "FAILED_AFTER_INTENTIONAL_DIAGNOSTIC_STOP",
+    "host_performance_claim": false
+  },
+  "additional_local_harness_failures": {
+    "initial_eviction_threshold": {
+      "tests": "27",
+      "failures": "1",
+      "errors": "0",
+      "skipped": "0",
+      "time": "13.555"
+    },
+    "missing_fixture_namespace": {
+      "tests": "3",
+      "failures": "0",
+      "errors": "3",
+      "skipped": "0",
+      "time": "5.682"
+    },
+    "correction": "Measure one-proof capacity; use existing isolated fixture_imports before pytest."
+  },
+  "superseded_transaction_scope_regressions": {
+    "tests": "284",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "74.984"
+  },
+  "final_targeted_regressions": {
+    "tests": "303",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "112.475"
+  },
+  "final_helper_regressions": {
+    "tests": "181",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "7.001",
+    "overlaps_targeted_suite": true
+  },
+  "original_accumulation_receipt": {
+    "profile": "six-lifecycle-real-entry-clock-v1",
+    "status": "ACCUMULATED_HISTORY_PASSED",
+    "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+    "continuous_duration_qualified": false,
+    "provider_calls": false,
+    "live_enabled": false,
+    "orders": {
+      "FILLED": 12
+    },
+    "model_calls": 66,
+    "decision_slots": 78,
+    "entries": [
+      {
+        "slot": 5977320,
+        "settlement_seconds": 0.330204,
+        "remaining_at_spawn_seconds": 4.537287,
+        "transport_seconds": 0.57675,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977332,
+        "settlement_seconds": 0.529147,
+        "remaining_at_spawn_seconds": 4.218381,
+        "transport_seconds": 0.502489,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977344,
+        "settlement_seconds": 0.798606,
+        "remaining_at_spawn_seconds": 3.850274,
+        "transport_seconds": 0.533935,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977356,
+        "settlement_seconds": 1.050814,
+        "remaining_at_spawn_seconds": 3.466598,
+        "transport_seconds": 0.712732,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977368,
+        "settlement_seconds": 1.752767,
+        "remaining_at_spawn_seconds": 2.653961,
+        "transport_seconds": 0.563054,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977380,
+        "settlement_seconds": 1.413907,
+        "remaining_at_spawn_seconds": 2.821039,
+        "transport_seconds": 0.556684,
+        "transport_status": "COMPLETE"
+      }
+    ],
+    "entry_halted_after_reopen": 1,
+    "completed_round_trips": 6,
+    "final_accounting": "VERIFIED_FLAT",
+    "elapsed_seconds": 113.25724068300042,
+    "checkpoint_proof": {
+      "version": "execution-row-checkpoint-v1",
+      "restore": {
+        "status": "VERIFIED",
+        "authority_id": "f7d174a9-547e-4556-94c7-57afd50a0a2b",
+        "generation": 600
+      },
+      "source_unchanged": true,
+      "files_sha256": {
+        "options.db": "5ae4f52b195e33289d43e01e40faadf348797e937ba7f0a3786cd10bab5c7689",
+        "options.db.authority.db": "86f89dc85c4b2b02eb13617880a596d38caf95f2463b368ee832556ddd50fac2"
+      }
+    },
+    "identity": {
+      "application_files": 346,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "f3a4d3990e6df7a42c3d7f3d05e7ebd41710c527fb425d33beb9a3a0abf549a7"
+    },
+    "affinity": [
+      0,
+      1
+    ],
+    "resource_boundary": "LOCAL_AFFINITY_ONLY_NOT_HOST_DOCKER_QUALIFICATION",
+    "artifact_inputs_sha256": "0b46decafbe1d45c26eef2c0e36f1299d13ea6802656ebaea3b67e900bbbab03"
+  },
+  "final_accumulation": {
+    "profile": "six-lifecycle-real-entry-clock-v1",
+    "status": "ACCUMULATED_HISTORY_PASSED",
+    "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+    "continuous_duration_qualified": false,
+    "provider_calls": false,
+    "live_enabled": false,
+    "orders": {
+      "FILLED": 12
+    },
+    "model_calls": 66,
+    "decision_slots": 72,
+    "entries": [
+      {
+        "slot": 5977320,
+        "settlement_seconds": 0.330204,
+        "remaining_at_spawn_seconds": 4.537287,
+        "transport_seconds": 0.57675,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977332,
+        "settlement_seconds": 0.529147,
+        "remaining_at_spawn_seconds": 4.218381,
+        "transport_seconds": 0.502489,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977344,
+        "settlement_seconds": 0.798606,
+        "remaining_at_spawn_seconds": 3.850274,
+        "transport_seconds": 0.533935,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977356,
+        "settlement_seconds": 1.050814,
+        "remaining_at_spawn_seconds": 3.466598,
+        "transport_seconds": 0.712732,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977368,
+        "settlement_seconds": 1.752767,
+        "remaining_at_spawn_seconds": 2.653961,
+        "transport_seconds": 0.563054,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977380,
+        "settlement_seconds": 1.413907,
+        "remaining_at_spawn_seconds": 2.821039,
+        "transport_seconds": 0.556684,
+        "transport_status": "COMPLETE"
+      }
+    ],
+    "entry_halted_after_reopen": 1,
+    "completed_round_trips": 6,
+    "final_accounting": "VERIFIED_FLAT",
+    "elapsed_seconds": 113.25724068300042,
+    "checkpoint_proof": {
+      "version": "execution-row-checkpoint-v1",
+      "restore": {
+        "status": "VERIFIED",
+        "authority_id": "f7d174a9-547e-4556-94c7-57afd50a0a2b",
+        "generation": 600
+      },
+      "source_unchanged": true,
+      "files_sha256": {
+        "options.db": "5ae4f52b195e33289d43e01e40faadf348797e937ba7f0a3786cd10bab5c7689",
+        "options.db.authority.db": "86f89dc85c4b2b02eb13617880a596d38caf95f2463b368ee832556ddd50fac2"
+      }
+    },
+    "identity": {
+      "application_files": 346,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "f3a4d3990e6df7a42c3d7f3d05e7ebd41710c527fb425d33beb9a3a0abf549a7"
+    },
+    "affinity": [
+      0,
+      1
+    ],
+    "resource_boundary": "LOCAL_AFFINITY_ONLY_NOT_HOST_DOCKER_QUALIFICATION",
+    "artifact_inputs_sha256": "0b46decafbe1d45c26eef2c0e36f1299d13ea6802656ebaea3b67e900bbbab03",
+    "decision_coverage": {
+      "expected": 72,
+      "evaluated": 72,
+      "coverage_percent": 100.0,
+      "unmeasured_slots": [],
+      "target_met": true
+    },
+    "total_retained_slots": 78,
+    "receipt_correction": {
+      "original_receipt_sha256": "0df026e6adf0484cc3ee0ae97d9f1be1ff98cb6293621184f8b2143246e22004",
+      "original_retained_slot_count": 78,
+      "change": "Count only native strategy-evaluated slots in the declared window; retain total count separately.",
+      "source_files_unchanged": true,
+      "trading_replayed": false,
+      "helper_validator_passed": true,
+      "current_artifact_inputs_sha256": "dd0c8ee6404b4008da9a0b64673b865ed5e3e83c621368150120db009937472d",
+      "note": "Original executed harness identity above is preserved; only read-only observation and receipt validation changed after this run."
+    },
+    "model_cost_total": "0.00132"
+  },
+  "evidence_sha256": {
+    "session-before.json": "8a2b9ef46e57d9b6a10a651ad28b1c7109a20b2b8e08902004321fa4a2f2f93d",
+    "session-after.json": "4447fdd283b66a4ee4ca94b23f480e1b86a90960e92ef0492074452cd0324256",
+    "fifth-profile.json": "98c622a81378c5a6c3d6c00c0aa92abc5f5595149cc1b4bdff6eaf6f1eaa7ce5",
+    "sixth-history-profile.json": "21aef574d62cfb531ac91f9e86f6b5d480d6e74f3e9764e1f7281ec8af0f7923",
+    "stock-source-profile.json": "5ab11a833146e486fc99512e9f3c30fef2af4f4069ba11ce26afb0bddc744e75",
+    "cache-boundary.xml": "1468a8629a7992918d6541496e3e3f2e4faf26eab81a900afad31b62af544309",
+    "proof-regressions-collection-error.xml": "12d465bf517514d785e7db307af4dd51aba48bc1ae82dbf65fa39fd187e84117",
+    "final-proof-regressions.xml": "146c67679215a13b80cc52e7a33ccb3382504c8b00cee143a89b96118e30b42a",
+    "final-helper-regressions.xml": "856e583e6afd7dbfa0e52a80dc9027d2ca3e45f7ef7cbf4e3c342bdec16b502f",
+    "accumulation-proofs/validated-result.json": "0df026e6adf0484cc3ee0ae97d9f1be1ff98cb6293621184f8b2143246e22004",
+    "accumulation-proofs/corrected-result.json": "48e452bdd1af5bf5a7210fbed58fa7d5f59133bacba22c203f1559d43daa0635"
+  },
+  "review": {
+    "reviewer": "IMPLEMENTING_AGENT",
+    "independent_audit": false,
+    "dimensions": [
+      "exact-input integrity",
+      "current accounting",
+      "cold recovery",
+      "concurrency",
+      "bounded retention",
+      "native deadline margin",
+      "failure observability"
+    ]
+  },
+  "boundaries": {
+    "synthetic_sparse_fixture": true,
+    "dense_retained_history_combined_with_six_entries": false,
+    "sustained_duration_qualified": false,
+    "host_image_qualified": false,
+    "connected_health": "UNVERIFIED",
+    "trading_ready": false,
+    "live_enabled": false,
+    "daily_paper_resumed": false
+  }
+}

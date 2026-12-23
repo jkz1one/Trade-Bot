@@ -1,0 +1,216 @@
+{
+  "source": "Local installed-package execution; not operator host or Docker qualification",
+  "runtime_release": "b6c3b157daf1d1037ca314f7a01d4a89ad2da94d",
+  "source_base_commit": "f7d2434cc5f36f63c67dc44d1ca4b1fd7eacb608",
+  "evidence_directory": "/workspace/scratch/b29c7148e65c/history-call-20261203-final",
+  "python": "3.12.16",
+  "sqlite": "3.53.1",
+  "harness_sha256": {
+    "scripts/paper-lifecycle-check.py": "7f878ef288673da8e278784a4eec1b15e4cb04fbbc0fb7949b7c4e517d1f7eee",
+    "tests/continuous_lifecycle.py": "bc8e649693cb0080e55a7301976f023082f74c494481b8e96c502763698f9f9e"
+  },
+  "result": {
+    "version": "paper-loaded-lifecycle-v1",
+    "status": "LOCAL_CONTINUOUS_RECOVERY_PASSED",
+    "application_files": 343,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "16ad4da6c8054b51babe94384c483ec84dee4457c15eb3a6cbb3b95f9d5aa98c",
+    "artifact_inputs_sha256": "991d68c9cfe3d751828528e26c137b816f76f7065824e45a98c620bbdcae5141",
+    "right": "CALL",
+    "fault": "CRASH_AFTER_ACCEPT",
+    "cpu_affinity": [
+      0,
+      1
+    ],
+    "memory_limit_bytes": 2147483648,
+    "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+    "peak_tree_rss_bytes": 1208614912,
+    "phases": [
+      {
+        "phase": "prepare",
+        "timeout_seconds": 600,
+        "expected_exit_code": 0,
+        "pid": 6,
+        "exit_code": 0,
+        "elapsed_seconds": 319.22583321500133
+      },
+      {
+        "phase": "trade",
+        "timeout_seconds": 720,
+        "expected_exit_code": 86,
+        "pid": 22,
+        "exit_code": 86,
+        "elapsed_seconds": 613.3138864950015
+      },
+      {
+        "phase": "recover",
+        "timeout_seconds": 75,
+        "expected_exit_code": 87,
+        "pid": 375,
+        "exit_code": 87,
+        "elapsed_seconds": 14.294974837001064
+      },
+      {
+        "phase": "protect",
+        "timeout_seconds": 90,
+        "expected_exit_code": 0,
+        "pid": 385,
+        "exit_code": 0,
+        "elapsed_seconds": 24.870041120997485
+      }
+    ],
+    "seed_mib": 112,
+    "controller": "CONTINUOUS",
+    "history_profile": "retained-flat-history-v1",
+    "connected_health": "UNVERIFIED",
+    "host_qualification": "UNVERIFIED",
+    "qualification_ready": false,
+    "provider_calls": false,
+    "live_enabled": false,
+    "history_seed": {
+      "profile": "retained-flat-history-v1",
+      "counts": {
+        "execution_snapshots": 10001,
+        "execution_events": 10013,
+        "execution_mixed_runtime_inputs": 2500,
+        "execution_option_scope_runtime_inputs": 2500,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      },
+      "collector_attempts": 2500,
+      "preparation_seconds": 308.72818366900174,
+      "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+      "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+      "source_account_used": false,
+      "provider_calls": false
+    },
+    "scope": "Three same-owner lifecycles through the continuous controller, no clock jumps; declared flat history volume only; no full-day or order-history capacity claim",
+    "elapsed_seconds": 971.8386115950016
+  },
+  "phase_observations": {
+    "trade": {
+      "status": "EXPECTED_OWNER_CRASH_READY",
+      "capture_attempts": 60,
+      "report_reads": 19,
+      "publications": 101,
+      "native_children": {
+        "count": 339,
+        "all_reaped": true,
+        "exit_codes": {
+          "0": 338,
+          "95": 1
+        }
+      }
+    },
+    "recover": {
+      "status": "EXPECTED_HELD_OWNER_CRASH_READY",
+      "capture_attempts": 1,
+      "report_reads": 1,
+      "publications": 1,
+      "native_children": {
+        "count": 3,
+        "all_reaped": true,
+        "exit_codes": {
+          "0": 3
+        }
+      }
+    },
+    "protect": {
+      "status": "RECOVERY_WORKLOAD_PASSED",
+      "capture_attempts": 2,
+      "report_reads": 1,
+      "publications": 4,
+      "native_children": {
+        "count": 7,
+        "all_reaped": true,
+        "exit_codes": {
+          "0": 7
+        }
+      }
+    }
+  },
+  "final": {
+    "counts": {
+      "execution_portfolio_orders": 6,
+      "execution_model_calls": 3,
+      "execution_events": 10454,
+      "execution_option_opportunities": 3,
+      "execution_option_runtime_slots": 9
+    },
+    "execution": {
+      "status": "RECORDED",
+      "entry_fills": 3,
+      "exit_fills": 3,
+      "completed_round_trips": 3,
+      "carry_in_exits": 0
+    },
+    "cash": "1086.10",
+    "settled_cash": "689.05",
+    "positions": 0,
+    "submit_count": 6,
+    "entry_halted": 1,
+    "unresolved_orders": 0,
+    "order_payload_bytes": 281418,
+    "model_calls_sha256": "527362d54967c27c75e3f58ef4fab47ef22cf7c7c3ba88bb633b3a3bd679429c",
+    "model_costs": [
+      "0.00002",
+      "0.00002",
+      "0.00002"
+    ],
+    "database_bytes": 261136384
+  },
+  "final_accounting": "VERIFIED_FLAT",
+  "final_native_counts": {
+    "execution_snapshots": 10344,
+    "execution_events": 10456,
+    "execution_mixed_runtime_inputs": 2563,
+    "execution_option_scope_runtime_inputs": 2563,
+    "execution_portfolio_orders": 6,
+    "execution_model_calls": 3
+  },
+  "last_saved_report": {
+    "window_end": "2026-10-28T14:10:32.932068+00:00",
+    "entry_freshness": {
+      "status": "OBSERVED",
+      "reservations": 3,
+      "measured": 3,
+      "missing_or_invalid": 0,
+      "omitted": 0,
+      "clocks": {
+        "quote_age": {
+          "samples": 3,
+          "p50_seconds": 4.708435,
+          "p95_seconds": 4.776031,
+          "p99_seconds": 4.776031,
+          "max_seconds": 4.776031
+        },
+        "receive_lag": {
+          "samples": 3,
+          "p50_seconds": 1.0,
+          "p95_seconds": 1.0,
+          "p99_seconds": 1.0,
+          "max_seconds": 1.0
+        },
+        "local_age": {
+          "samples": 3,
+          "p50_seconds": 3.708435,
+          "p95_seconds": 3.776031,
+          "p99_seconds": 3.776031,
+          "max_seconds": 3.776031
+        }
+      }
+    },
+    "runtime_failures": [],
+    "publication_failures": []
+  },
+  "qualification_ready": false,
+  "scope": "One CALL crash-after-accept case with declared flat history; PUT host case and full-session qualification remain open",
+  "raw_receipt_sha256": {
+    "result.json": "8aad6e5ff684aacc0ade9b16ba7d7c88ed483a59150f74f2517f89b25e302541",
+    "history-seed.json": "e10109adeabfdef74c802d713ef90a819b2a3fe6a6fdc975cf0ddc1966ccb340",
+    "trade.json": "76498c70b0c2186780f57957a78c095da114b0817ff7aa4b83fa599a1610aa40",
+    "recover.json": "ff962bef9a79c3215bfdfaaea88cd6dae68526a17068cbe9fcedd345e596bed6",
+    "protect.json": "6aee7bf89f42b244b391bbd235d573518ebf2bed4ca76806f0aaf111e0f23f9e",
+    "latest-report.json": "831cd89cf8ae3f98bae9ebb3ddb33a2ebd56c78c6695a8dee6e0f49dfe2e8fc0"
+  }
+}

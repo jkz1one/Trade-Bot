@@ -1,0 +1,51 @@
+{
+  "scope": "Operator-supplied stopped candidate; no direct host access by implementing agent",
+  "status": "FAILED",
+  "release": "616d9981928f0b23d62663621934c8712ff3723c",
+  "candidate_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-dx0vwtc1",
+  "recovery_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-yvqll97g",
+  "image_id": "sha256:0c5cf1719a0bf2864388e9306e6ed9e72905fdd4e42bfc48dd4c1fc80a7d5906",
+  "application_manifest_sha256": "d238826873cfe3814129525e953b080c23fa0fb469c5045ecf067fec527a79f4",
+  "artifact_inputs_sha256": "f74a5facaf404577a6ec6e799bc5026450c0f19e67f0daf6d889daf11b373d0f",
+  "created_at": "2026-12-04T20:17:14.105276+00:00",
+  "observed_at": "2026-12-04T20:44:05.131501+00:00",
+  "worker": {
+    "Status": "exited",
+    "ExitCode": 1,
+    "OOMKilled": false,
+    "StartedAt": "2026-12-04T20:18:26.64069881Z",
+    "FinishedAt": "2026-12-04T20:28:35.547861508Z"
+  },
+  "restart_count": 0,
+  "active_case": "CALL",
+  "error_class": "TimeoutError",
+  "error": "LIFECYCLE_PHASE_DEADLINE",
+  "phases": [
+    {
+      "phase": "prepare",
+      "timeout_seconds": 600,
+      "expected_exit_code": 0,
+      "pid": 8,
+      "elapsed_seconds": 600.1185800009989,
+      "timed_out": true,
+      "exit_code": -15
+    }
+  ],
+  "peak_tree_rss_bytes": 296148992,
+  "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+  "history_progress": {
+    "status": "PREPARING",
+    "stage": "INGEST",
+    "planned_inputs": 2500,
+    "planned_snapshots": 10000,
+    "completed_inputs": 2477,
+    "completed_snapshots": 9908,
+    "history_committed": false,
+    "elapsed_seconds": 590.2690834699897
+  },
+  "elapsed_seconds": 600.1892983579892,
+  "trade_phase_started": false,
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false
+}

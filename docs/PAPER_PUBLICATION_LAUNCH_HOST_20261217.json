@@ -1,0 +1,11 @@
+{
+  "status": "STARTED",
+  "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "harness_release": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+  "artifact_selection": "PINNED_IMAGE",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb",
+  "storage_profile": "row-checkpoint-v1",
+  "check_command": "python3 -IB /var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb/source/scripts/paper-candidate-check.py status --summary --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb",
+  "scope": "Entry, entry-series and history/recovery only; no deployment or daily resume",
+  "live_enabled": false
+}

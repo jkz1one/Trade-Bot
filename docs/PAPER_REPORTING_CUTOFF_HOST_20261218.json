@@ -1,0 +1,24 @@
+{
+  "source": "OPERATOR_SUPPLIED_STOPPED_REPORT_FIELDS",
+  "date_new_york": "2026-12-18",
+  "follow": "trade-bot-follow-txlcy3pb",
+  "launch_receipt": "PAPER_OFFLINE_FOLLOW_START_HOST_20261218.json",
+  "previous_status": "FAILED",
+  "previous_failure": "ACTIVITY_FLAT_ACCOUNTING_REQUIRED",
+  "duration_started": false,
+  "report": {
+    "window_end": "2026-10-28T14:05:35.613009+00:00",
+    "account_total_fills": 3,
+    "run_execution": {"status": "RECORDED", "entry_fills": 2, "exit_fills": 1, "completed_round_trips": 1, "carry_in_exits": 0},
+    "cycles": [
+      {"slot": 5977320, "status": "COMPLETE", "reason": null, "started_at": "2026-10-28T14:00:03.978136+00:00", "completed_at": "2026-10-28T14:00:16.514490+00:00"},
+      {"slot": 5977321, "status": "COMPLETE", "reason": null, "started_at": "2026-10-28T14:05:05.614778+00:00", "completed_at": "2026-10-28T14:05:07.411690+00:00"}
+    ],
+    "decision_reason_counts": [{"reason": [], "decisions": 2, "first_at": "2026-10-28T14:00:15.387628+00:00", "last_at": "2026-10-28T14:05:05.684760+00:00"}],
+    "collection": [{"status": "DELIVERED", "attempts": 34, "first_sequence": 1, "last_sequence": 34}],
+    "latest_packet": {"sequence": 34, "started_at": "2026-10-28T14:05:34.192991+00:00", "kind": ["MARKET"], "coverage_issues": ["SCOPE_CURRENT_INPUT_UNAVAILABLE", "SWING_ORIGINAL_SOURCES_UNAVAILABLE"]},
+    "accepted_packet": {"sequence": 33, "accepted_at": "2026-10-28T14:05:25.350092+00:00", "kind": ["MARKET"], "coverage_issues": ["SCOPE_CURRENT_INPUT_UNAVAILABLE", "SWING_ORIGINAL_SOURCES_UNAVAILABLE"]},
+    "current_runtime": [{"status": "STOPPED", "reason": "OPTION_RUNTIME_STOPPED", "feed_sequence": 33}],
+    "run_issues": []
+  }
+}

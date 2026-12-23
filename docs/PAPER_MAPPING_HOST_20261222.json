@@ -1,0 +1,358 @@
+{
+  "source": "Operator-supplied status, digest-checked projection, c53eaa8 replay, e722c41 clock comparison, ff6059f storage stop, b5c963d dependency inspection, 2ba6ebf launch, 14:21 New York running summary and provisional reporting forecast. Evidence directories identified by name. Private paths, shell commands and cache IDs omitted.",
+  "session_status": {
+    "status": "BLOCKED",
+    "target_session": "2026-12-22",
+    "active_stage": "inputs",
+    "metadata_requests": 0,
+    "model_authentication": "UNVERIFIED",
+    "model_calls": 0,
+    "orders_submitted": 0,
+    "owner_modified": false,
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "structured_response_capability": "UNVERIFIED",
+    "sustained_freshness": "UNVERIFIED",
+    "historical_observation_verified": false,
+    "planned_samples": 3,
+    "attempted_samples": 3,
+    "usable_samples": 2,
+    "issues": [
+      "NATIVE_MAPPING_REJECTED"
+    ],
+    "candidate_storage": {
+      "forecast": "INSUFFICIENT_SPACE",
+      "available_bytes": 8399028224,
+      "shortfall_bytes": 190906368,
+      "shortfall_inodes": 0,
+      "apt_archive_bytes": 15626240,
+      "docker_build_cache": {
+        "size": "15.47GB",
+        "docker_estimate": "5.964GB"
+      }
+    },
+    "scope": "INPUT_DIAGNOSTIC_ONLY",
+    "full_release_qualified": false,
+    "installation_started": false,
+    "trading_ready": false
+  },
+  "input_mapping_failures": [
+    {
+      "sample": 3,
+      "tool": "get_option_quotes",
+      "error": "ValueError"
+    }
+  ],
+  "replay": {
+    "status": "REJECTION_REPRODUCED",
+    "prior_samples_matched": 2,
+    "failure": {
+      "sample": 3,
+      "tool": "get_option_quotes",
+      "error": "ValueError",
+      "reason": "SOURCE_AFTER_RECEIPT",
+      "lead": "UP_TO_1_S",
+      "clock": "AFTER_CHECK"
+    },
+    "full_release_qualified": false,
+    "live_enabled": false,
+    "candidate_storage": {
+      "forecast": "INSUFFICIENT_SPACE",
+      "available_bytes": 8367292416,
+      "shortfall_bytes": 222642176,
+      "shortfall_inodes": 0,
+      "apt_archive_bytes": 15626240,
+      "docker_build_cache": {
+        "size": "15.47GB",
+        "docker_estimate": "5.964GB"
+      }
+    },
+    "cache_preview": {
+      "status": "UNAVAILABLE"
+    }
+  },
+  "clock_comparison": {
+    "status": "REJECTION_REPRODUCED",
+    "prior_samples_matched": 2,
+    "failure": {
+      "sample": 3,
+      "tool": "get_option_quotes",
+      "error": "ValueError",
+      "reason": "SOURCE_AFTER_RECEIPT",
+      "lead": "UP_TO_1_S",
+      "clock": "AFTER_CHECK",
+      "sample_clocks": [
+        {
+          "options": 4,
+          "ahead": 0,
+          "after_check": 0,
+          "whole_second": 0,
+          "option_max_ms": -119,
+          "equity_max_ms": -853,
+          "wall_gap_ms": 0
+        },
+        {
+          "options": 4,
+          "ahead": 0,
+          "after_check": 0,
+          "whole_second": 0,
+          "option_max_ms": -91,
+          "equity_max_ms": -805,
+          "wall_gap_ms": 0
+        },
+        {
+          "options": 4,
+          "ahead": 2,
+          "after_check": 2,
+          "whole_second": 0,
+          "option_max_ms": 411,
+          "equity_max_ms": -806,
+          "wall_gap_ms": 0
+        }
+      ]
+    },
+    "full_release_qualified": false,
+    "live_enabled": false,
+    "clock_now": {
+      "synchronized": true,
+      "timesyncd_abs_offset_ms": 0.944
+    },
+    "cache_preview": {
+      "status": "ESTIMATE_ONLY",
+      "size_format": "DISPLAY",
+      "age_format": "RELATIVE",
+      "selected_private_regular_7d_bytes": 437600000
+    },
+    "buildx_version": "0.37.1",
+    "candidate_storage": {
+      "forecast": "INSUFFICIENT_SPACE",
+      "available_bytes": 8367058944,
+      "shortfall_bytes": 222875648,
+      "shortfall_inodes": 0,
+      "apt_archive_bytes": 15626240,
+      "docker_build_cache": {
+        "size": "15.47GB",
+        "docker_estimate": "5.964GB"
+      }
+    }
+  },
+  "storage_stop": {
+    "status": "BLOCKED",
+    "step": "CACHE",
+    "cache": "STILL_PRESENT",
+    "scope": "BOUNDED_OFFLINE_ONLY",
+    "daily_paper_resumed": false,
+    "live_enabled": false,
+    "full_release_qualified": false,
+    "helper": "ff6059fef3aed8ce9e8147063124e8be2556d049",
+    "before": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8366694400,
+      "shortfall_bytes": 223240192,
+      "shortfall_inodes": 0
+    },
+    "after": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8366686208,
+      "shortfall_bytes": 223248384,
+      "shortfall_inodes": 0
+    },
+    "space_change_bytes": -8192
+  },
+  "cache_inspection": {
+    "status": "INSPECTED",
+    "step": "COMPLETE",
+    "live_enabled": false,
+    "buildkit": "0.33.1",
+    "cache": {
+      "target_present": true,
+      "target_estimate_bytes": 437600000,
+      "direct_dependents": 1,
+      "total_dependents": 4,
+      "outside_policy": 0,
+      "independent_leaf_max_bytes": 4671000,
+      "independent_leaf_total_bytes": 18389640,
+      "private_7d_bytes": 3813299010,
+      "group_estimate_bytes": 444883310,
+      "group_sha256": "42dfc6dda601d4872011b1a5aac41c8c4a60ce133b9a6b7daa792658152c7765"
+    },
+    "storage": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8366514176,
+      "shortfall_bytes": 223420416,
+      "shortfall_inodes": 0
+    }
+  },
+  "candidate_launch": {
+    "candidate": "trade-bot-candidate-uqox5ypm",
+    "status": "STARTED",
+    "step": "CANDIDATE",
+    "cache": "REMOVED",
+    "scope": "Entry, entry-series and history/recovery only; no deployment or daily resume",
+    "daily_paper_resumed": false,
+    "live_enabled": false,
+    "full_release_qualified": false,
+    "helper": "2ba6ebfe5281b925a2b3ccaeaf0100343b3b52e5",
+    "before": {
+      "status": "INSUFFICIENT_SPACE",
+      "available_bytes": 8366297088,
+      "shortfall_bytes": 223637504,
+      "shortfall_inodes": 0
+    },
+    "group_sha256": "42dfc6dda601d4872011b1a5aac41c8c4a60ce133b9a6b7daa792658152c7765",
+    "remaining_records": 0,
+    "after": {
+      "status": "SCENARIO_FITS",
+      "available_bytes": 8718925824,
+      "shortfall_bytes": 0,
+      "shortfall_inodes": 0
+    },
+    "space_change_bytes": 352628736,
+    "release": "8c2890c9cf369b08de0655115f5cb25b10ba1ffd",
+    "harness_release": "2ba6ebfe5281b925a2b3ccaeaf0100343b3b52e5",
+    "artifact_selection": "PINNED_IMAGE",
+    "storage_profile": "row-checkpoint-v1"
+  },
+  "candidate_running": {
+    "candidate": "trade-bot-candidate-uqox5ypm",
+    "version": "paper-candidate-check-v1",
+    "status": "RUNNING",
+    "release": "8c2890c9cf369b08de0655115f5cb25b10ba1ffd",
+    "stages": [
+      {
+        "stage": "history-recovery",
+        "status": "RUNNING",
+        "evidence": "trade-bot-recovery-check-6bzwefxb"
+      }
+    ],
+    "harness_release": "2ba6ebfe5281b925a2b3ccaeaf0100343b3b52e5",
+    "artifact_selection": "PINNED_IMAGE",
+    "storage_profile": "row-checkpoint-v1",
+    "controller_timeout_seconds": 9000,
+    "created_at": "2026-12-22T19:09:45.291694+00:00",
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "full_release_qualified": false,
+    "image_id": "sha256:592e1c417cbbc6b2c6eae6bdc5e3d37a526523504ebb19e919555b8bdb1580a2",
+    "active_stage": "history-recovery",
+    "updated_at": "2026-12-22T19:09:47.588416+00:00",
+    "observed_at": "2026-12-22T19:21:05.823559+00:00",
+    "last_stage_result": {
+      "status": "RUNNING",
+      "restart_count": 0,
+      "history_progress": {
+        "status": "PREPARED",
+        "stage": "COMPLETE",
+        "planned_inputs": 2500,
+        "planned_snapshots": 10000,
+        "completed_inputs": 2500,
+        "completed_snapshots": 10000,
+        "history_committed": true,
+        "elapsed_seconds": 612.9646011227742
+      },
+      "worker": {
+        "Status": "running",
+        "ExitCode": 0,
+        "OOMKilled": false
+      },
+      "workload": {
+        "status": "RUNNING",
+        "active_case": "FINANCIAL_HISTORY",
+        "financial_phase": "run_prepared"
+      },
+      "active": {
+        "status": "RUNNING",
+        "phase": "LIFECYCLE",
+        "elapsed_seconds": 650.5158692349214,
+        "observations": 2
+      },
+      "financial": {},
+      "cases": [],
+      "preparation": {
+        "seed_peak_rss_kib": 687196,
+        "migration_peak_rss_kib": 410680,
+        "sqlite_default_secure_delete": 1,
+        "sqlite_version": "3.40.1"
+      },
+      "lifetime_memory": {
+        "seed": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "peak_bytes": 1251069952,
+          "limit_bytes": 2147483648,
+          "headroom_target_met": true
+        },
+        "setup": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "peak_bytes": 1325518848,
+          "limit_bytes": 2147483648,
+          "headroom_target_met": true
+        }
+      }
+    },
+    "storage_forecast": {
+      "observed_at": "2026-12-22T19:09:46.463930+00:00",
+      "stage": "history-recovery",
+      "status": "SCENARIO_FITS",
+      "available_bytes": 8695681024,
+      "available_inodes": 8234827,
+      "planned_growth_bytes": 6442450944,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 2253230080,
+      "projected_available_inodes": 8226635,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384
+    }
+  },
+  "reporting_while_running": {
+    "forecast": {
+      "available_bytes": 7829344256,
+      "available_inodes": 8234742,
+      "observed_at": "2026-12-22T19:21:05.972150+00:00",
+      "planned_growth_bytes": 6442450944,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 1386893312,
+      "projected_available_inodes": 8226550,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384,
+      "stage": "reporting",
+      "status": "INSUFFICIENT_SPACE"
+    },
+    "block_devices": [
+      {
+        "type": "disk",
+        "size": 85899345920,
+        "fstype": null
+      },
+      {
+        "type": "part",
+        "size": 84824538624,
+        "fstype": "ext4"
+      },
+      {
+        "type": "part",
+        "size": 4194304,
+        "fstype": null
+      },
+      {
+        "type": "part",
+        "size": 111149056,
+        "fstype": "vfat"
+      },
+      {
+        "type": "disk",
+        "size": 501760,
+        "fstype": "iso9660"
+      },
+      {
+        "type": "part",
+        "size": 957350400,
+        "fstype": "ext4"
+      }
+    ],
+    "cache_preview": {
+      "status": "ESTIMATE_ONLY",
+      "private_regular_7d_records": 55,
+      "private_regular_7d_bytes": 3368415700
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "version": "paper-terminal-evidence-check-v1",
+  "recorded_at": "2026-12-01T00:20:05.849981+00:00",
+  "status": "INTERNAL_TERMINAL_TIMING_VERIFIER_CHECKED_NOT_PROMOTED",
+  "base_commit": "58843f5c10c49a25859a73a4afa7314ae8d5a6a8",
+  "environment": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "network": "ISOLATED_DURING_TESTS",
+    "docker_available": false,
+    "native_children": "INSTALLED_NONEDITABLE_CANDIDATE"
+  },
+  "checks": [
+    {
+      "selection": [
+        "tests/test_paper_terminal_evidence.py"
+      ],
+      "passed": 26,
+      "failed": 0,
+      "seconds": 3.92,
+      "purpose": "Initial terminal boundary cases"
+    },
+    {
+      "selection": [
+        "tests/test_paper_terminal_evidence.py",
+        "tests/test_detached_timings.py",
+        "tests/test_paper_soak_host.py"
+      ],
+      "passed": 193,
+      "failed": 0,
+      "seconds": 6.71
+    },
+    {
+      "selection": [
+        "tests/test_paper_terminal_evidence.py"
+      ],
+      "passed": 31,
+      "failed": 0,
+      "seconds": 3.82,
+      "purpose": "Final terminal verification after bounded writer-health aggregate review"
+    }
+  ],
+  "review": {
+    "reviewer": "implementing assistant; separate completed-diff review, not independent audit",
+    "initial_lint_findings": 3,
+    "initial_lint_resolution": "Fixture with-statements and literal style corrected",
+    "ruff": "PASSED",
+    "source_mutations": "NONE; tested byte equality and unchanged financial generation",
+    "qualification_ready": false,
+    "existing_promotion_blocks": "RETAINED"
+  },
+  "code_sha256": {
+    "scripts/paper-terminal-evidence.py": "002f167ad7783a37b97c3c2a601b05ba0b2055553cae0ba18032914fa1847e54",
+    "tests/test_paper_terminal_evidence.py": "e7e5eeca3d67c2e10776abc8f111fe8d2fe12bd3d968ead2651db14211d7d2cf"
+  },
+  "limits": {
+    "source_file_bytes": 536870912,
+    "receipt_bytes": 1048576,
+    "deadline_max_seconds": 30,
+    "coverage_boundary": "FINANCIAL_COMMITMENTS_IN_CALLER_EXPECTED_WINDOW"
+  },
+  "not_claimed": [
+    "container image attestation",
+    "host resource enforcement",
+    "representative repeated entry latency",
+    "full PAPER day",
+    "strategy profitability"
+  ],
+  "next": [
+    "wire verifier into immutable artifact prerequisite controller",
+    "retain pins independently and inspect actual image/resources",
+    "loaded repeated lifecycle and financial-history qualification"
+  ],
+  "operator_host_accessed": false,
+  "deployed": false,
+  "live_enabled": false
+}

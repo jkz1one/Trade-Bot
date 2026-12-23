@@ -1,0 +1,289 @@
+{
+  "scope": "Offline CALL startup through the second verified dashboard read, with a deliberate diagnostic stop",
+  "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "harness_overlay": "65cebcf94994b8b8231fe786b845ee761fb00dee",
+  "probe_files_sha256": {
+    "scripts/paper-lifecycle-check.py": "ee055d8c54e3056fcf9d66dcef040979c587cb47d4b193838f2b6c399bd8d54b",
+    "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+    "tests/integrated_history_check.py": "658b482ead39c6ecd1d8cb49aeb77935e3ae7c66ec62edc25886f97e73dd7b3b",
+    "tests/test_paper_activity_market.py": "07843cf9d4b539dbf9bc6065446dc268b3334bd2813a3a5173833537e21063a5"
+  },
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "affinity_cpus": 2,
+  "target_image_test": false,
+  "target_cgroup_test": false,
+  "qualification_ready": false,
+  "observations": [
+    {
+      "profile": "reduced",
+      "history_progress": {
+        "status": "PREPARED",
+        "stage": "COMPLETE",
+        "planned_inputs": 250,
+        "planned_snapshots": 1000,
+        "completed_inputs": 250,
+        "completed_snapshots": 1000,
+        "history_committed": true,
+        "elapsed_seconds": 20.816846671001258
+      },
+      "seed_counts": {
+        "execution_snapshots": 1001,
+        "execution_events": 1013,
+        "execution_mixed_runtime_inputs": 250,
+        "execution_option_scope_runtime_inputs": 250,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      },
+      "prepare_child_seconds": 27.734967942000367,
+      "trade_child_seconds": 36.19353053300074,
+      "child_limits_seconds": {
+        "prepare": 150,
+        "trade": 150
+      },
+      "prepare_status": "HISTORY_PREPARED",
+      "trade": {
+        "status": "FAILED",
+        "error_class": "ProbeComplete",
+        "error": "LOCAL_TWO_REPORT_SAMPLE_STOP",
+        "provider_calls": false,
+        "live_enabled": false,
+        "capture_attempts": 4,
+        "report_reads": 2,
+        "publications": 8
+      },
+      "shutdown_status": "STOPPED",
+      "session_activity": {
+        "delivered_packets": 4,
+        "completed_cycles": 1,
+        "simulated_orders": 2,
+        "model_calls": 1,
+        "reviewed_entry_resumes": 1
+      },
+      "last_report": {
+        "publication_state": "CURRENT",
+        "status": "OK",
+        "accounting": "VERIFIED",
+        "fill_count": 1
+      },
+      "stopped": {
+        "entry_halted": 1,
+        "venue_submissions": 2,
+        "observed_orders": [
+          {
+            "side": "BUY",
+            "status": "FILLED",
+            "filled_quantity": 1
+          },
+          {
+            "side": "SELL",
+            "status": "OPEN",
+            "filled_quantity": 0
+          }
+        ],
+        "positions": 1,
+        "fills": 1,
+        "source": "PORTFOLIO_ORDER_OBSERVATIONS",
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 1,
+          "exit_fills": 0,
+          "completed_round_trips": 0,
+          "carry_in_exits": 0
+        },
+        "equal_snapshot_and_venue_fields": [
+          "cash",
+          "settled_cash",
+          "orders",
+          "positions",
+          "position",
+          "receipts",
+          "settlement_plays",
+          "underlying_exposures"
+        ],
+        "order_observations_match_venue": true,
+        "restore": "VERIFIED",
+        "generation": 99,
+        "source_unchanged": true,
+        "files_sha256": {
+          "options.db": "601b096d052cfd5e489b8c30ae06f6d939737b3bc405d1bf351f9b820a8fc3ae",
+          "options.db.authority.db": "c7d382d67528b0d4a0476d63475d9a30ed14123e86edb8c78d77ad1d510601cb",
+          "venue.db": "116979b3b2b8aa59ca961703b07ff4d159d0508d8232259158210543422b5ecc"
+        }
+      },
+      "fixture_receipts_sha256": {
+        "history-progress.json": "1b6c2b94f524507bb9b3b0ce362fc47d3dbb73ff9a9633d6f8da94dc6ec6cf73",
+        "history-seed.json": "041281c4c6823c442346a78104ef0fd37547998ba2360203ebb11382d672e648",
+        "prepare.json": "4af91204bc20d38217ab1bd956f2b33414eb9c7fed2e8882ed5266183a87e702",
+        "trade.json": "7f6c323ed0a759db971338bac60228784cc37932cea5dc13b15f99b0f6d6d88d",
+        "latest-live-report.json": "1d7f2d7d2acc79705504b9df5ad9e2a28958b263e14a8a9035978d739d0a5de0"
+      }
+    },
+    {
+      "profile": "full",
+      "history_progress": {
+        "status": "PREPARED",
+        "stage": "COMPLETE",
+        "planned_inputs": 2500,
+        "planned_snapshots": 10000,
+        "completed_inputs": 2500,
+        "completed_snapshots": 10000,
+        "history_committed": true,
+        "elapsed_seconds": 247.02308130600068
+      },
+      "seed_counts": {
+        "execution_snapshots": 10001,
+        "execution_events": 10013,
+        "execution_mixed_runtime_inputs": 2500,
+        "execution_option_scope_runtime_inputs": 2500,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      },
+      "prepare_child_seconds": 258.10289451300196,
+      "trade_child_seconds": 36.51382101499985,
+      "child_limits_seconds": {
+        "prepare": 900,
+        "trade": 150
+      },
+      "prepare_status": "HISTORY_PREPARED",
+      "trade": {
+        "status": "FAILED",
+        "error_class": "ProbeComplete",
+        "error": "LOCAL_TWO_REPORT_SAMPLE_STOP",
+        "provider_calls": false,
+        "live_enabled": false,
+        "capture_attempts": 4,
+        "report_reads": 2,
+        "publications": 8
+      },
+      "shutdown_status": "STOPPED",
+      "session_activity": {
+        "delivered_packets": 4,
+        "completed_cycles": 1,
+        "simulated_orders": 2,
+        "model_calls": 1,
+        "reviewed_entry_resumes": 1
+      },
+      "last_report": {
+        "publication_state": "CURRENT",
+        "status": "OK",
+        "accounting": "VERIFIED",
+        "fill_count": 1
+      },
+      "stopped": {
+        "entry_halted": 1,
+        "venue_submissions": 2,
+        "observed_orders": [
+          {
+            "side": "BUY",
+            "status": "FILLED",
+            "filled_quantity": 1
+          },
+          {
+            "side": "SELL",
+            "status": "OPEN",
+            "filled_quantity": 0
+          }
+        ],
+        "positions": 1,
+        "fills": 1,
+        "source": "PORTFOLIO_ORDER_OBSERVATIONS",
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 1,
+          "exit_fills": 0,
+          "completed_round_trips": 0,
+          "carry_in_exits": 0
+        },
+        "equal_snapshot_and_venue_fields": [
+          "cash",
+          "settled_cash",
+          "orders",
+          "positions",
+          "position",
+          "receipts",
+          "settlement_plays",
+          "underlying_exposures"
+        ],
+        "order_observations_match_venue": true,
+        "restore": "VERIFIED",
+        "generation": 94,
+        "source_unchanged": true,
+        "files_sha256": {
+          "options.db": "0599162381aef89477dba765db784ebd031d7ebbc48e2ee2013364be34f3c8b1",
+          "options.db.authority.db": "5d0181d68f281539a0de63acc83f950669c45d90764f863120dadc0540b8b59b",
+          "venue.db": "58bfb8f79106ad35c25abacd6a7dd2bdcd5b5663e513702050341c1304a0922b"
+        }
+      },
+      "fixture_receipts_sha256": {
+        "history-progress.json": "80f6707fbb86d5a3a912e9c313348481a338949431ef1e75c6e45cfc691a8e14",
+        "history-seed.json": "dfa1b25baf85527537ee6f3a9bc9fb14ea89b962e47fef65429c736f4894a828",
+        "prepare.json": "4af91204bc20d38217ab1bd956f2b33414eb9c7fed2e8882ed5266183a87e702",
+        "trade.json": "b6f90f3bee498f146b770e61d287b492d0bb01399c447c22621d6b0ea1707e01",
+        "latest-live-report.json": "28463703b07c792ece2a00b6643d5987e680ae62c76c55bccdabacc20f790d22"
+      }
+    }
+  ],
+  "reader_tests": {
+    "installed": true,
+    "warnings_as_errors": true,
+    "passed": 895,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "timeout_seconds": 360,
+    "junit_sha256": "618f4088ec06d52d01b792ff5960f7cc12feab30a18f4e97ac1f9fae1c198437",
+    "module_counts": {
+      "test_paper_candidate_check": 128,
+      "test_paper_recovery_check": 182,
+      "test_paper_follow": 20,
+      "test_paper_follow_host": 54,
+      "test_paper_soak_host": 171,
+      "test_paper_soak_harness": 30,
+      "test_paper_soak_promotion": 62,
+      "test_paper_release_gate": 48,
+      "test_paper_storage": 23,
+      "test_paper_preflight": 28,
+      "test_paper_duration": 65,
+      "test_lifecycle_observation": 17,
+      "test_paper_runtime_artifact": 22,
+      "test_paper_artifact_imports": 1,
+      "test_paper_lifecycle_deadlines": 20,
+      "test_continuous_lifecycle": 7,
+      "test_failure_diagnostics": 17
+    },
+    "revision": "79cb53b12552bf92a10a3f817206a1283c095e0a"
+  },
+  "full_startup_copy_reopen": {
+    "source_databases_sha256": {
+      "options.db": "0599162381aef89477dba765db784ebd031d7ebbc48e2ee2013364be34f3c8b1",
+      "options.db.authority.db": "5d0181d68f281539a0de63acc83f950669c45d90764f863120dadc0540b8b59b",
+      "options.db.timings.db": "4bdcd573d6fae7a37d59577e95e26036935dfaa90a87a40357ae6b8e0e0d96bc",
+      "venue.db": "58bfb8f79106ad35c25abacd6a7dd2bdcd5b5663e513702050341c1304a0922b"
+    },
+    "copy_databases_sha256": {
+      "options.db": "0a14bdbc2cd1fe2c5d67466c2e068bf474773e79fbc02c5acf4086a9bb6a5224",
+      "options.db.authority.db": "0cdc5429f8c2dc862e49cb5bdaf519958cb10b1ca6fda9df98dac00573614f2d",
+      "options.db.timings.db": "4bdcd573d6fae7a37d59577e95e26036935dfaa90a87a40357ae6b8e0e0d96bc",
+      "venue.db": "58bfb8f79106ad35c25abacd6a7dd2bdcd5b5663e513702050341c1304a0922b"
+    },
+    "checkpoint_before": "VERIFIED",
+    "checkpoint_after": "VERIFIED",
+    "generation_before": 94,
+    "generation_after": 102,
+    "other_process_lease": "REFUSED",
+    "original_files_restored_unchanged": true,
+    "copy_verified_before_open": true,
+    "copy_reconciliation": "RECONCILED",
+    "reconciliations": 1,
+    "held_positions": 1,
+    "open_sell_orders": 1,
+    "entry_halted": true,
+    "venue_submissions_before_and_after": 2,
+    "changed_model_rows": 0,
+    "changed_protection": false,
+    "changed_order_observations": false,
+    "flat": false,
+    "qualification": false
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "version": "paper-accumulated-margin-host-v1",
+  "provenance": "OPERATOR_SUPPLIED_CANDIDATE_STATUS_SUBSET",
+  "release": "30b140d4a48f972ddda3444f00902833a8a71e76",
+  "image_id": "sha256:82a5bd0e6dfaa25db38f114b465cbefa2a5c43194fae956a24e515c917dcb707",
+  "candidate_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-6ltopujj",
+  "recovery_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-hhwgkof6",
+  "observed_at": "2026-12-14T23:51:35.803667+00:00",
+  "status": "FAILED",
+  "active_case": "FINANCIAL_HISTORY",
+  "worker": {
+    "StartedAt": "2026-12-14T23:32:16.664327322Z",
+    "FinishedAt": "2026-12-14T23:35:04.616604881Z",
+    "ExitCode": 1,
+    "OOMKilled": false,
+    "restart_count": 0
+  },
+  "financial_history": {
+    "profile": "six-lifecycle-real-entry-clock-v1",
+    "status": "FAILED",
+    "error_class": "ValueError",
+    "error": "ACCUMULATED_NATIVE_ENTRY_MARGIN_REQUIRED",
+    "elapsed_seconds": 159.24089028406888,
+    "orders": {
+      "FILLED": 12
+    },
+    "model_calls": 66,
+    "decision_coverage": {
+      "expected": 72,
+      "evaluated": 72,
+      "coverage_percent": 100.0,
+      "unmeasured_slots": [],
+      "target_met": true
+    },
+    "decision_slots": 72,
+    "total_retained_slots": 78,
+    "entry_halted_after_reopen": 1,
+    "entries": [
+      {
+        "slot": 5977320,
+        "settlement_seconds": 0.545039,
+        "remaining_at_spawn_seconds": 4.264734,
+        "transport_seconds": 0.690645,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977332,
+        "settlement_seconds": 0.861418,
+        "remaining_at_spawn_seconds": 3.784565,
+        "transport_seconds": 0.660939,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977344,
+        "settlement_seconds": 1.221915,
+        "remaining_at_spawn_seconds": 3.192212,
+        "transport_seconds": 0.685588,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977356,
+        "settlement_seconds": 1.74922,
+        "remaining_at_spawn_seconds": 2.382708,
+        "transport_seconds": 0.827104,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977368,
+        "settlement_seconds": 2.097439,
+        "remaining_at_spawn_seconds": 1.932759,
+        "transport_seconds": 0.722897,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977380,
+        "settlement_seconds": 2.323783,
+        "remaining_at_spawn_seconds": 1.471569,
+        "transport_seconds": 0.794689,
+        "transport_status": "COMPLETE"
+      }
+    ]
+  },
+  "interpretation": {
+    "completed_native_accepts": 6,
+    "filled_orders": 12,
+    "sixth_required_remaining_seconds": 1.589378,
+    "sixth_shortfall_seconds": 0.117809,
+    "sixth_budget_to_transport_ratio": 1.8517545857561888,
+    "checkpoint_proof_in_supplied_status": false,
+    "release_qualified": false,
+    "long_recovery_started": false,
+    "provider_calls": false,
+    "live_enabled": false,
+    "daily_paper_resumed": false
+  }
+}

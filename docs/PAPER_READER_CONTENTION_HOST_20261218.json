@@ -1,0 +1,24 @@
+{
+  "scope": "SYNTHETIC_CPU_COMPARISON_ONLY",
+  "qualified": false,
+  "clock": "TERMINAL_PUBLICATION_ONLY",
+  "published_at": "2026-10-28T18:37:29.335888+00:00",
+  "sequence": 1663,
+  "rows": [
+    {"mode":"idle","duty":0,"http":200,"wall":0.55806,"cpu":0.557918,"result":"VERIFIED"},
+    {"mode":"shared","duty":50,"http":200,"wall":1.061363,"cpu":0.670056,"load_cpu":1.049357,"overlap":1.061026,"result":"VERIFIED"},
+    {"mode":"split","duty":50,"http":200,"wall":0.582172,"cpu":0.578583,"load_cpu":1.194385,"overlap":0.581059,"result":"VERIFIED"},
+    {"mode":"split","duty":50,"http":200,"wall":0.615556,"cpu":0.614301,"load_cpu":1.197028,"overlap":0.615311,"result":"VERIFIED"},
+    {"mode":"shared","duty":50,"http":200,"wall":0.983042,"cpu":0.622862,"load_cpu":1.068014,"overlap":0.982748,"result":"VERIFIED"},
+    {"mode":"shared","duty":100,"http":503,"wall":2.405886,"cpu":0.062447,"load_cpu":2.378116,"overlap":2.400009,
+     "cause":"SQLITE_INTERRUPT","exception":"OperationalError","location":[{"file":"app/mixed/dashboard_projection.py","line":94}],"result":"STORED_READ_DEADLINE"},
+    {"mode":"split","duty":100,"http":200,"wall":0.784169,"cpu":0.641696,"load_cpu":2.302096,"overlap":0.78326,"result":"VERIFIED"},
+    {"mode":"split","duty":100,"http":200,"wall":0.684847,"cpu":0.68133,"load_cpu":2.399285,"overlap":0.684631,"result":"VERIFIED"},
+    {"mode":"shared","duty":100,"http":503,"wall":2.40528,"cpu":0.057559,"load_cpu":2.379265,"overlap":2.400012,
+     "cause":"SQLITE_INTERRUPT","exception":"OperationalError","location":[{"file":"app/mixed/dashboard_projection.py","line":94}],"result":"STORED_READ_DEADLINE"},
+    {"mode":"idle","duty":0,"http":200,"wall":0.562777,"cpu":0.562432,"result":"VERIFIED"}
+  ],
+  "fills": 10,
+  "positions": 0,
+  "finding": "SHARED_ONLY_DEADLINE_REPRODUCED"
+}

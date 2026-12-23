@@ -1,0 +1,37 @@
+{
+  "version": "paper-maintenance-host-evidence-v1",
+  "received_date_new_york": "2026-12-11",
+  "source": "Operator-supplied Pasted text(6).txt",
+  "source_sha256": "eb551de99984112934a95a10256a8a10a9233fc80b9af94a19fb2622978c23c3",
+  "source_lines": 102,
+  "selected_journal_lines": [
+    "2026-12-10T06:36:36+00:00 trade-bot dockerd[968]: time=\"2026-12-10T06:36:36.855337762Z\" level=info msg=\"Waiting for containerd to be ready to restart event processing\" module=libcontainerd namespace=plugins.moby",
+    "2026-12-10T06:36:36+00:00 trade-bot dockerd[968]: time=\"2026-12-10T06:36:36.856397146Z\" level=info msg=\"Waiting for containerd to be ready to restart event processing\" module=libcontainerd namespace=moby",
+    "2026-12-10T06:36:36+00:00 trade-bot systemd[1]: Stopping rsyslog.service - System Logging Service...",
+    "2026-12-10T06:36:36+00:00 trade-bot systemd[1]: Stopping ssh.service - OpenBSD Secure Shell server...",
+    "2026-12-10T06:36:37+00:00 trade-bot systemd[1]: Stopping systemd-networkd.service - Network Configuration...",
+    "2026-12-10T06:36:37+00:00 trade-bot systemd[1]: Stopping trade-bot-candidate-yfqyo5q6.service - /usr/bin/python3 -I /var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6/source/scripts/paper-candidate-check.py worker --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6...",
+    "2026-12-10T06:36:37+00:00 trade-bot systemd[1]: Started containerd.service - containerd container runtime.",
+    "2026-12-10T06:36:39+00:00 trade-bot systemd[1]: Stopped trade-bot-candidate-yfqyo5q6.service - /usr/bin/python3 -I /var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6/source/scripts/paper-candidate-check.py worker --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6.",
+    "2026-12-10T06:36:39+00:00 trade-bot systemd[1]: Starting trade-bot-candidate-yfqyo5q6.service - /usr/bin/python3 -I /var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6/source/scripts/paper-candidate-check.py worker --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6...",
+    "2026-12-10T06:36:39+00:00 trade-bot systemd[1]: Started trade-bot-candidate-yfqyo5q6.service - /usr/bin/python3 -I /var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6/source/scripts/paper-candidate-check.py worker --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-yfqyo5q6.",
+    "2026-12-10T06:36:42+00:00 trade-bot apt.systemd.daily[1116719]: /usr/bin/unattended-upgrade:567: DeprecationWarning: This process (pid=1116719) is multi-threaded, use of fork() may lead to deadlocks in the child."
+  ],
+  "observed": {
+    "candidate": "trade-bot-candidate-yfqyo5q6.service",
+    "broad_service_restart_at_utc": "2026-12-10T06:36:36+00:00",
+    "candidate_stop_at_utc": "2026-12-10T06:36:37+00:00",
+    "candidate_restart_at_utc": "2026-12-10T06:36:39+00:00",
+    "unattended_upgrade_message_at_utc": "2026-12-10T06:36:42+00:00",
+    "containerd_version": "v2.3.6",
+    "containerd_revision": "ee2735368117d2eb259779949d5e75cdafec9761"
+  },
+  "interpretation": {
+    "maintenance_trigger": "STRONGLY_SUPPORTED",
+    "exact_restart_caller": "NOT_AUDITED_IN_SUPPLIED_OUTPUT",
+    "inference": "Broad service restarts during unattended-upgrade match Ubuntu 24.04 automatic library-restart behavior; this supports a scoped needrestart mitigation, not a claim of a captured caller audit."
+  },
+  "prior_candidate_result": "FAILED_INTERRUPTED_NOT_REQUALIFIED",
+  "new_host_checks": "NOT_RUN",
+  "live_enabled": false
+}
