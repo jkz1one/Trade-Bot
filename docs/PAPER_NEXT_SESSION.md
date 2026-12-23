@@ -7,24 +7,26 @@ New York confirmed a 434,159,616-byte shortfall on the root filesystem.
 Reporting never started. Preserve both cleanup claims, all receipts and
 the passed candidate. No more cleanup, unchanged probes or candidate reruns.
 
-1. Preview the existing Droplet's [resize options](https://docs.digitalocean.com/products/droplets/how-to/resize/).
-   Look for 2 vCPUs, 4 GiB RAM and 120 GiB disk within the earlier $35/month
-   Droplet limit before backups and tax. Confirm availability, actual cost,
-   permanent disk growth and a maintenance window with the operator.
-   Keep the server running during this decision. If unavailable, review the
-   [separately backed up volume option](PAPER_SCHEMA_CANDIDATE_20261222.md).
-   Never mount a volume over retained evidence.
-2. For an approved disk resize, verify the installed release, active timer,
-   persisted review hold, idle controller and absence of running or scheduled
-   work before a guarded SSH shutdown. Preserve the enabled timer and hold.
-   With the server off, take a snapshot and wait for completion before applying
-   the approved change. Keep all existing backups and snapshots.
-3. After boot, verify the enlarged filesystem, unchanged installed release
-   `2d538b7`, timer, `SESSION_STOPPED_REVIEW_REQUIRED`, idle workers,
-   dashboard and SHADOW state, retained evidence and pinned image. Stop
-   on any discrepancy. No deployment, account change or resume.
+The operator attached a separate 60 GiB volume. Keep the Droplet size
+and existing disk. [Stage a copy](../scripts/paper-volume-stage.py) once
+under a temporary systemd service named paper-volume-1223. Use the pinned
+branch helper with argument `stage` from the installed checkout. Allow
+45 minutes per pass and 95 minutes overall. The service owns its temporary
+worktree. Never stop the timer, write fstab, remount or rename evidence
+during staging.
 
-## After verified expansion
+- COPY_VERIFIED confirms a checksum comparison and capacity on the copy
+  only. The installed path still uses root. Keep both trees.
+- On a block, timeout or lost reply, inspect the unit and its PAPER_VOLUME
+  journal entry. Keep partial data. Do not repeat the copy or advance.
+- Before switching, verify the persistent source mount and separate
+  backup plan, recheck inactivity and compare the trees again under lock.
+  Retain the original as rollback. Never mount over data. Require a
+  reversible mapping at the original path that prevents writes to the
+  underlying disk if the volume disappears. Revalidate mounted identity,
+  receipts, host headroom and review hold before any offline handoff.
+
+## Only after confirmed cutover
 
 Use the pinned [advance-offline command](../scripts/paper-schema-candidate.py)
 from `c03f79830549385359f12c6ad4dcf4d82806f8d5` once. It has no cleanup

@@ -1,5 +1,37 @@
 # December 22 • bounded candidate launch and reporting checks
 
+## December 23 • separate volume selected
+
+The operator supplied lsblk, df, findmnt, du and systemctl results. The
+80 GiB disk remains at 91% root usage with 7.7 GiB available. The 60 GiB
+ext4 volume at `/mnt/trade_bot_storage` showed 57 GiB available. The
+canonical soak tree occupied 25 GiB. Only the daily timer was waiting.
+The controller was inactive. These are rounded, point-in-time observations.
+
+[DigitalOcean automount](https://docs.digitalocean.com/products/volumes/how-to/create/)
+can use systemd and udev, so empty fstab output does not justify a new
+entry. Check the [persistent device name](https://docs.digitalocean.com/products/volumes/details/naming-conventions/)
+against the mounted filesystem. A unit file alone cannot prove boot recovery.
+[Droplet backups exclude volumes](https://docs.digitalocean.com/products/volumes/details/limits/).
+
+The candidate, follow and release readers enforce the same canonical
+parent and reject symlinks. Copying once costs roughly 25 GiB plus a
+verification pass and avoids changing these checks or the application.
+[Staging](../scripts/paper-volume-stage.py) keeps the old tree authoritative
+and holds the existing provider and soak locks. [Ubuntu rsync](https://manpages.ubuntu.com/manpages/noble/man1/rsync.1.html)
+preserves hard links, numeric ownership, ACLs and extended attributes.
+The separate checksum comparison detects same-size changes and reports
+extra entries using dry-run only. Any discrepancy stops the handoff.
+No space on root is reclaimed. Keep the full forecast on the actual
+destination and monitor both filesystems.
+
+The first local test fixture put the simulated source on temporary
+storage instead of the simulated root. After correcting the fixture,
+all 11 focused cases passed with warnings as errors. Ruff passed.
+The implementing engineer reviewed the data paths, locks, duplicate
+refusal, interruption and failure outputs. Tests substitute the mount,
+system services and rsync. No host transfer, snapshot or boot is inferred.
+
 ## 23:38 New York • capacity decision
 
 The [operator recheck](PAPER_SCHEMA_PASSED_HOST_20261222.json) completed

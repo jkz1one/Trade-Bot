@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 22 • reporting capacity and offline duration
+## Current work on December 23 • reporting capacity and offline duration
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -94,9 +94,9 @@ image. [The single reporting cleanup](PAPER_SCHEMA_CANDIDATE_20261222.md)
 stopped with seven records remaining. Do not retry it. The immediate
 measurement was 431,542,272 bytes short of 8 GiB. The [23:38 recheck](PAPER_SCHEMA_PASSED_HOST_20261222.json)
 confirmed a 434,159,616-byte deficit on the root filesystem. Stop cache
-work and unchanged probes. [Expand evidence capacity](PAPER_SCHEMA_CANDIDATE_20261222.md)
-after the operator selects a hosting option. Preserve the review hold,
-image and passed stages. Verify the actual filesystem and [advance offline](PAPER_NEXT_SESSION.md)
+work and unchanged probes. The operator attached a [separate volume](PAPER_SCHEMA_CANDIDATE_20261222.md).
+Stage and verify a copy before any switch. Preserve both trees, the
+review hold, image and passed stages. Verify the actual filesystem and [advance offline](PAPER_NEXT_SESSION.md)
 only on a fit through reporting and duration with both independent reader checks.
 Require reporting, duration, production image, migration and fresh provider
 proofs on that same image before any paused installation.
