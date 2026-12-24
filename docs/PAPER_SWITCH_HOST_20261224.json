@@ -1,0 +1,43 @@
+{
+  "source": "Operator-supplied PAPER_SWITCH result. Evidence path reduced to directory name and command omitted.",
+  "helper": "97848d202145e737041695368af616ba2e07cc15",
+  "status": "STARTED",
+  "step": "OFFLINE",
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "switched": true,
+  "original_retained": true,
+  "follow": {
+    "status": "STARTED",
+    "step": "OFFLINE_FOLLOW",
+    "offline_only": true,
+    "cache": "SKIPPED",
+    "daily_paper_resumed": false,
+    "live_enabled": false,
+    "full_release_qualified": false,
+    "reporting": {
+      "observed_at": "2026-12-24T06:51:32.344923+00:00",
+      "stage": "reporting",
+      "status": "SCENARIO_FITS",
+      "available_bytes": 42433564672,
+      "available_inodes": 1916761,
+      "planned_growth_bytes": 6442450944,
+      "planned_inodes": 8192,
+      "projected_available_bytes": 35991113728,
+      "projected_available_inodes": 1908569,
+      "reserve_bytes": 2147483648,
+      "reserve_inodes": 16384,
+      "shortfall_bytes": 0,
+      "shortfall_inodes": 0
+    },
+    "change_since_cleanup_bytes": 34275172352,
+    "evidence_directory": "trade-bot-follow-uqox5ypm",
+    "upgrade_window": {
+      "observed_usec": 1798095093546648,
+      "next_upgrade_usec": 1798179782558056,
+      "delay_seconds": 0,
+      "earliest_start_ny": "2026-12-24T01:51:33.546648-05:00"
+    },
+    "provider_session": null
+  }
+}
