@@ -97,9 +97,8 @@ confirmed a 434,159,616-byte deficit on the root filesystem. Stop cache
 work and unchanged probes. The operator attached a [separate volume](PAPER_SCHEMA_CANDIDATE_20261222.md).
 The [December 24 launch](PAPER_SWITCH_HOST_20261224.json) confirms the switch,
 preserved original and offline start. The [terminal follow](PAPER_FOLLOW_HOST_20261224.json)
-passed reporting and duration with both independent readers. Reuse the
-[offline release controller](PAPER_NEXT_SESSION.md) for production image
-and copied migration. The old R3 entry point is bound to a different
+passed reporting and duration with both independent readers. The offline release
+controller checked the production image and copied migration. The old R3 entry point is bound to a different
 duration with a separate cost audit. The new entry checks the retained
 follow, stage results and both stopped hashes before using the same
 reservation, release checks and reconnect logic. Keep the image pinned.
@@ -115,7 +114,37 @@ noneditable install of this source, 156 release, image, migration and
 follow tests passed with warnings treated as errors. This includes
 eight new admission cases and real isolated imports. Docker and service
 operations use test doubles. Ruff reported the same three pre-existing
-findings. The host image and retained-account copy still need verification.
+findings. The [server result](PAPER_OFFLINE_RELEASE_HOST_20261225.json)
+now verifies duration, production image and copied migration. Both
+duration hashes match the December 24 follow.
+
+### One December 28 provider diagnostic
+
+The [NYSE calendar](https://www.nyse.com/trade/hours-calendars) lists
+Christmas as closed. The installed XNYS calendar returned December 28
+as the next session, 14:30 to 21:00 UTC. The [existing scheduler](../scripts/paper-r3-provider.py)
+uses a [transient calendar timer](https://manpages.ubuntu.com/manpages/noble/man1/systemd-run.1.html).
+Local systemd-analyze calendar resolved Monday 10:05 New York to
+15:05 UTC. An acknowledgment establishes scheduling only.
+
+Reuse the [one-attempt protocol](PAPER_PROVIDER_R3_20261221.md) in an
+isolated scheduler instance for the verified December 24 follow. The
+historical instance remains pinned to its original session. Recheck
+the volume, access posture, original release helper and receipts before
+handoff. Allow dispatch only from 10:05 until 10:10 New York. A missed
+window, missing mount or evidence change stops this attempt. Keep the
+strict source clock rule and require three usable DEGEN samples, their
+offline replay and at most one model metadata lookup. The reader may
+refresh staged OAuth. No order, generation, deployment or resume.
+[Operator procedure](PAPER_NEXT_SESSION.md).
+
+The implementing engineer reviewed the date binding, duplicate claims,
+mount loss, redaction and release reuse. The first new boundary test
+left the fake clock after the deadline. Resetting the fixture to the
+reservation opening fixed it without extending the window. On Python
+3.12, 285 tests and 13 subtests passed with warnings as errors. Systemd,
+Docker and external requests were simulated. Ruff reported the same
+three pre-existing findings. No provider or backup result is implied.
 
 ### Prior sequence through the failed follow
 

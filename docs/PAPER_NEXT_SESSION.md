@@ -1,24 +1,29 @@
 # Current PAPER operator procedure
 
-## Verify the same image and rehearse migration on a copy
+## Reserve one December 28 provider diagnostic
 
-[The December 24 follow](PAPER_FOLLOW_HOST_20261224.json) ended with
-OFFLINE_CHECKS_PASSED and both verified proofs on 8c2890c. Preserve
-uqox5ypm and its workers. Do not repeat the switch or any passed workload.
+[The operator result](PAPER_OFFLINE_RELEASE_HOST_20261225.json) verifies
+the stopped duration, production image and migration on a disposable
+copy. Keep 8c2890c, image 592e1c417cbb and release helper 93b315c.
+No more offline launches. Preserve the original account and enrollment.
 
-Use the pinned [release controller](../scripts/paper-release-gate.py)
-from a clean detached worktree with `offline-follow --checkout /opt/trade-bot-dashboard`.
-The existing offline worker checks stopped evidence, the production image,
-and a disposable migration with authentication disabled. No provider call,
-installation, original migration, enrollment change or trading. Allow up
-to 30 minutes for the controller plus proof verification.
+Use the pinned [provider scheduler](../scripts/paper-r3-provider.py) from
+a detached worktree with `authorize-once --follow` in the installed
+checkout before Monday 10:04 New York. Verify PROVIDER_SCHEDULED for
+December 28 at 10:05 EST. Only the operator's server can confirm this.
+The timer is transient. Do not reboot or replace a missing timer.
 
-- Require OFFLINE_RELEASE_CHECKS_PASSED and offline_verified true.
-- If SSH drops, use the same revision and action. An existing
-  offline-release.json reservation selects status only.
-  Never remove or replace the reservation. Preserve failures for review.
-- On a block inspect its reason. Never substitute the historical offline-r3
-  action or the connected start action.
+- If SSH drops, use `status --follow` on the same admin revision. Retain
+  any incomplete reservation or unconfirmed launch. Do not dispatch by hand.
+- Prepare the backup and paused installation review separately after
+  confirming the reservation. The December 21 installer targets an older
+  release and must not be used. No automatic installation or resume.
+- Check status near 10:05 on Monday. The five-minute diagnostic freshness
+  limit starts at the last input check. Require fresh verified proof
+  before any separate paused install. An expired result is historical.
+- Stop on any rejection. Preserve all three original sample clocks where
+  available, including rejected reads. Never adjust quotes or repeat a
+  consumed reservation. No model generation or trading orders.
 - Keep the rollback tree at `/var/lib/trade-bot-paper-soak.root-1223`.
   The volume is authoritative for new writes. Never replace it with stale
   data. The [prior procedure](https://github.com/jkz1one/Trade-Bot/blob/97848d202145e737041695368af616ba2e07cc15/docs/PAPER_NEXT_SESSION.md)

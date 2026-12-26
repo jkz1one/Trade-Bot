@@ -22,9 +22,14 @@ class ProviderHandoff(unittest.TestCase):
     def replace(self, obj, name, value):
         return self.stack.enter_context(patch.object(obj, name, value))
 
+    follow = False
+
     def setUp(self):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
+        if self.follow:
+            self.stack.enter_context(patch.dict(globals(), m=m.follow_session()))
+            self.replace(m, 'require_volume', Mock())
         self.base = Path(self.stack.enter_context(tempfile.TemporaryDirectory())).resolve()
         # Use the same files as the admin and original helper for these isolated fixtures.
         self.gate = g = m.load(ROOT, 'paper-release-gate')
@@ -300,6 +305,59 @@ class ProviderHandoff(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'RELEASE_MISMATCH'):
                 m.main('status')
         self.assertEqual(len(self.launches()), 2)
+
+
+class FollowHandoff(ProviderHandoff):
+    follow = True
+
+    def test_reconnect_dispatch_and_reuse(self):
+        self.time = m.START - timedelta(days=3)
+        result = m.main('authorize-once')
+        self.assertEqual(result['at'], '2026-12-28T10:05:00-05:00')
+        timer, = self.launches()
+        self.assertIn('--on-calendar=2026-12-28 10:05:00 America/New_York', timer)
+        self.assertEqual(timer[-2:], ['dispatch', '--follow'])
+        self.assertIn('--unit=trade-bot-provider-20261228', timer)
+        self.assertEqual(m.main('authorize-once'), result)
+        self.time = m.START
+        output = Path(m.main('dispatch')['evidence_directory'])
+        request = m.read(output / 'gate.json')
+        self.assertEqual(request['target_session'], '2026-12-28')
+        self.assertEqual(request['reused_offline_evidence'], str(self.prior))
+        for key in ('image_evidence', 'migration_evidence', 'image_id', 'helper_release', 'duration_evidence'):
+            self.assertEqual(request[key], self.old[key])
+        self.assertEqual(m.main('status')['status'], 'CREATED')
+        self.assertEqual(len(self.launches()), 2)
+        self.assertEqual(m.read(self.prior / 'gate.json'), self.old)
+
+    def test_late_operator_and_clock_boundaries(self):
+        for current in (m.OPEN - timedelta(seconds=1), m.START, m.END):
+            self.time = current
+            with self.assertRaisesRegex(ValueError, 'RESERVATION_WINDOW'):
+                m.main('authorize-once')
+        self.time = m.OPEN
+        self.queue()
+        for current in (m.START - timedelta(seconds=1), m.END):
+            self.time = current
+            with self.assertRaisesRegex(ValueError, 'DISPATCH_WINDOW'):
+                m.main('dispatch')
+        self.assertEqual(len(self.launches()), 1)
+
+    def test_reservation_cannot_shift_the_trigger(self):
+        self.queue()
+        path = self.job / 'reservation.json'
+        m.host.save(path, dict(m.read(path), at=(m.START + timedelta(seconds=1)).isoformat()))
+        self.time += timedelta(seconds=2)
+        with self.assertRaisesRegex(ValueError, 'RESERVATION_MISMATCH'):
+            m.main('dispatch')
+        self.assertEqual(len(self.launches()), 1)
+
+    def test_mount_lost_at_dispatch(self):
+        self.queue()
+        m.require_volume.side_effect = ValueError('FOLLOW_VOLUME_REQUIRED')
+        with self.assertRaisesRegex(ValueError, 'VOLUME'):
+            m.main('dispatch')
+        self.assertEqual(len(self.launches()), 1)
 
 
 if __name__ == '__main__':
