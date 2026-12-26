@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 24 • reporting capacity and offline duration
+## Current work on December 25 • reporting capacity and offline duration
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -96,10 +96,26 @@ measurement was 431,542,272 bytes short of 8 GiB. The [23:38 recheck](PAPER_SCHE
 confirmed a 434,159,616-byte deficit on the root filesystem. Stop cache
 work and unchanged probes. The operator attached a [separate volume](PAPER_SCHEMA_CANDIDATE_20261222.md).
 The [December 24 launch](PAPER_SWITCH_HOST_20261224.json) confirms the switch,
-preserved original and offline start. [Inspect the existing run](PAPER_NEXT_SESSION.md)
-for reporting and duration results including both independent reader checks.
+preserved original and offline start. The [terminal follow](PAPER_FOLLOW_HOST_20261224.json)
+passed reporting and duration with both independent readers. Reuse the
+[offline release controller](PAPER_NEXT_SESSION.md) for production image
+and copied migration. The old R3 entry point is bound to a different
+duration with a separate cost audit. The new entry checks the retained
+follow, stage results and both stopped hashes before using the same
+reservation, release checks and reconnect logic. Keep the image pinned.
+No repeated soak or provider access in this step.
 Require reporting, duration, production image, migration and fresh provider
 proofs on that same image before any paused installation.
+
+The implementing engineer reviewed proof binding, existing reservation
+and lock behavior, failure handling, and the provider boundary. The
+367 fixed runtime input files matched 8c2890c. An initial isolated
+import test detected an outdated local installation. With a fresh
+noneditable install of this source, 156 release, image, migration and
+follow tests passed with warnings treated as errors. This includes
+eight new admission cases and real isolated imports. Docker and service
+operations use test doubles. Ruff reported the same three pre-existing
+findings. The host image and retained-account copy still need verification.
 
 ### Prior sequence through the failed follow
 

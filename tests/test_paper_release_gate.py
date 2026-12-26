@@ -606,3 +606,46 @@ def test_offline_status_rejects_a_connected_job_before_any_provider_read(graph):
     with pytest.raises(ValueError, match='OFFLINE_R3_JOB_MISMATCH'):
         m.status(graph.paths['gate'], offline_only=True)
     assert not graph.calls
+
+
+@pytest.mark.parametrize('change', ['none', 'mount', 'receipt', 'proof', 'image', 'stage', 'session', 'helper'])
+def test_offline_follow_requires_december_proof(tmp_path, monkeypatch, change):
+    from unittest.mock import Mock
+
+    pin = m.read(m.ROOT / 'docs/PAPER_FOLLOW_HOST_20261224.json')
+    checkout = tmp_path / 'checkout'
+    checkout.mkdir()
+    monkeypatch.setattr(m, 'FOLLOW_CHECKOUT', checkout)
+    monkeypatch.setattr(m.host, 'EVIDENCE', tmp_path)
+    monkeypatch.setattr(m, 'FOLLOW_VOLUME', tmp_path)
+    monkeypatch.setattr(Path, 'is_mount', lambda p: change != 'mount')
+    paths = {k: tmp_path / pin[k] for k in ('follow', 'candidate', 'reporting', 'duration')}
+    for path in paths.values():
+        path.mkdir()
+    runtime = paths['candidate'] / 'runtime'
+    runtime.mkdir()
+    record = pin | m.BOUNDARIES | {'checkout': str(checkout), 'runtime_checkout': str(runtime),
+        'active_stage': None, **{k + '_evidence': str(v) for k, v in paths.items()}}
+    if change == 'image':
+        record['image_id'] = 'other'
+    if change == 'stage':
+        record['stages'][-1]['reader_process']['pairs'] -= 1
+    if change == 'session':
+        record['provider_session'] = '2026-12-28'
+    write(paths['follow'] / 'follow.json', record)
+    proof = pin['verified_offline']
+    monkeypatch.setattr(m.candidate, 'source_identity', lambda _: '' if change == 'helper' else pin['helper_release'])
+    monkeypatch.setattr(m.recovery, 'sha', lambda _: '' if change == 'receipt' else proof['duration_receipt_sha256'])
+    write(paths['duration'] / 'qualification.json', {})
+    digest = m.host.digest
+    monkeypatch.setattr(m.host, 'digest', lambda obj: proof['duration_qualification_sha256']
+                        if obj == {} and change != 'proof' else digest(obj))
+    handoff = Mock()
+    monkeypatch.setattr(m, 'offline_handoff', handoff)
+    if change == 'none':
+        m.offline_follow(checkout)
+        handoff.assert_called_once_with(checkout, record, paths['duration'], proof['duration_qualification_sha256'])
+    else:
+        with pytest.raises(ValueError):
+            m.offline_follow(checkout)
+        handoff.assert_not_called()

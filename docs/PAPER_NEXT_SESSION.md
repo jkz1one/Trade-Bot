@@ -1,23 +1,24 @@
 # Current PAPER operator procedure
 
-## Inspect the December 24 offline run
+## Verify the same image and rehearse migration on a copy
 
-[The switch receipt](PAPER_SWITCH_HOST_20261224.json) confirms the volume
-switch, retained original and immediate offline launch at 01:51 New York.
-Do not repeat staging, switch, cleanup, candidate checks or launch.
+[The December 24 follow](PAPER_FOLLOW_HOST_20261224.json) ended with
+OFFLINE_CHECKS_PASSED and both verified proofs on 8c2890c. Preserve
+uqox5ypm and its workers. Do not repeat the switch or any passed workload.
 
-At or after 08:25 New York on December 24, check the existing run once.
-This is an observation time, not a guaranteed finish. The retained status
-reader verifies completed proofs and can report an interrupted worker.
+Use the pinned [release controller](../scripts/paper-release-gate.py)
+from a clean detached worktree with `offline-follow --checkout /opt/trade-bot-dashboard`.
+The existing offline worker checks stopped evidence, the production image,
+and a disposable migration with authentication disabled. No provider call,
+installation, original migration, enrollment change or trading. Allow up
+to 30 minutes for the controller plus proof verification.
 
-```bash
-(set -eu; p=/var/lib/trade-bot-paper-soak; mountpoint -q "$p" && test "$p" -ef /mnt/trade_bot_storage/paper-soak-1223 || { echo MOUNT_MISMATCH; exit 1; }; d="$p/trade-bot-follow-uqox5ypm"; GIT_OPTIONAL_LOCKS=0 python3 -IB "$d/source/scripts/paper-follow.py" status --evidence "$d")
-```
-
-- Require OFFLINE_CHECKS_PASSED and verified_offline before proceeding
-  to same-image release and copied migration checks.
-- If running, leave it alone. On any other result, preserve the journal,
-  worker evidence and original. Diagnose the indicated stage before repair.
+- Require OFFLINE_RELEASE_CHECKS_PASSED and offline_verified true.
+- If SSH drops, use the same revision and action. An existing
+  offline-release.json reservation selects status only.
+  Never remove or replace the reservation. Preserve failures for review.
+- On a block inspect its reason. Never substitute the historical offline-r3
+  action or the connected start action.
 - Keep the rollback tree at `/var/lib/trade-bot-paper-soak.root-1223`.
   The volume is authoritative for new writes. Never replace it with stale
   data. The [prior procedure](https://github.com/jkz1one/Trade-Bot/blob/97848d202145e737041695368af616ba2e07cc15/docs/PAPER_NEXT_SESSION.md)

@@ -459,6 +459,39 @@ def status(output, *, offline_only=False):
     return result
 
 
+FOLLOW_CHECKOUT = Path('/opt/trade-bot-dashboard')
+FOLLOW_VOLUME = Path('/mnt/trade_bot_storage/paper-soak-1223')
+
+
+def offline_follow(checkout):
+    """Admit only the independently observed December 24 follow on the bound volume."""
+    root = host.EVIDENCE
+    if (checkout.resolve(strict=True) != FOLLOW_CHECKOUT or not root.is_mount()
+            or not root.samefile(FOLLOW_VOLUME) or root.resolve(strict=True) != root):
+        raise ValueError('FOLLOW_VOLUME_REQUIRED')
+    pin = read(ROOT / 'docs/PAPER_FOLLOW_HOST_20261224.json')
+    prior, duration = root / pin['follow'], root / pin['duration']
+    runtime = root / pin['candidate'] / 'runtime'
+    path = prior / 'follow.json'
+    if any(p.resolve(strict=True) != p for p in (path, duration, runtime, root / pin['reporting'],
+                                                duration / 'qualification.json')):
+        raise ValueError('CANONICAL_FOLLOW_REQUIRED')
+    record = read(path)
+    proof = pin['verified_offline']
+    qualification = proof['duration_qualification_sha256']
+    expected = {k: pin[k] for k in ('helper_release', 'release', 'image_id', 'created_at', 'updated_at', 'stages')}
+    expected.update(BOUNDARIES, status='OFFLINE_CHECKS_PASSED', offline_only=True, provider_session=None,
+                    active_stage=None, checkout=str(FOLLOW_CHECKOUT), runtime_checkout=str(runtime))
+    expected.update({k + '_evidence': str(root / pin[k]) for k in ('candidate', 'reporting', 'duration')})
+    if (host.digest({k: record[k] for k in expected}) != host.digest(expected)
+            or 'provider_unit' in record or 'release_evidence' in record
+            or candidate.source_identity(prior / 'source') != pin['helper_release']
+            or recovery.sha(duration / 'host.json') != proof['duration_receipt_sha256']
+            or host.digest(read(duration / 'qualification.json')) != qualification):
+        raise ValueError('VERIFIED_FOLLOW_REQUIRED')
+    return offline_handoff(checkout, record, duration, qualification)
+
+
 def offline_r3(checkout):
     """One reservation per stopped duration. A reconnect only reads the existing job."""
     original = read(ROOT / 'docs/PAPER_DURATION_R3_HOST_20261219.json')
@@ -472,7 +505,13 @@ def offline_r3(checkout):
             or proof['duration'] != 'DURATION_VERIFIED' or proof['standard_verifier'] != 'PASSED'
             or host.digest(read(duration / 'qualification.json')) != pin):
         raise ValueError('R3_VERIFIED_DURATION_REQUIRED')
+    return offline_handoff(checkout, original, duration, pin)
+
+
+def offline_handoff(checkout, original, duration, pin):
     link = duration / 'offline-release.json'
+    if link.is_symlink():
+        raise ValueError('CANONICAL_OFFLINE_CLAIM_REQUIRED')
     if not link.exists():
         start(checkout, None, duration=duration, runtime_checkout=Path(original['runtime_checkout']),
               image_id=original['image_id'], offline_pin=pin)
@@ -508,14 +547,15 @@ if __name__ == '__main__':
     launch.add_argument('--duration-evidence', type=Path, required=True)
     launch.add_argument('--target-session', required=True)
     launch.add_argument('--reuse-offline-evidence', type=Path)
+    sub.add_parser('offline-follow').add_argument('--checkout', type=Path, required=True)
     sub.add_parser('offline-r3').add_argument('--checkout', type=Path, required=True)
     for operation in ('worker', 'offline-worker', 'status'):
         sub.add_parser(operation).add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
     os.umask(0o077)
-    if args.operation == 'offline-r3':
+    if args.operation in ('offline-r3', 'offline-follow'):
         try:
-            result = offline_r3(args.checkout)
+            result = offline_r3(args.checkout) if args.operation == 'offline-r3' else offline_follow(args.checkout)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
             result = candidate.controller_failure(error, allow_reason=True)
     elif args.operation == 'start':

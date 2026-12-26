@@ -1,0 +1,31 @@
+{
+  "source": "Operator-supplied retained follow status after the mount identity check. Selected fields with directory names replacing private paths.",
+  "follow": "trade-bot-follow-uqox5ypm",
+  "candidate": "trade-bot-candidate-uqox5ypm",
+  "reporting": "trade-bot-offline-soak-8c2890c9cf36-oxmdbn60",
+  "duration": "trade-bot-offline-soak-8c2890c9cf36-dk1akyjf",
+  "helper_release": "97848d202145e737041695368af616ba2e07cc15",
+  "release": "8c2890c9cf369b08de0655115f5cb25b10ba1ffd",
+  "image_id": "sha256:592e1c417cbbc6b2c6eae6bdc5e3d37a526523504ebb19e919555b8bdb1580a2",
+  "created_at": "2026-12-24T06:51:33.799870+00:00",
+  "updated_at": "2026-12-24T12:58:58.549633+00:00",
+  "status": "OFFLINE_CHECKS_PASSED",
+  "offline_only": true,
+  "provider_session": null,
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "trading_ready": false,
+  "connected_health": "UNVERIFIED",
+  "stages": [
+    {"stage": "candidate", "status": "BOUNDED_CHECKS_PASSED"},
+    {"stage": "reporting", "status": "ENTRY_GATE_PASSED", "execution": {"status": "RECORDED", "entry_fills": 2, "exit_fills": 2, "completed_round_trips": 2, "carry_in_exits": 0}, "reader_process": {"pid": 13, "owner_pid": 8, "pairs": 13, "reaped": true, "startup_seconds": 6.126024362863973, "max_pair_seconds": 0.22788049513474107}},
+    {"stage": "duration", "status": "PASSED", "execution": {"status": "RECORDED", "entry_fills": 6, "exit_fills": 6, "completed_round_trips": 6, "carry_in_exits": 0}, "reader_process": {"pid": 13, "owner_pid": 8, "pairs": 703, "reaped": true, "startup_seconds": 5.389517608797178, "max_pair_seconds": 2.876044279197231}}
+  ],
+  "verified_offline": {
+    "duration_receipt_sha256": "ce720dc62f751d812306d0caeb3377c1afe54078f9f9e58bebffa86b6a70b550",
+    "duration_qualification_sha256": "3f28195f10cfc7eb179f00fd1a793dc99f74a0c27dddaef4a8cbddf7b1368842",
+    "reporting": {"elapsed_seconds": 390.3085818409454, "first_current_report_seconds": 6.052475502947345, "report_reads": 13, "dashboard_reads": 13, "native_snapshot_calls": 316, "native_snapshot_failures": 0, "final_accounting": "VERIFIED_FLAT", "peak_bytes": 1055510528},
+    "duration": {"elapsed_seconds": 21482.255685206037, "first_current_report_seconds": 5.670313520124182, "report_reads": 703, "dashboard_reads": 703, "native_snapshot_calls": 11619, "native_snapshot_failures": 0, "final_accounting": "VERIFIED_FLAT", "peak_bytes": 1560559616}
+  }
+}
