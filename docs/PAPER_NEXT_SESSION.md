@@ -1,29 +1,35 @@
 # Current PAPER operator procedure
 
-## December 28 • check the staged DEGEN controller while paused
+## December 28 • install the checked daily helper while paused
 
-[The operator's repair receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
-DASHBOARD_READER_UPDATED on 9943b83. The new reader authenticated and served
-STOPPED_RECORDS. The old container was retained, the workers were unchanged,
-and the account and both backups matched. Preserve the original install
-failure, migration, repair evidence and all three holds.
+[The host receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
+PAUSED_DAILY_CHECKS_PASSED on 247bdcf after the dashboard repair.
+The account and backups matched. The installed helper is still 93b315c.
+The earlier provider pass cannot authorize a new installation.
 
-Run [the review helper](../scripts/paper-reader-review.py) with
-`--qualify-daily` once in the operator's transient service. Use a clean
-detached worktree at `/root/paper-follow-1228/daily-source`. The new
-reporter script must be readable by the container's UID 10001. Keep the
-enclosing private directory and all non-code files protected. Return only
-the PAPER_DAILY line. A disconnect can leave the service running. Check
-the existing service journal and `/root/paper-follow-1228/daily-review/`
-before taking further action. Never remove a claim or repeat a switch.
+Use the [handoff](../scripts/paper-daily-handoff.py) from the pinned
+administrative worktree at `/root/paper-follow-1228/handoff-source`.
+Only `--install-paused` requests a single installation. Keep the checked
+`daily-source` and its evidence. The helper reuses the production image
+and six-hour run, audits a disposable copy, then requires three fresh
+DEGEN samples for SPY and QQQ and an authenticated model metadata request.
+OAuth may refresh. No model generation or orders.
 
-PAUSED_DAILY_CHECKS_PASSED verifies the stopped reporter, retained catalog,
-November timeout and staged helper on the pinned image. Any other result
-requires inspection at the reported step. The installed helper remains
-93b315c and still prepares SWING. Keep it paused. Never repeat INSTALL,
-migrate again, reuse the expired provider pass or clear the holds by hand.
-Bind the checked helper through a reviewed paused handoff before a separate
-PAPER resume decision. Connected performance remains unverified.
+Between 10:05 New York and 36½ minutes before the exchange close the
+command waits for a one-time service. Otherwise it schedules one attempt
+for 10:05 on the next eligible session. The timer is transient. A missed
+wake or reboot never authorizes a catch-up install. A repeat paste after
+reservation only reads status. Return the PAPER_HANDOFF line.
+
+- SCHEDULED or RUNNING means wait for the existing attempt.
+- DAILY_HELPER_INSTALLED_PAUSED requires the installed binding, unchanged
+  account, both backups, stopped projection, worker identities, inactive
+  timer and all holds to match. Review this receipt before a separate
+  PAPER resume decision. Connected performance remains unverified.
+- Any other result requires inspection. Keep the job at
+  `/root/paper-follow-1228/daily-handoff`, including the previous
+  installation, progress and gate reference if present. Never delete a
+  claim, rerun the original INSTALL, migrate again or clear a hold by hand.
 
 Keep the rollback tree at `/var/lib/trade-bot-paper-soak.root-1223`.
 The volume is authoritative for new writes. Never replace it with stale

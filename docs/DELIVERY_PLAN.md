@@ -6,6 +6,58 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 28 • step 3, bind the checked daily helper while paused
+
+[The operator's latest receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
+PAUSED_DAILY_CHECKS_PASSED on 247bdcf. The repaired dashboard, account,
+backups, stopped reporter, four DEGEN contracts, November timeout and
+production image matched. No provider calls ran. The installed controller
+is still 93b315c. The old gate names that helper and the pre-migration
+owner. Its diagnostic has expired. A regular unit repair rejected a changed
+helper, and a bound install rejected an expired check.
+
+Keep runtime 8c2890c and image 592e1c417cbb. A full deployment would
+repeat the owner upgrade and reader switch. Changing capacity would leave
+the identity mismatch. Use the [one-time handoff](../scripts/paper-daily-handoff.py)
+only on explicit operator request. It coordinates the existing release
+gate, daily installer and repaired-reader checks. Its own revision has no
+runtime role. The gate reads a partial IMAGE_ONLY reference to the checked
+image and independently revalidates that receipt and the existing duration.
+The prior migration and provider results supply no authority. Rehearse
+against a disposable copy of the current owner with the original mounted
+read-only. Require all three stores to be ALREADY_MIGRATED. Require fresh
+DEGEN inputs on both symbols and one metadata request. OAuth may refresh.
+No generation, order, enrollment, account upgrade or endurance run.
+
+Use the installed XNYS calendar with no network or host mounts.
+[systemd-run 255](https://www.freedesktop.org/software/systemd/man/255/systemd-run.html)
+waits for an immediate service with `--wait`. A dated `--on-calendar`
+timer starts only its scheduled service when due. Use one or the other
+after saving a private reservation. A separate attempt directory consumes
+the request even on lost acknowledgement. Reject a late dispatch, a changed
+session, a pending maintenance conflict or insufficient storage. Allow
+35 minutes total, including the existing 30-minute gate ceiling.
+
+Hold release and dashboard locks across the handoff. Let the verifier and
+installer take their own owner and controller locks. Reacquire the stopped
+account locks to compare the original installation, review, holds and
+identities before switching. [Git switch](https://git-scm.com/docs/git-switch)
+with `--detach` selects the checked revision without advancing a named branch.
+Make only the mounted reporter script readable by UID 10001. The installed
+helper revalidates the fresh gate. [systemctl 255](https://www.freedesktop.org/software/systemd/man/255/systemctl.html)
+enables the existing timer without starting it when `--now` is absent.
+Require it enabled and inactive before and after. Keep the original
+activation, pause and timeout records. A lost or partial switch requires
+inspection. Never replay the installation or restore an account automatically.
+
+342 distinct isolated tests passed with zero failures across ten suites,
+including 15 handoff cases. These cover changed evidence, interrupted
+installation, the actual gate reuse path, an already migrated copy, clock
+boundaries, and a real detached Git switch under umask 077. The implementing
+engineer reviewed the diff for lock ownership, recovery, preservation of
+accounting and stop conditions. Docker, systemd dispatch and fresh provider
+results still require [operator evidence](PAPER_NEXT_SESSION.md).
+
 ## December 28 • step 3, verify the paused daily controller
 
 [The repair receipt](PAPER_INTRADAY_HOST_20261228.json) confirms authenticated
