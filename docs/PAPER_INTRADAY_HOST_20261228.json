@@ -170,5 +170,25 @@
     "activation_hold": true,
     "provider_calls": 0,
     "trading_ready": false
+  },
+  "daily_install": {
+    "admin": "ab744bd391c7f0b2d4c354232072a2c39651df04",
+    "result": {
+      "account_and_backups": "MATCHED",
+      "activation_hold": true,
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-release-gate-mkqeu4ql",
+      "helper": "247bdcf5037f7ac2224dacfede45647091c433bf",
+      "live_enabled": false,
+      "scheduler_resumed": false,
+      "session": "2026-12-28",
+      "status": "DAILY_HELPER_INSTALLED_PAUSED",
+      "step": "COMPLETE",
+      "strategy": "DEGEN",
+      "symbols": [
+        "SPY",
+        "QQQ"
+      ],
+      "trading_ready": false
+    }
   }
 }

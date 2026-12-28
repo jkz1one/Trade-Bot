@@ -6,9 +6,76 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 28 • finish the reviewed handoff and enter step 4
+
+[The operator's receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
+DAILY_HELPER_INSTALLED_PAUSED from ab744bd. Release gate mkqeu4ql bound
+247bdcf to the unchanged runtime, verified the copy of the migrated
+account and required new DEGEN observations. The account and backups
+matched. Activation stayed held. The daily timer was inactive and LIVE
+remained off. The result establishes no connected activity.
+
+Use the [resume helper](../scripts/paper-daily-resume.py) on an explicit
+operator request. The ordinary controller refused resume with the
+activation marker present. After a normal release the installer would
+have cleared that marker. This interrupted deployment needed a verified
+reader repair and a separately installed controller. Reinstalling would
+repeat completed work. Removing the markers in a shell would lose the
+identity and timeout checks. The ordinary resume also writes its audit
+over the saved November report. Reuse the installed controller's exact
+single-use timeout review with a private output directory. Require that
+same stopped owner and no other blocker, outstanding launch, position,
+unknown cost, budget breach or existing preparation for the target.
+Reconstruct the installed gate as historical evidence only. The scheduled
+session must acquire its own catalog and original fresh data.
+
+[systemd 255](https://www.freedesktop.org/software/systemd/man/255/systemd.timer.html)
+can immediately run a missed tick on starting a persistent timer. The
+operator's December 28 result arrived with enough time for an unwanted
+partial session. Use the pinned XNYS calendar to select the next full
+session, including early closes and holidays. The [exchange calendar](https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx)
+lists the December closures. A dated [systemd-run timer](https://www.freedesktop.org/software/systemd/man/255/systemd-run.html)
+starts just the resume service after the close. In an eligible gap before
+preparation the operator command waits for the service. Reserve once and
+consume the attempt before any change. Reject late wakes. Check maintenance,
+the existing CPU and memory contract, and 5.5 GiB of free space including
+the 2 GiB reserve. This uses the existing duration allowance and overhead.
+It estimates one session. Watch actual growth on the owner filesystem.
+
+Keep the release, gate and dashboard leases through review. The stopped
+reporter needs its own owner lease. Recheck the original files and owner
+under the controller, connected and owner locks before committing.
+Start the unchanged timer under both holds and the controller lock.
+[Nonblocking flock](https://man7.org/linux/man-pages/man2/flock.2.html)
+keeps catch-up out of the busy controller. Preserve the ordinary pause
+using a same-filesystem [atomic rename](https://docs.python.org/3.12/library/os.html#os.rename),
+then compare the claimed record and check again for a new pause. Retain
+the original state and activation in the private review. Save the checked
+timeout approval and invoke the release helper's durable activation clear
+last. A [hard link](https://man7.org/linux/man-pages/man2/link.2.html)
+can restore a pause without overwriting a later operator stop.
+
+The service has a 600-second ceiling. Wait at most 150 seconds for the
+installed timer and the published dashboard status to agree on the next
+session. Restore a pause if verification fails. Preserve any interrupted
+outcome and inspect before further action. A successful schedule start
+still needs the connected evidence below.
+
+126 distinct checks passed across the affected suites, including 23
+resume cases. Early fixtures omitted the stopped display adapter and
+helper identity, supplied a November receipt to a December session and
+omitted the target flag in an assertion. Corrected the fixtures and kept
+the checks. Simulated time advanced through one capture, preparation,
+one launch and a worker failure that prevented another launch. Tests used
+the actual controller, locks, report isolation and dashboard status files
+with simulated host boundaries. Local systemd 257 verified the unit syntax.
+The implementing engineer reviewed the diff for pause races, budget and
+owner checks, evidence preservation, interruptions and duplicate starts.
+Host scheduling, provider operation and financial results remain unverified.
+
 ## December 28 • step 3, bind the checked daily helper while paused
 
-[The operator's latest receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
+[The staged review](PAPER_INTRADAY_HOST_20261228.json) confirms
 PAUSED_DAILY_CHECKS_PASSED on 247bdcf. The repaired dashboard, account,
 backups, stopped reporter, four DEGEN contracts, November timeout and
 production image matched. No provider calls ran. The installed controller
@@ -584,9 +651,10 @@ trading lifecycle correctness and strategy economics are distinct outcomes.
 
 Steps 1A and 1B proceed alongside each other; later dependent steps do not skip
 their prerequisites. R3 duration, image and copied migration passed on the host.
-The December 28 provider gate passed. Paused installation stopped at the dashboard reader. Full connected-release acceptance
-still requires the conditions below. Each additional
-strategy requires its own input, lifecycle and economic evidence.
+The December 28 provider gate passed. The repaired reader and the new
+paused controller installation are verified. The next step is an explicit
+PAPER resume. Full acceptance still requires the conditions below.
+Each additional strategy requires its own input, lifecycle and economic evidence.
 
 ## Required trade and decision record
 
