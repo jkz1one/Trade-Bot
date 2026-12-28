@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied SSH output, December 28, 2026. Selected fields from the morning rejection, preparation, reservation, verified release result and interactive request.",
+  "source": "Operator-supplied SSH output, December 28, 2026. Selected fields from the morning rejection, preparation, reservation, verified release result and interactive request. The terminal installer status was supplied separately.",
   "morning": {
     "admin": "68a6758f89ed7e4e5ed2bb3850d3f34e8216744f",
     "status": "FAILED",
@@ -48,7 +48,10 @@
       "structured_response_capability": "UNVERIFIED",
       "sustained_freshness": "UNVERIFIED",
       "strategy": "DEGEN",
-      "symbols": ["SPY", "QQQ"],
+      "symbols": [
+        "SPY",
+        "QQQ"
+      ],
       "verified_samples": 3,
       "requested_tool_calls": 9,
       "last_checked_at": "2026-12-28T18:25:04.287235+00:00",
@@ -58,5 +61,13 @@
   "request": {
     "status": "PAUSED_INSTALL_REQUESTED",
     "check_command": "python3 -IB /root/paper-follow-1228/source/scripts/paper-r3-install.py status --follow-now"
+  },
+  "installation": {
+    "status": "MIGRATION_REVIEW_REQUIRED",
+    "stage": "reader",
+    "failed_stage": "reader",
+    "evidence_directory": "/root/paper-follow-1228/trade-bot-release-r3-20261228",
+    "live_enabled": false,
+    "scheduler_resumed": false
   }
 }

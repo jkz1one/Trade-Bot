@@ -16,8 +16,27 @@ generations or orders. The operator approved the paused installation.
 PAUSED_INSTALL_REQUESTED confirms the request only. Preserve the original
 clock rejection and the new pass. Never repeat the consumed attempt.
 
-Follow the [current procedure](PAPER_NEXT_SESSION.md) to reconcile
-the request against the installer's terminal receipt. Before reviewed
+The retained result is MIGRATION_REVIEW_REQUIRED at reader. The
+[release wrapper](../scripts/paper-release.py) reaches that stage only
+after the migration receipt, owner comparison, timeout review and
+published flat snapshot pass. The [reader](../scripts/connected-dashboard-host.py)
+hides its underlying exception. Inspect the prior, active and failed
+container states and both backups. Compare the pinned reader at the
+existing 256 MiB and half CPU with its 25-second preflight budget before
+considering capacity changes or reader repair.
+
+Use one [isolated inspection](../scripts/paper-reader-review.py) with
+[network disabled](https://docs.docker.com/engine/network/drivers/none/)
+except loopback and a [read-only display mount](https://docs.docker.com/engine/storage/bind-mounts/).
+Keep the original image and double inspection, with a temporary dummy
+password and no server. The 55-second child alarm allows measurement
+past the original deadline without changing it. A pass cannot establish
+HTTP readiness. A kill exit alone cannot establish OOM. The implementing
+engineer reviewed the failure boundary and mount list. 31 local checks
+passed and all 12 root-only binding cases passed separately in a user
+namespace. Docker was simulated. [Operator procedure](PAPER_NEXT_SESSION.md).
+
+Before reviewed
 resume, verify the paired backup, unchanged account history and settings,
 installed helper and image, dashboard, review hold and eligible strategy
 scope. The observed Swing enrollment requires separate consideration.
@@ -432,7 +451,7 @@ trading lifecycle correctness and strategy economics are distinct outcomes.
 
 Steps 1A and 1B proceed alongside each other; later dependent steps do not skip
 their prerequisites. R3 duration, image and copied migration passed on the host.
-The December 28 provider gate passed. Paused installation needs its terminal receipt. Full connected-release acceptance
+The December 28 provider gate passed. Paused installation stopped at the dashboard reader. Full connected-release acceptance
 still requires the conditions below. Each additional
 strategy requires its own input, lifecycle and economic evidence.
 

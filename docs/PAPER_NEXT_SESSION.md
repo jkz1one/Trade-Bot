@@ -1,31 +1,22 @@
 # Current PAPER operator procedure
 
-## December 28 • reconcile the existing install request
+## December 28 • inspect the stopped dashboard update
 
-[The operator's output](PAPER_INTRADAY_HOST_20261228.json) confirms a
-verified five-file backup, the 13:23 Eastern reservation, three successful
-DEGEN samples, authenticated model metadata and PAUSED_INSTALL_REQUESTED.
-The operator already entered INSTALL. Keep the SSH watcher open until it
-prints the next result. Never repeat authorization, dispatch or installation.
+[Terminal status](PAPER_INTRADAY_HOST_20261228.json) is
+MIGRATION_REVIEW_REQUIRED at reader. Keep the activation lockout and
+review hold. Never repeat the request, migration or provider check.
+Do not restore old code over a migrated account.
 
-If disconnected or if the watcher returns INSTALL_RUNNING, use only the
-retained [installer](../scripts/paper-r3-install.py) to read the saved result.
+Run the [reader review](../scripts/paper-reader-review.py) once from
+a clean detached admin checkout as root. Return the compact JSON.
+It checks retained records and both backups before a single isolated
+display inspection. Stop on any mismatch. No service replacement,
+hold clearance or scheduler restart. Preserve failed containers.
 
-```bash
-GIT_OPTIONAL_LOCKS=0 python3 -IB /root/paper-follow-1228/source/scripts/paper-r3-install.py status --follow-now
-```
-
-- Require RELEASE_INSTALLED_PAUSED with BACKUP_VERIFIED, ACCOUNT_MIGRATED,
-  unchanged history and configuration, review hold true, scheduler resumed
-  false and LIVE false. Preserve the previous and paired backups.
-- If unresolved, inspect the existing request, release and migration records
-  before taking action. Do not infer failure from the SSH timeout or the
-  diagnostic expiring after submission. Do not restore old code over a
-  possibly migrated account.
-- Keep helper 93b315c, runtime 8c2890c and image 592e1c417cbb. No rebuild,
-  retest or resume. Check installed state and actual strategy eligibility
-  before a separate PAPER decision. The release check isolated DEGEN
-  inputs for SPY and QQQ. The enrolled account also uses Swing history.
+Keep helper 93b315c, runtime 8c2890c and image 592e1c417cbb.
+Check installed state and actual strategy eligibility before a separate
+PAPER decision. The release check isolated DEGEN inputs for SPY and QQQ.
+The enrolled account also uses Swing history.
 
 Keep the rollback tree at `/var/lib/trade-bot-paper-soak.root-1223`.
 The volume is authoritative for new writes. Never replace it with stale

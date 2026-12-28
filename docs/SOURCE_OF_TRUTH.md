@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.360. December 28, 2026, New York. Acceptance still requires a
+Version 1.361. December 28, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -165,8 +165,7 @@ The December 22 future-clock rejection stands. Sustained freshness,
 structured generation and connected acceptance remain unverified.
 
 The operator entered INSTALL and received PAUSED_INSTALL_REQUESTED.
-This consumes the request. The [operator procedure](PAPER_NEXT_SESSION.md)
-requires the terminal installation result before any further handoff.
+The [terminal result](PAPER_INTRADAY_HOST_20261228.json) is MIGRATION_REVIEW_REQUIRED at reader. The installer passed the account migration and migrated snapshot steps. Recheck their saved identities and inspect the reader under the [current procedure](PAPER_NEXT_SESSION.md).
 No daily PAPER resume or LIVE activation is established.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
@@ -289,7 +288,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Keep the verified extra backup. The [December 21 reservation](PAPER_SCHEMA_HOST_20261221.json) ended at catalog validation. Keep image 592e1c417cbb. The December 22 attempt is consumed. Keep the [option rejection](PAPER_MAPPING_20261222.md). The [December 28 check](PAPER_INTRADAY_HOST_20261228.json) passed and the paused install was requested. Retain both claims. History/recovery and all four entry trials passed. Preserve earlier failed and passed evidence, including `7ujqcjsv` and `txlcy3pb`. Daily PAPER stays paused. LIVE stays off. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Keep the verified extra backup. The [December 21 reservation](PAPER_SCHEMA_HOST_20261221.json) ended at catalog validation. Keep image 592e1c417cbb. The December 22 attempt is consumed. Keep the [option rejection](PAPER_MAPPING_20261222.md). The [December 28 check](PAPER_INTRADAY_HOST_20261228.json) passed and the paused install stopped at reader. Retain both claims. History/recovery and all four entry trials passed. Preserve earlier failed and passed evidence, including `7ujqcjsv` and `txlcy3pb`. Daily PAPER stays paused. LIVE stays off. |
 | Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [390-second check](PAPER_DURATION_R2_HOST_20261218.json) passed on the host. R2 duration failed a dashboard read. [R3](PAPER_DURATION_R3_HOST_20261219.json) completed reporting and duration activity with no recorded dashboard failure. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. R3 duration is verified on `0126433`. Broader qualification remains pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
