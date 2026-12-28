@@ -1735,6 +1735,8 @@ def host_live_report(container, started):
                 or stat.S_IMODE(info.st_mode) != 0o600 or not 0 < info.st_size <= 4096):
             raise ValueError('LIVE_REPORT_PRIVATE_BINDING_REQUIRED')
         binding = json.loads(stream.read(4097))
+    if binding.get('destination') != destination or binding.get('source_journal') != '/source/options.db':
+        raise ValueError('LIVE_REPORT_BINDING_CHANGED')
     if (binding.get('publisher_uid'), binding.get('reader_uid'), binding.get('reader_gid')) != (0, 10001, 10001):
         raise ValueError('LIVE_REPORT_READER_IDENTITY_CHANGED')
     name = 'trade-bot-paper-report-' + uuid.uuid4().hex
@@ -1744,13 +1746,13 @@ def host_live_report(container, started):
         'import importlib.util,json,signal,sys;from pathlib import Path;signal.alarm(15);'
         f's=importlib.util.spec_from_file_location("report",{target!r});'
         'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
-        'print(json.dumps(m.published_report(Path("/data"),json.loads(sys.argv[1]),sys.argv[2],'
+        'print(json.dumps(m.published_report(Path(sys.argv[3]),json.loads(sys.argv[1]),sys.argv[2],'
         'expected_source="/source/options.db",expected_destination=sys.argv[3])))')
-    args = ['docker', 'run', '--rm', '--name', name, '--network', 'none', '--read-only',
+    args = ['docker', 'run', '--rm', '--pull=never', '--name', name, '--network', 'none', '--read-only',
             '--user', '10001:10001', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
             '--memory', '256m', '--memory-swap', '256m', '--cpus', '0.5', '--pids-limit', '32',
             '--tmpfs', '/tmp:size=32m,mode=1777', '-e', 'TRADER_LIVE_ENABLED=false',
-            '--mount', f'type=bind,src={directory},dst=/data,readonly',
+            '--mount', f'type=bind,src={directory},dst={destination},readonly',
             '--mount', f'type=bind,src={script},dst={target},readonly', image,
             'python', '-I', '-W', 'error', '-c', bootstrap, json.dumps(binding), started, destination]
     try:

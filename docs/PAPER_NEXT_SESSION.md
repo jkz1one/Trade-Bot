@@ -1,22 +1,33 @@
 # Current PAPER operator procedure
 
-## December 28 • inspect the stopped dashboard update
+## December 28 • recover the stopped account's dashboard only
 
-[Terminal status](PAPER_INTRADAY_HOST_20261228.json) is
-MIGRATION_REVIEW_REQUIRED at reader. Keep the activation lockout and
-review hold. Never repeat the request, migration or provider check.
-Do not restore old code over a migrated account.
+The [inspection](PAPER_INTRADAY_HOST_20261228.json) verified the migrated
+account and both backups. The original reader was still running. The new
+reader refused the old container path at dashboard_projection.py line 122.
+Do not repeat INSTALL, migrate, restore an account or request provider data.
 
-Run the [reader review](../scripts/paper-reader-review.py) once from
-a clean detached admin checkout as root. Return the compact JSON.
-It checks retained records and both backups before a single isolated
-display inspection. Stop on any mismatch. No service replacement,
-hold clearance or scheduler restart. Preserve failed containers.
+Use the reviewed detached revision of [paper-reader-review.py](../scripts/paper-reader-review.py)
+with `--repair-reader` once as root in the transient service. Return only
+the PAPER_READER summary. The helper holds the release, controller, session,
+dashboard and account locks. It verifies the approval, installed files,
+enrollment, stopped owner and both backups. It checks the signed publication
+against the migration receipt before stopping the original dashboard.
+A new container must pass authentication, accounting and operations reads.
+Retain the predecessor. On switch failure the helper attempts to restore
+that same container and retains any failed replacement.
 
-Keep helper 93b315c, runtime 8c2890c and image 592e1c417cbb.
-Check installed state and actual strategy eligibility before a separate
-PAPER decision. The release check isolated DEGEN inputs for SPY and QQQ.
-The enrolled account also uses Swing history.
+On disconnect inspect the service journal and
+`/root/paper-follow-1228/reader-repair/`. Never delete or replay a claim.
+A claim without a result requires inspection. Stop on any unexpected result.
+
+DASHBOARD_READER_UPDATED records display recovery only. Keep the original
+MIGRATION_REVIEW_REQUIRED receipt, activation lockout, pause and timeout
+review. Keep installed helper 93b315c, runtime 8c2890c and image 592e1c417cbb.
+Before a separate PAPER decision, reconcile the display receipt, qualify
+the corrected session reporter on the installed helper path and verify
+DEGEN-only selection on SPY and QQQ. The input check covered only DEGEN.
+Enrollment also includes Swing history.
 
 Keep the rollback tree at `/var/lib/trade-bot-paper-soak.root-1223`.
 The volume is authoritative for new writes. Never replace it with stale

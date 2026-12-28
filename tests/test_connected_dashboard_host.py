@@ -71,7 +71,7 @@ class Docker:
             },
             "Mounts": [
                 {
-                    "Destination": "/data",
+                    "Destination": "/data" if frozen else h.destination(),
                     "Source": h.FROZEN if frozen else str(h.SNAPSHOT),
                     "RW": False,
                 },
@@ -109,6 +109,11 @@ class Docker:
                     "status": "SNAPSHOT_READER_READY",
                     "binding_sha256": fingerprint(BINDING),
                     "application_sha256": "d" * 64,
+                    "publication_state": "STOPPED_RECORDS", "held_plays": 0,
+                    "population_id": BINDING["population_id"], "fills": 0,
+                    "published_at": "mock-time", "checkpoint": {"owner_revision": 2},
+                    "execution_authority": False, "admin_enabled": False,
+                    "live_enabled": False, "trading_ready": False,
                 }
             )
         elif args[:2] == ("run", "-d"):
@@ -116,6 +121,10 @@ class Docker:
                 raise RuntimeError("Creation failed before allocation")
             assert h.ACTIVE not in self.items
             self.items[h.ACTIVE] = self.item(h.ACTIVE, "new-id", frozen=False)
+            new = self.items[h.ACTIVE]
+            new["Config"]["Cmd"] = list(args[args.index(IMAGE) + 1:])
+            mount = args[args.index("--mount") + 1]
+            new["Mounts"][0]["Destination"] = mount.split(",dst=")[1].split(",")[0]
             for index, flag in enumerate(args):
                 if flag == "--label":
                     key, val = args[index + 1].split("=", 1)
@@ -129,6 +138,7 @@ class Docker:
                 self.items[h.WORKERS[0]]["State"]["StartedAt"] = "external-change"
         elif args[0] == "rename":
             old, new = args[1:]
+            old = next((k for k, v in self.items.items() if v['Id'] == old), old)
             assert new not in self.items
             self.items[new] = self.items.pop(old)
             self.items[new]["Name"] = "/" + new
@@ -137,12 +147,14 @@ class Docker:
                 raise RuntimeError("Rename succeeded but response failed")
         elif args[0] == "stop":
             name = args[-1]
+            name = next((k for k, v in self.items.items() if v['Id'] == name), name)
             if self.failure == "stop_before" and name == h.BACKUP:
                 self.failure = None
                 raise RuntimeError("Stop failed before mutation")
             self.items[name]["State"]["Running"] = False
         elif args[0] == "start":
-            self.items[args[1]]["State"]["Running"] = True
+            name = next((k for k, v in self.items.items() if v['Id'] == args[1]), args[1])
+            self.items[name]["State"]["Running"] = True
         elif args[0] == "exec":
             if self.failure == "auth" and args[-1] == "connected":
                 self.probes += 1
@@ -210,6 +222,7 @@ def test_review_is_deterministic_without_container_changes(host):
     assert fake.items == before and not mutations(fake)
     probe = next(c for c in fake.calls if c[:2] == ("run", "--rm"))
     assert probe[probe.index("--network") + 1] == "none"
+    assert "--pull=never" in probe and probe[probe.index("--directory") + 1] == BINDING["destination"]
     assert "--read-only" in probe and "--cap-drop" in probe
     assert "--cap-add" not in probe and "-p" not in probe
 
@@ -433,3 +446,89 @@ def test_update_active_reader_preserves_mounts_and_can_restore_exact_reader(host
         assert fake.items[h.ACTIVE]["Config"]["Labels"][h.LABEL] == OLD_ID
         assert fake.items[h.ACTIVE]["Mounts"] == saved["Mounts"]
     assert fake.items[h.BACKUP]["Id"] == OLD_ID and h.workers() == stable
+
+
+@pytest.mark.parametrize('name', ['connected-price-options-v1', 'connected-v1'])
+@pytest.mark.parametrize('operation', ['inspect', 'serve'])
+def test_host_cli_honors_published_observer_path(name, operation):
+    from app.mixed.dashboard_projection import PublishedObserver
+
+    h = load()
+    h.SNAPSHOT_NAME = name
+    h.SNAPSHOT = h.SNAPSHOT.parent / name
+    value = BINDING | {'destination': '/exports/' + name}
+    args = h.reader_args(value, operation)
+    directory = args[args.index('--directory') + 1]
+    observer = PublishedObserver(Path(directory) / 'options.db', value['population_id'], binding=value)
+    assert observer.path == Path(value['destination']) / 'options.db'
+    assert f'type=bind,src={h.SNAPSHOT},dst={directory},readonly' in h.isolation()
+    with pytest.raises(ValueError, match='Explicit published display binding required'):
+        PublishedObserver('/data/options.db', value['population_id'], binding=value)
+
+
+def legacy_reader(h, fake):
+    old = fake.item(h.ACTIVE, "9" * 64, frozen=False)
+    old['Mounts'][0]['Destination'] = '/data'
+    cmd = old['Config']['Cmd']
+    cmd[cmd.index('--directory') + 1] = '/data'
+    old['Image'] = 'sha256:' + 'e' * 64
+    fake.items[h.ACTIVE] = old
+    return old
+
+
+@pytest.mark.parametrize('case', ['update', 'same_image', 'preflight', 'auth', 'mixed', 'other',
+                                  'duplicate', 'changed_id', 'changed_image', 'changed_worker', 'unhalted', 'changed_snapshot'])
+def test_exact_legacy_pair_only_as_predecessor(host, case, monkeypatch):
+    h, fake = host
+    old = legacy_reader(h, fake)
+    with pytest.raises(ValueError):
+        h.check_reader(old, frozen=False)
+    if case == 'same_image':
+        old['Image'] = IMAGE
+    if case == 'mixed':
+        old['Mounts'][0]['Destination'] = h.destination()
+    if case == 'other':
+        old['Config']['Cmd'][-1] = '/unknown'
+    if case == 'duplicate':
+        old['Mounts'].append(old['Mounts'][0])
+    snapshot = {'population_id': BINDING['population_id'], 'fills': 0, 'held_plays': 0,
+                'published_at': 'mock-time', 'checkpoint': {'owner_revision': 2},
+                'binding_sha256': fingerprint(BINDING)}
+    recovery = {'prior': h.identity(copy.deepcopy(old)), 'image': IMAGE, 'binding': BINDING,
+                'workers': h.workers(), 'snapshot': snapshot}
+    if case == 'changed_snapshot':
+        recovery['snapshot']['checkpoint']['owner_revision'] = 1
+    if case == 'changed_id':
+        old['Id'] = 'changed'
+    if case == 'changed_image':
+        recovery['image'] = 'sha256:' + 'c' * 64
+    if case == 'changed_worker':
+        fake.items[h.WORKERS[0]]['RestartCount'] += 1
+    if case == 'preflight':
+        fake.failure = 'preflight'
+    if case == 'unhalted':
+        real = h.preflight
+        monkeypatch.setattr(h, 'preflight', lambda *a: real(*a) | {'publication_state': 'CURRENT'})
+    if case == 'auth':
+        def fail(mode):
+            raise RuntimeError('Access check failed')
+        monkeypatch.setattr(h, 'wait_ready', fail)
+    before = copy.deepcopy(old)
+    if case in ('update', 'same_image'):
+        result = h.update_reader(RELEASE, recovery=recovery)
+        assert result['status'] == 'DASHBOARD_READER_UPDATED'
+        assert fake.items[result['previous']]['Id'] == before['Id']
+        assert not fake.items[result['previous']]['State']['Running']
+        current = fake.items[h.ACTIVE]
+        assert current['Mounts'][0]['Destination'] == BINDING['destination']
+        assert current['Config']['Cmd'] == h.reader_args(BINDING, 'serve')
+        assert '--pull=never' in next(a for a in fake.calls if a[:2] == ('run', '-d'))
+    else:
+        with pytest.raises((RuntimeError, ValueError)):
+            h.update_reader(RELEASE, recovery=recovery)
+        assert fake.items[h.ACTIVE] == before
+        if case == 'auth':
+            assert not fake.items['trade-bot-dashboard-update-failed-' + IMAGE[7:19]]['State']['Running']
+        else:
+            assert not mutations(fake)
+    assert not any(c[0] == 'rm' for c in fake.calls)

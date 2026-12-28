@@ -176,7 +176,10 @@ def test_host_reader_uses_exact_image_with_only_readonly_publication_and_reporte
     assert '--read-only' in args and item['image'] in args
     mounts = [args[i+1] for i,v in enumerate(args) if v == '--mount']
     assert len(mounts) == 2 and all(v.endswith(',readonly') for v in mounts)
-    assert mounts[0] == f'type=bind,src={folder},dst=/data,readonly'
+    destination = item['cmd'][-1]
+    assert mounts[0] == f'type=bind,src={folder},dst={destination},readonly'
+    assert args[-1] == destination and '--pull=never' in args
+    assert 'm.published_report(Path(sys.argv[3])' in args[args.index('-c') + 1]
     assert 'paper-session-report.py' in mounts[1]
     assert len(calls) == 1
 
@@ -275,3 +278,13 @@ def test_daily_backend_saves_only_a_report_bound_to_the_inspected_worker(tmp_pat
         assert not target.exists()
     else:
         assert read() == original and json.loads(target.read_text()) == original
+
+
+@pytest.mark.parametrize('field', ['source_journal', 'destination'])
+def test_host_report_rejects_changed_binding_before_run(host_publication, monkeypatch, field):
+    folder, item, _ = host_publication
+    path = folder / 'binding.json'
+    path.write_text(json.dumps(json.loads(path.read_text()) | {field: '/foreign'}))
+    monkeypatch.setattr(reports.subprocess, 'run', forbidden)
+    with pytest.raises(ValueError, match='LIVE_REPORT_BINDING_CHANGED'):
+        reports.host_live_report(item, BASE.isoformat())

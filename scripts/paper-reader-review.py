@@ -1,9 +1,12 @@
-"""Inspect the stopped December 28 handoff without retrying any release action."""
+"""Inspect the stopped December 28 handoff or recover only its approved display."""
+import argparse
+import fcntl
 import json
 import os
 import runpy
 import subprocess
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,9 +34,9 @@ try:
         key.write(os.urandom(32).hex().encode())
         key.flush()
         result['phase']='CREATE_APP'
-        d.create_app('/data',binding,key.name)
+        d.create_app(sys.argv[2],binding,key.name)
         result['phase']='INSPECT'
-        report=d.inspect('/data',binding)
+        report=d.inspect(sys.argv[2],binding)
         if (report['status']=='SNAPSHOT_READER_READY' and report['binding_sha256']==d.fingerprint(binding)
                 and report['held_plays']==0 and report['live_enabled'] is False):
             result['phase']='READY'
@@ -50,11 +53,11 @@ def probe(binding):
     secret = flags.index(f'type=bind,src={reader.SECRET},dst=/run/secrets/dashboard_password,readonly')
     require(flags[secret-1] == '--mount', 'MOUNT_LAYOUT_CHANGED')
     del flags[secret-1:secret+1]
-    require(flags.count('--mount') == 1 and f'type=bind,src={reader.SNAPSHOT},dst=/data,readonly' in flags,
+    require(flags.count('--mount') == 1 and f'type=bind,src={reader.SNAPSHOT},dst={reader.destination()},readonly' in flags,
             'DISPLAY_ONLY_REQUIRED')
     start = time.monotonic()
     response = reader.docker('run', '--rm', '--pull=never', '--network', 'none', *flags,
-                             image, 'python', '-I', '-W', 'error', '-c', CHILD, json.dumps(binding),
+                             image, 'python', '-I', '-W', 'error', '-c', CHILD, json.dumps(binding), reader.destination(),
                              allow_failure=True, timeout=70)
     result = {'exit': response.returncode, 'elapsed': round(time.monotonic()-start, 3)}
     if response.returncode == 0:
@@ -68,17 +71,16 @@ def verify_account(plan):
     backup = daily.read(directory / 'backup.json')
     after = daily.read(directory / 'result.json')
     migration = stage.load(ROOT, 'paper-migration-check')
-    with stage.load(ROOT, 'paper-account-upgrade').lease(stage.OWNER):
-        require(backup['status'] == 'BACKUP_VERIFIED' and backup['source_identity'] == plan['source']
-                and migration.identity(directory / 'backup') == backup['backup_identity']
-                and migration.identity(Path(plan['backup'])) == plan['copy']
-                and after['status'] == 'ACCOUNT_MIGRATED'
-                and after['financial_history'] == after['runtime_configuration'] == 'UNCHANGED'
-                and after['storage_profile'] == 'row-checkpoint-v1'
-                and migration.identity(stage.OWNER) == after['source_identity_after'], 'ACCOUNT_REVIEW_REQUIRED')
+    require(backup['status'] == 'BACKUP_VERIFIED' and backup['source_identity'] == plan['source']
+            and migration.identity(directory / 'backup') == backup['backup_identity']
+            and migration.identity(Path(plan['backup'])) == plan['copy']
+            and after['status'] == 'ACCOUNT_MIGRATED'
+            and after['financial_history'] == after['runtime_configuration'] == 'UNCHANGED'
+            and after['storage_profile'] == 'row-checkpoint-v1'
+            and migration.identity(stage.OWNER) == after['source_identity_after'], 'ACCOUNT_REVIEW_REQUIRED')
 
 
-def review(out):
+def inspect_host(out):
     require(os.geteuid() == 0, 'ROOT_REQUIRED')
     stage.r3.require_volume()
     r = daily.read(folder / 'release.json')
@@ -109,22 +111,145 @@ def review(out):
     binding = reader.binding()
     current = reader.container(reader.ACTIVE, missing=True)
     if current:
-        reader.check_reader(current, frozen=False)
-        out['same_command'] = current['Config']['Cmd'] == reader.reader_args(binding, 'serve')
+        out['legacy_path'] = reader.check_predecessor(current, binding)
     out['step'] = 'IMAGE'
     item, = json.loads(reader.docker('image','inspect',image).stdout)
     reader.artifact.check(item, r['release'], expected=image, qualification=True)
-    out['step'] = 'ISOLATED_READER'
-    out['probe'] = probe(binding)
-    out['step'] = 'COMPLETE'
+    return r, plan, config, current, binding
+
+
+def held():
+    daily.host.no_active_session()
+    require(daily.read(daily.HOME / 'activation.json') == {
+        'evidence_directory': str(folder), 'release': stage.r3.PIN['release'],
+        'helper_release': stage.r3.PIN['helper_release'], 'reason': 'RELEASE_ACCOUNT_MIGRATION'}
+        and daily.read(daily.HOME / 'paused.json')
+        and daily.read(daily.HOME / 'state.json')['attention'] == 'SESSION_STOPPED_REVIEW_REQUIRED',
+        'REVIEW_HOLDS_REQUIRED')
+    for suffix in ('.timer', '.service'):
+        state = stage.host.command(['systemctl', 'show', '--property=ActiveState', '--value', daily.UNIT + suffix])
+        require(state == 'inactive', 'DAILY_NOT_QUIESCENT')
+
+
+def installed(r, plan, config):
+    # Historical authorization for this already migrated account. Never use
+    # this record to install, clear activation, start the timer or start PAPER.
+    expected = stage.r3.read(ROOT / 'docs/PAPER_INTRADAY_HOST_20261228.json')
+    request = stage.HOME / 'request'
+    approved = daily.read(request / 'approved.json')
+    artifact = r['qualified_artifact']
+    require(daily.read(request / 'result.json') == expected['installation']
+            and plan['admin'] == expected['admin'] and approved['plan'] == stage.host.digest(plan)
+            and approved['report'] == expected['gate']
+            and artifact['release_gate_evidence'] == config['release_evidence'] == expected['gate']['evidence_directory']
+            and artifact['image_id'] == image and r['activation_error_class'] == 'ReleaseStageFailed'
+            and r['operation'] == 'deploy' and r['account_reset'] is r['timer_restored'] is False
+            and r['activation_paused'] is r['migration_attempted'] is True, 'APPROVED_HANDOFF_CHANGED')
+    root = stage.r3.CHECKOUT
+    helper = stage.admin.source_identity(root)
+    require(helper == config['helper_release']
+            and stage.load(ROOT, 'paper-image-check').helper_binding(root, helper) == config['helper_binding'],
+            'INSTALLED_HELPER_CHANGED')
+    for name, body in daily.units(root).items():
+        unit = daily.UNIT_HOME / name
+        require(not unit.is_symlink() and unit.read_text() == body, 'MANAGED_UNIT_CHANGED')
+    for name in ('runtime.json', 'policy.json', 'schemas.json', 'manifest.json'):
+        path = daily.host.STATE / 'config' / name
+        daily.private(path)
+        require(stage.admin.recovery.sha(path) == plan['installation']['inputs'][name], 'ENROLLMENT_CHANGED')
+    last = r['stages'][-1]
+    snapshot = last['result']
+    require(last['step'] == 'migrated-snapshot' and snapshot['status'] == 'PUBLISHED'
+            and snapshot['source_modified'] is snapshot['live_enabled'] is False
+            and snapshot['held_plays'] == 0, 'MIGRATED_SNAPSHOT_REQUIRED')
+    return snapshot
+
+
+def enrolled_scope():
+    settings = daily.read(stage.OWNER / 'runtime.json')
+    families = settings['stock_policy']['family_priority']
+    require(settings['limits']['mode'] == 'PAPER' and families
+            and set(families) <= {'DEGEN', 'SWING', 'SCOPE'}, 'PAPER_SETTINGS_REQUIRED')
+    return {'families': families, 'degen_spy_qqq': sorted(settings['setup']['symbols']) == ['QQQ', 'SPY'],
+            'swing_options': bool(settings.get('swing_policy')), 'scope': bool(settings.get('scope_policy')),
+            'swing_stock': bool(settings['stock_policy'].get('swing'))}
+
+
+def repair(out, r, plan, config, current, binding):
+    out['step'] = 'APPROVED_HANDOFF'
+    held()
+    snapshot = installed(r, plan, config)
+    require(current and out['legacy_path'] and current['Id'] == plan['installation']['reader']
+            and current['Image'] != image and current['RestartCount'] == 0
+            and not current['State']['OOMKilled'] and current['State']['Status'] == 'running'
+            and out['previous'] is out['failed'] is None and all(out['shadow_present'])
+            and snapshot['binding_sha256'] == reader.digest(binding), 'ORIGINAL_READER_REQUIRED')
+    out['enrollment'] = enrolled_scope()
+    workers = reader.workers()
+    recovery = {'prior': reader.identity(current), 'image': image, 'binding': binding,
+                'workers': workers, 'snapshot': snapshot}
+    # Keep the historical failure and both holds intact. A lost acknowledgment
+    # leaves a durable claim and cannot dispatch a second switch.
+    admin = stage.admin.source_identity(ROOT)
+    target = stage.HOME / 'reader-repair'
+    target.mkdir(mode=0o700)
+    stage.sync_directory(stage.HOME)
+    daily.save(target / 'claim.json', {'admin': admin, 'image': image,
+               'original': current['Id'], 'workers': workers, 'release_sha256': reader.digest(r)})
+    out['step'] = 'READER_UPDATE'
+    result = reader.update_reader(r['release'], recovery=recovery)
+    out['step'] = 'VERIFY'
+    held()
+    require(result['status'] == 'DASHBOARD_READER_UPDATED' and reader.workers() == workers
+            and daily.read(daily.HOME / 'config.json') == config
+            and daily.read(folder / 'release.json') == r, 'POST_SWITCH_REVIEW_REQUIRED')
+    out.update(status='DASHBOARD_READER_UPDATED', step='COMPLETE', original_retained=True,
+               authenticated=True, snapshot='STOPPED_RECORDS', workers_unchanged=True,
+               activation_hold=True, scheduler_resumed=False, live_enabled=False)
+    daily.save(target / 'result.json', {'reader': result['reader'], 'previous': result['previous'],
+               'report': out})
+
+
+@contextmanager
+def existing_lock(path):
+    daily.private(path)
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def run(out, *, replace=False):
+    require(os.geteuid() == 0, 'ROOT_REQUIRED')
+    stage.private(stage.HOME, True)
+    with (stage.release_lock(), existing_lock(daily.HOME / 'controller.lock'),
+          existing_lock(daily.host.LOCK), reader.operation_lock(),
+          stage.load(ROOT, 'paper-account-upgrade').lease(stage.OWNER)):
+        if replace and os.path.lexists(stage.HOME / 'reader-repair'):
+            out.update(status='ALREADY_CLAIMED', step='REVIEW_RECEIPT')
+            return
+        inputs = inspect_host(out)
+        if replace:
+            reader.handle_interrupts()
+            repair(out, *inputs)
+        else:
+            out['step'] = 'ISOLATED_READER'
+            out['probe'] = probe(inputs[-1])
+            out['step'] = 'COMPLETE'
 
 
 if __name__ == '__main__':
-    result = {}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repair-reader', action='store_true')
+    args = parser.parse_args()
+    result = {'step': 'LOCKS'}
     try:
-        require(os.geteuid() == 0, 'ROOT_REQUIRED')
-        with stage.release_lock():
-            review(result)
-    except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as error:
-        result['error'] = type(error).__name__
+        run(result, replace=args.repair_reader)
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError, IndexError, subprocess.SubprocessError) as error:
+        result.update(status='BLOCKED', error=type(error).__name__)
+        if isinstance(error, ValueError) and str(error).isascii() and str(error).replace('_', '').isalpha() and str(error).isupper():
+            result['reason'] = str(error)[:80]
+    if args.repair_reader:
+        print('PAPER_READER ' + json.dumps({k: v for k, v in result.items()
+              if k not in ('active', 'previous', 'failed', 'shadow_present', 'legacy_path')}), flush=True)
+        raise SystemExit(0 if result.get('status') == 'DASHBOARD_READER_UPDATED' else 2)
     print(json.dumps(result, indent=2))

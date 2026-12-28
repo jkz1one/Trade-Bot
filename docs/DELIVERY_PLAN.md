@@ -16,27 +16,58 @@ generations or orders. The operator approved the paused installation.
 PAUSED_INSTALL_REQUESTED confirms the request only. Preserve the original
 clock rejection and the new pass. Never repeat the consumed attempt.
 
-The retained result is MIGRATION_REVIEW_REQUIRED at reader. The
-[release wrapper](../scripts/paper-release.py) reaches that stage only
-after the migration receipt, owner comparison, timeout review and
-published flat snapshot pass. The [reader](../scripts/connected-dashboard-host.py)
-hides its underlying exception. Inspect the prior, active and failed
-container states and both backups. Compare the pinned reader at the
-existing 256 MiB and half CPU with its 25-second preflight budget before
-considering capacity changes or reader repair.
+The [reader inspection](PAPER_INTRADAY_HOST_20261228.json) on d869afe
+matched the migrated account and both backups. The original reader was
+running with zero restarts and no OOM. Neither replacement name existed.
+The diagnostic caught ValueError in CREATE_APP at dashboard_projection.py
+line 122 after 6.811 seconds. Exit zero means the probe reported the error.
+The exact host arguments reproduced it locally. The [published observer](../app/mixed/dashboard_projection.py)
+checks the database path against the destination bound into the signed
+projection. Both the [dashboard](../scripts/connected-dashboard-host.py)
+and [session report](../scripts/paper-session-report.py) used /data for
+a publication bound to /exports/connected-price-options-v1. The offline
+checks shared a directory path and the Docker fake returned canned success.
 
-Use one [isolated inspection](../scripts/paper-reader-review.py) with
-[network disabled](https://docs.docker.com/engine/network/drivers/none/)
-except loopback and a [read-only display mount](https://docs.docker.com/engine/storage/bind-mounts/).
-Keep the original image and double inspection, with a temporary dummy
-password and no server. The 55-second child alarm allows measurement
-past the original deadline without changing it. A pass cannot establish
-HTTP readiness. A kill exit alone cannot establish OOM. The implementing
-engineer reviewed the failure boundary and mount list. 31 local checks
-passed and all 12 root-only binding cases passed separately in a user
-namespace. Docker was simulated. [Operator procedure](PAPER_NEXT_SESSION.md).
+Use the publisher's exact allowlisted directory in both consumers.
+[Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
+set the absolute container path through dst and support read-only access.
+Keep the same two mounts for the dashboard and the same isolated report
+mounts. [The never pull policy](https://docs.docker.com/reference/cli/docker/container/run/#set-the-pull-policy---pull)
+fails on a missing local image. Neither additional memory nor a longer
+timeout can satisfy the path check. Keep the image, permissions, signature,
+256 MiB, half CPU and 25-second inspection budget unchanged.
 
-Before reviewed
+The installer has already changed the account format. Reuse the existing
+reader switch and restoration under the [reader review](../scripts/paper-reader-review.py).
+The additional checks bind this one switch to the original INSTALL approval,
+the stopped migration checkpoint and the exact predecessor. The historical
+provider observation grants no new installation. Preserve the activation
+and review holds. A [transient service](https://manpages.ubuntu.com/manpages/noble/man1/systemd-run.1.html)
+lets systemd manage the switch outside the SSH shell. The separate claim
+prevents a second switch after a lost reply. Original evidence stays intact.
+
+Local validation used the installed package and a signed, halted test
+publication in isolated Linux mount namespaces. The old alias returned
+UNAVAILABLE. The corrected inspect returned SNAPSHOT_READER_READY with
+STOPPED_RECORDS. The ASGI client verified anonymous rejection, authenticated
+accounting and both HTML views. The report bootstrap verified a fresh
+signed publication at the corrected path with no provider calls. This
+required the application files copied by Dockerfile.shadow. The synthetic
+publisher and reader shared a UID. Docker, systemd, separate host
+identities and resource behavior still require host evidence.
+
+270 distinct local tests passed across six suites. The host, recovery,
+session and installer suites passed 193 cases and reporting passed 48.
+The first dashboard run failed 16 of 29 when pytest imported the source
+tree. The release check rejected IMPORT_OUTSIDE_INSTALLED_PACKAGE.
+All 29 passed with the installed package and the checkout removed from
+pytest's import priority. The installed application files matched the
+8c2890c application tree. The implementing engineer reviewed the diff for
+mount scope, release identity, concurrency, failed switching and rollback.
+See the [operator procedure](PAPER_NEXT_SESSION.md).
+
+The installed helper 93b315c still pins the prior reporter. Qualify and
+bind a corrected helper before relying on daily reports. Before reviewed
 resume, verify the paired backup, unchanged account history and settings,
 installed helper and image, dashboard, review hold and eligible strategy
 scope. The observed Swing enrollment requires separate consideration.

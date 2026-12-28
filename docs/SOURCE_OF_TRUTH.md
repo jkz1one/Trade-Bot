@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.361. December 28, 2026, New York. Acceptance still requires a
+Version 1.362. December 28, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -91,7 +91,7 @@ confirms the operator reserved one [R3 provider diagnostic](PAPER_PROVIDER_R3_20
 for December 21 at 10:05 a.m. New York time. The operator's
 [host evidence](PAPER_SCHEMA_HOST_20261221.json) confirms a verified
 five-file preparation backup and a blocked catalog before the first market
-read. No installation window opened. Original migration remains pending.
+read. No installation window opened. Migration was pending at that point.
 The [schema repair](PAPER_SCHEMA_20261221.md) covers the newly declared
 equity quote missing-symbol list. The [operator replay](PAPER_SCHEMA_REPLAY_HOST_20261221.json)
 verified the saved plan on 8c2890c with zero provider calls. The host had
@@ -165,7 +165,13 @@ The December 22 future-clock rejection stands. Sustained freshness,
 structured generation and connected acceptance remain unverified.
 
 The operator entered INSTALL and received PAUSED_INSTALL_REQUESTED.
-The [terminal result](PAPER_INTRADAY_HOST_20261228.json) is MIGRATION_REVIEW_REQUIRED at reader. The installer passed the account migration and migrated snapshot steps. Recheck their saved identities and inspect the reader under the [current procedure](PAPER_NEXT_SESSION.md).
+The [terminal result and reader inspection](PAPER_INTRADAY_HOST_20261228.json)
+show MIGRATION_REVIEW_REQUIRED at reader. The migrated account and both
+backups matched. The old dashboard remained running. The new image rejected
+the dashboard's /data alias at dashboard_projection.py line 122. The
+[operator procedure](PAPER_NEXT_SESSION.md) limits recovery to the reader.
+The installed daily helper still needs the corrected reporting path before
+resume. Keep both activation and timeout review holds.
 No daily PAPER resume or LIVE activation is established.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
@@ -294,8 +300,8 @@ qualification below does not establish the remaining promotion requirements.
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
 | First implementation slice under the approved plan | [Packet storage boundary](PAPER_PACKET_HISTORY_20261205.md) and [validation](PAPER_PACKET_HISTORY_VALIDATION_20261205.json). Exact payload/metadata preservation, native lifecycle/reader checks and finite generated-volume scan comparison. The later row-checkpoint protocol supersedes its repeated write scans only after explicit migration; no existing account is migrated automatically and no host deadline qualification is claimed. |
 | Current engineering review | [December 17 review](TRADING_SYSTEM_REVIEW_20261217.md) and [combined reliability decision](PAPER_INTEGRATED_RELIABILITY_20261215.md) track remaining evidence. Review by the implementing agent. Independent validation remains open. |
-| Connected deployment | Last operator-confirmed release `2d538b7f32afa7b6df09e7af0d3534e9e27f71e5`; no later deployment is established. Preserve account, enrollment, limits, timer and review hold. |
-| Retained-account migration | Repaired helper `445307a` produced `MIGRATION_REHEARSAL_PASSED` on the host: original source read-only/unchanged, copied financial history and configuration unchanged, migrated-copy dashboard published. [Observed evidence](PAPER_MIGRATION_HOST_20261203.json) includes 9,412 events, 7,577 snapshots and 2,520 archived timing rows. The original account remains v1. The prior startup failure remains historical evidence. The [R3 rehearsal and audit](PAPER_OFFLINE_RELEASE_HOST_20261221.json) passed on a disposable copy. Original migration remains pending. |
+| Connected deployment | The December 28 paused update reached the migrated account on 8c2890c with helper 93b315c. The original dashboard was still running at inspection. Activation remains blocked. Preserve account, enrollment, limits, timer and review hold. |
+| Retained-account migration | Repaired helper `445307a` produced `MIGRATION_REHEARSAL_PASSED` on the host: original source read-only/unchanged, copied financial history and configuration unchanged, migrated-copy dashboard published. [Observed evidence](PAPER_MIGRATION_HOST_20261203.json) includes 9,412 events, 7,577 snapshots and 2,520 archived timing rows. At that rehearsal the original account remained v1. The prior startup failure remains historical evidence. The [R3 rehearsal and audit](PAPER_OFFLINE_RELEASE_HOST_20261221.json) passed on a disposable copy. On December 28 the owner migration completed and both backups matched. The reader step requires review. |
 | Short offline lifecycle | [Current host entry proofs](PAPER_PUBLICATION_PASSED_HOST_20261217.json) cover a single entry and three repeat trials with 11 read pairs each. The [older series](PAPER_ENTRY_SERIES_HOST_20261203.json) and [contention repair](PAPER_REPORT_CONTENTION_20261203.md) remain under their original images. |
 | Same-owner recovery | [December 3 recovery design](PAPER_CONTINUOUS_RECOVERY_20261203.md) and [original host record](PAPER_RECOVERY_HOST_20261203.json) remain available. The [December 17 recheck](PAPER_PUBLICATION_PASSED_HOST_20261217.json) includes the integrated history workload and passed CALL and PUT cases on the December 17 image. R3 verified a continuous synthetic session. Connected acceptance remains open. |
 | Declared history workload | [Latest host result](PAPER_PUBLICATION_PASSED_HOST_20261217.json) verifies flat accounting and both recoveries with 31.18% headroom through PUT. The [15.68% setup failure](PAPER_PREPARATION_HOST_20261217.json) and [11.21% through trading](PAPER_RECOVERY_MEMORY_HOST_20261216.json) covered different workloads. |

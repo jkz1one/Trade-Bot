@@ -1,5 +1,5 @@
 {
-  "source": "Operator-supplied SSH output, December 28, 2026. Selected fields from the morning rejection, preparation, reservation, verified release result and interactive request. The terminal installer status was supplied separately.",
+  "source": "Operator-supplied SSH output, December 28, 2026. Selected fields from the morning rejection, preparation, reservation, verified release result and interactive request. The terminal installer status was supplied separately. The operator also supplied the separate read-only reader inspection.",
   "morning": {
     "admin": "68a6758f89ed7e4e5ed2bb3850d3f34e8216744f",
     "status": "FAILED",
@@ -69,5 +69,55 @@
     "evidence_directory": "/root/paper-follow-1228/trade-bot-release-r3-20261228",
     "live_enabled": false,
     "scheduler_resumed": false
+  },
+  "reader_inspection": {
+    "admin": "d869afe14a943aec678ca8621889c9c368a74f85",
+    "step": "COMPLETE",
+    "activation_error": "ReleaseStageFailed",
+    "pause_and_review": true,
+    "account_and_backups": "MATCHED",
+    "active": {
+      "original": true,
+      "target_image": false,
+      "restarts": 0,
+      "Status": "running",
+      "OOMKilled": false,
+      "ExitCode": 0,
+      "StartedAt": "2026-11-30T21:50:53.578206172Z",
+      "FinishedAt": "2026-11-30T21:25:47.020005986Z"
+    },
+    "previous": null,
+    "failed": null,
+    "shadow_present": [
+      true,
+      true
+    ],
+    "same_command": true,
+    "probe": {
+      "exit": 0,
+      "elapsed": 8.677,
+      "phase": "CREATE_APP",
+      "error": "ValueError",
+      "frames": [
+        [
+          "<string>",
+          14
+        ],
+        [
+          "dashboard_reader.py",
+          131
+        ],
+        [
+          "dashboard_reader.py",
+          98
+        ],
+        [
+          "dashboard_projection.py",
+          122
+        ]
+      ],
+      "seconds": 6.811,
+      "rss_kib": 140820
+    }
   }
 }

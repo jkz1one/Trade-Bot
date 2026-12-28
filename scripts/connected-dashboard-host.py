@@ -13,6 +13,7 @@ import stat
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 _artifact_spec = importlib.util.spec_from_file_location('paper_artifact', Path(__file__).with_name('paper-artifact.py'))
@@ -20,8 +21,10 @@ artifact = importlib.util.module_from_spec(_artifact_spec)
 _artifact_spec.loader.exec_module(artifact)
 
 
-def release_image(release):
-    reference = artifact.reference(release)
+def release_image(release, *, expected=None):
+    if expected is not None and not re.fullmatch("sha256:[a-f0-9]{64}", expected):
+        raise ValueError("IMMUTABLE_IMAGE_REQUIRED")
+    reference = expected if expected is not None else artifact.reference(release)
     item, = json.loads(docker('image', 'inspect', reference).stdout)
     artifact.check(item, release, expected=reference if reference.startswith('sha256:') else None)
     return item
@@ -119,7 +122,12 @@ def workers():
     return {name: digest(identity(container(name))) for name in WORKERS}
 
 
-def check_reader(item, *, frozen):
+def destination():
+    # The observer verifies its path against the publisher's signed binding.
+    return "/exports/" + SNAPSHOT_NAME
+
+
+def check_reader(item, *, frozen, legacy=False):
     config, host = item["Config"], item["HostConfig"]
     mounts = {m["Destination"]: (m["Source"], m["RW"]) for m in item["Mounts"]}
     if (
@@ -129,9 +137,10 @@ def check_reader(item, *, frozen):
         or host.get("Privileged")
         or host.get("CapAdd")
         or host.get("CapDrop") != ["ALL"]
+        or len(item["Mounts"]) != 2
         or mounts
         != {
-            "/data": (FROZEN if frozen else str(SNAPSHOT), False),
+            ("/data" if frozen or legacy else destination()): (FROZEN if frozen else str(SNAPSHOT), False),
             "/run/secrets/dashboard_password": (SECRET, False),
         }
         or "TRADER_LIVE_ENABLED=false" not in config["Env"]
@@ -185,13 +194,15 @@ def binding():
         raise ValueError("Existing publisher/reader identities required")
     if (
         value["source_journal"] != "/source/options.db"
-        or value["destination"] != "/exports/" + SNAPSHOT_NAME
+        or value["destination"] != destination()
     ):
         raise ValueError("Expected the host-helper publisher binding")
     return value
 
 
-def reader_args(value, operation):
+def reader_args(value, operation, *, legacy=False):
+    if value["destination"] != destination():
+        raise ValueError("Reader destination differs from the approved snapshot")
     return [
         "python",
         "-I",
@@ -201,12 +212,22 @@ def reader_args(value, operation):
         "app.mixed.dashboard_reader",
         operation,
         "--directory",
-        "/data",
+        "/data" if legacy else destination(),
         "--binding-json",
         json.dumps(value, sort_keys=True),
         "--password-file",
         "/run/secrets/dashboard_password",
     ]
+
+
+def check_predecessor(item, value):
+    """Recognize the old /data alias only on an exact prior command and mount pair."""
+    legacy = any(m["Destination"] == "/data" for m in item["Mounts"])
+    expected = reader_args(value, "serve", legacy=legacy)
+    check_reader(item, frozen=False, legacy=legacy)
+    if not item["State"]["Running"] or item["Config"]["Cmd"] != expected:
+        raise ValueError("Existing running reader binding required")
+    return legacy
 
 
 def isolation():
@@ -227,7 +248,7 @@ def isolation():
         "--tmpfs",
         "/tmp:size=32m,mode=1777",
         "--mount",
-        f"type=bind,src={SNAPSHOT},dst=/data,readonly",
+        f"type=bind,src={SNAPSHOT},dst={destination()},readonly",
         "--mount",
         f"type=bind,src={SECRET},dst=/run/secrets/dashboard_password,readonly",
         "-e",
@@ -237,7 +258,7 @@ def isolation():
 
 def preflight(image_id, value):
     result = docker(
-        "run", "--rm", "--network", "none", *isolation(), image_id, *reader_args(value, "inspect")
+        "run", "--rm", "--pull=never", "--network", "none", *isolation(), image_id, *reader_args(value, "inspect")
     )
     report = json.loads(result.stdout)
     if report["status"] != "SNAPSHOT_READER_READY" or report["binding_sha256"] != digest(value):
@@ -248,7 +269,8 @@ def preflight(image_id, value):
 
 def review(release, *, rollback=False):
     active = container(ACTIVE)
-    check_reader(active, frozen=not rollback)
+    legacy = rollback and active["Config"]["Cmd"][7:9] == ["--directory", "/data"]
+    check_reader(active, frozen=not rollback, legacy=legacy)
     if not rollback and not active["State"]["Running"]:
         raise ValueError("Expected the current dashboard to be running")
     worker_state = workers()
@@ -335,6 +357,7 @@ def start_reader(image_id, value, rollback_id, *extra):
     docker(
         "run",
         "-d",
+        "--pull=never",
         "--name",
         ACTIVE,
         "--restart",
@@ -355,34 +378,53 @@ def start_reader(image_id, value, rollback_id, *extra):
     )
 
 
-def update_reader(release):
+def update_reader(release, *, recovery=None):
     prior = container(ACTIVE)
-    check_reader(prior, frozen=False)
     value = binding()
+    legacy = check_predecessor(prior, value)
     old_id = prior['Id']
-    if not prior['State']['Running'] or prior['Config']['Cmd'] != reader_args(value, 'serve'):
-        raise ValueError('Existing running reader binding required')
-    image = release_image(release)
-    preflight(image['Id'], value)
-    if prior['Image'] == image['Id']:
+    image = release_image(release, expected=recovery['image'] if recovery else None)
+    workers_before = workers()
+    if recovery is not None and (identity(prior) != recovery['prior'] or value != recovery['binding']
+                                 or workers_before != recovery['workers']):
+        raise ValueError('REVIEWED_READER_CHANGED')
+    try:
+        report = preflight(image['Id'], value)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError('READER_PREFLIGHT_TIMEOUT') from exc
+    except (RuntimeError, ValueError, KeyError) as exc:
+        raise ValueError('READER_PREFLIGHT_FAILED') from exc
+    if recovery is not None and (
+            report['publication_state'] != 'STOPPED_RECORDS' or report['held_plays'] != 0
+            or any(report[k] != recovery['snapshot'][k] for k in
+                   ('population_id', 'binding_sha256', 'published_at', 'checkpoint', 'fills', 'held_plays'))
+            or any(report[k] is not False for k in ('execution_authority', 'live_enabled',
+                                                    'admin_enabled', 'trading_ready'))):
+        raise ValueError('STOPPED_READ_ONLY_SNAPSHOT_REQUIRED')
+    if prior['Image'] == image['Id'] and not legacy:
         wait_ready('operations', expected_restarts=prior['RestartCount'])
         return {'status': 'DASHBOARD_READER_CURRENT', 'release': release}
     retained = 'trade-bot-dashboard-reader-' + old_id[:12]
     failed = 'trade-bot-dashboard-update-failed-' + image['Id'][7:19]
     absent(retained, failed)
-    workers_before = workers()
-    if digest(identity(container(ACTIVE))) != digest(identity(prior)):
+    if (identity(container(ACTIVE)) != identity(prior) or binding() != value
+            or workers() != workers_before):
         raise ValueError('Dashboard reader changed during review')
     marker = 'trade-bot.reader-predecessor'
     try:
-        docker('rename', ACTIVE, retained)
-        docker('stop', '--time', '10', retained)
+        docker('rename', old_id, retained)
+        docker('stop', '--time', '10', old_id)
         start_reader(image['Id'], value, prior['Config']['Labels'][LABEL], '--label', marker + '=' + old_id)
         wait_ready('operations')
         current = container(ACTIVE)
         check_reader(current, frozen=False)
-        if (current['Image'] != image['Id'] or current['Config']['Cmd'] != reader_args(value, 'serve')
-                or current['Config']['Labels'].get(marker) != old_id or workers() != workers_before):
+        previous = container(retained)
+        if (previous['Id'] != old_id or previous['State']['Running']
+                or current['Image'] != image['Id'] or current['Config']['Cmd'] != reader_args(value, 'serve')
+                or current['Config']['Labels'].get(marker) != old_id or workers() != workers_before
+                or current['Config']['Labels'].get(LABEL) != prior['Config']['Labels'][LABEL]
+                or not current['State']['Running'] or current['State']['OOMKilled'] or current['RestartCount'] != 0
+                or binding() != value):
             raise ValueError('Reader update identity changed')
     except (Exception, KeyboardInterrupt):
         old = container(retained, missing=True)
@@ -391,13 +433,19 @@ def update_reader(release):
             if active is not None:
                 if active['Config']['Labels'].get(marker) != old_id or active['Image'] != image['Id']:
                     raise ValueError('Unexpected active dashboard during restoration')
-                docker('stop', '--time', '10', ACTIVE)
-                docker('rename', ACTIVE, failed)
-            docker('rename', retained, ACTIVE)
+                docker('stop', '--time', '10', active['Id'])
+                docker('rename', active['Id'], failed)
+            docker('rename', old_id, ACTIVE)
             if not container(ACTIVE)['State']['Running']:
-                docker('start', ACTIVE)
+                docker('start', old_id)
+            restored = container(ACTIVE)
+            if restored['Id'] != old_id or not restored['State']['Running']:
+                raise RuntimeError('Prior dashboard restoration requires inspection')
         raise
-    return {'status': 'DASHBOARD_READER_UPDATED', 'release': release, 'previous': retained}
+    result = {'status': 'DASHBOARD_READER_UPDATED', 'release': release, 'previous': retained}
+    if recovery is not None:
+        result['reader'] = current['Id']
+    return result
 
 
 def apply(plan):
@@ -432,6 +480,25 @@ def apply(plan):
         raise RuntimeError("Existing worker identities changed; inspect host")
 
 
+@contextmanager
+def operation_lock():
+    if os.geteuid() != 0:
+        raise ValueError("Run on the Trade-Bot server as root")
+    lock_fd = os.open(LOCK, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        lock_info = os.fstat(lock_fd)
+        if (
+            not stat.S_ISREG(lock_info.st_mode)
+            or lock_info.st_uid != 0
+            or stat.S_IMODE(lock_info.st_mode) != 0o600
+        ):
+            raise ValueError("Private dashboard operation lease required")
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(lock_fd)
+
+
 def main(argv=None):
     global SNAPSHOT, SNAPSHOT_NAME
     parser = argparse.ArgumentParser(description=__doc__)
@@ -444,70 +511,65 @@ def main(argv=None):
     SNAPSHOT = SNAPSHOT.parent / SNAPSHOT_NAME
     if (args.operation in ("activate", "rollback")) != (args.review_sha256 is not None):
         parser.error("Only activate/rollback require the exact reviewed --review-sha256")
-    lock_fd = None
     try:
-        if os.geteuid() != 0:
-            raise ValueError("Run on the Trade-Bot server as root")
-        lock_fd = os.open(LOCK, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
-        lock_info = os.fstat(lock_fd)
-        if (
-            not stat.S_ISREG(lock_info.st_mode)
-            or lock_info.st_uid != 0
-            or stat.S_IMODE(lock_info.st_mode) != 0o600
-        ):
-            raise ValueError("Private dashboard operation lease required")
-        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        os.chdir(Path(__file__).resolve().parents[1])
-        if command(["git", "status", "--porcelain"]).stdout:
-            raise ValueError("Clean release checkout required")
-        release = command(["git", "rev-parse", "HEAD"]).stdout.strip()
-        release = artifact.runtime_release(release)
-        if not re.fullmatch("[a-f0-9]{40}", release):
-            raise ValueError("Pinned release required")
-        if args.operation == "update-reader":
-            print(json.dumps(update_reader(release), sort_keys=True))
-            return 0
-        plan = review(release, rollback=args.operation in ("rollback", "review-rollback"))
-        if args.operation == "switch":
-            # Explicit one-command switch, retaining the same complete review
-            # and second identity check as the manual review/activate workflow.
-            print(json.dumps(plan, sort_keys=True), flush=True)
-            args.review_sha256 = plan["review_sha256"]
-        if args.review_sha256 is None:
-            print(json.dumps(plan, sort_keys=True))
-            return 0
-        if plan["review_sha256"] != args.review_sha256:
-            raise ValueError("Review changed; repeat read-only review before switching")
-        # Close the review/apply gap by repeating all identities and freshness checks.
-        if review(release, rollback=plan["operation"] == "rollback") != plan:
-            raise ValueError("Review changed before switch")
-
-        def interrupted(*_args):
-            raise InterruptedError("Dashboard switch interrupted")
-
-        for sig in (signal.SIGINT, signal.SIGTERM):
-            signal.signal(sig, interrupted)
-        apply(plan)
-        print(
-            json.dumps(
-                {
-                    "status": "DASHBOARD_SWITCHED",
-                    "mode": plan["operation"],
-                    "runtime_changed": False,
-                    "live_enabled": False,
-                }
-            )
-        )
-        return 0
+        with operation_lock():
+            return operate(args)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError):
         print(
             "Dashboard operation failed. Preserve containers and inspect current state; no worker was started.",
             file=sys.stderr,
         )
         return 2
-    finally:
-        if lock_fd is not None:
-            os.close(lock_fd)
+
+
+def handle_interrupts():
+    def interrupted(*_args):
+        raise InterruptedError("Dashboard switch interrupted")
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, interrupted)
+
+
+def operate(args):
+    os.chdir(Path(__file__).resolve().parents[1])
+    if command(["git", "status", "--porcelain"]).stdout:
+        raise ValueError("Clean release checkout required")
+    release = command(["git", "rev-parse", "HEAD"]).stdout.strip()
+    release = artifact.runtime_release(release)
+    if not re.fullmatch("[a-f0-9]{40}", release):
+        raise ValueError("Pinned release required")
+    if args.operation == "update-reader":
+        handle_interrupts()
+        print(json.dumps(update_reader(release), sort_keys=True))
+        return 0
+    plan = review(release, rollback=args.operation in ("rollback", "review-rollback"))
+    if args.operation == "switch":
+        # Explicit one-command switch, retaining the same complete review
+        # and second identity check as the manual review/activate workflow.
+        print(json.dumps(plan, sort_keys=True), flush=True)
+        args.review_sha256 = plan["review_sha256"]
+    if args.review_sha256 is None:
+        print(json.dumps(plan, sort_keys=True))
+        return 0
+    if plan["review_sha256"] != args.review_sha256:
+        raise ValueError("Review changed; repeat read-only review before switching")
+    # Close the review/apply gap by repeating all identities and freshness checks.
+    if review(release, rollback=plan["operation"] == "rollback") != plan:
+        raise ValueError("Review changed before switch")
+
+    handle_interrupts()
+    apply(plan)
+    print(
+        json.dumps(
+            {
+                "status": "DASHBOARD_SWITCHED",
+                "mode": plan["operation"],
+                "runtime_changed": False,
+                "live_enabled": False,
+            }
+        )
+    )
+    return 0
 
 
 if __name__ == "__main__":
