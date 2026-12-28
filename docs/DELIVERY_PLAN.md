@@ -8,6 +8,22 @@ current host procedure.
 
 ## Current work on December 28 • connected inputs and paused installation
 
+The [operator's December 28 result](PAPER_INTRADAY_HOST_20261228.json)
+confirms the extra five-file backup and PAPER_RELEASE_GATES_PASSED on
+8c2890c with helper 93b315c. All three SPY/QQQ DEGEN samples verified.
+The single model metadata request authenticated. There were no model
+generations or orders. The operator approved the paused installation.
+PAUSED_INSTALL_REQUESTED confirms the request only. Preserve the original
+clock rejection and the new pass. Never repeat the consumed attempt.
+
+Follow the [current procedure](PAPER_NEXT_SESSION.md) to reconcile
+the request against the installer's terminal receipt. Before reviewed
+resume, verify the paired backup, unchanged account history and settings,
+installed helper and image, dashboard, review hold and eligible strategy
+scope. The observed Swing enrollment requires separate consideration.
+A DEGEN-only input check does not constrain the daily worker's strategy
+selection.
+
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
 the [second follow](PAPER_DURATION_R2_HOST_20261218.json) passed reporting.
@@ -416,7 +432,7 @@ trading lifecycle correctness and strategy economics are distinct outcomes.
 
 Steps 1A and 1B proceed alongside each other; later dependent steps do not skip
 their prerequisites. R3 duration, image and copied migration passed on the host.
-Provider evidence and paused installation remain pending. Full connected-release acceptance
+The December 28 provider gate passed. Paused installation needs its terminal receipt. Full connected-release acceptance
 still requires the conditions below. Each additional
 strategy requires its own input, lifecycle and economic evidence.
 

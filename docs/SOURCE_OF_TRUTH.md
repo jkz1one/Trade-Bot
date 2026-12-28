@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.359. December 28, 2026, New York. Acceptance still requires a
+Version 1.360. December 28, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -146,17 +146,28 @@ persistence or separate volume backups.
 [The December 25 operator result](PAPER_OFFLINE_RELEASE_HOST_20261225.json)
 confirms OFFLINE_RELEASE_CHECKS_PASSED with offline_verified true on
 helper 93b315c and runtime 8c2890c. The image passed. Migration passed
-on a copy with the two duration hashes unchanged. Connected health and
-authentication remain unverified.
+on a copy with the two duration hashes unchanged. The following provider
+observation supersedes the earlier authentication status.
 
 The operator's December 28 invocation of 68a6758 after 12:53 New York
 returned `FAILED / ValueError / OUTSIDE_RESERVATION_WINDOW`. The morning
 scheduler closed at 10:04. This invocation stopped before reserving or
 contacting a provider. The supplied shell stopped on failure before the
-timer listing. The [intraday procedure](PAPER_NEXT_SESSION.md) checks
-for a prior claim and requires a new verified private backup before
-reserving the same date. No new reservation, provider pass, install or
-resume is confirmed.
+timer listing.
+
+[December 28 host evidence](PAPER_INTRADAY_HOST_20261228.json) shows
+3ae69e1 verified five backup files and reserved 13:23 New York. At the
+last sample, 13:25:04, the provider check had observed all three original
+DEGEN samples for SPY and QQQ across nine requested tool calls. The
+release gates passed on 8c2890c with helper 93b315c. One metadata request
+authenticated the model. There were zero model generations and orders.
+The December 22 future-clock rejection stands. Sustained freshness,
+structured generation and connected acceptance remain unverified.
+
+The operator entered INSTALL and received PAUSED_INSTALL_REQUESTED.
+This consumes the request. The [operator procedure](PAPER_NEXT_SESSION.md)
+requires the terminal installation result before any further handoff.
+No daily PAPER resume or LIVE activation is established.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 showed 10.94 GiB available and projected 4.94 GiB after planned growth,
@@ -278,7 +289,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Keep the verified extra backup. The [December 21 reservation](PAPER_SCHEMA_HOST_20261221.json) ended at catalog validation. Keep image 592e1c417cbb. The December 22 attempt is consumed. Keep the [option rejection](PAPER_MAPPING_20261222.md). The morning reservation window closed. Check the unused slot before one intraday diagnostic. History/recovery and all four entry trials passed. Preserve earlier failed and passed evidence, including `7ujqcjsv` and `txlcy3pb`. Daily PAPER stays paused. LIVE stays off. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Keep the verified extra backup. The [December 21 reservation](PAPER_SCHEMA_HOST_20261221.json) ended at catalog validation. Keep image 592e1c417cbb. The December 22 attempt is consumed. Keep the [option rejection](PAPER_MAPPING_20261222.md). The [December 28 check](PAPER_INTRADAY_HOST_20261228.json) passed and the paused install was requested. Retain both claims. History/recovery and all four entry trials passed. Preserve earlier failed and passed evidence, including `7ujqcjsv` and `txlcy3pb`. Daily PAPER stays paused. LIVE stays off. |
 | Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [390-second check](PAPER_DURATION_R2_HOST_20261218.json) passed on the host. R2 duration failed a dashboard read. [R3](PAPER_DURATION_R3_HOST_20261219.json) completed reporting and duration activity with no recorded dashboard failure. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. R3 duration is verified on `0126433`. Broader qualification remains pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |
@@ -294,7 +305,7 @@ qualification below does not establish the remaining promotion requirements.
 | Host capacity | [Resize observation](PAPER_HOST_RESIZE_20261130.json) and [older SHADOW health](PAPER_SHADOW_HEALTH_20261130.json) remain historical. The [December 17 forecast](PAPER_REPORTING_FORECAST_HOST_20261217.json) projected 4.94 GiB free after planned growth. [December 22 observations](PAPER_MAPPING_HOST_20261222.json) show history/recovery fit after scoped cleanup. The [reporting shortfall](PAPER_SCHEMA_PASSED_HOST_20261222.json) rose from 431,542,272 to 434,159,616 bytes. [Separate volume](PAPER_SCHEMA_CANDIDATE_20261222.md) active. Original retained. Keep all handoff checks. The qualification worker contract remains two CPUs and 2 GiB. |
 | Pre-storage runtime comparison | `fc6d41d` improved local transaction medians 14–17%, but still scanned history on each fenced write. Its three local short passes were not host qualification; the subsequent storage implementation and current checks are recorded below. |
 | Provider and strategies | [Operator output](PAPER_PROVIDER_HOST_20261203.json) now verifies `CATALOG_CAPTURED` for December 4 and December 11 using the same repaired `b6c3b15` image, eight provider tool calls each. The [schema repair](PAPER_SCHEMA_IDENTITY_20261203.md) requires outer/nested equity identity agreement. Both captures explicitly report `all_fresh_at_capture=false`, `trading_ready=false`; sustained fresh feed, strategy inputs and connected lifecycle remain unverified. The original owner still reports FAILED/review required at revision 9,412. |
-| Current change | [December 21 provider compatibility](PAPER_SCHEMA_20261221.md). The revised reader accepts only the reviewed optional nullable string list at equity quote `data.not_found`. Strict coverage rejects a missing subject. Partial batches retain healthy peers. No change to financial controls, trading deadlines or enrollment. The server verified the saved schema and plan. The next catalog passed but input verification stopped on sample 3. |
+| Current change | [December 21 provider compatibility](PAPER_SCHEMA_20261221.md). The revised reader accepts only the reviewed optional nullable string list at equity quote `data.not_found`. Strict coverage rejects a missing subject. Partial batches retain healthy peers. No change to financial controls, trading deadlines or enrollment. The server verified the saved schema and plan. On December 22 the catalog passed and sample 3 was rejected. On December 28 all three samples passed the same clock checks. |
 
 One CPU/1 GiB is the historical comparison baseline, not a fixed product
 requirement. Capacity may change when measured demand and host headroom justify

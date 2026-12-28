@@ -1,0 +1,62 @@
+{
+  "source": "Operator-supplied SSH output, December 28, 2026. Selected fields from the morning rejection, preparation, reservation, verified release result and interactive request.",
+  "morning": {
+    "admin": "68a6758f89ed7e4e5ed2bb3850d3f34e8216744f",
+    "status": "FAILED",
+    "error_class": "ValueError",
+    "reason": "OUTSIDE_RESERVATION_WINDOW"
+  },
+  "admin": "3ae69e142c18198cfac0eaa94a14a9dc1481a6a7",
+  "preparation": {
+    "status": "R3_INSTALL_PREPARED",
+    "extra_backup": "BYTES_AND_INTEGRITY_VERIFIED",
+    "backup_files": 5,
+    "reviewed_timeout": "daily-20261123",
+    "additional_swing_catalog_at_install": true,
+    "provider_calls": 0,
+    "installation_started": false,
+    "scheduler_resumed": false,
+    "live_enabled": false
+  },
+  "reservation": {
+    "status": "PROVIDER_SCHEDULED",
+    "at": "2026-12-28T13:23:00-05:00"
+  },
+  "gate": {
+    "status": "PAPER_RELEASE_GATES_PASSED",
+    "active_stage": null,
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-release-gate-g7_z2d94",
+    "release": "8c2890c9cf369b08de0655115f5cb25b10ba1ffd",
+    "helper_release": "93b315c562c3cc7595f4dcc391ee09c46eb79223",
+    "target_session": "2026-12-28",
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "trading_ready": false,
+    "connected_health": "UNVERIFIED",
+    "full_release_qualified": false,
+    "historical_gate_verified": true,
+    "provider_receipt_freshness": "CURRENT_SESSION_DIAGNOSTIC",
+    "paused_installation_current": true,
+    "provider": {
+      "status": "PROVIDER_INPUTS_OBSERVED",
+      "active_stage": null,
+      "metadata_requests": 1,
+      "model_authentication": "METADATA_AUTHENTICATED",
+      "model_calls": 0,
+      "orders_submitted": 0,
+      "owner_modified": false,
+      "structured_response_capability": "UNVERIFIED",
+      "sustained_freshness": "UNVERIFIED",
+      "strategy": "DEGEN",
+      "symbols": ["SPY", "QQQ"],
+      "verified_samples": 3,
+      "requested_tool_calls": 9,
+      "last_checked_at": "2026-12-28T18:25:04.287235+00:00",
+      "receipt_age_seconds": 47.809832
+    }
+  },
+  "request": {
+    "status": "PAUSED_INSTALL_REQUESTED",
+    "check_command": "python3 -IB /root/paper-follow-1228/source/scripts/paper-r3-install.py status --follow-now"
+  }
+}
