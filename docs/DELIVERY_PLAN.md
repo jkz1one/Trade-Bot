@@ -6,7 +6,7 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 25 • reporting capacity and offline duration
+## Current work on December 28 • connected inputs and paused installation
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)
@@ -118,7 +118,52 @@ findings. The [server result](PAPER_OFFLINE_RELEASE_HOST_20261225.json)
 now verifies duration, production image and copied migration. Both
 duration hashes match the December 24 follow.
 
-### One December 28 provider diagnostic
+### December 28 intraday decision
+
+The server reported `OUTSIDE_RESERVATION_WINDOW` from 68a6758 after
+12:53 Eastern. The SSH invocation came after the fixed morning window.
+An earlier status reported NOT_SCHEDULED. This failure precedes the
+reservation and provider reads. Server capacity and the December 22
+option timestamp cannot explain it. The morning trigger stays closed.
+
+Reuse the [existing late-operator timer](PAPER_PROVIDER_R3_20261221.md)
+only on this date and only if the same claim is absent. The installed
+XNYS calendar returned 14:30–21:00 UTC for December 28, consistent with
+[NYSE hours](https://www.nyse.com/trade/hours-calendars). At 12:53:20 ET
+in the regression fixture, systemd-analyze resolved the 30-second lead
+to 17:53:50 UTC. [Ubuntu systemd-run](https://manpages.ubuntu.com/manpages/noble/man1/systemd-run.1.html)
+starts the timer first. Bind the scheduled time to the dispatcher and
+check the reservation again against the acknowledgment retained on root.
+Allow at most five minutes to dispatch, ending by 15:25. Fail closed on
+a missed wake, changed receipt, mount, maintenance or capacity failure.
+Keep the real exchange window, strict quote clocks, three original samples
+and single model metadata limit. No automatic retry.
+
+The [stopped backup and interactive review](PAPER_R3_INSTALL_20261221.md)
+now run in the same terminal under a separate root directory. Finish the
+backup first to avoid consuming the five-minute freshness budget on phone
+round trips. [SQLite](https://www.sqlite.org/howtocorrupt.html#_backup_or_restore_while_a_transaction_is_active)
+permits a file copy while transactions are stopped. Keep the exclusive
+lease, refuse journals, compare source identities and verify the copies.
+Only a fresh result and explicit terminal approval can dispatch the
+existing paused installer. Keep 93b315c, 8c2890c and the original image.
+No automatic migration, resume or LIVE change. [Operator procedure](PAPER_NEXT_SESSION.md).
+
+The implementing engineer reviewed the diff for duplicate or uncertain
+claims, clock changes, locks, mount loss, identity checks, redaction and
+recovery. The original scheduler lacked the intraday follow option. The
+first combined fixture set simulated root only at the outer CLI. The
+corrected fixture models both CLIs and leaves SQLite ownership checks intact.
+On Python 3.12 with warnings as errors, 374 tests and 13 subtests passed
+in the ordinary workspace. The remaining activation interlock test rejected
+a non-root file and passed in an isolated root user namespace without a
+code change. Both disposable migration mount cases passed. A separate
+pseudo-terminal check discarded queued input and distinguished decline
+from explicit approval. Ruff reported the same 16 pre-existing findings.
+The Docker, service and provider interactions were simulated. No server
+backup, provider success or installation is established by local tests.
+
+### Original December 28 morning window
 
 The [NYSE calendar](https://www.nyse.com/trade/hours-calendars) lists
 Christmas as closed. The installed XNYS calendar returned December 28

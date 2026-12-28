@@ -8,6 +8,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 from threading import Barrier
 from unittest.mock import Mock, patch
@@ -23,12 +24,13 @@ class ProviderHandoff(unittest.TestCase):
         return self.stack.enter_context(patch.object(obj, name, value))
 
     follow = False
+    intraday = False
 
     def setUp(self):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
         if self.follow:
-            self.stack.enter_context(patch.dict(globals(), m=m.follow_session()))
+            self.stack.enter_context(patch.dict(globals(), m=m.follow_session(intraday=self.intraday)))
             self.replace(m, 'require_volume', Mock())
         self.base = Path(self.stack.enter_context(tempfile.TemporaryDirectory())).resolve()
         # Use the same files as the admin and original helper for these isolated fixtures.
@@ -358,6 +360,74 @@ class FollowHandoff(ProviderHandoff):
         with self.assertRaisesRegex(ValueError, 'VOLUME'):
             m.main('dispatch')
         self.assertEqual(len(self.launches()), 1)
+
+
+class IntradayHandoff(FollowHandoff):
+    intraday = True
+
+    def setUp(self):
+        super().setUp()
+        self.time = m.START.replace(hour=12, minute=53, second=20)
+
+    def queue(self):
+        result = m.main('authorize-once')
+        self.assertEqual(result['status'], 'PROVIDER_SCHEDULED')
+        self.trigger = result['at']
+        self.time = m.datetime.fromisoformat(self.trigger)
+        self.replace(m, 'main', partial(m.main, expected_at=self.trigger))
+
+    def test_reconnect_dispatch_and_reuse(self):
+        self.queue()
+        timer, = self.launches()
+        self.assertEqual(timer[-3:], ['dispatch', '--follow-at', '2026-12-28T12:53:50-05:00'])
+        self.assertIn('--on-calendar=2026-12-28 12:53:50 America/New_York', timer)
+        self.assertIn('--unit=trade-bot-provider-20261228', timer)
+        self.assertEqual(m.main('authorize-once')['at'], self.trigger)
+        output = Path(m.main('dispatch')['evidence_directory'])
+        request = m.read(output / 'gate.json')
+        self.assertEqual(request['target_session'], '2026-12-28')
+        self.assertEqual(request['reused_offline_evidence'], str(self.prior))
+        self.assertEqual(m.main('authorize-once')['status'], 'CREATED')
+        self.assertEqual(len(self.launches()), 2)
+        self.assertEqual(m.read(self.prior / 'gate.json'), self.old)
+
+    def test_late_operator_and_clock_boundaries(self):
+        for current in (m.OPEN - timedelta(seconds=1), m.CLOSE, m.END, m.OPEN + timedelta(days=1)):
+            self.time = current
+            with self.assertRaisesRegex(ValueError, 'RESERVATION_WINDOW'):
+                m.main('authorize-once')
+        self.assertFalse(self.job.exists())
+        self.time = m.OPEN
+        self.queue()
+        at = self.time
+        for self.time in (at - timedelta(seconds=1), at + timedelta(minutes=5), m.END):
+            with self.assertRaisesRegex(ValueError, 'DISPATCH_WINDOW'):
+                m.main('dispatch')
+        self.assertFalse((self.job / 'attempt').exists())
+
+    def test_crossing_deadline_during_preflight(self):
+        self.gate.offline_capacity.side_effect = lambda: setattr(self, 'time', m.CLOSE)
+        with self.assertRaisesRegex(ValueError, 'RESERVATION_WINDOW'):
+            m.main('authorize-once')
+        self.assertFalse(self.job.exists())
+        self.assertFalse(self.launches())
+
+    def test_recheck_at_dispatch_and_absolute_end(self):
+        self.time = m.CLOSE - timedelta(seconds=1)
+        self.queue()
+        self.gate.offline_capacity.side_effect = lambda: setattr(self, 'time', m.END)
+        self.assertEqual(m.main('dispatch')['status'], 'HANDOFF_STOPPED')
+        self.assertEqual(len(self.launches()), 1)
+
+    def test_morning_claim_blocks_same_day_action(self):
+        self.job.mkdir()
+        self.assertEqual(m.main('authorize-once')['status'], 'RESERVATION_INCOMPLETE')
+        m.host.save(self.job / 'reservation.json', {
+            'session': m.SESSION, 'scope': 'ONE_PROVIDER_CHECK', 'at': '2026-12-28T10:05:00-05:00',
+            'admin': 'c' * 40, 'offline_result': m.host.digest(m.PIN)})
+        with self.assertRaisesRegex(ValueError, 'RESERVATION_MISMATCH'):
+            m.main('authorize-once')
+        self.assertFalse(self.launches())
 
 
 if __name__ == '__main__':

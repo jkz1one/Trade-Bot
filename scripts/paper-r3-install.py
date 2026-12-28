@@ -43,6 +43,24 @@ RUNTIME = r3.PRIOR / 'runtime'
 STEP = 'opening'
 
 
+def follow_install():
+    """Keep the new backup, worker and receipts separate from the December 21 installation."""
+    stage = load(ROOT, 'paper-r3-install')
+    stage.r3 = stage.r3.follow_session(intraday=True)
+    stage.host, stage.admin = stage.r3.host, stage.r3.admin
+    stage.private = stage.r3.access.connected.private
+    stage.HOME = Path('/root/paper-follow-1228')
+    stage.UNIT = 'trade-bot-paused-20261228'
+    stage.HELPER = stage.r3.PRIOR / 'source'
+    stage.RUNTIME = stage.r3.PRIOR / 'runtime'
+    return stage
+
+
+def operator_command(action):
+    suffix = ' --follow-now' if r3.INTRADAY else ''
+    return f'python3 -IB {ROOT}/scripts/paper-r3-install.py {action}{suffix}'
+
+
 def step(name):
     global STEP
     STEP = name
@@ -50,6 +68,16 @@ def step(name):
 
 def reservation():
     private(r3.PRIOR, True)
+    if r3.INTRADAY:
+        # Use our own clean copy of the same admin revision. Independently
+        # compare the timer acknowledgment retained outside the volume.
+        private(HOME / 'scheduled.json')
+        require(r3.SOURCE.resolve(strict=True) == r3.SOURCE
+                and admin.source_identity(r3.SOURCE) == admin.source_identity(ROOT)
+                and r3.read(HOME / 'scheduled.json') == {
+                    'status': 'PROVIDER_SCHEDULED', 'at': r3.reservation().isoformat()},
+                'R3_RESERVATION_CHANGED')
+        return r3
     require(r3.SOURCE.resolve(strict=True) == r3.SOURCE and admin.source_identity(r3.SOURCE) == PROVIDER, 'R3_PROVIDER_HELPER_CHANGED')
     provider = load(r3.SOURCE, 'paper-r3-provider')
     receipt = r3.read(ROOT / 'docs/PAPER_PROVIDER_R3_SCHEDULED_HOST_20261221.json')
@@ -152,7 +180,11 @@ def review(release):
 
 def prepare():
     step('reservation')
-    reservation()
+    if r3.INTRADAY:
+        require(r3.OPEN <= r3.now() < r3.CLOSE, 'OUTSIDE_RESERVATION_WINDOW')
+        require(Path.cwd() == r3.CHECKOUT, 'OPERATOR_CHECKOUT_REQUIRED')
+    else:
+        reservation()
     require(r3.access.review()['status'] == 'LOCAL_CHECKS_MATCHED', 'LOCAL_REVIEW_REQUIRED')
     step('offline')
     gate = r3.pinned()
@@ -189,7 +221,7 @@ def prepare():
 
 def prepared(plan):
     return {'status': 'R3_INSTALL_PREPARED', 'extra_backup': 'BYTES_AND_INTEGRITY_VERIFIED',
-            'watch_command': f'python3 -IB {ROOT}/scripts/paper-r3-install.py watch',
+            'watch_command': operator_command('watch'),
             'backup_files': len(plan['copy']), 'reviewed_timeout': TIMEOUT_RUN,
             'additional_swing_catalog_at_install': plan['swing_catalog'], 'provider_calls': 0,
             'installation_started': False, 'scheduler_resumed': False, 'live_enabled': False}
@@ -231,6 +263,9 @@ def passed(report):
             and provider.get('owner_modified') is False, 'R3_PROVIDER_SCOPE_REQUIRED')
     checked = datetime.fromisoformat(provider['last_checked_at'])
     seconds = (checked + timedelta(seconds=300) - r3.now()).total_seconds()
+    if r3.INTRADAY:
+        require(checked >= datetime.fromisoformat(r3.read(HOME / 'scheduled.json')['at']),
+                'PROVIDER_PREDATES_RESERVATION')
     require(r3.START <= checked and checked.astimezone(r3.NY).date() == r3.START.date()
             and 0 < seconds <= 300, 'PROVIDER_RECEIPT_EXPIRED')
     return seconds
@@ -269,9 +304,9 @@ def request_install(report, plan):
     host.command(['systemd-run', '--quiet', '--collect', '--unit=' + UNIT, '--property=Type=exec',
                   '--property=Restart=no', '--property=UMask=0077', '--property=LimitCORE=0',
                   '--property=RuntimeMaxSec=1800', '--expand-environment=no', sys.executable, '-IB',
-                  str(ROOT / 'scripts/paper-r3-install.py'), 'worker'])
+                  str(ROOT / 'scripts/paper-r3-install.py'), 'worker', *(['--follow-now'] if r3.INTRADAY else [])])
     return {'status': 'PAUSED_INSTALL_REQUESTED',
-            'check_command': f'python3 -IB {ROOT}/scripts/paper-r3-install.py status'}
+            'check_command': operator_command('status')}
 
 
 def watch(plan):
@@ -364,7 +399,7 @@ def install(plan, approved):
         require(record['series_evidence'] == plan['series']
                 and record['bundle']['migration_source_identity'] == plan['source'],
                 'QUALIFICATION_OR_SOURCE_CHANGED')
-        output = HOME / 'trade-bot-release-r3-20261221'
+        output = HOME / ('trade-bot-release-r3-' + r3.SESSION.replace('-', ''))
         step('install')
         passed(current)
         result = release.execute(r3.CHECKOUT, deploy=True, output=output,
@@ -412,9 +447,36 @@ def status():
     return {'status': 'NOT_PREPARED'}
 
 
+def authorize_once():
+    """Finish the extra backup before consuming the only provider slot."""
+    require(r3.INTRADAY and sys.stdin.isatty() and sys.stdout.isatty(), 'INTERACTIVE_FOLLOW_REQUIRED')
+    with release_lock():
+        require(not r3.JOB.exists() and not r3.JOB.is_symlink()
+                and not any((HOME / name).exists() for name in ('ready.json', 'scheduled.json', 'request')),
+                'PRIOR_ATTEMPT_REVIEW_REQUIRED')
+        ready = prepare()
+        print(json.dumps(ready), flush=True)
+        plan = plan_for_install()
+        step('schedule')
+        scheduled = r3.main('authorize-once')
+        if scheduled['status'] != 'PROVIDER_SCHEDULED':
+            return scheduled
+        host.save(HOME / 'scheduled.json', scheduled)
+        print(json.dumps(scheduled), flush=True)
+    return watch(plan)
+
+
 def main(action):
     require(os.geteuid() == 0 and ROOT == HOME / 'source', 'RETAINED_ROOT_CHECKOUT_REQUIRED')
     private(HOME, True)
+    if r3.INTRADAY:
+        r3.require_volume()
+        private(host.EVIDENCE, True)
+        private(r3.PRIOR, True)
+        if action == 'authorize-once':
+            return authorize_once()
+        if action == 'status' and not (HOME / 'request').exists() and r3.JOB.exists():
+            return r3.main('status')
     if action == 'worker':
         require(os.environ.get('INVOCATION_ID'), 'DETACHED_WORKER_ONLY')
         return worker()
@@ -423,7 +485,7 @@ def main(action):
     if action == 'watch':
         require(r3.access.review()['status'] == 'LOCAL_CHECKS_MATCHED', 'LOCAL_REVIEW_REQUIRED')
         return watch(plan_for_install())
-    require(action == 'prepare', 'PREPARE_REQUIRED')
+    require(not r3.INTRADAY and action == 'prepare', 'PREPARE_REQUIRED')
     with release_lock():
         if (HOME / 'ready.json').exists() or (HOME / 'request').exists():
             return status()
@@ -432,12 +494,17 @@ def main(action):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('prepare', 'watch', 'status', 'worker'))
+    parser.add_argument('action', choices=('prepare', 'watch', 'status', 'worker', 'authorize-once'))
+    parser.add_argument('--follow-now', action='store_true', help='Use the December 28 intraday handoff.')
+    args = parser.parse_args()
+    stage = sys.modules[__name__]
     os.umask(0o077)
     try:
-        outcome = main(parser.parse_args().action)
+        if args.follow_now:
+            stage = follow_install()
+        outcome = stage.main(args.action)
     except Exception as error:
-        outcome = failure(error)
+        outcome = stage.failure(error)
     print(json.dumps(outcome, indent=2))
     raise SystemExit(0 if outcome['status'] in ('R3_INSTALL_PREPARED', 'NO_INSTALL_REQUESTED',
                                                 'PAUSED_INSTALL_REQUESTED', 'INSTALL_RUNNING', INSTALLED) else 1)

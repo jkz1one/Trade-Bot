@@ -332,3 +332,137 @@ def test_installation_binding_detects_changed_enrollment(tmp_path, monkeypatch):
     daily.save(tmp_path / 'activation.json', {'pending': True})
     with pytest.raises(ValueError, match='INSTALLED_CONFIG_OR_HOLD_CHANGED'):
         m.configuration(release)
+
+
+@pytest.fixture
+def phone(request, monkeypatch):
+    stage = m.follow_install()
+    assert stage.HOME == Path('/root/paper-follow-1228') and stage.HOME != m.HOME
+    assert stage.HELPER == stage.r3.PRIOR / 'source' and stage.RUNTIME == stage.r3.PRIOR / 'runtime'
+    assert stage.r3.JOB == m.r3.follow_session().JOB
+    assert stage.r3.PIN['helper_release'].startswith('93b315c') and stage.r3.PIN['release'].startswith('8c2890c')
+    real_reservation = stage.reservation
+    monkeypatch.setitem(globals(), 'm', stage)
+    data = request.getfixturevalue('staged')
+    monkeypatch.setattr(m, 'reservation', real_reservation)
+    # Only the CLI entry checks root. SQLite and file ownership checks run as the real test user.
+    cli = SimpleNamespace(**vars(os))
+    cli.geteuid = lambda: 0
+    monkeypatch.setattr(m, 'os', cli)
+    monkeypatch.setattr(m.r3, 'os', cli)
+    monkeypatch.setattr(m.sys, 'stdin', Mock(isatty=lambda: True))
+    monkeypatch.setattr(m.sys.stdout, 'isatty', lambda: True)
+    monkeypatch.setattr(m.r3, 'require_volume', Mock())
+    monkeypatch.setattr(m.r3, 'CHECKOUT', Path.cwd())
+    monkeypatch.setattr(m.r3, 'JOB', m.r3.PRIOR / 'provider-20261228')
+    monkeypatch.setattr(m.r3, 'SOURCE', m.r3.JOB / 'source')
+    monkeypatch.setattr(m.r3.access.connected, 'private', m.private)
+    monkeypatch.setattr(m, 'approval', Mock(return_value=False))
+    monkeypatch.setattr(m.time, 'sleep', Mock())
+    data.clock[0] = m.r3.START.replace(hour=12, minute=53, second=20)
+
+    def command(args):
+        if args[0] == 'git' and 'worktree' in args:
+            m.r3.SOURCE.mkdir()
+        if args[0] == 'systemd-run' and 'dispatch' in args:
+            # The private backup and durable receipt must already exist at this point.
+            m.verify_copy(m.plan_for_install(), upgrade)
+            assert args[-2:] == ['--follow-at', '2026-12-28T12:53:50-05:00']
+        return 'active'
+
+    def observation():
+        data.clock[0] += timedelta(seconds=60)
+        data.report['provider']['last_checked_at'] = data.clock[0].isoformat()
+        return data.report
+
+    m.host.command.side_effect = command
+    monkeypatch.setattr(m.r3, 'observe', Mock(side_effect=observation))
+    return data
+
+
+def test_phone_decline_and_no_replay(phone):
+    assert m.main('authorize-once') == {'status': 'NO_INSTALL_REQUESTED'}
+    assert m.main('status') == phone.report
+    assert m.passed(phone.report) == 300
+    assert m.prepared(m.plan_for_install())['watch_command'].endswith('watch --follow-now')
+    m.approval.assert_called_once()
+    assert not (m.HOME / 'request').exists()
+    with pytest.raises(ValueError, match='PRIOR_ATTEMPT'):
+        m.main('authorize-once')
+    assert probe.identity(phone.source) == phone.before
+    phone.release.execute.assert_not_called()
+    assert sum(c.args[0][0] == 'systemd-run' for c in m.host.command.call_args_list) == 1
+
+
+@pytest.mark.parametrize('stop', ['tty', 'access', 'volume', 'claimed', 'cutoff', 'backup', 'clock'])
+def test_phone_preparation_stops_before_scheduling(phone, stop):
+    if stop == 'tty':
+        m.sys.stdin.isatty = lambda: False
+    if stop == 'access':
+        m.r3.access.review.return_value = {'status': 'REVIEW_REQUIRED'}
+    if stop == 'volume':
+        m.r3.require_volume.side_effect = ValueError('MOUNT')
+    if stop == 'claimed':
+        m.r3.JOB.mkdir()
+    if stop == 'cutoff':
+        phone.clock[0] = m.r3.CLOSE
+    if stop == 'backup':
+        (phone.source / 'runtime.json').write_text('changed')
+    if stop == 'clock':
+        m.review.side_effect = lambda _: phone.clock.__setitem__(0, m.r3.CLOSE)
+    with pytest.raises(ValueError):
+        m.main('authorize-once')
+    assert not (m.r3.JOB / 'reservation.json').exists()
+    m.host.command.assert_not_called()
+    m.approval.assert_not_called()
+    phone.release.execute.assert_not_called()
+
+
+@pytest.mark.parametrize('change', ['time', 'source', 'report', 'lost'])
+def test_phone_receipt_mismatch_blocks_install(phone, change):
+    if change == 'lost':
+        command = m.host.command.side_effect
+
+        def lose_ack(args):
+            if args[0] == 'systemd-run':
+                raise OSError('unconfirmed')
+            return command(args)
+
+        m.host.command.side_effect = lose_ack
+        assert m.main('authorize-once')['status'] == 'SCHEDULE_UNCONFIRMED'
+        assert not (m.HOME / 'scheduled.json').exists()
+        with pytest.raises(ValueError, match='PRIOR_ATTEMPT'):
+            m.main('authorize-once')
+        m.approval.assert_not_called()
+    else:
+        assert m.main('authorize-once')['status'] == 'NO_INSTALL_REQUESTED'
+        if change == 'time':
+            m.host.save(m.HOME / 'scheduled.json', {'status': 'PROVIDER_SCHEDULED', 'at': 'wrong'})
+        if change == 'source':
+            m.admin.source_identity.side_effect = lambda p: 'a'*40 if p == m.r3.SOURCE else 'b'*40
+        if change == 'report':
+            phone.report['provider']['last_checked_at'] = (phone.clock[0] - timedelta(seconds=35)).isoformat()
+            with pytest.raises(ValueError, match='PREDATES'):
+                m.request_install(phone.report, m.plan_for_install())
+        else:
+            with pytest.raises(ValueError, match='RESERVATION_CHANGED'):
+                m.main('watch')
+    assert not (m.HOME / 'request').exists()
+    phone.release.execute.assert_not_called()
+
+
+def test_phone_worker_uses_new_profile_and_rechecks_approval(phone, monkeypatch):
+    m.approval.return_value = True
+    monkeypatch.setattr(m, 'status', Mock(return_value={'status': 'INSTALL_UNCONFIRMED'}))
+    assert m.main('authorize-once')['status'] == 'INSTALL_UNCONFIRMED'
+    command = m.host.command.call_args.args[0]
+    assert command[-2:] == ['worker', '--follow-now'] and '--unit=trade-bot-paused-20261228' in command
+    monkeypatch.setenv('INVOCATION_ID', 'test')
+    m.r3.observe.side_effect = None
+    m.r3.observe.return_value = phone.report
+    assert m.main('worker')['status'] == 'MIGRATION_REVIEW_REQUIRED'
+    phone.release.execute.assert_called_once_with(m.r3.CHECKOUT, deploy=True,
+        output=m.HOME/'trade-bot-release-r3-20261228', runtime_root=phone.output/'runtime',
+        qualification=phone.series, release_evidence=phone.output, after_read_timeout='daily-20261123')
+    with pytest.raises(FileExistsError):
+        m.main('worker')

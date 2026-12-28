@@ -21,6 +21,7 @@ UNIT = 'trade-bot-provider-r3-20261221'
 OPEN = START.replace(hour=0, minute=0)
 CLOSE = END - timedelta(minutes=1)
 FOLLOW = False
+INTRADAY = False
 
 
 def load(root, name):
@@ -54,7 +55,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def follow_session():
+def follow_session(*, intraday=False):
     """A separate scheduler instance keeps the historical R3 install and receipts isolated."""
     job = load(ROOT, 'paper-r3-provider')
     follow = read(ROOT / 'docs/PAPER_FOLLOW_HOST_20261224.json')
@@ -76,6 +77,13 @@ def follow_session():
     job.OPEN = datetime(2026, 12, 25, tzinfo=NY)
     job.CLOSE = job.START - timedelta(minutes=1)
     job.END = job.START + timedelta(minutes=5)
+    if intraday:
+        # Only an unclaimed date can use the late-operator path. Keep the
+        # original directory and unit so a missed wake cannot be rescheduled.
+        job.INTRADAY = True
+        job.OPEN = job.START = job.END
+        job.END = job.START.replace(hour=15, minute=25)
+        job.CLOSE = job.END - timedelta(minutes=1)
     return job
 
 
@@ -116,14 +124,19 @@ def schedule():
     host.idle(CHECKOUT)
     require(admin.pinned_storage(host.EVIDENCE, 'provider')['status'] == 'SCENARIO_FITS',
             'PROVIDER_STORAGE_REQUIRED')
+    if INTRADAY:
+        gate.offline_capacity()
     if FOLLOW:
         require_volume()
         require(OPEN <= now() < CLOSE, 'OUTSIDE_RESERVATION_WINDOW')
     # Parallel SSH invocations cannot both create this directory.
     JOB.mkdir(mode=0o700)
     host.command(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(SOURCE), revision])
-    when = START if FOLLOW else max(START, (now() + timedelta(seconds=30)).replace(microsecond=0))
-    require(when < END and (not FOLLOW or now() < START), 'OUTSIDE_RESERVATION_WINDOW')
+    current = now()
+    fixed = FOLLOW and not INTRADAY
+    when = START if fixed else max(START, (current + timedelta(seconds=30)).replace(microsecond=0))
+    require(when < END and (not fixed or current < START)
+            and (not INTRADAY or OPEN <= current < CLOSE), 'OUTSIDE_RESERVATION_WINDOW')
     reservation = {'admin': revision, 'session': SESSION, 'at': when.isoformat(),
                    'offline_result': host.digest(PIN), 'scope': 'ONE_PROVIDER_CHECK'}
     host.save(JOB / 'reservation.json', reservation)
@@ -139,7 +152,9 @@ def schedule():
                '--property=Restart=no', '--property=RuntimeMaxSec=300', '--property=UMask=0077',
                '--property=LimitCORE=0', '--expand-environment=no', sys.executable, '-IB',
                str(SOURCE / 'scripts/paper-r3-provider.py'), 'dispatch']
-    if FOLLOW:
+    if INTRADAY:
+        command.extend(['--follow-at', when.isoformat()])
+    elif FOLLOW:
         command.append('--follow')
     try:
         host.command(command)
@@ -156,12 +171,17 @@ def reservation():
     at = datetime.fromisoformat(value['at'])
     require(value['session'] == SESSION and value['scope'] == 'ONE_PROVIDER_CHECK'
             and value['admin'] == admin.source_identity(ROOT) and value['offline_result'] == host.digest(PIN)
-            and START <= at < END and (not FOLLOW or at == START), 'RESERVATION_MISMATCH')
+            and START <= at < END and (not FOLLOW or INTRADAY or at == START), 'RESERVATION_MISMATCH')
     return at
 
 
-def dispatch():
-    require(ROOT == SOURCE and START <= reservation() <= now() < END, 'OUTSIDE_DISPATCH_WINDOW')
+def dispatch(expected_at=None):
+    require(ROOT == SOURCE, 'OUTSIDE_DISPATCH_WINDOW')
+    at = reservation()
+    if INTRADAY:
+        require(expected_at == at.isoformat(), 'RESERVATION_MISMATCH')
+    deadline = min(END, at + timedelta(minutes=5)) if INTRADAY else END
+    require(at <= now() < deadline, 'OUTSIDE_DISPATCH_WINDOW')
     (JOB / 'attempt').mkdir(mode=0o700)
     path = JOB / 'handoff.json'
     host.save(path, {'status': 'HANDOFF_UNCONFIRMED'})
@@ -182,7 +202,7 @@ def dispatch():
         gate.offline_capacity()
         if FOLLOW:
             require_volume()
-        require(START <= now() < END, 'OUTSIDE_DISPATCH_WINDOW')
+        require(at <= now() < deadline, 'OUTSIDE_DISPATCH_WINDOW')
         step = 'release'
         launch = gate.start(CHECKOUT, SESSION, duration=Path(R3['duration_evidence']),
                             runtime_checkout=PRIOR / 'runtime', image_id=R3['image_id'], reuse=PRIOR)
@@ -320,14 +340,14 @@ def observe():
     return report
 
 
-def main(action):
+def main(action, *, expected_at=None):
     require(os.geteuid() == 0, 'ROOT_REQUIRED')
     if FOLLOW:
         require_volume()
     access.connected.private(host.EVIDENCE, True)
     access.connected.private(PRIOR, True)
     if action == 'dispatch':
-        return dispatch()
+        return dispatch(expected_at)
     if action == 'authorize-once' and not JOB.exists():
         return schedule()
     return observe()
@@ -336,11 +356,17 @@ def main(action):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('authorize-once', 'dispatch', 'status'))
-    parser.add_argument('--follow', action='store_true', help='Use the December 24 offline release for December 28.')
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument('--follow-at', help=argparse.SUPPRESS)
+    profile.add_argument('--follow', action='store_true', help='Use the December 24 offline release for December 28.')
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        outcome = follow_session().main(args.action) if args.follow else main(args.action)
+        if args.follow_at is not None:
+            require(args.action == 'dispatch', 'DISPATCH_ONLY')
+            outcome = follow_session(intraday=True).main('dispatch', expected_at=args.follow_at)
+        else:
+            outcome = follow_session().main(args.action) if args.follow else main(args.action)
     except Exception as error:
         outcome = admin.controller_failure(error, allow_reason=True)
     print(json.dumps(outcome, indent=2))
