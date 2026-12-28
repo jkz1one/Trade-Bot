@@ -15,7 +15,7 @@ import time
 import tempfile
 import uuid
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from decimal import Decimal, InvalidOperation, localcontext
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -1669,8 +1669,7 @@ def stopped_report(directory, started, finished, *, scratch_directory=None):
         os.close(fd)
 
 
-def published_report(directory, binding, started, *, expected_source, expected_destination,
-                     clock_source=lambda: datetime.now(timezone.utc)):
+def _verified_projection(directory, binding, started, *, expected_source, expected_destination, clock_source):
     """Use the installed reader's binding/replacement/freshness and financial checks."""
     from app.mixed.dashboard_reader import parse_binding, read_publication
     from app.mixed.dashboard_snapshot import connect_readonly
@@ -1701,7 +1700,26 @@ def published_report(directory, binding, started, *, expected_source, expected_d
             raise ValueError('LIVE_REPORT_FILL_COUNT_CHANGED')
         return value | {'accounting': 'VERIFIED'}
 
-    receipt, result = read_publication(directory, binding, clock_source, project)
+    return read_publication(directory, binding, clock_source, project)
+
+
+def stopped_projection(directory, binding, started, *, expected_source, expected_destination):
+    """Maintenance only. Do not issue a session report or disclose records."""
+    receipt, result = _verified_projection(
+        directory, binding, started, expected_source=expected_source, expected_destination=expected_destination,
+        clock_source=lambda: datetime.now(UTC))
+    if receipt['publication_state'] != 'STOPPED_RECORDS' or receipt['published_at'] != started:
+        raise ValueError('MATCHING_STOPPED_PUBLICATION_REQUIRED')
+    return {'status': 'STOPPED_PROJECTION_VERIFIED', 'accounting': result['accounting'],
+            'fills': result['account_total_fills'], 'binding_sha256': receipt['binding_sha256'],
+            'checkpoint': receipt['checkpoint'], 'provider_calls': False, 'live_enabled': False}
+
+
+def published_report(directory, binding, started, *, expected_source, expected_destination,
+                     clock_source=lambda: datetime.now(timezone.utc)):
+    receipt, result = _verified_projection(
+        directory, binding, started, expected_source=expected_source, expected_destination=expected_destination,
+        clock_source=clock_source)
     if (receipt['publication_state'] != 'CURRENT'
             or datetime.fromisoformat(receipt['published_at']) < datetime.fromisoformat(started)):
         raise ValueError('LIVE_REPORT_CURRENT_SESSION_REQUIRED')
@@ -1716,12 +1734,25 @@ def host_live_report(container, started):
     image = container.get('image')
     cmd = container.get('cmd')
     prefix = ['python', '-I', '-W', 'error', '-m', 'app.mixed.connected_runtime', 'run']
-    if (not isinstance(image, str) or not re.fullmatch(r'sha256:[a-f0-9]{64}', image)
-            or not isinstance(cmd, list) or cmd[:len(prefix)] != prefix
+    if (not isinstance(cmd, list) or cmd[:len(prefix)] != prefix
             or cmd.count('--snapshot-directory') != 1):
         raise ValueError('LIVE_REPORT_PINNED_WORKER_REQUIRED')
     index = cmd.index('--snapshot-directory') + 1
     destination = cmd[index] if index < len(cmd) else None
+    return _read_display(image, destination, started, stopped=False)
+
+
+def verify_stopped_display(image, destination, snapshot):
+    value = _read_display(image, destination, snapshot['published_at'], stopped=True)
+    if (value.get('status') != 'STOPPED_PROJECTION_VERIFIED'
+            or any(value.get(k) != snapshot[k] for k in ('binding_sha256', 'checkpoint', 'fills'))):
+        raise ValueError('STOPPED_PROJECTION_CHANGED')
+    return value['status']
+
+
+def _read_display(image, destination, started, *, stopped):
+    if not isinstance(image, str) or not re.fullmatch(r'sha256:[a-f0-9]{64}', image):
+        raise ValueError('LIVE_REPORT_PINNED_WORKER_REQUIRED')
     if destination not in {'/exports/connected-v1', '/exports/connected-price-options-v1'}:
         raise ValueError('LIVE_REPORT_PUBLICATION_REQUIRED')
     directory = EXPORTS / Path(destination).name
@@ -1742,11 +1773,12 @@ def host_live_report(container, started):
     name = 'trade-bot-paper-report-' + uuid.uuid4().hex
     script = Path(__file__).resolve()
     target = '/opt/trade-bot/scripts/paper-session-report.py'
+    function = 'stopped_projection' if stopped else 'published_report'
     bootstrap = (
         'import importlib.util,json,signal,sys;from pathlib import Path;signal.alarm(15);'
         f's=importlib.util.spec_from_file_location("report",{target!r});'
         'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
-        'print(json.dumps(m.published_report(Path(sys.argv[3]),json.loads(sys.argv[1]),sys.argv[2],'
+        f'print(json.dumps(m.{function}(Path(sys.argv[3]),json.loads(sys.argv[1]),sys.argv[2],'
         'expected_source="/source/options.db",expected_destination=sys.argv[3])))')
     args = ['docker', 'run', '--rm', '--pull=never', '--name', name, '--network', 'none', '--read-only',
             '--user', '10001:10001', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
@@ -1768,8 +1800,9 @@ def host_live_report(container, started):
     if len(output.stdout) > 1024 * 1024:
         raise ValueError('LIVE_REPORT_TOO_LARGE')
     value = json.loads(output.stdout)
-    if (value.get('observation_profile') != LIVE_REPORT_PROFILE
-            or value.get('report_source') != 'PUBLISHED_DASHBOARD' or value.get('accounting') != 'VERIFIED'
+    if (value.get('accounting') != 'VERIFIED'
+            or (not stopped and (value.get('observation_profile') != LIVE_REPORT_PROFILE
+                                 or value.get('report_source') != 'PUBLISHED_DASHBOARD'))
             or value.get('live_enabled') is not False or value.get('provider_calls') is not False):
         raise ValueError('LIVE_REPORT_VERIFICATION_REQUIRED')
     return value

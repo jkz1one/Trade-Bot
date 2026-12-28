@@ -6,7 +6,62 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## Current work on December 28 • connected inputs and paused installation
+## December 28 • step 3, verify the paused daily controller
+
+[The repair receipt](PAPER_INTRADAY_HOST_20261228.json) confirms authenticated
+stopped records, unchanged workers, matching account and backups, and the
+retained reader. The installed controller still uses the old report path.
+Its three enrolled families also present a separate problem. With Swing
+history enabled the daily regression requested November 9 and November 20
+catalogs. The first release qualifies DEGEN on SPY and QQQ only.
+
+Use the existing [session launcher](../scripts/paper-session-start.py)
+and [native rollover](../app/mixed/feed_rollover.py) with one same-day
+catalog. This removes a second discovery and the separate Swing pre-open
+attempt. Rebuilding the runtime or changing enrollment would invalidate
+useful qualification or risk changing the account. Extra capacity cannot
+restrict strategy eligibility. Manual tools stay available outside daily
+operation. No change to costs, risk, clocks, positions or model limits.
+
+The [daily helper](../scripts/paper-daily.py) requires both symbols,
+same-day expiration for every candidate and no Scope, Swing simulation,
+carry intent or earnings binding. The enrolled [Swing binder](../app/mixed/swing_binding.py)
+requires the complete positive-DTE option batch before releasing any
+Swing inputs, including stocks. The [collector](../app/mixed/continuous_feed.py)
+also needs an explicit Scope binding. Require the corresponding native
+blockers at preparation and launch. Preserve the native reviewed hash
+checks. Save the expected session receipt, owner configuration and image
+before enrollment using the existing synced daily state writer.
+[Python 3.12](https://docs.python.org/3.12/library/os.html#os.replace)
+provides atomic successful same-filesystem replacement. On restart require
+the exact verified enrollment before indicating readiness or dispatching.
+A lost reply can reuse the original review. A foreign enrollment stops.
+
+The [host check](../scripts/paper-reader-review.py) uses a
+[detached worktree](https://git-scm.com/docs/git-worktree) to test a staged
+revision without moving the installed checkout. Reuse the existing image
+check with retained entry evidence. The reporter uses its production
+read-only mounts, account verification and resource limits. Compare the
+stopped publication to the migrated checkpoint and fill count. Keep
+stopped records ineligible as current reports. Only replay the retained
+catalog into a separate private proposal. Recheck the saved timeout outside
+the parent account lease because the stopped auditor takes that lease itself.
+Keep the controller, session, display and release locks throughout.
+Stop on drift or after 600 seconds. Preserve all holds and receipts.
+No installation, broker call, generation, order or repeat endurance run.
+
+320 distinct local tests passed across eight suites. These include 100
+daily, scope and isolation cases, 149 reporting cases, 24 reader handoff
+cases and 47 image and launcher cases. An initial stopped fixture changed
+the signed database after publication. Accounting rejected it. The corrected
+fixture stops before publication and retains the negative tamper case.
+Separate isolated mounts with the installed package distinguished a signed
+stopped publication from a current one. Docker, UID separation and host timing
+remain host checks. The implementing engineer reviewed the diff for crash
+recovery, mixed receipts, account exclusion, failure paths and unchanged
+execution authority. Follow the [operator procedure](PAPER_NEXT_SESSION.md).
+
+## December 28 • connected inputs and paused installation
 
 The [operator's December 28 result](PAPER_INTRADAY_HOST_20261228.json)
 confirms the extra five-file backup and PAPER_RELEASE_GATES_PASSED on
@@ -67,12 +122,7 @@ mount scope, release identity, concurrency, failed switching and rollback.
 See the [operator procedure](PAPER_NEXT_SESSION.md).
 
 The installed helper 93b315c still pins the prior reporter. Qualify and
-bind a corrected helper before relying on daily reports. Before reviewed
-resume, verify the paired backup, unchanged account history and settings,
-installed helper and image, dashboard, review hold and eligible strategy
-scope. The observed Swing enrollment requires separate consideration.
-A DEGEN-only input check does not constrain the daily worker's strategy
-selection.
+bind a corrected helper before relying on daily reports.
 
 The [first follow](PAPER_REPORTING_CUTOFF_HOST_20261218.json) failed at three
 fills. With the [390-second correction](PAPER_REPORTING_CUTOFF_20261218.md)

@@ -164,6 +164,35 @@ def activation_pending(home):
     return marker.exists() or marker.is_symlink()
 
 
+REQUIRED_FAMILY_BLOCKERS = {'SWING_OBSERVED_HISTORY_NOT_ENROLLED', 'SCOPE_CONNECTED_INDEX_REFERENCE_UNAVAILABLE'}
+
+
+def require_degen_catalog(settings, policy, target):
+    """The pinned native Swing binder needs a complete positive-DTE batch, even for stocks."""
+    swing = settings['swing_policy']
+    contracts = [item['contract'] for item in policy['candidates']]
+    if (settings['limits']['mode'] != 'PAPER' or sorted(settings['setup']['symbols']) != ['QQQ', 'SPY']
+            or settings['stock_policy']['family_priority'] != ['DEGEN', 'SWING', 'SCOPE']
+            or swing['minimum_dte'] != 7 or swing['family_batch'] != 'complete-family-batch-v1'
+            or sorted(i['symbol'] for i in policy['stocks']) != ['QQQ', 'SPY']
+            or policy.get('observed_simulation') != 'robinhood-observed-v1'
+            or any(policy.get(k) for k in ('scope_binding', 'swing_observed_simulation',
+                                           'carry_intents', 'company_earnings'))
+            or not 1 <= len(contracts) <= 6
+            or {c['underlying'] for c in contracts} != {'SPY', 'QQQ'}
+            or any(c['expiration'] != target for c in contracts)):
+        raise ValueError('DAILY_DEGEN_CATALOG_REQUIRED')
+
+
+def degen_binding(info, image, receipt):
+    if (receipt.get('version') != 'paper-session-preparation-v1' or receipt.get('live_enabled') is not False
+            or receipt.get('target_session') != info['target_session']
+            or not all(re.fullmatch('[0-9a-f]{64}', receipt[k]) for k in ('session_review_sha256', 'policy_sha256'))):
+        raise ValueError('DAILY_DEGEN_RECEIPT_REQUIRED')
+    return {'receipt': dict(receipt), 'image_id': image,
+            'owner_configuration_sha256': info['owner_state']['owner_configuration_sha256']}
+
+
 class Backend:
     def __init__(self, config, home=HOME):
         self.config, self.home = config, home
@@ -257,22 +286,41 @@ class Backend:
         save(self.home / (run_id + '-report.json'), result)
         return result
 
-    def prepare(self, day, info):
-        return starter.launch(day['degen_capture'], info['target_session'],
-                              day['run_id'] + '-prep-' + str(day['failures']), 600,
-                              invoke=self.invoke, session_root=host.PROFILE_HOME / 'sessions',
-                              today=info['target_session'], prepare_only=True,
-                              observed_swing_history=info['swing_history_enrolled'],
-                              swing_capture_directory=day.get('swing_capture'))
+    def prepare(self, day, info, persist):
+        target = info['target_session']
 
-    def preopen(self, target):
-        # A precise missing-history diagnostic is retained without preventing DEGEN.
-        try:
-            return self.invoke(['preopen-inputs', '--target-session', target])
-        except starter.StepFailed:
-            return {'status': 'PREOPEN_INPUTS_BLOCKED', 'details': 'SEE_SERVICE_JOURNAL'}
+        def invoke(args):
+            if args[0] != 'review-session':
+                return self.invoke(args)
+            path = Path(args[args.index('--next-policy') + 1])
+            policy = read(path)
+            require_degen_catalog(read(host.STATE / 'owner/runtime.json'), policy, target)
+            review = self.invoke(args)
+            binding = review['binding']
+            if (review['status'] != 'ROLLOVER_REVIEWED_WITH_ENTRY_BLOCKERS'
+                    or review['live_enabled'] is not False or review['degen_option_configuration_ready'] is not True
+                    or not REQUIRED_FAMILY_BLOCKERS.issubset(review['entry_blockers'])
+                    or binding['target_session'] != target or binding['owner_state'] != info['owner_state']
+                    or read(path) != policy):
+                raise ValueError('DAILY_DEGEN_REVIEW_REQUIRED')
+            # The native apply rechecks this exact review. Persist its expected receipt
+            # before dispatch so a lost enrollment reply needs no second enrollment.
+            receipt = {'version': 'paper-session-preparation-v1', 'target_session': target,
+                       'policy_sha256': binding['proposed_sha256'], 'session_review_sha256': review['review_sha256'],
+                       'live_enabled': False}
+            day['degen_review'] = degen_binding(info, self.config['image_id'], receipt)
+            persist()
+            return review
+
+        return starter.launch(day['degen_capture'], target,
+                              day['run_id'] + '-prep-' + str(day['failures']), 600,
+                              invoke=invoke, session_root=host.PROFILE_HOME / 'sessions',
+                              today=target, prepare_only=True)
 
     def launch(self, day, info, now, before_run):
+        if (not info.get('receipt') or day['receipt'] != info['receipt']
+                or day.get('degen_review') != degen_binding(info, self.config['image_id'], day['receipt'])):
+            raise ValueError('DAILY_DEGEN_RECEIPT_REQUIRED')
         seconds = int((parsed(info['close_at']) - now).total_seconds()) - 120
         # Review and launch must fit inside the cushion. No late session extension.
         def invoke(args):
@@ -288,7 +336,8 @@ class Backend:
                 if (owner != info['owner_state'] or not isinstance(owner, dict)
                         or not ((owner.get('runtime_status'), owner.get('halt_reason')) == ('STOPPED', 'OPTION_RUNTIME_STOPPED')
                                 or (info.get('timeout_review') == owner and timeout_owner(info)))
-                        or report.get('image_id') != self.config['image_id']):
+                        or report.get('image_id') != self.config['image_id']
+                        or not REQUIRED_FAMILY_BLOCKERS.issubset(report.get('entry_blockers', ()))):
                     raise ValueError('DAILY_REVIEW_BINDING_CHANGED')
             return report
         return starter.run_prepared(day['receipt'], day['run_id'], seconds,
@@ -406,11 +455,12 @@ def tick(state, backend, persist, now):
         info = dict(info, timeout_review=reviewed)
     elif info['start_blockers']:
         return status(state, 'MISSING_INPUTS', info['start_blockers'])
-    # Enrollment is the authority, including recovery after a receipt-write crash.
+    # Require native enrollment and the matching durable daily review, including
+    # recovery after a lost apply reply. A manual rollover grants no daily authority.
+    if info['automatic_catalog_blockers']:
+        return status(state, 'MISSING_INPUTS', info['automatic_catalog_blockers'])
     day['receipt'] = info.get('receipt')
     if not day.get('receipt'):
-        if info['automatic_catalog_blockers']:
-            return status(state, 'MISSING_INPUTS', info['automatic_catalog_blockers'])
         if day['failures'] >= 3:
             return status(state, 'MISSING_INPUTS', ['PREPARATION_RETRY_LIMIT', day.get('last_error', '')])
         # Reserve before the action so crashes cannot reset the attempt allowance.
@@ -419,20 +469,14 @@ def tick(state, backend, persist, now):
         if not day.get('degen_capture'):
             result = backend.invoke(['capture-session', '--target-session', target])
             day['degen_capture'] = result['evidence_directory']
-        elif info['swing_history_enrolled'] and not day.get('swing_capture'):
-            result = backend.invoke(['capture-session', '--target-session', info['swing_expiration']])
-            day['swing_capture'] = result['evidence_directory']
         else:
-            backend.prepare(day, info)
+            backend.prepare(day, info, lambda: persist(state))
         day['failures'] -= 1  # Successful stages do not consume the failure allowance.
         day.pop('last_failure', None)
         day.pop('last_error', None)
         return status(state, 'PREPARING')
-    if info['swing_history_enrolled'] and not day.get('preopen_attempted') and now < parsed(info['open_at']):
-        day['preopen_attempted'] = True
-        persist(state)
-        day['preopen'] = backend.preopen(target)
-        return status(state, 'READY', [day['preopen']['status']])
+    if day.get('degen_review') != degen_binding(info, backend.config['image_id'], day['receipt']):
+        return status(state, 'MISSING_INPUTS', ['DAILY_DEGEN_RECEIPT_REQUIRED'])
     if now < parsed(info['start_at']):
         return status(state, 'READY', ['WAITING_FOR_SIX_COMPLETED_BARS'])
     if day.get('review_attempts', 0) >= 3:

@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from test_contract_catalog import captures as captures  # noqa: PLC0414
 
 spec = importlib.util.spec_from_file_location('review', Path(__file__).parents[1]/'scripts/paper-reader-review.py')
 m = importlib.util.module_from_spec(spec)
@@ -135,6 +136,7 @@ def handoff(tmp_path, monkeypatch):
         inputs[name] = stage.admin.recovery.sha(path)
     d.save(stage.OWNER / 'runtime.json', settings)
     plan = {'admin': expected['admin'], 'offline': stage.host.digest(stage.r3.PIN),
+            'series': '/series', 'source': {'sha': 'fixture'},
             'installation': {'reader': old['Id'], 'inputs': inputs}}
     d.save(tmp_path / 'ready.json', plan)
     d.save(tmp_path / 'request/approved.json', {'report': expected['gate'], 'plan': stage.host.digest(plan)})
@@ -229,3 +231,148 @@ def test_lost_preflight_keeps_original_and_consumes_only_the_reader_claim(handof
     result = {}
     m.run(result, replace=True)
     assert result['status'] == 'ALREADY_CLAIMED' and m.reader.preflight.call_count == 1
+
+
+@pytest.fixture
+def repaired(handoff, monkeypatch, tmp_path):
+    """Use the prior switch and durable claim. Fix up fields omitted by the Docker fake."""
+    from app.mixed.price_options_profile import proposal
+    from app.mixed.simulation_profile import configuration
+
+    stage, d, h = m.stage, m.daily, m.reader
+    expected = stage.r3.read(m.ROOT / 'docs/PAPER_INTRADAY_HOST_20261228.json')['reader_repair']
+    d.save(stage.OWNER / 'runtime.json', proposal(configuration()[0])[0].model_dump(mode='json'))
+    path = m.folder / 'release.json'
+    r = d.read(path)
+    r['retained_timeout_review'] = {'owner_revision': 2}
+    r['qualified_artifact'].update(target_session=stage.r3.SESSION, provider_evidence='/provider')
+    d.save(path, r)
+    m.run({}, replace=True)
+    saved = tmp_path / 'reader-repair'
+    d.save(saved / 'claim.json', dict(d.read(saved / 'claim.json'), admin=expected['admin']))
+    result = d.read(saved / 'result.json')
+    handoff.items[h.ACTIVE]['State'].update(Status='running', FinishedAt='', ExitCode=0)
+    handoff.items[result['previous']]['State'].update(Status='exited')
+    handoff.calls.clear()
+    return handoff
+
+
+@pytest.mark.parametrize('damage', [None, 'worker', 'reader', 'claim', 'report', 'timeout', 'image', 'hold'])
+def test_staged_checks_leave_installation_and_evidence_unchanged(repaired, tmp_path, monkeypatch, damage):
+    from test_connected_dashboard_host import mutations
+
+    stage, d, h = m.stage, m.daily, m.reader
+    if damage == 'worker':
+        repaired.items[h.WORKERS[0]]['State']['StartedAt'] = 'other'
+    elif damage == 'reader':
+        repaired.items[h.ACTIVE]['Id'] = 'changed'
+    elif damage == 'claim':
+        path = tmp_path / 'reader-repair/claim.json'
+        d.save(path, dict(d.read(path), original='someone-else'))
+    saved = {p: p.read_bytes() for p in tmp_path.rglob('*.json')}
+    actual_load = stage.load
+
+    def stopped(image, destination, snapshot):
+        assert image == m.image and destination == h.destination() and snapshot['held_plays'] == 0
+        if damage == 'report':
+            raise ValueError('STOPPED_PROJECTION_CHANGED')
+        return 'STOPPED_PROJECTION_VERIFIED'
+
+    def check(series, runtime, checkout):
+        assert series == '/series' and runtime == stage.RUNTIME and checkout == stage.r3.CHECKOUT
+        if damage == 'hold':
+            stage.host.command.return_value = 'active'
+        return {'status': 'IMAGE_CHECK_PASSED', 'helper_release': stage.admin.source_identity(m.ROOT),
+                'image_id': 'other' if damage == 'image' else m.image, 'release': stage.r3.PIN['release'],
+                'helper_binding': d.read(d.HOME / 'config.json')['helper_binding'], 'evidence_directory': '/smoke'}
+
+    def loader(root, name):
+        module = actual_load(root, name)
+        if name == 'paper-session-report':
+            module.verify_stopped_display = stopped
+        if name == 'paper-image-check':
+            module.start = check
+        return module
+
+    def audit(state, backend, info, run_id):
+        assert backend.home == tmp_path / 'daily-review' and run_id == stage.TIMEOUT_RUN
+        with (stage.OWNER / 'options.db.runtime.lock').open('rb') as fd:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return {} if damage == 'timeout' else info['owner_state']
+
+    monkeypatch.setattr(stage, 'load', loader)
+    monkeypatch.setattr(m, 'retained_catalog', Mock(return_value=4))
+    def git(command):
+        assert command[0] == 'git'
+        value = stage.admin.source_identity(m.ROOT) if command[1] == 'rev-parse' else ''
+        return SimpleNamespace(stdout=value)
+
+    monkeypatch.setattr(h, 'command', git)
+    monkeypatch.setattr(d.host, 'image', Mock(return_value=m.image))
+    monkeypatch.setattr(d.host, 'run', Mock(return_value={'status': 'DAILY_INFO', 'receipt': None,
+                        'provider_calls': False, 'state_modified': False, 'live_enabled': False,
+                        'owner_state': {'owner_revision': 2}, 'automatic_catalog_blockers': []}))
+    monkeypatch.setattr(d, 'review_timeout', audit)
+    out = {'step': 'LOCKS', 'scheduler_resumed': False, 'live_enabled': False}
+    result = tmp_path / 'daily-review/result.json'
+    if damage:
+        with pytest.raises(ValueError):
+            m.run(out, qualify=True)
+        assert not result.exists()
+    else:
+        m.run(out, qualify=True)
+        assert d.read(result)['summary'] == out
+        assert out['status'] == 'PAUSED_DAILY_CHECKS_PASSED' and out['activation_hold']
+        assert not out['installed_helper_changed'] and not out['scheduler_resumed'] and not out['live_enabled']
+        assert d.host.run.call_args.args[0].operation == 'daily-info'
+        with pytest.raises(ValueError, match='RETAINED_DAILY_REVIEW_EXISTS'):
+            m.run({}, qualify=True)
+    assert not mutations(repaired)
+    assert saved == {p: p.read_bytes() for p in saved}
+
+
+@pytest.mark.parametrize('changed', [False, True])
+def test_saved_catalog_uses_original_proposal_without_enrollment(tmp_path, monkeypatch, captures, changed):
+    from datetime import date
+
+    from app.mixed.price_options_profile import proposal as upgrade
+    from app.mixed.simulation_catalog import proposal
+    from app.mixed.simulation_profile import configuration
+
+    stage, d = m.stage, m.daily
+    target = '2026-10-28'
+    monkeypatch.setattr(stage.r3, 'SESSION', target)
+    monkeypatch.setattr(stage, 'OWNER', tmp_path)
+    monkeypatch.setattr(d, 'private', Mock())
+    settings, base = configuration()
+    d.save(tmp_path / 'runtime.json', upgrade(settings)[0].model_dump(mode='json'))
+    policy, report = proposal(base, captures[0], captures[1:], date.fromisoformat(target))
+    d.save(tmp_path / 'report.json', {'catalog_capture_hashes': report['capture_hashes'],
+           'option_candidates': [] if changed else report['option_candidates']})
+    provider = {'catalog': '/original', 'inputs': str(tmp_path), 'image_id': m.image, 'target_session': target}
+    bundle = {'series_evidence': 'series', 'provider_evidence': '/provider', 'target_session': target,
+              'migration_source_identity': 'prior', 'provider_receipt_sha256': stage.host.digest(provider)}
+    gate = SimpleNamespace(PASSED='passed', read=Mock(return_value={'status': 'passed', 'bundle': bundle,
+                'bundle_sha256': stage.host.digest(bundle)}), verified_provider=Mock(return_value=provider))
+    monkeypatch.setattr(stage, 'load', Mock(return_value=gate))
+    monkeypatch.setattr(d.host, 'private', Mock())
+    monkeypatch.setattr(d.host, 'bundle', Mock())
+    monkeypatch.setattr(d.host, 'image', Mock(return_value=m.image))
+    monkeypatch.setattr(d.host, 'no_active_session', Mock())
+
+    def execute(image, module, args, mounts):
+        assert image == m.image and module == 'app.mixed.simulation_catalog'
+        assert not any('swing' in x or 'scope' in x for x in args)
+        assert all(x.endswith(',readonly') or 'dst=/proposal' in x for x in mounts if x != '--mount')
+        d.save(tmp_path / 'proposal/policy.json', policy.model_dump(mode='json'))
+        return report
+
+    monkeypatch.setattr(d.host, 'execute', execute)
+    r = {'release': 'release', 'qualified_artifact': dict(bundle, release_gate_evidence='/gate')}
+    plan = {'series': 'series', 'source': 'prior'}
+    if changed:
+        with pytest.raises(ValueError, match='HISTORICAL_CATALOG_CHANGED'):
+            m.retained_catalog(r, plan, tmp_path)
+    else:
+        assert m.retained_catalog(r, plan, tmp_path) == 4
+    assert gate.verified_provider.call_args.kwargs['require_current'] is False

@@ -288,3 +288,58 @@ def test_host_report_rejects_changed_binding_before_run(host_publication, monkey
     monkeypatch.setattr(reports.subprocess, 'run', forbidden)
     with pytest.raises(ValueError, match='LIVE_REPORT_BINDING_CHANGED'):
         reports.host_live_report(item, BASE.isoformat())
+
+
+def test_stopped_projection_uses_verified_accounting_without_current_session(initialized):
+    from test_dashboard_snapshot import publisher
+
+    published, _ = initialized
+    folder = published / 'dashboard'
+    with closing(sqlite3.connect(published / 'owner/options.db')) as db:
+        db.execute("UPDATE execution_option_runtime SET status='FAILED'")
+        db.execute("UPDATE execution_control SET halted=1,halt_reason='OPTION_RUNTIME_FAILED'")
+        db.commit()
+    with closing(publisher(published / 'owner', folder, at=BASE)) as writer:
+        receipt = writer.publish()
+    binding = json.loads((folder / 'binding.json').read_text())
+    kwargs = {'expected_source': str(published / 'owner/options.db'), 'expected_destination': str(folder)}
+    result = reports.stopped_projection(folder, binding, receipt['published_at'], **kwargs)
+    assert result == {'status': 'STOPPED_PROJECTION_VERIFIED', 'accounting': 'VERIFIED', 'fills': 0,
+                      'binding_sha256': receipt['binding_sha256'], 'checkpoint': receipt['checkpoint'],
+                      'provider_calls': False, 'live_enabled': False}
+    with pytest.raises(ValueError, match='CURRENT_SESSION_REQUIRED'):
+        live(published)
+    with pytest.raises(ValueError, match='MATCHING_STOPPED_PUBLICATION_REQUIRED'):
+        reports.stopped_projection(folder, binding, '2000-01-01T00:00:00+00:00', **kwargs)
+    with closing(sqlite3.connect(folder / 'options.db')) as db:
+        db.execute("UPDATE execution_option_runtime SET status='STOPPED'")
+        db.commit()
+    with pytest.raises(ValueError, match='ACCOUNTING_UNAVAILABLE'):
+        reports.stopped_projection(folder, binding, receipt['published_at'], **kwargs)
+
+
+@pytest.mark.parametrize('change', [None, 'status', 'binding_sha256', 'checkpoint', 'fills', 'accounting'])
+def test_stopped_reporter_must_match_migrated_snapshot(host_publication, monkeypatch, change):
+    folder, item, _ = host_publication
+    snapshot = {'binding_sha256': 'f' * 64, 'checkpoint': {'owner_revision': 42}, 'fills': 8,
+                'published_at': BASE.isoformat()}
+    value = dict(snapshot, status='STOPPED_PROJECTION_VERIFIED', accounting='VERIFIED',
+                 provider_calls=False, live_enabled=False)
+    if change:
+        value[change] = 'different'
+
+    def run(args, **kwargs):
+        assert 'm.stopped_projection(' in args[args.index('-c') + 1]
+        assert args[args.index('--network') + 1] == 'none'
+        assert args[args.index('--user') + 1] == '10001:10001'
+        mounts = [args[i+1] for i,v in enumerate(args) if v == '--mount']
+        assert len(mounts) == 2 and all(m.endswith(',readonly') for m in mounts)
+        assert mounts[0] == f'type=bind,src={folder},dst={item["cmd"][-1]},readonly'
+        return SimpleNamespace(stdout=json.dumps(value), returncode=0)
+
+    monkeypatch.setattr(reports.subprocess, 'run', run)
+    if change:
+        with pytest.raises(ValueError):
+            reports.verify_stopped_display(item['image'], item['cmd'][-1], snapshot)
+    else:
+        assert reports.verify_stopped_display(item['image'], item['cmd'][-1], snapshot) == 'STOPPED_PROJECTION_VERIFIED'

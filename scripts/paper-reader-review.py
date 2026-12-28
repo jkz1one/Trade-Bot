@@ -1,4 +1,4 @@
-"""Inspect the stopped December 28 handoff or recover only its approved display."""
+"""Inspect the December 28 handoff, repair its display or verify the paused daily helper."""
 import argparse
 import fcntl
 import json
@@ -218,36 +218,171 @@ def existing_lock(path):
         yield
 
 
-def run(out, *, replace=False):
+def confirm_repair(inputs, state):
+    r, plan, config, current, binding = inputs
+    snapshot = installed(r, plan, config)
+    prior = plan['installation']['reader']
+    saved = stage.HOME / 'reader-repair'
+    claim = daily.read(saved / 'claim.json')
+    result = daily.read(saved / 'result.json')
+    expected = stage.r3.read(ROOT / 'docs/PAPER_INTRADAY_HOST_20261228.json')['reader_repair']
+    require(claim == {'admin': expected['admin'], 'image': image, 'original': prior,
+                      'workers': reader.workers(), 'release_sha256': reader.digest(r)}
+            and all(result['report'][k] == v for k, v in expected['report'].items())
+            and result['report']['enrollment'] == enrolled_scope()
+            and result['previous'] == 'trade-bot-dashboard-reader-' + prior[:12]
+            and state['previous']['original'] and state['previous']['Status'] == 'exited'
+            and state['failed'] is None and state['legacy_path'] is False
+            and current['Id'] == result['reader'] and current['Image'] == image
+            and current['Config']['Labels']['trade-bot.reader-predecessor'] == prior
+            and reader.digest(binding) == snapshot['binding_sha256'], 'REPAIRED_READER_CHANGED')
+    reader.wait_ready('operations', expected_restarts=0)
+    return snapshot, claim
+
+
+def retained_catalog(r, plan, output):
+    # Reuse signed-off inputs for offline proposal only. The old pre-migration
+    # account identity is no longer current and cannot authorize an install.
+    artifact = r['qualified_artifact']
+    gate = stage.load(ROOT, 'paper-release-gate')
+    proof = gate.read(Path(artifact['release_gate_evidence']) / 'gate.json')
+    bundle = proof['bundle']
+    require(proof['status'] == gate.PASSED and proof['bundle_sha256'] == stage.host.digest(bundle)
+            and bundle['migration_source_identity'] == plan['source']
+            and bundle['series_evidence'] == plan['series']
+            and bundle['provider_evidence'] == artifact['provider_evidence']
+            and bundle['target_session'] == artifact['target_session'] == stage.r3.SESSION,
+            'HISTORICAL_GATE_CHANGED')
+    provider = gate.verified_provider(Path(artifact['provider_evidence']), helper_root=stage.r3.CHECKOUT,
+                                      runtime_root=stage.RUNTIME, require_current=False)
+    require(stage.host.digest(provider) == bundle['provider_receipt_sha256']
+            and provider['image_id'] == image and provider['target_session'] == stage.r3.SESSION,
+            'HISTORICAL_PROVIDER_CHANGED')
+    path = output / 'proposal/policy.json'
+    report = daily.host.run(argparse.Namespace(operation='prepare-session', target_session=stage.r3.SESSION,
+                            capture_directory=provider['catalog'], next_policy=str(path),
+                            observed_swing_history=False), r['release'])
+    policy = daily.read(path)
+    daily.require_degen_catalog(daily.read(stage.OWNER / 'runtime.json'), policy, stage.r3.SESSION)
+    original = daily.read(Path(provider['inputs']) / 'report.json')
+    require(report['live_enabled'] is False and report['target_session'] == stage.r3.SESSION
+            and report['capture_hashes'] == original['catalog_capture_hashes']
+            and report['option_candidates'] == original['option_candidates']
+            and original['option_candidates'] == [i['instrument_id'] for i in policy['candidates']],
+            'HISTORICAL_CATALOG_CHANGED')
+    return len(policy['candidates'])
+
+
+def qualify_daily(out):
+    """Qualify the staged controller only. Never write installed state or lift a hold."""
+    out.update(step='HANDOFF', scheduler_resumed=False, live_enabled=False)
+    held()
+    admin = stage.admin.source_identity(ROOT)
+    output = stage.HOME / 'daily-review'
+    require(not os.path.lexists(output), 'RETAINED_DAILY_REVIEW_EXISTS')
+    upgrade = stage.load(ROOT, 'paper-account-upgrade')
+    with upgrade.lease(stage.OWNER):
+        state = {}
+        inputs = inspect_host(state)
+        r, plan, config, current, _ = inputs
+        out.update(step='READER')
+        snapshot, claim = confirm_repair(inputs, state)
+        out.update(step='REPORTER', reader='REPAIR_VERIFIED', account_and_backups='MATCHED')
+        output.mkdir(mode=0o700)
+        stage.sync_directory(stage.HOME)
+        daily.save(output / 'claim.json', {'helper': admin, 'repair': claim, 'config': stage.host.digest(config)})
+        reporter = stage.load(ROOT, 'paper-session-report')
+        out['reporter'] = reporter.verify_stopped_display(image, reader.destination(), snapshot)
+        out['step'] = 'CATALOG'
+        require(daily.host.image(r['release']) == image, 'PINNED_IMAGE_REQUIRED')
+        out['retained_degen_contracts'] = retained_catalog(r, plan, output)
+        out['step'] = 'DAILY_INFO'
+        info = daily.host.run(argparse.Namespace(operation='daily-info'), r['release'])
+        require(info['status'] == 'DAILY_INFO' and not info['automatic_catalog_blockers']
+                and info['receipt'] is None and info['owner_state'] == r['retained_timeout_review']
+                and all(info[k] is False for k in ('live_enabled', 'provider_calls', 'state_modified')),
+                'STOPPED_DAILY_REVIEW_REQUIRED')
+
+    # The stopped reporter takes its own exclusive owner lease. Preserve the
+    # saved November report by giving this audit a separate private directory.
+    out['step'] = 'TIMEOUT_REVIEW'
+    backend = daily.Backend({'release': r['release'], 'image_id': image}, home=output)
+    reviewed = daily.review_timeout(daily.read(daily.HOME / 'state.json'), backend, info, stage.TIMEOUT_RUN)
+    require(reviewed == r['retained_timeout_review'], 'SAVED_TIMEOUT_CHANGED')
+    out.update(step='IMAGE_CHECK', timeout_review='MATCHED')
+    checker = stage.load(ROOT, 'paper-image-check')
+    checked = checker.start(plan['series'], stage.RUNTIME, stage.r3.CHECKOUT)
+    require(checked['status'] == 'IMAGE_CHECK_PASSED' and checked['helper_release'] == admin
+            and checked['release'] == r['release'] and checked['image_id'] == image,
+            'STAGED_HELPER_IMAGE_CHANGED')
+    # Exercise the candidate controller in its own clean checkout. The old
+    # release gate is never attached to the staged helper.
+    out['step'] = 'RECHECK'
+    staged = daily.Backend({k: checked[k] for k in ('release', 'image_id', 'helper_release', 'helper_binding')},
+                           home=daily.HOME)
+    staged.verify()
+    with upgrade.lease(stage.OWNER):
+        held()
+        verify_account(plan)
+        require(not staged.enabled() and daily.read(daily.HOME / 'config.json') == config
+                and daily.read(folder / 'release.json') == r and reader.workers() == claim['workers']
+                and reader.identity(current) == reader.identity(reader.container(reader.ACTIVE))
+                and installed(r, plan, config) == snapshot,
+                'DAILY_REVIEW_INPUTS_CHANGED')
+        result = dict(out, status='PAUSED_DAILY_CHECKS_PASSED', step='COMPLETE', helper=admin,
+                      image_check=checked['status'], strategy='DEGEN', symbols=['SPY', 'QQQ'],
+                      installed_helper_changed=False, activation_hold=True, provider_calls=0, trading_ready=False)
+        daily.save(output / 'result.json', {'summary': result, 'image_evidence': checked['evidence_directory'],
+                   'image_receipt_sha256': stage.host.digest(checked), 'reviewed_at': daily.stamp().isoformat()})
+        out.update(result)
+
+
+def run(out, *, replace=False, qualify=False):
     require(os.geteuid() == 0, 'ROOT_REQUIRED')
     stage.private(stage.HOME, True)
     with (stage.release_lock(), existing_lock(daily.HOME / 'controller.lock'),
-          existing_lock(daily.host.LOCK), reader.operation_lock(),
-          stage.load(ROOT, 'paper-account-upgrade').lease(stage.OWNER)):
-        if replace and os.path.lexists(stage.HOME / 'reader-repair'):
-            out.update(status='ALREADY_CLAIMED', step='REVIEW_RECEIPT')
-            return
-        inputs = inspect_host(out)
-        if replace:
-            reader.handle_interrupts()
-            repair(out, *inputs)
-        else:
-            out['step'] = 'ISOLATED_READER'
-            out['probe'] = probe(inputs[-1])
-            out['step'] = 'COMPLETE'
+          existing_lock(daily.host.LOCK), reader.operation_lock()):
+        if qualify:
+            return qualify_daily(out)
+        with stage.load(ROOT, 'paper-account-upgrade').lease(stage.OWNER):
+            return inspect_or_repair(out, replace)
+
+
+def inspect_or_repair(out, replace):
+    if replace and os.path.lexists(stage.HOME / 'reader-repair'):
+        out.update(status='ALREADY_CLAIMED', step='REVIEW_RECEIPT')
+        return
+    inputs = inspect_host(out)
+    if replace:
+        reader.handle_interrupts()
+        repair(out, *inputs)
+    else:
+        out['step'] = 'ISOLATED_READER'
+        out['probe'] = probe(inputs[-1])
+        out['step'] = 'COMPLETE'
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--repair-reader', action='store_true')
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument('--repair-reader', action='store_true')
+    actions.add_argument('--qualify-daily', action='store_true')
     args = parser.parse_args()
     result = {'step': 'LOCKS'}
     try:
-        run(result, replace=args.repair_reader)
+        if args.qualify_daily:
+            os.chdir(ROOT)
+            os.umask(0o077)
+            os.environ[reader.artifact.PIN_ENV] = image
+            os.environ[reader.artifact.RUNTIME_ENV] = stage.r3.PIN['release']
+        run(result, replace=args.repair_reader, qualify=args.qualify_daily)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, IndexError, subprocess.SubprocessError) as error:
         result.update(status='BLOCKED', error=type(error).__name__)
         if isinstance(error, ValueError) and str(error).isascii() and str(error).replace('_', '').isalpha() and str(error).isupper():
             result['reason'] = str(error)[:80]
+    if args.qualify_daily:
+        print('PAPER_DAILY ' + json.dumps(result), flush=True)
+        raise SystemExit(0 if result.get('status') == 'PAUSED_DAILY_CHECKS_PASSED' else 2)
     if args.repair_reader:
         print('PAPER_READER ' + json.dumps({k: v for k, v in result.items()
               if k not in ('active', 'previous', 'failed', 'shadow_present', 'legacy_path')}), flush=True)

@@ -64,6 +64,7 @@ class Fake:
         self.config = {'image_id': 'pinned'}
         self.plan = {**schedule(dt('2026-11-09T14:00:00')),
                      'start_blockers': [], 'automatic_catalog_blockers': [],
+                     'owner_state': {'owner_configuration_sha256': 'e' * 64},
                      'swing_history_enrolled': True, 'receipt': None, 'last_runtime_started_at': None}
         self.on = True
         self.calls = []
@@ -94,10 +95,10 @@ class Fake:
             raise RuntimeError('capture failed')
         return {'evidence_directory': '/original/' + args[-1]}
 
-    def prepare(self, day, info):
+    def prepare(self, day, info, persist):
         self.calls.append('prepare')
-        self.plan['receipt'] = {'target_session': info['target_session'], 'policy_sha256': 'a' * 64,
-                                'live_enabled': False}
+        day['degen_review'] = reviewed_day(self.plan)['degen_review']
+        persist()
         if self.error == 'after_enroll':
             raise RuntimeError('receipt save interrupted')
 
@@ -135,21 +136,30 @@ def advance(state, backend, now='2026-11-09T14:00:00'):
     return saved
 
 
-def ready(backend):
-    backend.plan['receipt'] = {'target_session': '2026-11-09', 'policy_sha256': 'a' * 64, 'live_enabled': False}
+def ready(backend, state):
+    day = reviewed_day(backend.plan)
+    state['days'] = {'2026-11-09': dict(day, failures=0)}
+
+
+@pytest.mark.parametrize('hour', ['14', '15'])
+def test_foreign_rollover_never_signals_ready_or_spends_a_launch_attempt(hour):
+    backend, state = Fake(), {}
+    reviewed_day(backend.plan)
+    advance(state, backend, '2026-11-09T' + hour + ':00:00')
+    assert state['status'] == 'MISSING_INPUTS' and state['reasons'] == ['DAILY_DEGEN_RECEIPT_REQUIRED']
+    assert backend.calls == ['verify', 'info']
+    assert 'review_attempts' not in state['days']['2026-11-09']
 
 
 def test_full_daily_preparation_start_monitor_finish_and_next_session():
     f, state = Fake(), {}
-    for _ in range(3):
+    for _ in range(2):
         saved = advance(state, f)
         assert saved[0]['days']['2026-11-09']['failures'] == 1
+    assert [c[-1] for c in f.calls if isinstance(c, list)] == ['2026-11-09']
     assert f.calls.count('prepare') == 1
-    assert [c[-1] for c in f.calls if isinstance(c, list)] == ['2026-11-09', '2026-11-20']
     advance(state, f)
-    assert state['days']['2026-11-09']['preopen']['reason'] == 'INTERPOLATED_BAR'
-    advance(state, f)
-    assert f.calls.count('preopen') == 1
+    assert 'preopen' not in f.calls
     assert state['status'] == 'READY'
     saved = advance(state, f, '2026-11-09T15:00:00')
     assert saved[-1]['days']['2026-11-09']['launch_attempted'] is True
@@ -168,7 +178,7 @@ def test_full_daily_preparation_start_monitor_finish_and_next_session():
 
 def test_existing_monday_enrollment_reused_without_capture_or_enroll():
     f, state = Fake(), {}
-    ready(f)
+    ready(f, state)
     advance(state, f, '2026-11-09T15:00:00')
     assert f.calls == ['verify', 'info', 'launch']
 
@@ -179,14 +189,13 @@ def test_lost_response_adopts_durable_enrollment_or_container(error):
     f.error = error
     if error == 'after_enroll':
         advance(state, f)
-        advance(state, f)
         with pytest.raises(RuntimeError):
             advance(state, f)
         f.error = None
         advance(state, f, '2026-11-09T15:00:00')
         assert f.calls.count('prepare') == 1
     else:
-        ready(f)
+        ready(f, state)
         with pytest.raises(RuntimeError):
             advance(state, f, '2026-11-09T15:00:00')
         f.error = None
@@ -222,9 +231,9 @@ def test_scope_or_carry_requires_exact_binding_without_silent_drop():
     f.plan['automatic_catalog_blockers'] = ['EXACT_SESSION_BINDINGS_REQUIRED']
     advance(state, f)
     assert state['reasons'] == ['EXACT_SESSION_BINDINGS_REQUIRED']
-    ready(f)
+    ready(f, state)
     advance(state, f, '2026-11-09T15:00:00')
-    assert 'launch' in f.calls
+    assert 'launch' not in f.calls and state['reasons'] == ['EXACT_SESSION_BINDINGS_REQUIRED']
 
 
 def test_no_manual_worker_interference_or_second_run_after_manual_session():
@@ -243,7 +252,7 @@ def test_no_manual_worker_interference_or_second_run_after_manual_session():
 @pytest.mark.parametrize('when,reason', [('2026-11-09T20:46:00', 'TOO_LATE_TO_START')])
 def test_no_late_launch(when, reason):
     f, state = Fake(), {}
-    ready(f)
+    ready(f, state)
     advance(state, f, when)
     assert state['reasons'] == [reason]
 
@@ -261,7 +270,7 @@ def test_no_after_hours_preparation_and_cached_wait():
 @pytest.mark.parametrize('kind', ['pause', 'close'])
 def test_exact_identity_stop_and_no_restart(kind):
     f, state = Fake(), {}
-    ready(f)
+    ready(f, state)
     advance(state, f, '2026-11-09T15:00:00')
     f.on = kind != 'pause'
     advance(state, f, '2026-11-09T21:00:00' if kind == 'close' else '2026-11-09T15:01:00')
@@ -274,7 +283,7 @@ def test_exact_identity_stop_and_no_restart(kind):
 
 def test_uncertain_launch_never_retried_even_on_next_date():
     f, state = Fake(), {}
-    ready(f)
+    ready(f, state)
     advance(state, f, '2026-11-09T15:00:00')
     f.item = None
     advance(state, f, '2026-11-09T15:01:00')
@@ -287,7 +296,7 @@ def test_uncertain_launch_never_retried_even_on_next_date():
 
 def test_replaced_container_never_stopped():
     f, state = Fake(), {}
-    ready(f)
+    ready(f, state)
     advance(state, f, '2026-11-09T15:00:00')
     f.item['Id'] = 'c' * 64
     f.on = False
@@ -314,6 +323,14 @@ def test_units_survive_disconnect_use_calendar_and_have_no_worker_restart():
         daily.units(Path('/opt/inject\nUnit=bad'))
 
 
+def reviewed_day(info, image='pinned'):
+    info['owner_state']['owner_configuration_sha256'] = 'e' * 64
+    receipt = info['receipt'] = {'version': 'paper-session-preparation-v1', 'target_session': '2026-11-09',
+                                 'policy_sha256': 'a' * 64, 'session_review_sha256': 'd' * 64, 'live_enabled': False}
+    return {'run_id': 'daily-20261109', 'receipt': receipt,
+            'degen_review': daily.degen_binding(info, image, dict(receipt))}
+
+
 def test_backend_launch_has_close_bound_and_same_prepared_policy(monkeypatch, tmp_path):
     calls = []
     backend = daily.Backend({'image_id':'pinned', 'max_feed_recoveries': 2}, tmp_path)
@@ -324,20 +341,19 @@ def test_backend_launch_has_close_bound_and_same_prepared_policy(monkeypatch, tm
         calls.append(args)
         if args[0] == 'review-run':
             return {'degen_option_configuration_ready': True, 'live_enabled': False,
-                    'image_id':'pinned', 'binding': {'owner_state':owner, 'policy_sha256': 'a' * 64, 'max_feed_recoveries': 2},
+                    'image_id':'pinned', 'entry_blockers': sorted(daily.REQUIRED_FAMILY_BLOCKERS), 'binding': {'owner_state':owner, 'policy_sha256': 'a' * 64, 'max_feed_recoveries': 2},
                     'review_sha256': 'd' * 64}
         return {'container_id': 'b' * 64}
     monkeypatch.setattr(backend, 'invoke', invoke)
-    result = backend.launch({'run_id': 'daily-20261109', 'receipt': {
-        'target_session': '2026-11-09', 'policy_sha256': 'a' * 64}},
+    day = reviewed_day(info)
+    result = backend.launch(day,
         info, dt('2026-11-09T15:00:00'), lambda: calls.append(['attempted']))
     assert result['container_id'] == 'b' * 64
     assert calls[-1] == ['run', '--run-id', 'daily-20261109', '--seconds', '21480',
                          '--resume-flat', '--max-feed-recoveries', '2', '--expected-review', 'd' * 64]
     monkeypatch.setattr(daily, 'stamp', lambda: dt('2026-11-09T15:02:01'))
     with pytest.raises(ValueError, match='WINDOW_EXPIRED'):
-        backend.launch({'run_id': 'daily-20261109', 'receipt': {
-            'target_session': '2026-11-09', 'policy_sha256': 'a' * 64}},
+        backend.launch(day,
             info, dt('2026-11-09T15:00:00'), lambda: calls.append(['attempted']))
 
 
@@ -599,7 +615,7 @@ def test_previous_run_image_binding_survives_schedule_upgrade(monkeypatch, tmp_p
 
 def test_unsent_launch_can_be_rereviewed_but_read_failure_budget_survives_restart():
     backend, state = Fake(), {}
-    ready(backend)
+    ready(backend, state)
     backend.error = 'before_review'
     for attempt in range(1, 4):
         with pytest.raises(RuntimeError):
@@ -612,10 +628,11 @@ def test_unsent_launch_can_be_rereviewed_but_read_failure_budget_survives_restar
     assert 'launch' not in backend.calls
 
 
-@pytest.mark.parametrize('change', ['revision','failure','image'])
+@pytest.mark.parametrize('change', ['revision','failure','image','broader_scope'])
 def test_changed_run_review_cannot_launch_or_consume_dispatch_intent(tmp_path, monkeypatch, change):
     backend = daily.Backend({'max_feed_recoveries':2, 'image_id':'pinned'}, tmp_path)
     expected = {'runtime_status':'STOPPED','halt_reason':'OPTION_RUNTIME_STOPPED','owner_revision':12}
+    expected['owner_configuration_sha256'] = 'e' * 64
     actual = dict(expected)
     if change == 'revision':
         actual['owner_revision'] += 1
@@ -625,10 +642,11 @@ def test_changed_run_review_cannot_launch_or_consume_dispatch_intent(tmp_path, m
         if args[0] == 'snapshot':
             return {}
         assert args[0] == 'review-run'
-        return {'binding':{'owner_state':actual}, 'image_id':'changed' if change=='image' else 'pinned'}
+        return {'binding':{'owner_state':actual}, 'image_id':'changed' if change=='image' else 'pinned',
+                'entry_blockers': [] if change == 'broader_scope' else sorted(daily.REQUIRED_FAMILY_BLOCKERS)}
     monkeypatch.setattr(backend, 'invoke', invoke)
     info = {**schedule(dt('2026-11-09T15:00:00')), 'owner_state':expected}
-    day = {'receipt':{'target_session':'2026-11-09','policy_sha256':'a'*64}, 'run_id':'daily-20261109'}
+    day = reviewed_day(info)
     with pytest.raises(ValueError, match='DAILY_REVIEW_BINDING_CHANGED'):
         backend.launch(day, info, dt('2026-11-09T15:00:00'), lambda: pytest.fail('dispatch marked'))
 
@@ -647,7 +665,7 @@ def test_transient_docker_inspection_error_keeps_run_under_supervision(monkeypat
 
 def test_late_docker_response_is_adopted_after_first_empty_listing():
     backend, state = Fake(), {}
-    ready(backend)
+    ready(backend, state)
     advance(state, backend, '2026-11-09T15:00:00')
     item, backend.item = backend.item, None
     advance(state, backend, '2026-11-09T15:01:00')
@@ -661,7 +679,7 @@ def test_late_docker_response_is_adopted_after_first_empty_listing():
 @pytest.mark.parametrize('docker_state', ['created', 'restarting', 'paused', 'removing', 'unknown'])
 def test_transitional_worker_remains_supervised_across_timer_restart(docker_state):
     backend, state = Fake(), {}
-    ready(backend)
+    ready(backend, state)
     backend.error = 'after_launch'
     with pytest.raises(RuntimeError):
         advance(state, backend, '2026-11-09T15:00:00')
@@ -682,7 +700,7 @@ def test_transitional_worker_remains_supervised_across_timer_restart(docker_stat
 @pytest.mark.parametrize('docker_state', ['restarting', 'paused'])
 def test_stop_policy_still_applies_during_worker_transition(docker_state):
     backend, state = Fake(), {}
-    ready(backend)
+    ready(backend, state)
     advance(state, backend, '2026-11-09T15:00:00')
     backend.item['State']['Status'] = docker_state
     backend.on = False
@@ -694,7 +712,7 @@ def test_stop_policy_still_applies_during_worker_transition(docker_state):
 @pytest.mark.parametrize('docker_state,exit_code', [('dead', 0), ('exited', 1)])
 def test_abnormal_worker_reports_failure_on_the_final_tick(docker_state, exit_code):
     backend, state = Fake(), {}
-    ready(backend)
+    ready(backend, state)
     advance(state, backend, '2026-11-09T15:00:00')
     backend.item['State'].update(Status=docker_state, ExitCode=exit_code)
     backend.reported['operation'] = {'state': 'STOPPED', 'reasons': ['BOUNDED_SESSION_ENDED']}
@@ -792,9 +810,9 @@ def test_publish_status_exports_only_bounded_evidence_from_saved_worker(tmp_path
 @pytest.mark.parametrize('changed', [False, True])
 def test_timeout_approval_is_single_use_and_changes_cannot_pass_daily_gate(changed):
     f, state = Fake(), {}
-    ready(f)
+    ready(f, state)
     owner = {'runtime_status':'FAILED', 'entry_halted':True, 'halt_reason':'OPTION_RUNTIME_FAILED',
-             'owner_revision':1432, 'runtime_generation':15}
+             'owner_revision':1432, 'runtime_generation':15, 'owner_configuration_sha256': 'e' * 64}
     f.plan.update(owner_state=owner, failed_snapshot_read=True,
                   start_blockers=['OWNER_NOT_NORMALLY_STOPPED','OWNER_HALT_REQUIRES_REVIEW'])
     state['timeout_review'] = dict(owner)

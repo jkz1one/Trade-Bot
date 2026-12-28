@@ -119,5 +119,34 @@
       "seconds": 6.811,
       "rss_kib": 140820
     }
+  },
+  "reader_repair": {
+    "source": "Operator-supplied PAPER_READER summary on December 28. The original release and review holds remain intact.",
+    "admin": "9943b833c49e309eef66b7e7087f0755518e705a",
+    "report": {
+      "step": "COMPLETE",
+      "activation_error": "ReleaseStageFailed",
+      "pause_and_review": true,
+      "account_and_backups": "MATCHED",
+      "enrollment": {
+        "families": [
+          "DEGEN",
+          "SWING",
+          "SCOPE"
+        ],
+        "degen_spy_qqq": true,
+        "swing_options": true,
+        "scope": true,
+        "swing_stock": true
+      },
+      "status": "DASHBOARD_READER_UPDATED",
+      "original_retained": true,
+      "authenticated": true,
+      "snapshot": "STOPPED_RECORDS",
+      "workers_unchanged": true,
+      "activation_hold": true,
+      "scheduler_resumed": false,
+      "live_enabled": false
+    }
   }
 }
