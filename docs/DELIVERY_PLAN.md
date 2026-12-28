@@ -6,7 +6,15 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
-## December 28 • finish the reviewed handoff and enter step 4
+## December 28 • daily schedule resumed, step 4 in progress
+
+[Host results](PAPER_INTRADAY_HOST_20261228.json) confirm the operator
+scheduled the resume for 16:02 ET and observed PAPER_SCHEDULE_RESUMED.
+The dashboard agreed at 16:20 ET. The owner filesystem had 7.24 GiB
+available. Preserve the active timer and review December 29 session evidence
+before drawing conclusions about connected operation or storage growth.
+
+## December 28 • reviewed handoff and resume design
 
 [The operator's receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
 DAILY_HELPER_INSTALLED_PAUSED from ab744bd. Release gate mkqeu4ql bound
@@ -652,8 +660,7 @@ trading lifecycle correctness and strategy economics are distinct outcomes.
 Steps 1A and 1B proceed alongside each other; later dependent steps do not skip
 their prerequisites. R3 duration, image and copied migration passed on the host.
 The December 28 provider gate passed. The repaired reader and the new
-paused controller installation are verified. The next step is an explicit
-PAPER resume. Full acceptance still requires the conditions below.
+paused controller installation are verified. The schedule resumed. Review the first connected session. Full acceptance still requires the conditions below.
 Each additional strategy requires its own input, lifecycle and economic evidence.
 
 ## Required trade and decision record

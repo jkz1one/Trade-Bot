@@ -1,41 +1,30 @@
 # Current PAPER operator procedure
 
-## December 28 • resume the installed daily PAPER schedule
+## December 29 • observe the first session after resume
 
-[The operator's last result](PAPER_INTRADAY_HOST_20261228.json) confirms
-DAILY_HELPER_INSTALLED_PAUSED on 247bdcf with runtime 8c2890c. Preserve the
-installation, reader repair, gate mkqeu4ql and all previous evidence.
-The timer was inactive and the activation hold remained in place.
+[The operator receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
+PAPER_SCHEDULE_RESUMED with 47e15b5. The timer was active, the pause
+cleared and the dashboard waiting. Keep 247bdcf and runtime 8c2890c.
+Do not reinstall, issue another resume or manually launch a worker.
 
-Running the pinned [resume helper](../scripts/paper-daily-resume.py) with
-`--resume-paper` authorizes recurring DEGEN PAPER on SPY and QQQ. Use a
-clean detached worktree at `/root/paper-follow-1228/resume-source`.
-Keep the installed checkout at 247bdcf. The account has $1,000 initial
-virtual capital and a two-play ceiling. Model calls can incur real costs
-under the existing $1 daily and $5 total limits. OAuth may refresh.
-The schedule sends no real orders. LIVE stays disabled.
+DEGEN PAPER on SPY and QQQ prepares at 09:00 ET. The earliest worker
+start is 10:00 ET after six completed bars. HOLD is valid. LIVE stays off.
+The existing model limits remain $1 daily and $5 total.
 
-A request during the December 28 session queues one check for 16:02 New
-York. A request after the close with at least ten minutes left before
-preparation runs immediately. Later requests use the next full session.
-For December 29, preparation starts at 09:00 and the first possible worker
-launch is 10:00 after six completed five-minute bars. Entry still requires
-current inputs, a qualifying setup and all risk checks. HOLD is valid.
+At 10:05 ET check both the current dashboard and the December 29 worker.
+The top-level resume receipt reflects the handoff. Its connected health
+field does not measure the running session.
 
-Return the PAPER_RESUME line. After reservation the same command only
-checks status. A disconnect does not require a new request.
+```bash
+(set -eo pipefail; export GIT_OPTIONAL_LOCKS=0; python3 -IB /root/paper-follow-1228/resume-source/scripts/paper-daily-resume.py; python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py status | python3 -IB -c 'import sys,json; s=json.load(sys.stdin).get("operation",{}); d=s.get("days",{}).get("2026-12-29",{}); print("DEC29",json.dumps({k:v for a in (s,d) for k,v in a.items() if k in "status reasons attention updated_at run_id launch_attempted failures last_error done run_execution".split()}))')
+```
 
-- SCHEDULED or RUNNING means the request is pending. A transient wake can
-  be lost on reboot. Check the retained result before any further action.
-- PAPER_SCHEDULE_RESUMED requires a confirmed waiting controller and
-  dashboard. Review the actual session after 10:00 New York and inspect
-  shutdown accounting after the close. Record missed decisions, worker
-  failures, model costs, fills and remaining space on the original disk.
-- For a hold, interruption, missing acknowledgement or failed check,
-  preserve `/root/paper-follow-1228/daily-resume` and inspect the reported
-  step. Never delete a claim, force a launch or clear a marker by hand.
+If blocked, retain both lines and inspect the reported reason and saved
+worker evidence. Preserve all claims, including the daily-resume directory.
+After 16:00 ET verify the terminal report, closing positions, fills, model
+costs, missed decisions, failures and remaining owner disk space.
 
-To pause or cancel a queued resume, use the installed controller from the project checkout.
+To pause, use the installed controller from the project checkout.
 Run `python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py pause`. A new pause invalidates approval.
 Keep the timer available to reconcile an active worker. Pausing alone
 does not establish a flat account. Verify the saved terminal report.

@@ -190,5 +190,40 @@
       ],
       "trading_ready": false
     }
+  },
+  "daily_resume": {
+    "admin": "47e15b5cc45d95b4696120b176ff211933e0b92c",
+    "reservation": {
+      "status": "SCHEDULED",
+      "at": "2026-12-28T16:02:00-05:00",
+      "target_session": "2026-12-29"
+    },
+    "result": {
+      "close_at": "2026-12-29T16:00:00-05:00",
+      "connected_health": "UNVERIFIED",
+      "live_enabled": false,
+      "owner_available_bytes_at_review": 7770013696,
+      "prepare_at": "2026-12-29T09:00:00-05:00",
+      "start_at": "2026-12-29T10:00:00-05:00",
+      "status": "PAPER_SCHEDULE_RESUMED",
+      "step": "COMPLETE",
+      "strategy": "DEGEN",
+      "symbols": [
+        "SPY",
+        "QQQ"
+      ],
+      "target_session": "2026-12-29",
+      "trading_ready": false,
+      "dashboard": {
+        "state": "WAITING_NEXT_SESSION",
+        "title": "Scheduled",
+        "detail": "",
+        "checked": "Dec 28, 04:20:03 PM ET",
+        "schedule": "Preparation \u00b7 Dec 29, 09:00:00 AM ET"
+      },
+      "owner_available_bytes": 7769858048,
+      "timer_active": true,
+      "paused": false
+    }
   }
 }
