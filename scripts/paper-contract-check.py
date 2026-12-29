@@ -1,5 +1,8 @@
-"""Inspect one retained DEGEN decision on the published copy. Never open the owner."""
+"""Inspect a retained DEGEN decision or the December 29 close on the published copy."""
+import argparse
+from collections import Counter
 import json
+import shutil
 import sqlite3
 import time
 from contextlib import closing
@@ -55,7 +58,121 @@ def project(frame, result, policy):
                 no_eligible_metadata='NO_ELIGIBLE_METADATA' in plan['issues'], contracts=rows)
 
 
-def inspect(path, binding):
+def classify(scan, plan, inventory, right, policy):
+    """Classify a confirmed side once. Never infer other strikes' Greeks."""
+    require(right in ('CALL', 'PUT') and scan['symbol'] == plan['symbol']
+            and scan['evaluated_at'] == plan['evaluated_at'], 'PLAN_MISMATCH')
+    if scan['issues']:
+        return 'scan_blocked'
+    if any(i['contract']['right'] == right for i in plan['instruments']):
+        return 'planned'
+    if not inventory or inventory['expiration'] != AT[:10]:
+        return 'inventory_unavailable'
+    matching = [m for m in inventory['contracts'] if m['instrument']['contract']['right'] == right]
+    if not matching:
+        return 'side_unavailable'
+    if plan['issues'] != ['NO_ELIGIBLE_METADATA'] and plan['issues']:
+        return 'other_block'
+    low, high = (Decimal(str(policy[k])) for k in ('minimum_abs_delta', 'maximum_abs_delta'))
+    require(0 < low <= high <= 1, 'INVALID_BAND')
+    for item in matching:
+        instrument = item['instrument']
+        contract = instrument['contract']
+        if (contract['expiration'] != AT[:10] or contract['underlying'] != scan['symbol']
+                or plan['exclusions'].get(instrument['instrument_id']) != [DELTA]
+                or item['greek_provenance'] != 'OBSERVED' or item['delta'] is None):
+            return 'other_block'
+        delta = Decimal(str(item['delta']))
+        if not (0 < abs(delta) <= 1 and (delta > 0) == (right == 'CALL')):
+            return 'other_block'
+        if low <= abs(delta) <= high:
+            return 'other_block'
+    return 'delta_only'
+
+
+def coverage(db, policy, report):
+    """December 29 regular session. Six warm-up slots, then 72 scheduled slots."""
+    slots = dict(db.execute('SELECT slot,status FROM execution_option_runtime_slots '
+                            'WHERE slot>=? AND slot<?', (OPEN + 6, OPEN + 78)))
+    counts = Counter(slots.values())
+    totals = {s: Counter() for s in ('SPY', 'QQQ')}
+    seen = set()
+    # Read only the stored decision projections, never histories or model prompts.
+    query = """SELECT started_at,status,json_extract(result_json,'$.scans','$.read_plans'),
+               json_extract(inputs_json,'$.inventories') FROM execution_option_opportunities
+               WHERE started_at>=? AND started_at<? LIMIT 73"""
+    for stamp, status, raw, inputs in db.execute(query, (report['window_start'], report['window_end'])):
+        slot = int(datetime.fromisoformat(stamp).timestamp()) // 300
+        require(OPEN + 6 <= slot < OPEN + 78 and slot not in seen, 'DECISION_SLOT_MISMATCH')
+        seen.add(slot)
+        if status != 'COMPLETE' or raw is None:
+            continue
+        scans, plans = json.loads(raw)
+        if not scans:
+            continue
+        by_symbol = {}
+        for scan, plan in zip(scans, plans, strict=True):
+            if scan.get('version') != 'degen-completed-bars-v1':
+                continue
+            symbol = scan['symbol']
+            require(symbol in totals and symbol not in by_symbol, 'SCAN_MISMATCH')
+            by_symbol[symbol] = (scan, plan)
+        inventories = json.loads(inputs) if inputs else []
+        for symbol, (scan, plan) in by_symbol.items():
+            summary = totals[symbol]
+            summary['scans'] += 1
+            rights = {o['right'] for o in scan['observations'] if o['status'] == 'CONFIRMED'}
+            if not rights:
+                summary['scan_blocked' if scan['issues'] or not scan['observations'] else 'no_setup'] += 1
+                continue
+            inventory = [i for i in inventories if i['symbol'] == symbol]
+            require(len(inventory) <= 1, 'DUPLICATE_INVENTORY')
+            summary['confirmed_scans'] += 1
+            for right in sorted(rights):
+                category = classify(scan, plan, inventory[0] if inventory else None, right, policy)
+                summary[right + '_' + category] += 1
+    require(len(seen) == report['decision_count'], 'DECISION_COUNT_MISMATCH')
+    require(len(slots) + 6 == report['cycle_count'], 'SLOT_COUNT_MISMATCH')
+    saved_counts = Counter()
+    for row in report['cycle_outcomes']:
+        status, = row['status']
+        saved_counts[status] += row['count']
+    require(saved_counts == counts + Counter(SKIPPED=6), 'SLOT_STATUS_MISMATCH')
+    return dict(scheduled=72, missing=72 - len(slots), slots=dict(counts), decisions=len(seen),
+                by_symbol=totals)
+
+
+def saved(directory):
+    day = json.loads((directory / 'state.json').read_text())['days'][AT[:10]]
+    report = json.loads((directory / 'daily-20261229-report.json').read_text())
+    require(day['run_id'] == report['run_id'] == 'daily-20261229'
+            and report['live_enabled'] is False and report['container_id'] == day['container_id']
+            and report['image_id'] == day['image_id'], 'SESSION_MISMATCH')
+    require(day.get('done') is True and report['status'] == 'SAVED_SESSION_REPORT',
+            'STOPPED_REPORT_REQUIRED')
+    start, end = (datetime.fromisoformat(report[k]) for k in ('window_start', 'window_end'))
+    require(OPEN + 6 <= start.timestamp() / 300 < OPEN + 7 and start < end
+            and end.timestamp() / 300 < OPEN + 90, 'WINDOW_MISMATCH')
+    return report
+
+
+def closing_review(directory, path, binding):
+    report = saved(directory)
+    out = {k: report.get(k) for k in ('window_end', 'container_exit_code', 'cycle_outcomes',
+           'decision_count', 'decision_reason_counts', 'run_issues', 'run_execution', 'model_spending', 'flat_feed_recoveries')}
+    out.update(status='SAVED_REPORT', live_enabled=False, reasons=report['operation']['reasons'],
+               model_calls=report.get('model_calls', {}).get('run'),
+               free_bytes=shutil.disk_usage(directory).free)
+    try:
+        out['coverage'] = inspect(path, binding, report)
+    except (OSError, sqlite3.Error, ValueError, ArithmeticError, KeyError, TypeError, IndexError) as exc:
+        out.update(status='COVERAGE_UNAVAILABLE', error=type(exc).__name__)
+        if type(exc) is ValueError and str(exc).isupper() and str(exc).isidentifier():
+            out['reason'] = str(exc)
+    return out
+
+
+def inspect(path, binding, report=None):
     require(path.resolve(strict=True) == path and path.is_file(), 'DISPLAY_PATH')
     with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=0)) as db:
         db.execute('PRAGMA query_only=ON')
@@ -73,6 +190,9 @@ def inspect(path, binding):
         slots = db.execute('SELECT slot,status,reason FROM execution_option_runtime_slots '
                            'WHERE slot>=? AND slot<? ORDER BY slot', (OPEN, OPEN + 18)).fetchall()
         opening = [(OPEN + i, 'SKIPPED', 'RUNTIME_SLOT_NOT_OBSERVED') for i in range(6)]
+        if report is not None:
+            require(opening == slots[:6], 'OPENING_SLOT_MISMATCH')
+            return coverage(db, config['strategy']['selection'], report)
         key = 'degen:' + str(OPEN + 17)
         rows = db.execute("SELECT inputs_json,result_json FROM execution_option_opportunities "
                           "WHERE (cycle_key=? OR cycle_key GLOB ?) AND started_at=? "
@@ -86,9 +206,15 @@ def inspect(path, binding):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--after-close', action='store_true')
+    args = parser.parse_args()
     try:
         binding = json.loads(HANDOFF.read_text())['snapshot']['binding_sha256']
-        output = inspect(DISPLAY, binding)
+        if args.after_close:
+            output = closing_review(Path('/var/lib/trade-bot-paper-daily'), DISPLAY, binding)
+        else:
+            output = inspect(DISPLAY, binding)
     except Exception as error:
         output = {'status': 'UNAVAILABLE', 'error': type(error).__name__}
         if type(error) is ValueError and str(error).isupper() and str(error).isidentifier():

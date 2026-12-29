@@ -6,6 +6,57 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 29 • confirmed SPY put, step 4
+
+[Retained host result](PAPER_CONTRACT_HOST_20261229.json) from f6e2bc1
+confirms six opening slots and twelve subsequent completed slots.
+At 10:55:16 ET the SPY ORB continuation put faced a single 738 put at
+a 736.39 close. Its observed delta was -0.790102. The only exclusion
+was the 0.25 to 0.70 absolute delta rule. The opposite call was also
+outside the band. Its identity flag is consistent with direction.
+This resolves one HOLD. No other strike's quote or fill can be inferred.
+
+Keep 247bdcf and runtime 8c2890c operating. Preserve the frozen gates.
+[OIC](https://www.optionseducation.org/news/march-office-hours-faqs-option-pricing-greeks-and-market-dynamics)
+explains how rapidly near-expiry delta can change.
+[LEAN option universes](https://www.quantconnect.com/docs/v2/writing-algorithms/securities/asset-classes/equity-options/requesting-data/universes)
+separate listed strike selection from Greek filtering. Reuse the same
+separation with original Robinhood observations. No new dependency.
+
+One frozen pair per symbol remains the baseline. More server capacity
+cannot supply absent contract identities. A wider static chain conflicts
+with the six-contract daily check and still drifts. If repeated confirmed
+sides are blocked solely by delta, compare a rotating pair per symbol
+in shadow on untouched data. Reuse session_capture's validated listing,
+choose nearest listed paired strike by distance to the last completed
+close before requesting quotes and break ties lower. Keep positions and
+pending orders independently covered. Preserve the eight-ID quote batch,
+quota, time limits and original rejection logic. Require fresh observed
+Greeks, identity, liquidity, risk, accounting and protection checks.
+Stop on capacity, unavailable identities or delayed protection. Never
+rewrite an enrolled policy or infer hypothetical trades.
+
+Extend the existing read-only contract check once at close. Compare
+72 post-warm-up slots with the bound terminal report. Count each confirmed
+symbol and side once per decision, even if multiple families agree. Require
+every matching contract to have only the delta exclusion, correct sign,
+same date and observed out-of-band magnitude to attribute delta alone.
+A planned contract still needs admission. Keep unscanned decisions visible
+via total decisions and scan counts. Falsifier for a persistent coverage
+problem is normal contract planning on subsequent confirmations.
+[SQLite JSON extraction](https://www.sqlite.org/json1.html#jex)
+returns the named arrays without returning full input histories to Python.
+[Python 3.12 progress callbacks](https://docs.python.org/3.12/library/sqlite3.html#sqlite3.Connection.set_progress_handler)
+interrupt SQL after the existing five-second progress budget. Cap the
+operator process at 30 seconds. No provider calls or account writes.
+
+Implementer review covered identity, counts, duplicate confirmations,
+sign, missing observations, incomplete copies and failed workers.
+13 local tests passed. The first full fixture placed a decision before
+worker start and failed count reconciliation. Correcting its timestamp
+retained the original report boundary. Host close and financial
+reconciliation remain pending. No P&L or connected acceptance claim.
+
 ## December 29 • connected PAPER observation, step 4
 
 Operator evidence for daily-20261229, daily helper 247bdcf, runtime 8c2890c.

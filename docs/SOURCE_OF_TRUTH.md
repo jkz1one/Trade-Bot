@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.367. December 29, 2026, New York. Acceptance still requires a
+Version 1.368. December 29, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -187,8 +187,10 @@ held. The operator then authorized recurring DEGEN PAPER on SPY and QQQ
 with 47e15b5. The timer was active and unpaused. At 16:20:03 ET the
 dashboard showed WAITING_NEXT_SESSION for December 29. On December 29 the worker reported fresh feed and heartbeat at 10:57 ET.
 Through 11:00:12 ET all twelve decisions reported NO_ADMITTED_CONTRACT.
-No model calls or fills occurred. [Inspect the confirmed SPY setup](PAPER_NEXT_SESSION.md)
-before attributing the rejection. Full session acceptance remains open.
+No model calls or fills occurred. [The retained SPY put](PAPER_CONTRACT_HOST_20261229.json)
+failed only the absolute delta band at 10:55 ET. The six skipped slots
+were the opening warm-up. Review [session coverage](PAPER_NEXT_SESSION.md)
+after close. Full session acceptance remains open.
 LIVE remains disabled.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)

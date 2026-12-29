@@ -23,7 +23,7 @@ class ContractCheck(unittest.TestCase):
                 delta=d, greek_provenance='OBSERVED')
             for side, d in [('CALL', '.5'), ('PUT', '-.7')]])])
         self.result = dict(reason='NO_ADMITTED_CONTRACT', scans=[
-            dict(version='degen-completed-bars-v1', symbol='SPY', last_close='599', evaluated_at=at,
+            dict(issues=[], version='degen-completed-bars-v1', symbol='SPY', last_close='599', evaluated_at=at,
                  observations=[dict(status='CONFIRMED', family='ORB_CONTINUATION', right='PUT')])],
             read_plans=[dict(symbol='SPY', evaluated_at=at, instruments=[], issues=['NO_ELIGIBLE_METADATA'],
                              exclusions={'private-CALL': [audit['IDENTITY']], 'private-PUT': [audit['DELTA']]})])
@@ -77,6 +77,83 @@ class ContractCheck(unittest.TestCase):
         self.write()
         with self.assertRaisesRegex(ValueError, 'PAPER_REQUIRED'):
             audit['inspect'](self.path, 'a'*64)
+
+    def summary(self, **changes):
+        folder = self.path.parent
+        day = dict(run_id='daily-20261229', container_id='c', image_id='i', done=True)
+        report = dict(day, live_enabled=False, status='SAVED_SESSION_REPORT',
+                      window_start='2026-12-29T15:01:11+00:00', window_end='2026-12-29T21:00:00+00:00',
+                      decision_count=1, cycle_count=18,
+                      cycle_outcomes=[dict(status=['SKIPPED'], count=6), dict(status=['COMPLETE'], count=12)],
+                      operation=dict(reasons=['BOUNDED_SESSION_ENDED']))
+        report.update(changes)
+        (folder / 'state.json').write_text(json.dumps(dict(days={at[:10]: day})))
+        (folder / 'daily-20261229-report.json').write_text(json.dumps(report))
+        return audit['closing_review'](folder, self.path, 'a'*64)
+
+    def test_session_denominators(self):
+        self.result['scans'][0]['observations'] *= 2
+        self.result['scans'].append(dict(self.result['scans'][0], symbol='QQQ', observations=[dict(status='WATCHING')]))
+        self.result['read_plans'].append(dict(self.result['read_plans'][0], symbol='QQQ'))
+        self.write(gap=True)
+        before = self.path.read_bytes()
+        coverage = self.summary(cycle_outcomes=[dict(status=['SKIPPED'], count=7),
+                                                dict(status=['COMPLETE'], count=11)])['coverage']
+        self.assertEqual(coverage['by_symbol']['SPY']['PUT_delta_only'], 1)
+        self.assertEqual(coverage['by_symbol']['QQQ']['no_setup'], 1)
+        self.assertEqual(coverage['missing'], 60)
+        self.assertEqual(coverage['slots'], {'SKIPPED': 1, 'COMPLETE': 11})
+        self.assertEqual(before, self.path.read_bytes())
+        self.assertNotIn('private-', json.dumps(coverage))
+
+    def test_additional_rejection(self):
+        self.result['read_plans'][0]['exclusions']['private-PUT'].append('STRIKE_TOO_DISTANT')
+        self.write()
+        self.assertEqual(self.summary()['coverage']['by_symbol']['SPY']['PUT_other_block'], 1)
+
+    def test_retained_planned(self):
+        self.result['read_plans'][0].update(issues=[], instruments=[dict(contract=dict(right='PUT'))])
+        self.write()
+        self.assertEqual(self.summary()['coverage']['by_symbol']['SPY']['PUT_planned'], 1)
+
+    def test_wrong_sign_is_not_delta_band(self):
+        self.frame['inventories'][0]['contracts'][1]['delta'] = '.9'
+        self.write()
+        self.assertEqual(self.summary()['coverage']['by_symbol']['SPY']['PUT_other_block'], 1)
+
+    def test_active_or_wrong_run(self):
+        with self.assertRaisesRegex(ValueError, 'STOPPED_REPORT_REQUIRED'):
+            self.summary(status='CURRENT_SESSION_REPORT')
+        with self.assertRaisesRegex(ValueError, 'SESSION_MISMATCH'):
+            self.summary(container_id='other')
+
+    def test_stale_projection_retains_terminal_result(self):
+        self.write()
+        out = self.summary(decision_count=2, container_exit_code=2)
+        self.assertEqual(out['reason'], 'DECISION_COUNT_MISMATCH')
+        self.assertEqual(out['container_exit_code'], 2)
+        self.assertNotIn('coverage', out)
+
+    def test_stale_slot_status(self):
+        self.write(gap=True)
+        self.assertEqual(self.summary()['reason'], 'SLOT_STATUS_MISMATCH')
+
+    def test_full_session(self):
+        from datetime import datetime, timezone
+        self.write()
+        with closing(sqlite3.connect(self.path)) as db:
+            for i in range(6, 78):
+                if i >= 18:
+                    db.execute("INSERT INTO execution_option_runtime_slots VALUES(?,'COMPLETE',NULL)", (start+i,))
+                if i != 17:
+                    stamp = datetime.fromtimestamp((start+i)*300+90, tz=timezone.utc).isoformat()
+                    db.execute('INSERT INTO execution_option_opportunities VALUES(?,?,?,?,?)',
+                               (f'degen:{start+i}', stamp, 'COMPLETE', json.dumps(self.frame), json.dumps(self.result)))
+            db.commit()
+        out = self.summary(decision_count=72, cycle_count=78,
+                           cycle_outcomes=[dict(status=['COMPLETE'], count=72), dict(status=['SKIPPED'], count=6)])
+        self.assertEqual(out['coverage']['missing'], 0)
+        self.assertEqual(out['coverage']['by_symbol']['SPY']['PUT_delta_only'], 72)
 
     def test_wrong_scan(self):
         self.result['scans'][0]['symbol'] = 'QQQ'

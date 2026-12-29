@@ -13,25 +13,23 @@ The existing model limits remain $1 daily and $5 total.
 
 The 10:57 ET check confirmed automatic launch. The 11:00 ET report showed
 no eligible contract across twelve decisions. Leave the schedule running.
-Run [the contract check](../scripts/paper-contract-check.py) from a detached
-worktree with python3 -IB. It reads only the December 28 handoff binding
-and published database. Return PAPER_CONTRACT. If unavailable, retain
-the reason and wait for the stopped audit. Do not query the active owner.
+The 10:55 SPY put was rejected solely for absolute delta above 0.70.
+The six opening slots were warm-up. All twelve following slots completed.
 
-The following status command was used for the initial worker observation.
-The top-level resume receipt reflects the handoff. Its connected health
-field does not measure the running session.
+After 16:10 ET on December 29 run [the check](../scripts/paper-contract-check.py)
+with `--after-close` from the pinned Git revision under a 30-second timeout.
+Return PAPER_CONTRACT. It reads the saved daily report and dashboard copy.
+If the report is unavailable, check controller status before any change.
+Preserve all claims and evidence. Do not manually launch another worker.
 
-```bash
-(set -eo pipefail; export GIT_OPTIONAL_LOCKS=0; python3 -IB /root/paper-follow-1228/resume-source/scripts/paper-daily-resume.py; python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py status | python3 -IB -c 'import sys,json; s=json.load(sys.stdin).get("operation",{}); d=s.get("days",{}).get("2026-12-29",{}); print("DEC29",json.dumps({k:v for a in (s,d) for k,v in a.items() if k in "status reasons attention updated_at run_id launch_attempted failures last_error done run_execution".split()}))')
-```
+Review issues, decision reasons, coverage by symbol and side, actual
+worker exit, model costs, fills and disk space. Check final balances,
+positions and outstanding orders against the stopped accounting records
+before accepting the session. Preserve unresolved failures including
+the earlier CalledProcessError. A matching slot count alone does not
+establish accounting or actual connected trading.
 
-If blocked, retain both lines and inspect the reported reason and saved
-worker evidence. Preserve all claims, including the daily-resume directory.
-After 16:00 ET verify the terminal report, closing positions, fills, model
-costs, missed decisions, failures and remaining owner disk space.
-
-To pause, use the installed controller from the project checkout.
+To pause the schedule, use the installed controller from the project checkout.
 Run `python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py pause`. A new pause invalidates approval.
 Keep the timer available to reconcile an active worker. Pausing alone
 does not establish a flat account. Verify the saved terminal report.
