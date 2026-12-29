@@ -11,7 +11,14 @@ DEGEN PAPER on SPY and QQQ prepares at 09:00 ET. The earliest worker
 start is 10:00 ET after six completed bars. HOLD is valid. LIVE stays off.
 The existing model limits remain $1 daily and $5 total.
 
-At 10:05 ET check both the current dashboard and the December 29 worker.
+The 10:57 ET check confirmed automatic launch. The 11:00 ET report showed
+no eligible contract across twelve decisions. Leave the schedule running.
+Run [the contract check](../scripts/paper-contract-check.py) from a detached
+worktree with python3 -IB. It reads only the December 28 handoff binding
+and published database. Return PAPER_CONTRACT. If unavailable, retain
+the reason and wait for the stopped audit. Do not query the active owner.
+
+The following status command was used for the initial worker observation.
 The top-level resume receipt reflects the handoff. Its connected health
 field does not measure the running session.
 

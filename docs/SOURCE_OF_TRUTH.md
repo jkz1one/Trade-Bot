@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.366. December 28, 2026, New York. Acceptance still requires a
+Version 1.367. December 29, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -185,9 +185,11 @@ helper 247bdcf to runtime 8c2890c after the fresh gate mkqeu4ql. The
 account and backups matched. The timer remained stopped and activation
 held. The operator then authorized recurring DEGEN PAPER on SPY and QQQ
 with 47e15b5. The timer was active and unpaused. At 16:20:03 ET the
-dashboard showed WAITING_NEXT_SESSION for December 29. The [next check](PAPER_NEXT_SESSION.md)
-is the actual worker and its reports. Connected health remains unverified
-and LIVE remains disabled.
+dashboard showed WAITING_NEXT_SESSION for December 29. On December 29 the worker reported fresh feed and heartbeat at 10:57 ET.
+Through 11:00:12 ET all twelve decisions reported NO_ADMITTED_CONTRACT.
+No model calls or fills occurred. [Inspect the confirmed SPY setup](PAPER_NEXT_SESSION.md)
+before attributing the rejection. Full session acceptance remains open.
+LIVE remains disabled.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 showed 10.94 GiB available and projected 4.94 GiB after planned growth,
@@ -309,7 +311,7 @@ qualification below does not establish the remaining promotion requirements.
 
 | Boundary | Evidence and limit |
 | --- | --- |
-| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Keep the verified extra backup. The [December 21 reservation](PAPER_SCHEMA_HOST_20261221.json) ended at catalog validation. Keep image 592e1c417cbb. The December 22 attempt is consumed. Keep the [option rejection](PAPER_MAPPING_20261222.md). The [December 28 provider check, reader repair and paused installation](PAPER_INTRADAY_HOST_20261228.json) passed. Preserve the original reader failure and all claims. History/recovery and all four entry trials passed. Preserve earlier failed and passed evidence, including `7ujqcjsv` and `txlcy3pb`. Daily PAPER resumed and awaits the December 29 session. LIVE stays off. |
+| Current operator handoff | [Operator page](PAPER_NEXT_SESSION.md). Keep the verified extra backup. The [December 21 reservation](PAPER_SCHEMA_HOST_20261221.json) ended at catalog validation. Keep image 592e1c417cbb. The December 22 attempt is consumed. Keep the [option rejection](PAPER_MAPPING_20261222.md). The [December 28 provider check, reader repair and paused installation](PAPER_INTRADAY_HOST_20261228.json) passed. Preserve the original reader failure and all claims. History/recovery and all four entry trials passed. Preserve earlier failed and passed evidence, including `7ujqcjsv` and `txlcy3pb`. Daily PAPER launched December 29. The first twelve decisions were HOLD. LIVE stays off. |
 | Live reporting consumers | [Daily and soak consumers](PAPER_LIVE_CONSUMERS_20261207.md) read from publication during activity and audit under the owner lease when stopped. The [earlier one-trip proof](PAPER_HARNESS_REUSE_20261207.md) is historical. The [390-second check](PAPER_DURATION_R2_HOST_20261218.json) passed on the host. R2 duration failed a dashboard read. [R3](PAPER_DURATION_R3_HOST_20261219.json) completed reporting and duration activity with no recorded dashboard failure. |
 | Current write-verification implementation | [Row-checkpoint design](PAPER_ROW_CHECKPOINT_20261207.md) and [validation](PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json). Explicit v4 authority migration on copies, retained native rows, full verification on open/recovery, changed-row writes during a guarded connection. The initial 497 installed checks and final 180 affected checks pass (one privilege-dependent skip in the latter). Current CALL/PUT each pass three round trips, two forced recoveries and full cold verification locally. An earlier image recorded BOUNDED_CHECKS_PASSED for both recovery cases, entry and repeated entry. R3 duration is verified on `0126433`. Broader qualification remains pending. |
 | Early input diagnostic | [Bounded DEGEN check](PAPER_INPUT_READINESS_20261206.md) and [local validation](PAPER_INPUT_READINESS_VALIDATION_20261206.json). Three original-plan samples at most; retains missing/stale inputs and transport failures, with no account/model access. The December 7 operator status reports `INPUTS_OBSERVED`; individual sample detail has not been supplied. This does not establish sustained freshness or connected trading acceptance. |

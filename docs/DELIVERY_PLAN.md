@@ -6,6 +6,38 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 29 • connected PAPER observation, step 4
+
+Operator evidence for daily-20261229, daily helper 247bdcf, runtime 8c2890c.
+The 10:57:13 ET dashboard showed fresh feed and heartbeat. The 11:00:12 ET
+current report counted 12 completed cycles and six RUNTIME_SLOT_NOT_OBSERVED.
+The first decision arrived at 10:01:38 ET and the twelfth at 10:55:16 ET.
+All twelve returned NO_ADMITTED_CONTRACT. No calls, settled costs, unknown
+charges or fills. One launch review. The 10:01:22 ET CalledProcessError
+predates the first decision. The controller retains last_error across
+successful ticks. Cause unknown. Active reports defer the collector audit.
+
+The runtime records missing slots from market open even though the daily
+worker waits for six bars. Check exact slot IDs before counting lost work.
+SPY confirmed ORB_CONTINUATION on the twelfth decision. QQQ had no confirmed
+setup. The reporter merges exclusions across symbols and rights. The
+selector can flag an opposite right as an identity exclusion. A single
+strike per symbol from morning capture might leave no matching delta.
+Keep the original selection rules and inspect the recorded plan before
+considering a change. Today's chain cannot reproduce a past delta.
+
+Use the existing published tables and frozen strategy. The daily report
+omits per-contract deltas and retains only the first three and last five
+decision summaries. The diagnostic uses [SQLite URI read-only mode](https://docs.python.org/3.12/library/sqlite3.html#how-to-work-with-sqlite-uris)
+to prevent creation or writes. [Query-only](https://www.sqlite.org/pragma.html#pragma_query_only)
+also blocks DML but does not alone guarantee read-only access. One transaction
+reads the bound publication and exact historical decision with a five-second
+SQL progress deadline. This is historical evidence only. No owner lease,
+runtime change, new provider data or new qualification. Implementer review
+and five synthetic checks covered exclusion attribution, a real slot gap
+in the fixture, delta sign, copy integrity, wrong binding, mode and symbol.
+Host verification remains pending.
+
 ## December 28 • daily schedule resumed, step 4 in progress
 
 [Host results](PAPER_INTRADAY_HOST_20261228.json) confirm the operator
