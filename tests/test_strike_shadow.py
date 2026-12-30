@@ -243,3 +243,83 @@ class Shadow(unittest.TestCase):
         self.rows[0]['quote']['updated_at'] = self.end.isoformat()
         with self.assertRaisesRegex(ValueError, 'Source quote cannot follow receipt'):
             self.assess()
+
+
+class Listings(unittest.TestCase):
+    def setUp(self):
+        self.schemas = json.loads((Path(__file__).parent / 'fixtures/robinhood_read_schemas.json').read_text())
+        self.pages, self.requests, self.morning = {}, [], {'contracts': []}
+        for symbol, fixed, near in [('SPY', 738, 736), ('QQQ', 620, 622)]:
+            for side in ('call', 'put'):
+                rows = []
+                for strike in (fixed, near):
+                    row = dict(chain_id=symbol+'-chain', chain_symbol=symbol, id=f'{symbol}-{strike}-{side}',
+                               underlying_type='equity', expiration_date=now.date().isoformat(),
+                               sellout_datetime='2026-12-29T20:30:00Z', strike_price=str(strike),
+                               type=side, state='active', tradability='tradable', trade_value_multiplier='100',
+                               min_ticks=dict(above_tick='.01', below_tick='.01', cutoff_price='0'))
+                    rows.append(row)
+                self.morning['contracts'].append({'provider_record': rows[0].copy()})
+                self.pages[symbol, side] = {'instruments': rows}
+            self.pages[symbol, 'call']['next'] = 'opaque+token='
+
+    def capture(self, name, plan):
+        self.requests.append(name)
+        call, = plan['calls']
+        args = call['arguments']
+        symbol = args['chain_id'][:3]
+        cursor = args.get('cursor')
+        if cursor:
+            self.assertEqual(cursor, 'opaque+token=')
+        data = self.pages[symbol, 'put' if cursor else 'call']
+        if args.get('type'):
+            self.assertEqual(args['type'], 'call')
+            data = {'instruments': self.pages[symbol, 'call']['instruments']}
+        tick = now + timedelta(seconds=len(self.requests))
+        receipt = dict(label=call['label'], tool=call['tool'], completed=True,
+                       attempted_at=tick.isoformat(), received_at=tick.isoformat(),
+                       raw={'isError': False, 'structuredContent': {'data': data, 'guide': ''}})
+        return dict(operation='capture', execution_authority=False, status='COMPLETE', result=dict(
+            request_id='a'*32, policy_sha256='b'*64, operation='CAPTURE', started_at=tick.isoformat(),
+            collected_at=tick.isoformat(), elapsed_seconds=0., status='COMPLETE',
+            schemas=self.schemas, plan=plan, observations=[receipt]))
+
+    def listing(self, seconds=10):
+        from app.mixed.strike_shadow import shadow_listing
+        return shadow_listing(self.morning, self.capture, start=now, deadline=now+timedelta(seconds=seconds),
+                              policy_sha256='b'*64)
+
+    def test_split_pairs(self):
+        listing = self.listing()
+        self.assertEqual(len(listing['contracts']), 8)
+        self.assertEqual(len(listing['fixed_ids']), 4)
+        self.assertFalse(listing['execution_authority'])
+        self.assertEqual(listing['listed_at'], now+timedelta(seconds=4))
+        self.assertEqual([len(x) for x in listing['page_hashes'].values()], [2, 2])
+
+    def test_morning_probe_unchanged(self):
+        from app.mixed.session_capture import listed_strike
+        strike, hashes = listed_strike('SPY', now.date(), 'SPY-chain', Decimal(737), self.capture)
+        self.assertEqual((strike, len(hashes), self.requests), (736, 1, ['spy-strikes-1']))
+
+    def test_cursor_loop(self):
+        self.pages['SPY', 'put']['next'] = 'opaque+token='
+        with self.assertRaisesRegex(ValueError, 'CURSOR_REPEATED'):
+            self.listing()
+        self.assertEqual(len(self.requests), 2)
+
+    def test_duplicate_terms(self):
+        rows = self.pages['SPY', 'put']['instruments']
+        rows.append(dict(rows[1], id='another'))
+        with self.assertRaisesRegex(ValueError, 'AMBIGUOUS'):
+            self.listing()
+
+    def test_changed_baseline(self):
+        self.pages['SPY', 'put']['instruments'][0]['id'] = 'replacement'
+        with self.assertRaisesRegex(ValueError, 'BASELINE_CHANGED'):
+            self.listing()
+
+    def test_deadline(self):
+        with self.assertRaisesRegex(ValueError, 'PAGE_BINDING'):
+            self.listing(1)
+        self.assertEqual(len(self.requests), 1)

@@ -9,10 +9,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 from app.mixed.contract_catalog import capture as inspect_capture, digest, review
-from app.options.operator_inbox import private_directory, read, save
 from app.options.read_capture import CaptureResult
 from app.options.read_mapping import quote_rows, response
-from app.options.schema_artifact import load_reviewed_schemas
 
 SYMBOLS = ("SPY", "QQQ")
 MAX_STRIKE_PAGES = 4
@@ -92,34 +90,44 @@ def checked_contract(row, symbol, target, chain, *, strike=None, right=None):
 
 def listed_strike(symbol, target, chain, midpoint, capture):
     """Choose from a complete bounded provider listing, never infer a strike grid."""
-    cursor, cursors, identities, strikes, hashes = None, set(), set(), set(), []
+    rows, hashes = listed_rows(symbol, target, chain, capture, calls_only=True)
+    return min({strike for strike, _ in rows}, key=lambda s: (abs(s-midpoint), s)), hashes
+
+
+def listed_rows(symbol, target, chain, capture, *, calls_only, review_page=None):
+    """Keep the morning call-only probe unchanged. Shadow needs both sides."""
+    cursor, cursors, identities, records, hashes = None, set(), set(), [], []
+    prefix = symbol.lower() + ('' if calls_only else '-paired')
     for page_number in range(1, MAX_STRIKE_PAGES + 1):
         arguments = {'chain_id': chain, 'expiration_dates': target.isoformat(),
-                     'type': 'call', 'state': 'active', 'tradability': 'tradable'}
+                     'state': 'active', 'tradability': 'tradable'}
+        if calls_only:
+            arguments['type'] = 'call'
         if cursor is not None:
             arguments['cursor'] = cursor
-        request = plan([{'label': symbol.lower() + '-listed-strikes',
+        request = plan([{'label': prefix + '-listed-strikes',
                          'tool': 'get_option_instruments', 'arguments': arguments}])
-        artifact = capture(f'{symbol.lower()}-strikes-{page_number}', request)
+        artifact = capture(f'{prefix}-strikes-{page_number}', request)
         result, pages = inspect_capture(artifact, 'get_option_instruments')
         if result.plan.model_dump(mode='json') != request or len(pages) != 1:
             raise ValueError('STRIKE_LISTING_INVALID')
+        if review_page is not None:
+            review_page(result)
         rows = pages[0].get('instruments') or []
-        if len(rows) > MAX_STRIKES_PER_PAGE:
+        if len(rows) > MAX_STRIKES_PER_PAGE or (not calls_only and not rows):
             raise ValueError('STRIKE_LISTING_INVALID')
         for row in rows:
-            strike = checked_contract(row, symbol, target, chain, right='call')
+            strike = checked_contract(row, symbol, target, chain, right='call' if calls_only else None)
             if row['id'] in identities:
                 raise ValueError('STRIKE_LISTING_INVALID')
             identities.add(row['id'])
-            strikes.add(strike)
+            records.append((strike, row))
         hashes.append(digest(artifact))
         cursor = pages[0].get('next')
         if not cursor:
-            if not strikes:
+            if not records:
                 raise ValueError('STRIKE_LISTING_EMPTY')
-            # Stable lower-strike tie break; later quote/admission rules are unchanged.
-            return min(strikes, key=lambda s: (abs(s-midpoint), s)), hashes
+            return records, hashes
         if cursor in cursors:
             raise ValueError('STRIKE_LISTING_CURSOR_REPEATED')
         cursors.add(cursor)
@@ -209,6 +217,8 @@ def collect(target, capture, *, pause=time.sleep, retain_contracts=lambda value:
 
 
 def _main(argv, state):
+    from app.options.operator_inbox import private_directory, read, save
+    from app.options.schema_artifact import load_reviewed_schemas
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("target-session", "directory", "schemas", "oauth-file"):
         p.add_argument("--" + key, required=True)
@@ -264,6 +274,7 @@ def main(argv=None):
                   'failure': {'stage': state['stage'], 'causes': [{'error_class': type(exc).__name__}]}}
         if 'directory' in state:
             try:
+                from app.options.operator_inbox import save
                 save(state['directory'] / 'failure.json', report)
             except OSError:
                 pass

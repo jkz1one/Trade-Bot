@@ -6,6 +6,37 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • paired strike discovery, step 4
+
+The 24 confirmed symbol scans on December 29
+cannot tell us what a nearby contract would have returned. The morning
+fallback lists calls only. Reuse its pagination, checked_contract and
+capture validation with the optional type filter omitted in shadow.
+The reviewed get_option_instruments schema defines next as an opaque
+cursor to send unchanged with the same filters. Follow it to exhaustion
+within four pages of 256 rows per symbol. Validate structuredContent
+against outputSchema per the [MCP tool specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#structured-content).
+Additionally require the same chain, exact four morning records, unique
+IDs and terms, sequential in-window receipts and matching read policy.
+Keep original pages with their digests. Never promote a lone side.
+No change to morning selection, limits or the deployed worker.
+
+The question for the pinned image is whether split-page pairs normalize
+and produce one eight-subject request with the expected identities.
+One synthetic run, 45 seconds inside Docker, [network none](https://docs.docker.com/engine/network/drivers/none/)
+for loopback only. No auth, account, model or host evidence mounts.
+Stop on failed test, skipped test, closed calendar, import or identity
+mismatch. Keep the operator receipt. Implementer review covered page
+limits, deadline, duplicate and changed records, and separation from
+the daily worker. 21 local tests passed. A local harness with simulated
+Docker and calendar caught a namespace import issue, now corrected.
+Image confirmation and real quote coverage remain pending.
+
+December 31 is a shadow target only. Before 10 ET there are insufficient
+completed bars for DEGEN. A separate pre-start sample could establish
+quote coverage only. It still needs a quota and lease guarded collector.
+Do not invent scans, interrupt the feed or authorize execution.
+
 ## December 30 • bound the observed strike comparison, step 4
 
 [Host follow-up](PAPER_COVERAGE_HOST_20261230.json) from 8bd00fe. All 18

@@ -22,7 +22,10 @@ paper-contract-check.py with --after-close --session 2026-12-30 under a
 30-second timeout. The default is December 29. Check current controller
 status with paper-daily-resume.py without arguments. The dashboard timestamp
 is current when fresh, while top-level dates refer to the original handoff.
-Return both output lines. If the report is missing or the session is held,
+Return both output lines. Include one offline paper-strike-preflight.py
+run from the same verified Git revision after close. It checks synthetic
+fixtures against the pinned runtime with networking disabled. Retain the
+PAPER_STRIKE receipt or error. Do not launch a connected test. If the report is missing or the session is held,
 preserve the result and investigate before any new launch.
 
 Review issues, decision reasons, coverage by symbol and side, actual

@@ -193,3 +193,56 @@ def assess_capture(selection, artifact, scans, policy, limits, *, deadline, poli
                 outcomes[side] = {'unavailable': str(exc)}
         findings[scan.symbol] = outcomes
     return {'execution_authority': False, 'observations': findings}
+
+
+def shadow_listing(morning, capture, *, start, deadline, policy_sha256):
+    """Read or replay bounded pages for simulation_catalog.instruments, without enrollment.
+
+    morning comes from contract_catalog.review. The callback retains the original
+    artifacts and enforces the host deadline and read lease before each request.
+    """
+    from app.mixed.session_capture import SYMBOLS, checked_contract, listed_rows
+    from app.options.read_mapping import instant
+
+    zone = ZoneInfo('America/New_York')
+    last = instant(start)
+    target = last.astimezone(zone).date()
+    if not last < instant(deadline) or deadline.astimezone(zone).date() != target:
+        raise ValueError('LISTING_WINDOW')
+    baseline, chains, pairs = {}, {}, {}
+    for item in morning['contracts']:
+        row = item['provider_record']
+        symbol = row['chain_symbol']
+        if symbol not in SYMBOLS or not row['id'] or not row['chain_id']:
+            raise ValueError('MORNING_IDENTITY')
+        strike = checked_contract(row, symbol, target, chains.setdefault(symbol, row['chain_id']))
+        if row['id'] in baseline or strike != pairs.setdefault(symbol, strike):
+            raise ValueError('MORNING_PAIR')
+        baseline[row['id']] = row
+    if len(baseline) != 4 or {(r['chain_symbol'], r['type']) for r in baseline.values()} != {
+            (s, side) for s in SYMBOLS for side in ('call', 'put')}:
+        raise ValueError('MORNING_PAIR')
+
+    def check_page(result):
+        nonlocal last
+        receipt, = result.observations
+        if (result.scope_requested or result.failure is not None or result.policy_sha256 != policy_sha256
+                or not last <= result.started_at <= instant(receipt['attempted_at'])
+                <= instant(receipt['received_at']) <= result.collected_at < deadline):
+            raise ValueError('PAGE_BINDING')
+        last = result.collected_at
+
+    rows, terms, hashes = {}, set(), {}
+    for symbol in SYMBOLS:
+        records, hashes[symbol] = listed_rows(symbol, target, chains[symbol], capture,
+                                             calls_only=False, review_page=check_page)
+        for strike, row in records:
+            key = symbol, strike, row['type']
+            if not row['id'] or row['id'] in rows or key in terms:
+                raise ValueError('AMBIGUOUS_LISTING')
+            terms.add(key)
+            rows[row['id']] = row
+        if any(rows.get(k) != r for k, r in baseline.items() if r['chain_symbol'] == symbol):
+            raise ValueError('BASELINE_CHANGED')
+    return dict(contracts=[{'provider_record': row} for row in rows.values()],
+                fixed_ids=sorted(baseline), listed_at=last, page_hashes=hashes, execution_authority=False)
