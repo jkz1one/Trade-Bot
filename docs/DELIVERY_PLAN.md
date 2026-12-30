@@ -6,6 +6,37 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • one pre-start provider comparison, step 4
+
+Only the operator procedure authorizes host work. The Dec 29 fixed
+contracts left nearby delta unknown. To isolate coverage before the
+worker starts, use a single morning comparison on Dec 31. Four bars
+cannot establish a DEGEN signal. Keep setup and admission code separate.
+Use the actual prepared policy fingerprint and morning capture hashes,
+the existing bounded reader and native mappings. Compare both sides at
+the fixed and nearest paired strike on the same original quote batch.
+Count missing delta separately. Equal strikes show no difference.
+A difference can motivate a prospective full-session shadow study only.
+
+FEED and auth isolation were reviewed against 247bdcf and 8c2890c.
+[Python 3.12 flock](https://docs.python.org/3.12/library/fcntl.html#fcntl.flock)
+supports nonblocking exclusive acquisition. Stop on contention at the
+controller, host or per-read OAuth lease. While locked, minute ticks
+return CONTROLLER_BUSY. The timer stays enabled. The read CLI may
+refresh OAuth. No model key, journal or execution worker is mounted.
+The only writable host paths are read auth and a new private evidence
+directory. No automatic retries. At most eight listing pages, one
+historical request and one option request. Require capacity for all
+ten in one minute. Keep the prepared feed unchanged. Stop on stale
+bars, invalid books, late captures or loss of a baseline identity.
+The one-shot Docker command limits the process to 165 seconds plus
+five seconds for termination. A failed reservation stays for review.
+
+Implementer review and local synthetic tests covered split pages,
+completed history, delta comparison, capacity, time bounds and holds.
+24 mapper and selection tests plus three host tests passed. No actual
+Docker, OAuth, real quote or connected trading result is implied.
+
 ## December 30 • paired strike discovery, step 4
 
 The 24 confirmed symbol scans on December 29

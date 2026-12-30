@@ -12,20 +12,34 @@ def comparison(scans, listing, fixed_ids, *, protected_ids, listed_at, now):
     The caller supplies only the bounded same-session listing known before selection.
     Refuse an incomplete comparison instead of dropping held or pending subjects.
     """
+    if len(scans) != 2 or {s.symbol for s in scans} != {'SPY', 'QQQ'}:
+        raise ValueError('UNIVERSE')
+    if scans[0].completed_through != scans[1].completed_through:
+        raise ValueError('BAR_MISMATCH')
+    for scan in scans:
+        if (scan.version != 'degen-completed-bars-v1' or scan.issues or scan.evaluated_at != now
+                or scan.completed_through is None or scan.completed_through.utcoffset() is None
+                or not 0 <= (now - scan.completed_through).total_seconds() < 300
+                or scan.completed_through.timestamp() % 300 or scan.last_close is None
+                or not scan.last_close.is_finite() or scan.last_close <= 0):
+            raise ValueError('COMPLETED_BAR_REQUIRED')
+    return _select({s.symbol: s.last_close for s in scans}, listing, fixed_ids,
+                   protected_ids, listed_at, now) | {'scans': {s.symbol: s for s in scans}}
+
+
+def _select(closes, listing, fixed_ids, protected_ids, listed_at, now):
+    if set(closes) != {'SPY', 'QQQ'}:
+        raise ValueError('UNIVERSE')
     if not isinstance(now, datetime) or now.utcoffset() is None or listed_at.utcoffset() is None:
         raise ValueError('OFFSET_REQUIRED')
     session = now.astimezone(ZoneInfo('America/New_York')).date()
     if listed_at > now or listed_at.astimezone(ZoneInfo('America/New_York')).date() != session:
         raise ValueError('LISTING_TIME')
-    if len(scans) != 2 or {s.symbol for s in scans} != {'SPY', 'QQQ'}:
-        raise ValueError('UNIVERSE')
     if not 4 <= len(listing) <= 4096 or len(fixed_ids) != 4 or len(set(fixed_ids)) != 4:
         raise ValueError('LISTING_SIZE')
     if (isinstance(protected_ids, str) or len(protected_ids) > 8
             or any(not isinstance(i, str) or not i for i in protected_ids)):
         raise ValueError('PROTECTED_SUBJECTS')
-    if scans[0].completed_through != scans[1].completed_through:
-        raise ValueError('BAR_MISMATCH')
     pairs = {'SPY': {}, 'QQQ': {}}
     seen = set()
     for item in listing:
@@ -43,26 +57,19 @@ def comparison(scans, listing, fixed_ids, *, protected_ids, listed_at, now):
         sides[c.right] = item.instrument_id
     symbols = {}
     subjects = set(fixed_ids).union(protected_ids)
-    for scan in scans:
-        if (scan.version != 'degen-completed-bars-v1' or scan.issues or scan.evaluated_at != now
-                or scan.completed_through is None or scan.completed_through.utcoffset() is None
-                or not 0 <= (now - scan.completed_through).total_seconds() < 300
-                or scan.completed_through.timestamp() % 300 or scan.last_close is None
-                or not scan.last_close.is_finite() or scan.last_close <= 0):
-            raise ValueError('COMPLETED_BAR_REQUIRED')
-        paired = {k: v for k, v in pairs[scan.symbol].items() if len(v) == 2}
+    for symbol, close in closes.items():
+        paired = {k: v for k, v in pairs[symbol].items() if len(v) == 2}
         baseline = [k for k, v in paired.items() if set(v.values()) <= set(fixed_ids)]
         if len(baseline) != 1:
             raise ValueError('BASELINE_PAIR_REQUIRED')
         with localcontext(prec=192):
-            nearest = min(paired, key=lambda k: (abs(k - scan.last_close), k))
+            nearest = min(paired, key=lambda k: (abs(k - close), k))
         subjects.update(paired[nearest].values())
-        symbols[scan.symbol] = dict(fixed=paired[baseline[0]], rotating=paired[nearest])
+        symbols[symbol] = dict(fixed=paired[baseline[0]], rotating=paired[nearest])
     if len(subjects) > 8:
         raise ValueError('COMPARISON_OVER_CAPACITY')
     return dict(symbols=symbols, instrument_ids=sorted(subjects), execution_authority=False,
-                instruments={i.instrument_id: i for i in listing if i.instrument_id in subjects},
-                scans={s.symbol: s for s in scans})
+                instruments={i.instrument_id: i for i in listing if i.instrument_id in subjects})
 
 
 def compare_plans(fixed, rotating, scan, side, identities):

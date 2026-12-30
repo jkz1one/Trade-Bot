@@ -25,7 +25,8 @@ is current when fresh, while top-level dates refer to the original handoff.
 Return both output lines. Include one offline paper-strike-preflight.py
 run from the same verified Git revision after close. It checks synthetic
 fixtures against the pinned runtime with networking disabled. Retain the
-PAPER_STRIKE receipt or error. Do not launch a connected test. If the report is missing or the session is held,
+PAPER_STRIKE receipt or error. Leave --observe-1231 off during the close review. If the report is
+missing or the session is held,
 preserve the result and investigate before any new launch.
 
 Review issues, decision reasons, coverage by symbol and side, actual
@@ -48,3 +49,14 @@ records rollback precautions only.
 After the workers stop, plan a separate volume snapshot and restore check
 before relying on new evidence for promotion. Keep the original until
 explicit retirement approval. No reboot test or snapshot is established.
+
+## December 31 • conditional read-only coverage
+
+Only after reviewing the December 30 close and a successful synthetic
+image receipt on the same revision, the explicit --observe-1231 mode
+can be used once at 09:50 ET. It requires READY before launch and may
+refresh read OAuth. It briefly holds the controller and host locks.
+No schedule edits. Preserve /root/paper-strike-20261231 including any
+partial results. On failure or missed window leave the scheduled worker
+alone. No retry, deployment, activation or risk changes. Review counts,
+same-strike overlap, both sides and missing deltas. No trade inference.

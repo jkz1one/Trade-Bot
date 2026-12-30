@@ -323,3 +323,82 @@ class Listings(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'PAGE_BINDING'):
             self.listing(1)
         self.assertEqual(len(self.requests), 1)
+
+
+class Probe(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        from app.mixed import strike_probe as p
+        self.p = p
+        start = now.replace(second=0)
+        times = patch.multiple(p, START=start, OPEN=start-timedelta(minutes=20), STOP=start+timedelta(minutes=4))
+        times.start()
+        self.addCleanup(times.stop)
+        self.pages = Listings('test_split_pairs')
+        self.pages.setUp()
+        self.native = Shadow('test_wire_batch')
+        self.native.setUp()
+        self.native.capture_fixture()
+        for page in self.pages.pages.values():
+            for row in page['instruments']:
+                row['id'] = row['id'][:-len(row['type'])] + row['type'].upper()
+        for item in self.pages.morning['contracts']:
+            row = item['provider_record']
+            row['id'] = row['id'].rsplit('-', 1)[0] + '-' + row['type'].upper()
+        self.feed = Row(candidates=self.native.listing[:4], calls_per_minute=24, carry_intents=())
+        self.settings = dict(limits=dict(mode='PAPER', max_receive_lag_seconds=2),
+                             setup=dict(max_bar_age_seconds=120), selection=self.native.policy.model_dump())
+        self.t = now
+        self.calls = []
+        self.missing = False
+
+    def read(self, name, plan):
+        import copy
+        self.calls.append(name)
+        self.t += timedelta(seconds=1)
+        if name not in ('history', 'quotes'):
+            return self.pages.capture(name, plan)
+        artifact = copy.deepcopy(self.native.artifact)
+        result = artifact['result']
+        stamp = self.t.isoformat()
+        result.update(plan=plan, started_at=stamp, collected_at=stamp)
+        receipt, = result['observations']
+        call, = plan['calls']
+        receipt.update(label=call['label'], tool=call['tool'], attempted_at=stamp, received_at=stamp)
+        data = receipt['raw']['structuredContent']['data']
+        if name == 'history':
+            data['results'] = [dict(symbol=s, interval='5minute', bounds='regular', bars=[
+                dict(begins_at=(self.p.OPEN+timedelta(minutes=i*5)).isoformat(), session='reg',
+                     volume=100, open_price=v, high_price=v, low_price=v, close_price=v)
+                for i in range(int(self.missing),4)]) for s,v in [('SPY','736'), ('QQQ','622')]]
+        else:
+            for row in data['results']:
+                row['quote']['updated_at'] = stamp
+        return artifact
+
+    def observe(self):
+        return self.p.coverage(self.pages.morning, self.feed, self.settings, lambda _: self.native.listing,
+                               self.read, lambda: self.t, 'b'*64)
+
+    def test_end_to_end(self):
+        result = self.observe()
+        self.assertEqual(result['subjects'], 8)
+        self.assertEqual(result['symbols']['SPY']['fixed']['PUT'], 'HIGH')
+        self.assertEqual(result['symbols']['SPY']['rotating']['PUT'], 'IN_BAND')
+        self.assertEqual(self.calls[-2:], ['history','quotes'])
+        self.assertEqual(len(self.calls), 6)
+
+    def test_missing_bar(self):
+        self.missing = True
+        with self.assertRaisesRegex(ValueError, 'BAR_COVERAGE'):
+            self.observe()
+        self.assertNotIn('quotes', self.calls)
+
+    def test_no_reads(self):
+        self.feed.calls_per_minute = 9
+        with self.assertRaisesRegex(ValueError, 'BUDGET'):
+            self.observe()
+        self.t = self.p.STOP
+        with self.assertRaisesRegex(ValueError, 'WINDOW'):
+            self.observe()
+        self.assertFalse(self.calls)

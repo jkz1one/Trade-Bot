@@ -1,4 +1,7 @@
-"""Operator-side offline rehearsal. Read only four pinned files into a private scratch directory."""
+"""Operator-side offline rehearsal. Default offline. Explicit one-shot pre-start PAPER coverage mode."""
+import fcntl
+import runpy
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -7,7 +10,7 @@ import sys
 import tempfile
 
 IMAGE = 'sha256:592e1c417cbbc6b2c6eae6bdc5e3d37a526523504ebb19e919555b8bdb1580a2'
-FILES = ('app/mixed/session_capture.py', 'app/mixed/strike_shadow.py',
+FILES = ('app/mixed/strike_probe.py', 'app/mixed/session_capture.py', 'app/mixed/strike_shadow.py',
          'tests/test_strike_shadow.py', 'tests/fixtures/robinhood_read_schemas.json')
 
 CHECK = """
@@ -18,10 +21,12 @@ import app.mixed
 app.mixed.__path__ = ['/probe/app/mixed', *app.mixed.__path__]
 sys.path.insert(0, '/probe/tests')
 import test_strike_shadow as cases
-from app.mixed import session_capture, strike_shadow
+from app.mixed import session_capture, strike_shadow, strike_probe
+from app.options import read_cli, schema_artifact
+from app.options.engine import fingerprint
 from app.mixed.simulation_catalog import instruments
 from app.robinhood.schedule import XNYSCalendar
-for mod in (session_capture, strike_shadow):
+for mod in (session_capture, strike_shadow, strike_probe):
     if not mod.__file__.startswith('/probe/'):
         raise RuntimeError('SOURCE_BINDING')
 suite = unittest.defaultTestLoader.loadTestsFromModule(cases)
@@ -52,7 +57,7 @@ print('SHADOW_OK', result.testsRun)
 """
 
 
-def preflight(revision):
+def preflight(revision, observe=False):
     if not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('REVISION')
     with tempfile.TemporaryDirectory(dir='/tmp') as root:
@@ -60,6 +65,8 @@ def preflight(revision):
             dest = Path(root, name)
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(subprocess.check_output(['git', 'show', revision + ':' + name], timeout=5))
+        if observe:
+            return connect(root, revision)
         output = subprocess.check_output([
             'docker', 'run', '--rm', '--pull=never', '--network=none', '--read-only',
             '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=64',
@@ -75,5 +82,101 @@ def preflight(revision):
                 image=IMAGE, provider_calls=0, live_enabled=False, deployed=False)
 
 
+ENTRY = """
+import sys, app.mixed
+app.mixed.__path__ = ['/probe/app/mixed', *app.mixed.__path__]
+from app.mixed import strike_probe, strike_shadow, session_capture
+try:
+    for mod in (strike_probe, strike_shadow, session_capture):
+        if not mod.__file__.startswith('/probe/'):
+            raise RuntimeError('SOURCE_BINDING')
+    strike_probe.run(sys.argv[1])
+except Exception as error:
+    import json
+    print(json.dumps(dict(status='BLOCKED', error=type(error).__name__,
+                          line=error.__traceback__.tb_next.tb_lineno if error.__traceback__.tb_next else 0)))
+    sys.exit(1)
+"""
+
+
+def ready(status, now):
+    state = status['operation']
+    target = '2026-12-31'
+    day = state['days'][target]
+    receipt = day['receipt']
+    binding = day['degen_review']
+    if (not datetime(2026,12,31,14,50,tzinfo=timezone.utc) <= now < datetime(2026,12,31,14,51,tzinfo=timezone.utc)
+            or not 0 <= (now-datetime.fromisoformat(state['updated_at'])).total_seconds() < 100
+            or status['paused'] is not False or status['activation_pending'] is not False
+            or state['status'] != 'READY' or state['live_enabled'] is not False
+            or state['schedule']['target_session'] != target
+            or datetime.fromisoformat(state['schedule']['start_at']) != datetime(2026,12,31,15,tzinfo=timezone.utc)
+            or day.get('launch_attempted') or day.get('done') or day['failures']
+            or day['run_id'] != 'daily-20261231' or receipt['target_session'] != target
+            or receipt['live_enabled'] is not False or binding['receipt'] != receipt
+            or status['config']['image_id'] != IMAGE or binding['image_id'] != IMAGE):
+        raise ValueError('NOT_READY')
+    return day
+
+
+def connect(root, revision):
+    if not 0 <= (datetime.now(timezone.utc)-datetime(2026,12,31,14,50,tzinfo=timezone.utc)).total_seconds() < 60:
+        raise ValueError("WINDOW")
+    daily = runpy.run_path('/opt/trade-bot-dashboard/scripts/paper-daily.py')
+    host = daily['host']
+    with (daily['HOME']/'controller.lock').open('rb') as controller, host.LOCK.open('rb') as session:
+        for handle in (controller, session):
+            host.private(Path(handle.name))
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        status = daily['main'](['status'])
+        day = ready(status, datetime.now(timezone.utc))
+        host.no_active_session()
+        morning = Path(day['degen_capture'])
+        if morning.parent != Path('/root') or not morning.name.startswith('trade-bot-options-proof-'):
+            raise ValueError('CAPTURE_PATH')
+        host.private(morning, True)
+        receipt = day['receipt']
+        matches = []
+        for path in (host.PROFILE_HOME/'sessions').glob('2026-12-31-daily-20261231-prep-*/prepared.json'):
+            if daily['read'](path) == dict(receipt, policy_path=str(path.parent/'policy.json')):
+                matches.append(path.parent/'policy.json')
+        policy, = matches
+        runtime = host.STATE/'owner/runtime.json'
+        daily['require_degen_catalog'](daily['read'](runtime), daily['read'](policy), '2026-12-31')
+        host.private(host.AUTH, True)
+        for filename in ('robinhood-oauth.json', 'discovery.json'):
+            host.private(host.AUTH/filename)
+        out = Path('/root/paper-strike-20261231')
+        out.mkdir(mode=0o700)
+        daily['save'](out/'reservation.json', dict(revision=revision, image=IMAGE, receipt=receipt))
+        command = ['docker', 'run', '--rm', '--pull=never', '--network=bridge', *host.isolation(),
+                   *host.mount(root, '/probe'), *host.mount(morning, '/morning'),
+                   *host.mount(policy, '/policy.json'), *host.mount(runtime, '/runtime.json'),
+                   *host.mount(host.AUTH, '/auth', False), *host.mount(host.AUTH/'discovery.json','/auth/discovery.json'),
+                   *host.mount(out, '/out', False), '--entrypoint', 'timeout', IMAGE,
+                   '-k','5s','165s','python','-IB','-c',ENTRY,receipt['policy_sha256']]
+        proc = subprocess.run(command, timeout=190, capture_output=True, text=True)
+        result = dict(status='BLOCKED', exit_code=proc.returncode, live_enabled=False)
+        if proc.returncode == 0:
+            record = daily['read'](out/'summary.json')
+            if record['status'] == 'COVERAGE_ONLY' and record['execution_authority'] is False:
+                result.update({k: record[k] for k in ('status','symbols','calls','subjects')})
+        elif proc.returncode == 1:
+            try:
+                result['line'] = int(json.loads(proc.stdout)['line'])
+            except (ValueError, KeyError, TypeError):
+                pass
+        daily['save'](out/'result.json', result)
+        return result
+
+
 if __name__ == '__main__':
-    print('PAPER_STRIKE', json.dumps(preflight(sys.argv[1])))
+    if len(sys.argv) != 2 and sys.argv[2:] != ['--observe-1231']:
+        raise SystemExit('Expected revision and optional --observe-1231')
+    try:
+        print('PAPER_STRIKE', json.dumps(preflight(sys.argv[1], len(sys.argv) == 3)))
+    except Exception as error:
+        if len(sys.argv) == 2:
+            raise
+        print('PAPER_STRIKE', json.dumps(dict(status='BLOCKED', error=type(error).__name__, live_enabled=False)))
+        raise SystemExit(1)
