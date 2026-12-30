@@ -111,3 +111,85 @@ def evaluate(selection, inventory, side, policy, limits):
         subset = inventory.model_copy(update={'contracts': tuple(rows[k] for k in keys)})
         plans[name] = plan_contract_reads(scan, subset, policy, limits, now=scan.evaluated_at)
     return compare_plans(plans['fixed'], plans['rotating'], scan, side, identities)
+
+
+def quote_request(selection):
+    """Describe one read. Never submit it or discard unbound protection subjects."""
+    from app.options.read_gateway import CapturePlan, ReadSample
+
+    ids = selection['instrument_ids']
+    for symbol, pairs in selection['symbols'].items():
+        for name in ('fixed', 'rotating'):
+            pair = pairs[name]
+            if set(pair) != {'CALL', 'PUT'} or not set(pair.values()) <= set(ids):
+                raise ValueError('PAIR_BINDING')
+            for right, key in pair.items():
+                contract = selection['instruments'][key].contract
+                if contract.underlying != symbol or contract.right != right:
+                    raise ValueError('PAIR_BINDING')
+    if (selection['execution_authority'] is not False or len(ids) > 8
+            or ids != sorted(selection['instruments'])):
+        raise ValueError('EXACT_SUBJECTS_REQUIRED')
+    return CapturePlan(purpose='SCHEMA_MAPPING_EVIDENCE', symbols=('SPY', 'QQQ'),
+                       instrument_ids=tuple(ids), calls=(ReadSample(
+                           label='strike-shadow', tool='get_option_quotes',
+                           arguments={'instrument_ids': list(ids)}),))
+
+
+def assess_capture(selection, artifact, scans, policy, limits, *, deadline, policy_sha256):
+    """Evaluate a retained batch with independently produced post-read scans of the same bars."""
+    from app.mixed.contract_catalog import capture
+    from app.mixed.observed_simulation import annotate
+    from app.options.degen import DegenScan
+    from app.options.read_mapping import instant, option_quotes_and_metadata
+    from app.options.selection import OptionInventory
+
+    if limits.mode != 'PAPER':
+        raise ValueError('SHADOW_ONLY')
+    request = quote_request(selection)
+    result, _ = capture(artifact, 'get_option_quotes')
+    if (result.plan != request or result.policy_sha256 != policy_sha256
+            or result.scope_requested or result.failure is not None):
+        raise ValueError('CAPTURE_BINDING')
+    receipt, = result.observations
+    received = instant(receipt['received_at'])
+    if not (instant(result.started_at) <= instant(receipt['attempted_at']) <= received
+            <= instant(result.collected_at) < instant(deadline)):
+        raise ValueError('CAPTURE_CLOCKS')
+    final = [DegenScan.model_validate(s.model_dump()) for s in scans]
+    if (len(final) != 2 or {s.symbol for s in final} != {'SPY', 'QQQ'}
+            or final[0].evaluated_at != final[1].evaluated_at):
+        raise ValueError('SCAN_PAIR')
+    for scan in final:
+        before = selection['scans'][scan.symbol]
+        # No retiming old scans or quotes. Only the evaluation instant may change.
+        if (not before.evaluated_at <= result.started_at <= result.collected_at
+                <= scan.evaluated_at < deadline
+                or scan.completed_through is None
+                or not 0 <= (scan.evaluated_at - scan.completed_through).total_seconds() < 300
+                or scan.model_dump(exclude={'evaluated_at'}) != before.model_dump(exclude={'evaluated_at'})):
+            raise ValueError('SCAN_OR_DEADLINE_CHANGED')
+    _, metadata = option_quotes_and_metadata(
+        result.schemas, request.calls[0], receipt['raw'], received_at=received,
+        instruments=tuple(selection['instruments'].values()))
+    findings = {}
+    for scan in final:
+        ids = {i for pair in selection['symbols'][scan.symbol].values() for i in pair.values()}
+        rows = tuple(m for m in metadata if m.instrument.instrument_id in ids)
+        inventory = annotate(OptionInventory(
+            request_id=result.request_id, symbol=scan.symbol, expiration=rows[0].instrument.contract.expiration,
+            contracts=rows, source=rows[0].source, source_at=min(m.source_at for m in rows),
+            received_at=received, entitlement='UNKNOWN', complete=all(m.complete for m in rows)))
+        sides = {o.right for o in scan.observations if o.status == 'CONFIRMED'}
+        outcomes = {}
+        for side in sorted(sides):
+            # Missing evidence remains an observation in the denominator.
+            try:
+                outcomes[side] = evaluate(dict(selection, scans={scan.symbol: scan}),
+                                          inventory, side, policy, limits)
+            except ValueError as exc:
+                if str(exc) not in ('OBSERVATION_UNAVAILABLE', 'PLAN_COVERAGE'):
+                    raise
+                outcomes[side] = {'unavailable': str(exc)}
+        findings[scan.symbol] = outcomes
+    return {'execution_authority': False, 'observations': findings}

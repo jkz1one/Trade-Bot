@@ -1,10 +1,12 @@
 """Offline selection tests on synthetic, normalized instruments. No order path."""
+import json
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace as Row
 
-from app.mixed.strike_shadow import comparison, compare_plans as compare, evaluate
+from app.mixed.strike_shadow import assess_capture, comparison, compare_plans as compare, evaluate, quote_request
 from app.options.degen import DegenScan
 from app.options.models import OptionInstrument
 from app.options.selection import ContractMetadata, ContractSelectionPolicy, OptionInventory
@@ -97,7 +99,7 @@ class Shadow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'COVERAGE'):
             compare(fixed, rotating, self.scans[0], 'PUT', ids)
 
-    def test_native_planner_on_one_batch(self):
+    def native_setup(self):
         def native(i):
             c = i.contract
             return OptionInstrument(
@@ -116,6 +118,10 @@ class Shadow(unittest.TestCase):
             max_quote_contracts=4, max_metadata_age_seconds=10, minimum_abs_delta='.25',
             maximum_abs_delta='.70', target_abs_delta='.45', maximum_strike_distance_fraction='.02',
             minimum_volume=10, minimum_open_interest=100)
+        return limits, policy
+
+    def test_native_planner_on_one_batch(self):
+        limits, policy = self.native_setup()
         source = dict(source='robinhood-mcp', source_at=now, received_at=now, entitlement='UNKNOWN',
                       complete=True, simulation_basis='ROBINHOOD_OBSERVED_V1')
         subjects = [i for i in self.listing if i.contract.underlying == 'SPY']
@@ -133,3 +139,107 @@ class Shadow(unittest.TestCase):
         limits.mode = 'LIVE'
         with self.assertRaisesRegex(ValueError, 'SHADOW_ONLY'):
             evaluate(selection, inv, 'PUT', policy, limits)
+
+
+    def capture_fixture(self):
+        self.limits, self.policy = self.native_setup()
+        self.selection = self.plan()
+        self.request = quote_request(self.selection)
+        sample = {
+            "instrument_id": "contract-one",
+            "bid_price": "1",
+            "ask_price": "1.01",
+            "bid_size": 4,
+            "ask_size": 3,
+            "break_even_price": "601.01",
+            "adjusted_mark_price": "1.005",
+            "mark_price": "1.005",
+            "high_fill_rate_buy_price": "1.01",
+            "low_fill_rate_buy_price": "1",
+            "high_fill_rate_sell_price": "1.01",
+            "low_fill_rate_sell_price": "1",
+            "previous_close_price": "1",
+            "previous_close_date": "2026-12-28",
+            "implied_volatility": ".3",
+            "delta": ".5",
+            "gamma": ".1",
+            "rho": ".1",
+            "theta": "-.04",
+            "vega": ".1",
+            "open_interest": 1000,
+            "volume": 200,
+            "chance_of_profit_long": None,
+            "chance_of_profit_short": None,
+            "updated_at": now.isoformat(),
+        }
+        rows = []
+        for key in self.request.instrument_ids:
+            delta = '.42' if key.endswith('CALL') else '-.79' if key == 'SPY-738-PUT' else '-.45'
+            rows.append({'quote': dict(sample, instrument_id=key, delta=delta)})
+        self.rows = rows
+        schemas = json.loads((Path(__file__).parent / 'fixtures/robinhood_read_schemas.json').read_text())
+        self.end = now + timedelta(seconds=2)
+        self.final = [s.model_copy(update={'evaluated_at': self.end}) for s in self.scans]
+        self.receipt = dict(label='strike-shadow', tool='get_option_quotes', completed=True,
+                            attempted_at=now.isoformat(), received_at=(now+timedelta(seconds=1)).isoformat(),
+                            raw={'isError': False, 'structuredContent': {'data': {'results': rows}, 'guide': ''}})
+        self.artifact = dict(operation='capture', execution_authority=False, status='COMPLETE', result=dict(
+            request_id='a'*32, policy_sha256='b'*64, operation='CAPTURE', started_at=now.isoformat(),
+            collected_at=self.end.isoformat(), elapsed_seconds=2.0, status='COMPLETE',
+            schemas=schemas, plan=self.request.model_dump(mode='json'), observations=[self.receipt]))
+
+    def assess(self):
+        return assess_capture(self.selection, self.artifact, self.final, self.policy, self.limits,
+                              deadline=now+timedelta(seconds=3), policy_sha256='b'*64)
+
+    def test_wire_batch(self):
+        self.capture_fixture()
+        self.rows.reverse()
+        before = json.dumps(self.artifact)
+        result = self.assess()
+        self.assertFalse(result['execution_authority'])
+        self.assertEqual(result['observations']['SPY']['PUT'], {'fixed': False, 'rotating': True})
+        self.assertEqual(result['observations']['QQQ']['PUT'], {'fixed': True, 'rotating': True})
+        self.assertEqual(before, json.dumps(self.artifact))
+
+    def test_missing_delta_retained(self):
+        self.capture_fixture()
+        for row in self.rows:
+            if row['quote']['instrument_id'] == 'SPY-738-PUT':
+                row['quote']['delta'] = None
+        self.assertEqual(self.assess()['observations']['SPY']['PUT'],
+                         {'unavailable': 'OBSERVATION_UNAVAILABLE'})
+
+    def test_deadline_and_original_scan(self):
+        self.capture_fixture()
+        self.final = self.scans
+        with self.assertRaisesRegex(ValueError, 'SCAN_OR_DEADLINE_CHANGED'):
+            self.assess()
+        self.artifact['result']['collected_at'] = (now+timedelta(seconds=3)).isoformat()
+        with self.assertRaisesRegex(ValueError, 'CAPTURE_CLOCKS'):
+            self.assess()
+
+    def test_different_bar_or_policy(self):
+        self.capture_fixture()
+        self.final[0] = self.final[0].model_copy(update={'last_close': Decimal('731')})
+        with self.assertRaisesRegex(ValueError, 'SCAN_OR_DEADLINE_CHANGED'):
+            self.assess()
+        self.artifact['result']['policy_sha256'] = 'c'*64
+        with self.assertRaisesRegex(ValueError, 'CAPTURE_BINDING'):
+            self.assess()
+
+    def test_wrong_subject_and_ambiguous_protection(self):
+        self.capture_fixture()
+        self.artifact['result']['plan']['calls'][0]['label'] = 'different'
+        self.receipt['label'] = 'different'
+        with self.assertRaisesRegex(ValueError, 'CAPTURE_BINDING'):
+            self.assess()
+        self.selection['instrument_ids'].append('unbound')
+        with self.assertRaisesRegex(ValueError, 'EXACT_SUBJECTS_REQUIRED'):
+            quote_request(self.selection)
+
+    def test_future_source(self):
+        self.capture_fixture()
+        self.rows[0]['quote']['updated_at'] = self.end.isoformat()
+        with self.assertRaisesRegex(ValueError, 'Source quote cannot follow receipt'):
+            self.assess()

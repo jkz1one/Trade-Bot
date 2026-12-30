@@ -174,6 +174,32 @@ class ContractCheck(unittest.TestCase):
         self.assertEqual(out['coverage']['missing'], 0)
         self.assertEqual(out['coverage']['by_symbol']['SPY']['PUT_delta_only'], 72)
 
+    def test_second_day_selects_only_matching_session(self):
+        self.write()
+        self.summary()
+        folder = self.path.parent
+        day = '2026-12-30'
+        with self.assertRaises(KeyError):
+            audit['closing_review'](folder, self.path, 'a'*64, day)
+        def advance(text):
+            return text.replace('2026-12-29', day).replace('20261229', '20261230')
+        for name in ('state.json', 'daily-20261229-report.json'):
+            (folder / advance(name)).write_text(advance((folder / name).read_text()))
+        first = audit['opening_slot'](day)
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("UPDATE dashboard_snapshot SET payload=replace(payload,'2026-12-29',?)", (day,))
+            db.execute('INSERT INTO execution_option_runtime_slots SELECT slot+288,status,reason '
+                       'FROM execution_option_runtime_slots')
+            db.execute('INSERT INTO execution_option_opportunities VALUES(?,?,?,?,?)',
+                       (f'degen:{first+17}', advance(at), 'COMPLETE', advance(json.dumps(self.frame)),
+                        advance(json.dumps(self.result))))
+            db.commit()
+        result = audit['closing_review'](folder, self.path, 'a'*64, day)
+        self.assertEqual(result['session'], day)
+        self.assertEqual(result['coverage']['by_symbol']['SPY']['PUT_delta_high'], 1)
+        with self.assertRaisesRegex(ValueError, 'UNREVIEWED_SESSION'):
+            audit['opening_slot']('2026-12-24')
+
     def test_wrong_scan(self):
         self.result['scans'][0]['symbol'] = 'QQQ'
         self.write()

@@ -1,4 +1,4 @@
-"""Inspect a retained DEGEN decision or the December 29 close on the published copy."""
+"""Inspect a retained DEGEN decision or a reviewed December close on the published copy."""
 import argparse
 from collections import Counter
 import json
@@ -13,7 +13,17 @@ from pathlib import Path
 DISPLAY = Path('/var/lib/trade-bot-dashboard-publish/connected-price-options-v1/options.db')
 HANDOFF = Path('/root/paper-follow-1228/daily-handoff/previous-installation.json')
 AT = '2026-12-29T15:55:16.320882+00:00'
-OPEN = int(datetime.fromisoformat('2026-12-29T14:30:00+00:00').timestamp()) // 300
+# Only the two reviewed full sessions. Do not extrapolate this window to early closes.
+SESSIONS = ('2026-12-29', '2026-12-30')
+
+
+def opening_slot(session):
+    if session not in SESSIONS:
+        raise ValueError('UNREVIEWED_SESSION')
+    return int(datetime.fromisoformat(session + 'T14:30:00+00:00').timestamp()) // 300
+
+
+OPEN = opening_slot(AT[:10])
 IDENTITY = 'INSTRUMENT_OR_ZERO_DTE_IDENTITY_INELIGIBLE'
 DELTA = 'DELTA_RANGE_OR_DIRECTION_INELIGIBLE'
 
@@ -58,7 +68,7 @@ def project(frame, result, policy):
                 no_eligible_metadata='NO_ELIGIBLE_METADATA' in plan['issues'], contracts=rows)
 
 
-def classify(scan, plan, inventory, right, policy):
+def classify(scan, plan, inventory, right, policy, session):
     """Classify a confirmed side once. Never infer other strikes' Greeks."""
     require(right in ('CALL', 'PUT') and scan['symbol'] == plan['symbol']
             and scan['evaluated_at'] == plan['evaluated_at'], 'PLAN_MISMATCH')
@@ -66,7 +76,7 @@ def classify(scan, plan, inventory, right, policy):
         return 'scan_blocked'
     if any(i['contract']['right'] == right for i in plan['instruments']):
         return 'planned'
-    if not inventory or inventory['expiration'] != AT[:10]:
+    if not inventory or inventory['expiration'] != session:
         return 'inventory_unavailable'
     matching = [m for m in inventory['contracts'] if m['instrument']['contract']['right'] == right]
     if not matching:
@@ -78,7 +88,7 @@ def classify(scan, plan, inventory, right, policy):
     for item in matching:
         instrument = item['instrument']
         contract = instrument['contract']
-        if (contract['expiration'] != AT[:10] or contract['underlying'] != scan['symbol']
+        if (contract['expiration'] != session or contract['underlying'] != scan['symbol']
                 or plan['exclusions'].get(instrument['instrument_id']) != [DELTA]
                 or item['greek_provenance'] != 'OBSERVED' or item['delta'] is None):
             return 'other_block'
@@ -121,10 +131,11 @@ def collector(report):
         for (codes, error, stage, causes, file, line), n in groups.most_common(5)])
 
 
-def coverage(db, policy, report):
-    """December 29 regular session. Six warm-up slots, then 72 scheduled slots."""
+def coverage(db, policy, report, session):
+    """Regular session. Six warm-up slots, then 72 scheduled slots."""
+    first = opening_slot(session)
     slots = dict(db.execute('SELECT slot,status FROM execution_option_runtime_slots '
-                            'WHERE slot>=? AND slot<?', (OPEN + 6, OPEN + 78)))
+                            'WHERE slot>=? AND slot<?', (first + 6, first + 78)))
     counts = Counter(slots.values())
     totals = {s: Counter() for s in ('SPY', 'QQQ')}
     blocks = []
@@ -135,7 +146,7 @@ def coverage(db, policy, report):
                WHERE started_at>=? AND started_at<? LIMIT 73"""
     for stamp, status, raw, inputs in db.execute(query, (report['window_start'], report['window_end'])):
         slot = int(datetime.fromisoformat(stamp).timestamp()) // 300
-        require(OPEN + 6 <= slot < OPEN + 78 and slot not in seen, 'DECISION_SLOT_MISMATCH')
+        require(first + 6 <= slot < first + 78 and slot not in seen, 'DECISION_SLOT_MISMATCH')
         seen.add(slot)
         if status != 'COMPLETE' or raw is None:
             continue
@@ -161,7 +172,7 @@ def coverage(db, policy, report):
             require(len(inventory) <= 1, 'DUPLICATE_INVENTORY')
             summary['confirmed_scans'] += 1
             for right in sorted(rights):
-                category = classify(scan, plan, inventory[0] if inventory else None, right, policy)
+                category = classify(scan, plan, inventory[0] if inventory else None, right, policy, session)
                 summary[right + '_' + category] += 1
                 if category == 'other_block':
                     blocks.append((stamp, symbol, right, blocking_codes(plan, inventory[0], right)))
@@ -183,29 +194,31 @@ def coverage(db, policy, report):
                 by_symbol=totals, other_blocks=sorted(blocks)[:12])
 
 
-def saved(directory):
-    day = json.loads((directory / 'state.json').read_text())['days'][AT[:10]]
-    report = json.loads((directory / 'daily-20261229-report.json').read_text())
-    require(day['run_id'] == report['run_id'] == 'daily-20261229'
+def saved(directory, session):
+    first = opening_slot(session)
+    run_id = 'daily-' + session.replace('-', '')
+    day = json.loads((directory / 'state.json').read_text())['days'][session]
+    report = json.loads((directory / f'{run_id}-report.json').read_text())
+    require(day['run_id'] == report['run_id'] == run_id
             and report['live_enabled'] is False and report['container_id'] == day['container_id']
             and report['image_id'] == day['image_id'], 'SESSION_MISMATCH')
     require(day.get('done') is True and report['status'] == 'SAVED_SESSION_REPORT',
             'STOPPED_REPORT_REQUIRED')
     start, end = (datetime.fromisoformat(report[k]) for k in ('window_start', 'window_end'))
-    require(OPEN + 6 <= start.timestamp() / 300 < OPEN + 7 and start < end
-            and end.timestamp() / 300 < OPEN + 90, 'WINDOW_MISMATCH')
+    require(first + 6 <= start.timestamp() / 300 < first + 7 and start < end
+            and end.timestamp() / 300 < first + 90, 'WINDOW_MISMATCH')
     return report
 
 
-def closing_review(directory, path, binding):
-    report = saved(directory)
+def closing_review(directory, path, binding, session=AT[:10]):
+    report = saved(directory, session)
     out = {k: report.get(k) for k in ('window_end', 'container_exit_code', 'cycle_outcomes',
            'decision_count', 'decision_reason_counts', 'run_issues', 'run_execution', 'model_spending', 'flat_feed_recoveries')}
-    out.update(collector=collector(report), status='SAVED_REPORT', live_enabled=False, reasons=report['operation']['reasons'],
+    out.update(session=session, attempt_recovery=report.get('attempt_recovery'), collector=collector(report), status='SAVED_REPORT', live_enabled=False, reasons=report['operation']['reasons'],
                model_calls=report.get('model_calls', {}).get('run'),
                free_bytes=shutil.disk_usage(directory).free)
     try:
-        out['coverage'] = inspect(path, binding, report)
+        out['coverage'] = inspect(path, binding, report, session)
     except (OSError, sqlite3.Error, ValueError, ArithmeticError, KeyError, TypeError, IndexError) as exc:
         out.update(status='COVERAGE_UNAVAILABLE', error=type(exc).__name__)
         if type(exc) is ValueError and str(exc).isupper() and str(exc).isidentifier():
@@ -213,7 +226,9 @@ def closing_review(directory, path, binding):
     return out
 
 
-def inspect(path, binding, report=None):
+def inspect(path, binding, report=None, session=AT[:10]):
+    first = opening_slot(session)
+    require(report is not None or session == AT[:10], 'DECISION_DATE_MISMATCH')
     require(path.resolve(strict=True) == path and path.is_file(), 'DISPLAY_PATH')
     with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=0)) as db:
         db.execute('PRAGMA query_only=ON')
@@ -224,16 +239,17 @@ def inspect(path, binding, report=None):
         db.execute('BEGIN')
         receipt = json.loads(db.execute('SELECT payload FROM dashboard_snapshot WHERE id=1').fetchone()[0])
         require(receipt['binding_sha256'] == binding and len(binding) == 64
-                and datetime.fromisoformat(receipt['published_at']) >= datetime.fromisoformat(AT),
+                and datetime.fromisoformat(receipt['published_at']) >= datetime.fromisoformat(
+                    report['window_start'] if report is not None else AT),
                 'PUBLICATION_MISMATCH')
         config = json.loads(db.execute('SELECT config_json FROM execution_option_runtime WHERE id=1').fetchone()[0])
         require(config['engine']['limits']['mode'] == 'PAPER', 'PAPER_REQUIRED')
         slots = db.execute('SELECT slot,status,reason FROM execution_option_runtime_slots '
-                           'WHERE slot>=? AND slot<? ORDER BY slot', (OPEN, OPEN + 18)).fetchall()
-        opening = [(OPEN + i, 'SKIPPED', 'RUNTIME_SLOT_NOT_OBSERVED') for i in range(6)]
+                           'WHERE slot>=? AND slot<? ORDER BY slot', (first, first + 18)).fetchall()
+        opening = [(first + i, 'SKIPPED', 'RUNTIME_SLOT_NOT_OBSERVED') for i in range(6)]
         if report is not None:
             require(opening == slots[:6], 'OPENING_SLOT_MISMATCH')
-            return coverage(db, config['strategy']['selection'], report)
+            return coverage(db, config['strategy']['selection'], report, session)
         key = 'degen:' + str(OPEN + 17)
         rows = db.execute("SELECT inputs_json,result_json FROM execution_option_opportunities "
                           "WHERE (cycle_key=? OR cycle_key GLOB ?) AND started_at=? "
@@ -242,18 +258,21 @@ def inspect(path, binding, report=None):
         frame, result = map(json.loads, rows[0])
         return dict(status='RETAINED_DECISION', at=AT, opening_six_skipped=slots[:6] == opening,
                     next_twelve_complete=[(s, t) for s, t, _ in slots[6:]] ==
-                    [(OPEN + i, 'COMPLETE') for i in range(6, 18)],
+                    [(first + i, 'COMPLETE') for i in range(6, 18)],
                     **project(frame, result, config['strategy']['selection']))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--after-close', action='store_true')
+    parser.add_argument('--session', choices=SESSIONS)
     args = parser.parse_args()
+    if args.session and not args.after_close:
+        parser.error('--session requires --after-close')
     try:
         binding = json.loads(HANDOFF.read_text())['snapshot']['binding_sha256']
         if args.after_close:
-            output = closing_review(Path('/var/lib/trade-bot-paper-daily'), DISPLAY, binding)
+            output = closing_review(Path('/var/lib/trade-bot-paper-daily'), DISPLAY, binding, args.session or AT[:10])
         else:
             output = inspect(DISPLAY, binding)
     except Exception as error:

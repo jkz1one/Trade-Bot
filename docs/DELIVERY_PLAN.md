@@ -6,6 +6,43 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • bound the observed strike comparison, step 4
+
+[Host follow-up](PAPER_COVERAGE_HOST_20261230.json) from 8bd00fe. All 18
+delta-only blocks exceeded the upper bound. The remaining six required
+an observed delta. None of those six establishes what the missing delta
+would have been. read_mapping sets the metadata provenance to UNAVAILABLE
+when the returned delta is null. Do not infer it from other Greeks.
+
+One of 2,143 attempts failed. The only sample contains MARKET_READ and
+ConnectTimeout. [HTTPX timeout semantics](https://www.python-httpx.org/advanced/timeouts/)
+distinguish connection establishment from waiting for a response body.
+continuous_feed.py:193 rejects an incomplete required capture. It does
+not diagnose bad contract identity. No evidence binds that failure to
+the six missing deltas or the controller's earlier CalledProcessError.
+Keep timeouts and recovery settings unchanged. December 30 started
+without an operator launch. The 11:11 ET snapshot had a fresh feed
+and heartbeat and 15 completed cycles. The close remains unverified.
+
+A pre-read decision time cannot admit a later receipt. The new offline
+adapter prepares one exact CapturePlan from the comparison, then checks
+the original capture and a second scan of the same completed bars.
+Require matching subjects, policy, reviewed schema, order of clocks,
+bar contents and original deadline. Never edit timestamps. Reuse the
+catalog reader, native mapping and observed simulation annotation.
+[Pydantic validation](https://docs.pydantic.dev/latest/api/base_model/#pydantic.BaseModel.model_validate)
+revalidates the final scans from their dumped values. An absent delta
+is reported as unavailable and never counted as a win for either arm.
+
+Implementer review covered clock order, stale and missing observations,
+protection subject limits and no execution authority. Fifteen shadow
+tests and sixteen retained-report tests passed locally. The initial
+wire test environment lacked read_contract.json. Restoring the pinned
+file enabled validation without loosening the schema. Synthetic wire
+tests are not real provider evidence. A complete paired listing and a
+quota-safe prospective capture still need host integration. Never share
+the active feed's read lease. No deployment or new spending.
+
 ## December 30 • compare strike coverage in shadow, step 4
 
 [December 29 saved report](PAPER_CLOSE_HOST_20261229.json), operator check

@@ -1,6 +1,6 @@
 # Current PAPER operator procedure
 
-## December 30 • inspect the saved close and current controller
+## December 30 • review the second scheduled close
 
 [The operator receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
 PAPER_SCHEDULE_RESUMED with 47e15b5. The timer was active, the pause
@@ -16,11 +16,14 @@ decisions completed and zero trades. The six opening slots were warm-up.
 Keep the timer and original catalog unchanged. The rotating comparison is
 offline only. Do not issue provider requests alongside the active feed.
 
-Use the updated paper-contract-check.py --after-close under a 30-second
-timeout to obtain the missing rejection combinations and collector failure
-sample. This diagnostic is specific to December 29. Use paper-daily-resume.py
-without arguments for the current dashboard. Read its checked time. The
-top-level resume fields are historical. Preserve both results.
+The [11:11 ET dashboard](PAPER_COVERAGE_HOST_20261230.json) confirmed the
+December 30 worker. Leave it running. After 16:10 ET use the pinned
+paper-contract-check.py with --after-close --session 2026-12-30 under a
+30-second timeout. The default is December 29. Check current controller
+status with paper-daily-resume.py without arguments. The dashboard timestamp
+is current when fresh, while top-level dates refer to the original handoff.
+Return both output lines. If the report is missing or the session is held,
+preserve the result and investigate before any new launch.
 
 Review issues, decision reasons, coverage by symbol and side, actual
 worker exit, model costs, fills and disk space. Check final balances,

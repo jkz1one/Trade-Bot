@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.369. December 30, 2026, New York. Acceptance still requires a
+Version 1.370. December 30, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -192,7 +192,10 @@ failed only the absolute delta band at 10:55 ET. The six skipped slots
 were the opening warm-up. [December 29 closed](PAPER_CLOSE_HOST_20261229.json)
 with 72 completed decisions, no calls or fills and recorded collector
 failures. Eighteen of 24 confirmed symbol scans were blocked solely by
-delta. The fixed catalog remains deployed. Strike comparison is offline. Full session acceptance remains open.
+delta. [The follow-up](PAPER_COVERAGE_HOST_20261230.json)
+identifies 18 high deltas, six unavailable deltas and one failed market
+read out of 2,143 attempts. The second worker was active at 11:11 ET
+December 30 with fresh feed and heartbeat. The fixed catalog remains deployed. Strike comparison is offline. Full session acceptance remains open.
 LIVE remains disabled.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
