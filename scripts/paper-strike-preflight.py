@@ -82,6 +82,32 @@ def preflight(revision, observe=False):
                 image=IMAGE, provider_calls=0, live_enabled=False, deployed=False)
 
 
+REASONS = frozenset('''SOURCE_BINDING SESSION POLICY_BINDING CATALOG_RECEIPT WINDOW_OR_MODE
+BUDGET_OR_CATALOG MORNING_BINDING TERMS_CHANGED BATCH_BINDING BAR_COVERAGE BAR_AGE
+BOOK_OR_CLOCK READ_BOUND READ_FAILED LISTING_WINDOW MORNING_IDENTITY MORNING_PAIR
+PAGE_BINDING AMBIGUOUS_LISTING BASELINE_CHANGED STRIKE_LISTING_INVALID STRIKE_LISTING_EMPTY
+STRIKE_LISTING_CURSOR_REPEATED STRIKE_LISTING_PAGE_LIMIT LISTING_IDENTITY DUPLICATE_SIDE
+BASELINE_PAIR_REQUIRED COMPARISON_OVER_CAPACITY NOT_READY WINDOW CAPTURE_PATH'''.split())
+
+
+def failure(stdout, out):
+    # Report only local enums and known request labels. Never relay exception text.
+    result = dict(step='SETUP', reason='UNCLASSIFIED')
+    labels = [f'{symbol}-paired-strikes-{page}' for symbol in ('spy','qqq') for page in range(1,5)]
+    for name in labels + ['history','quotes']:
+        if (out/(name+'-plan.json')).is_file():
+            result['step'] = name
+    try:
+        receipt = json.loads(stdout)
+        if receipt['reason'] in REASONS:
+            result['reason'] = receipt['reason']
+        if type(receipt['line']) is int and 0 < receipt['line'] <= 10000:
+            result['line'] = receipt['line']
+    except (ValueError, KeyError, TypeError):
+        pass
+    return result
+
+
 ENTRY = """
 import sys, app.mixed
 app.mixed.__path__ = ['/probe/app/mixed', *app.mixed.__path__]
@@ -93,8 +119,13 @@ try:
     strike_probe.run(sys.argv[1])
 except Exception as error:
     import json
-    print(json.dumps(dict(status='BLOCKED', error=type(error).__name__,
-                          line=error.__traceback__.tb_next.tb_lineno if error.__traceback__.tb_next else 0)))
+    reason = str(error) if type(error) is ValueError and str(error) in sys.argv[2].split() else 'UNCLASSIFIED'
+    trace, line = error.__traceback__, 0
+    while trace:
+        if trace.tb_frame.f_code.co_filename == strike_probe.__file__:
+            line = trace.tb_lineno
+        trace = trace.tb_next
+    print(json.dumps(dict(status='BLOCKED', reason=reason, line=line)))
     sys.exit(1)
 """
 
@@ -154,18 +185,15 @@ def connect(root, revision):
                    *host.mount(policy, '/policy.json'), *host.mount(runtime, '/runtime.json'),
                    *host.mount(host.AUTH, '/auth', False), *host.mount(host.AUTH/'discovery.json','/auth/discovery.json'),
                    *host.mount(out, '/out', False), '--entrypoint', 'timeout', IMAGE,
-                   '-k','5s','165s','python','-IB','-c',ENTRY,receipt['policy_sha256']]
+                   '-k','5s','165s','python','-IB','-c',ENTRY,receipt['policy_sha256'],' '.join(sorted(REASONS))]
         proc = subprocess.run(command, timeout=190, capture_output=True, text=True)
         result = dict(status='BLOCKED', exit_code=proc.returncode, live_enabled=False)
         if proc.returncode == 0:
             record = daily['read'](out/'summary.json')
             if record['status'] == 'COVERAGE_ONLY' and record['execution_authority'] is False:
                 result.update({k: record[k] for k in ('status','symbols','calls','subjects')})
-        elif proc.returncode == 1:
-            try:
-                result['line'] = int(json.loads(proc.stdout)['line'])
-            except (ValueError, KeyError, TypeError):
-                pass
+        else:
+            result.update(failure(proc.stdout, out))
         daily['save'](out/'result.json', result)
         return result
 
@@ -178,5 +206,7 @@ if __name__ == '__main__':
     except Exception as error:
         if len(sys.argv) == 2:
             raise
-        print('PAPER_STRIKE', json.dumps(dict(status='BLOCKED', error=type(error).__name__, live_enabled=False)))
+        reason = str(error) if type(error) is ValueError and str(error) in REASONS else 'HOST_CHECK'
+        print('PAPER_STRIKE', json.dumps(dict(status='BLOCKED', error=type(error).__name__,
+                                             reason=reason, live_enabled=False)))
         raise SystemExit(1)

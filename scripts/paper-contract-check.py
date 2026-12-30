@@ -210,7 +210,96 @@ def saved(directory, session):
     return report
 
 
-def closing_review(directory, path, binding, session=AT[:10]):
+IMAGE = 'sha256:592e1c417cbbc6b2c6eae6bdc5e3d37a526523504ebb19e919555b8bdb1580a2'
+DEST = '/exports/connected-price-options-v1'
+READER = """
+import json, sys
+from datetime import datetime, timezone
+from pathlib import Path
+from app.mixed.dashboard_reader import parse_binding, read_publication
+from app.mixed.dashboard_projection import PublishedObserver
+from app.mixed.dashboard_snapshot import connect_readonly
+from contextlib import closing
+
+binding = parse_binding(sys.argv[1])
+directory = Path(binding['destination'])
+clock = lambda: datetime.now(timezone.utc)
+def project():
+    view = PublishedObserver(directory / 'options.db', binding['population_id'],
+                            binding=binding, clock=clock).report(limit=5)
+    if (view['status'] != 'OK' or view['accounting'] != 'VERIFIED'
+            or view['halted'] is not True or not isinstance(view['positions'], list)
+            or not isinstance(view['unknown_costs'], list)):
+        raise ValueError('PROJECTION_UNAVAILABLE')
+    with closing(connect_readonly(directory/'options.db')) as db:
+        heartbeat, feed = db.execute('SELECT heartbeat_at,feed_recorded_at FROM execution_option_runtime WHERE id=1').fetchone()
+    return dict(heartbeat_at=heartbeat, feed_at=feed, positions=len(view['positions']), unknown_costs=len(view['unknown_costs']),
+                **{k:view[k] for k in ('fill_count','unresolved','occupied_plays','cash',
+                                       'settled_cash','reserved_cash','captured_at')})
+
+receipt, summary = read_publication(directory, binding, clock, project)
+if (receipt['publication_state'] != 'STOPPED_RECORDS'
+        or receipt['stored_runtime'] != {'status':'STOPPED','halted':True}):
+    raise ValueError('STOPPED_REQUIRED')
+print(json.dumps(dict(summary, published_at=receipt['published_at'], binding=receipt['binding_sha256'])))
+"""
+
+
+def reconcile(value, report, binding):
+    """Cross-check the signed stopped view against the native saved report."""
+    require(value['binding'] == binding and report['image_id'] == IMAGE
+            and report['live_enabled'] is False, 'PUBLICATION_IDENTITY')
+    start, end, captured, published = map(datetime.fromisoformat, (
+        report['window_start'], report['window_end'], value['captured_at'], value['published_at']))
+    # The worker may publish its stopped state before Docker records FinishedAt.
+    # Match both final owner clocks, never assume a tolerance around that exit.
+    for key in ('heartbeat_at', 'feed_at'):
+        require(value[key] == report['runtime_evidence'][key], 'FINAL_CLOCK_MISMATCH')
+        stamp = datetime.fromisoformat(value[key])
+        require(start <= stamp <= min(end, published), 'PUBLICATION_WINDOW')
+    require(all(t.utcoffset() is not None for t in (start, end, captured, published))
+            and start <= captured <= published and start < end, 'PUBLICATION_WINDOW')
+    counts = ('positions', 'unresolved', 'occupied_plays', 'unknown_costs', 'fill_count')
+    require(all(type(value[k]) is int and value[k] >= 0 for k in counts)
+            and type(report['account_total_fills']) is int
+            and value['fill_count'] == report['account_total_fills'], 'FILL_OR_COUNT_MISMATCH')
+    money = ('cash', 'settled_cash', 'reserved_cash')
+    require(all(isinstance(value[k], str) and Decimal(value[k]).is_finite() for k in money),
+            'BALANCE_UNAVAILABLE')
+    flat = (not any(value[k] for k in counts[:-1]) and Decimal(value['reserved_cash']) == 0
+            and Decimal(value['cash']) >= Decimal(value['settled_cash']) >= 0)
+    return dict(status='STOPPED_VIEW_FLAT' if flat else 'REVIEW_REQUIRED',
+                **{k:value[k] for k in (*counts, *money, 'captured_at', 'published_at')})
+
+
+def stopped_account(report, binding):
+    import stat
+    import subprocess
+    directory = DISPLAY.parent
+    source = directory / 'binding.json'
+    info = source.lstat()
+    require(directory.resolve() == directory and directory.stat().st_uid == 0
+            and source.resolve() == source and stat.S_ISREG(info.st_mode)
+            and info.st_uid == 0 and stat.S_IMODE(info.st_mode) == 0o600
+            and 0 < info.st_size <= 4096, 'BINDING_FILE')
+    config = json.loads(source.read_text())
+    require(config['destination'] == DEST and config['source_journal'] == '/source/options.db'
+            and config['publisher_uid'] == 0 and report['image_id'] == IMAGE, 'DISPLAY_IDENTITY')
+    command = ['docker','run','--rm','--pull=never','--network=none','--read-only',
+               '--user','10001:10001','--cap-drop=ALL','--security-opt=no-new-privileges',
+               '--cpus=1','--memory=512m','--memory-swap=512m','--pids-limit=64',
+               '--tmpfs','/tmp:size=32m,mode=1777','--env','TRADER_LIVE_ENABLED=false',
+               '--mount',f'type=bind,src={directory},dst={DEST},readonly',
+               '--entrypoint','timeout',IMAGE,'-k','2s','20s','python','-IB','-c',READER,json.dumps(config)]
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=26, check=True)
+    except subprocess.SubprocessError:
+        raise ValueError('STOPPED_READER_UNAVAILABLE') from None
+    require(len(result.stdout) <= 4096, 'READER_SIZE')
+    return reconcile(json.loads(result.stdout), report, binding)
+
+
+def closing_review(directory, path, binding, session=AT[:10], *, verify_account=False):
     report = saved(directory, session)
     out = {k: report.get(k) for k in ('window_end', 'container_exit_code', 'cycle_outcomes',
            'decision_count', 'decision_reason_counts', 'run_issues', 'run_execution', 'model_spending', 'flat_feed_recoveries')}
@@ -223,6 +312,12 @@ def closing_review(directory, path, binding, session=AT[:10]):
         out.update(status='COVERAGE_UNAVAILABLE', error=type(exc).__name__)
         if type(exc) is ValueError and str(exc).isupper() and str(exc).isidentifier():
             out['reason'] = str(exc)
+    if verify_account:
+        try:
+            out['account'] = stopped_account(report, binding)
+        except (OSError, KeyError, ValueError, TypeError, ArithmeticError) as exc:
+            reason = str(exc) if type(exc) is ValueError and str(exc).isupper() and str(exc).isidentifier() else type(exc).__name__
+            out['account'] = dict(status='UNVERIFIED', reason=reason)
     return out
 
 
@@ -265,14 +360,15 @@ def inspect(path, binding, report=None, session=AT[:10]):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--after-close', action='store_true')
+    parser.add_argument('--verify-account', action='store_true')
     parser.add_argument('--session', choices=SESSIONS)
     args = parser.parse_args()
-    if args.session and not args.after_close:
+    if (args.session or args.verify_account) and not args.after_close:
         parser.error('--session requires --after-close')
     try:
         binding = json.loads(HANDOFF.read_text())['snapshot']['binding_sha256']
         if args.after_close:
-            output = closing_review(Path('/var/lib/trade-bot-paper-daily'), DISPLAY, binding, args.session or AT[:10])
+            output = closing_review(Path('/var/lib/trade-bot-paper-daily'), DISPLAY, binding, args.session or AT[:10], verify_account=args.verify_account)
         else:
             output = inspect(DISPLAY, binding)
     except Exception as error:

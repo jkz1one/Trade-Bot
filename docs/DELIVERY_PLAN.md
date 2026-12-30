@@ -6,6 +6,30 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • verify the stopped account before the strike probe
+
+A clean worker exit with zero fills does not show whether the account
+has open commitments. Use the existing PublishedObserver at runtime
+8c2890c to check the signed portfolio and compare its fill count and
+both final stored clocks with the stopped report. A terminal publication
+can precede Docker FinishedAt. Reject stale records instead of guessing
+an acceptable time difference. Check the publication binding and
+STOPPED state with the existing read_publication guard. Use the full
+observer because accounting_only omits cash and outstanding orders.
+The [Docker read-only bind](https://docs.docker.com/engine/storage/bind-mounts/#use-a-read-only-bind-mount)
+mounts only the published directory. One network-isolated reader, 512 MiB,
+20 seconds plus termination grace. No owner mount or provider calls.
+
+STOPPED_VIEW_FLAT describes the matched publication only. Zero positions,
+commitments, outstanding orders, reservations and unknown costs are
+required. Settled cash may be less than total cash. Review unverified
+or nonflat results before a connected probe. Preserve the original
+session output on reader failure. This does not qualify execution.
+Keep probe diagnostics to known local stage labels and reasons.
+Implementer review checked installed image source, read isolation and
+failure handling. 20 local close tests and four host guard tests passed
+including a simulated reader. Actual host verification remains pending.
+
 ## December 30 • one pre-start provider comparison, step 4
 
 Only the operator procedure authorizes host work. The Dec 29 fixed

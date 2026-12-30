@@ -38,3 +38,14 @@ class Host(unittest.TestCase):
     def test_sandbox_scripts(self):
         for key in ('CHECK','ENTRY'):
             compile(probe[key], key, 'exec')
+
+    def test_sanitized_progress(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root/'spy-paired-strikes-2-plan.json').touch()
+            (root/'history-plan.json').touch()
+            for raw in ('sensitive data', '{"reason":"private", "line":"secret"}', '{"reason":[]}'):
+                self.assertEqual(probe['failure'](raw, root), dict(step='history', reason='UNCLASSIFIED'))
+            self.assertEqual(probe['failure']('{"line":55,"reason":"BAR_AGE"}', root),
+                             dict(step='history', reason='BAR_AGE', line=55))

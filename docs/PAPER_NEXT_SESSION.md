@@ -18,8 +18,9 @@ offline only. Do not issue provider requests alongside the active feed.
 
 The [11:11 ET dashboard](PAPER_COVERAGE_HOST_20261230.json) confirmed the
 December 30 worker. Leave it running. After 16:10 ET use the pinned
-paper-contract-check.py with --after-close --session 2026-12-30 under a
-30-second timeout. The default is December 29. Check current controller
+paper-contract-check.py with --after-close --session 2026-12-30 --verify-account
+under a 60-second timeout. Require STOPPED_VIEW_FLAT and review the
+saved session outcome separately before proceeding. The default is December 29. Check current controller
 status with paper-daily-resume.py without arguments. The dashboard timestamp
 is current when fresh, while top-level dates refer to the original handoff.
 Return both output lines. Include one offline paper-strike-preflight.py

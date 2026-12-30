@@ -207,5 +207,66 @@ class ContractCheck(unittest.TestCase):
             audit['inspect'](self.path, 'a'*64)
 
 
+class CloseAccount(unittest.TestCase):
+    def setUp(self):
+        self.report = dict(image_id=audit['IMAGE'], live_enabled=False, account_total_fills=2,
+                           window_start='2026-12-30T15:01:00Z', window_end='2026-12-30T20:59:10Z')
+        self.report['runtime_evidence'] = dict(heartbeat_at='2026-12-30T20:59:06Z', feed_at='2026-12-30T20:59:02Z')
+        self.value = dict(**self.report['runtime_evidence'], binding='a'*64, positions=0, unresolved=0, occupied_plays=0,
+                          unknown_costs=0, fill_count=2, cash='100', settled_cash='80',
+                          reserved_cash='0', captured_at='2026-12-30T20:59:05Z',
+                          published_at='2026-12-30T20:59:07Z')
+
+    def evaluate(self, **changes):
+        return audit['reconcile'](self.value | changes, self.report, 'a'*64)
+
+    def test_flat_with_unsettled_cash(self):
+        self.assertEqual(self.evaluate()['status'], 'STOPPED_VIEW_FLAT')
+        compile(audit['READER'], 'reader', 'exec')
+
+    def test_not_flat_or_unresolved(self):
+        for field in ('positions','unresolved','occupied_plays','unknown_costs','reserved_cash'):
+            with self.subTest(field=field):
+                result = self.evaluate(**{field: '1' if field == 'reserved_cash' else 1})
+                self.assertEqual(result['status'], 'REVIEW_REQUIRED')
+
+    def test_mismatch(self):
+        for change in (dict(feed_at='2026-12-30T20:59:01Z'), dict(fill_count=3), dict(binding='b'*64), dict(unresolved=False),
+                       dict(cash='NaN'), dict(published_at='2026-12-30T20:58:00Z'),
+                       dict(captured_at='2026-12-29T20:59:05Z')):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.evaluate(**change)
+
+    def test_isolation(self):
+        from unittest.mock import patch
+        # Exercise the installed reader's script without a real container.
+        import sys
+        import types
+        from contextlib import redirect_stdout
+        import io
+        view = self.value | dict(status='OK', accounting='VERIFIED', halted=True, positions=[],
+                                 unknown_costs=[])
+        receipt = dict(publication_state='STOPPED_RECORDS', stored_runtime=dict(status='STOPPED', halted=True),
+                       published_at=self.value['published_at'], binding_sha256=self.value['binding'])
+        reader = types.SimpleNamespace(parse_binding=json.loads,
+            read_publication=lambda directory,binding,clock,project: (receipt,project()))
+        projection = types.SimpleNamespace(PublishedObserver=lambda *a, **kw:
+                                            types.SimpleNamespace(report=lambda limit: view))
+        args = ['reader', json.dumps(dict(destination=audit['DEST'], population_id='synthetic'))]
+        db = types.SimpleNamespace(close=lambda: None, execute=lambda _: types.SimpleNamespace(
+            fetchone=lambda: (self.value['heartbeat_at'], self.value['feed_at'])))
+        snapshot = types.SimpleNamespace(connect_readonly=lambda path: db)
+        with patch.dict(sys.modules, {'app.mixed.dashboard_snapshot':snapshot, 'app.mixed.dashboard_reader':reader,
+                                      'app.mixed.dashboard_projection':projection}), patch.object(sys,'argv',args):
+            sink = io.StringIO()
+            with redirect_stdout(sink):
+                exec(audit['READER'], {})
+            self.assertEqual(json.loads(sink.getvalue()), self.value)
+            receipt['stored_runtime']['status'] = 'FAILED'
+            with self.assertRaisesRegex(ValueError, 'STOPPED_REQUIRED'):
+                exec(audit['READER'], {})
+
+
+
 if __name__ == '__main__':
     unittest.main()
