@@ -1,6 +1,6 @@
 # Current PAPER operator procedure
 
-## December 29 • observe the first session after resume
+## December 30 • inspect the saved close and current controller
 
 [The operator receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
 PAPER_SCHEDULE_RESUMED with 47e15b5. The timer was active, the pause
@@ -11,16 +11,16 @@ DEGEN PAPER on SPY and QQQ prepares at 09:00 ET. The earliest worker
 start is 10:00 ET after six completed bars. HOLD is valid. LIVE stays off.
 The existing model limits remain $1 daily and $5 total.
 
-The 10:57 ET check confirmed automatic launch. The 11:00 ET report showed
-no eligible contract across twelve decisions. Leave the schedule running.
-The 10:55 SPY put was rejected solely for absolute delta above 0.70.
-The six opening slots were warm-up. All twelve following slots completed.
+[December 29 closed](PAPER_CLOSE_HOST_20261229.json) with 72 of 72 scheduled
+decisions completed and zero trades. The six opening slots were warm-up.
+Keep the timer and original catalog unchanged. The rotating comparison is
+offline only. Do not issue provider requests alongside the active feed.
 
-After 16:10 ET on December 29 run [the check](../scripts/paper-contract-check.py)
-with `--after-close` from the pinned Git revision under a 30-second timeout.
-Return PAPER_CONTRACT. It reads the saved daily report and dashboard copy.
-If the report is unavailable, check controller status before any change.
-Preserve all claims and evidence. Do not manually launch another worker.
+Use the updated paper-contract-check.py --after-close under a 30-second
+timeout to obtain the missing rejection combinations and collector failure
+sample. This diagnostic is specific to December 29. Use paper-daily-resume.py
+without arguments for the current dashboard. Read its checked time. The
+top-level resume fields are historical. Preserve both results.
 
 Review issues, decision reasons, coverage by symbol and side, actual
 worker exit, model costs, fills and disk space. Check final balances,

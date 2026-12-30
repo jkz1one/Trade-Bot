@@ -6,6 +6,49 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • compare strike coverage in shadow, step 4
+
+[December 29 saved report](PAPER_CLOSE_HOST_20261229.json), operator check
+3bf6ef4, installed 247bdcf, runtime 8c2890c. Exit zero, 72/72 scheduled
+decisions completed, six opening slots excluded. Every decision returned
+NO_ADMITTED_CONTRACT. Zero model attempts, costs and fills. SPY had 14
+confirmed scans and QQQ had 10. All were puts. Nine per symbol failed
+solely on absolute delta. Other blocks affected five SPY and one QQQ
+confirmation. Symbol scans can overlap. These are not 24 distinct trades.
+Collector failures were recorded despite completion. Inspect the retained
+sample and full attempt counts before assigning cause. No full acceptance.
+
+Repeated exclusions meet the condition below for an offline comparison.
+Preserve the baseline. More memory and looser risk limits do not address
+the missing strike observations. The new strike_shadow module consumes
+validated, normalized same-day listings and simultaneous completed scans.
+It never discovers instruments, calls providers, changes enrollment or
+submits. Use session_capture discovery and simulation_catalog identities
+for future inputs. Require complete reviewed listings. The selector cannot
+verify pagination from normalized rows alone. Freeze the comparison before
+seeing option quotes. [Python 3.12 decimal localcontext](https://docs.python.org/3.12/library/decimal.html#decimal.localcontext)
+isolates precision for distance and tie resolution. Both plans reuse
+plan_contract_reads with the same symbol inventory, timestamps, observed
+Greeks and policy. A planned read still requires independent admission.
+
+For the first prospective test, cap the sample at one synchronized batch
+of eight IDs including protected subjects, with no production feed change.
+Stop on quota contention, incomplete listing, stale data, mixed clocks,
+missing IDs or protection risk. Count paired outcomes and unavailable
+observations separately. Do not impute a delta from a later chain.
+The collector diagnostic reuses the saved reporter's sanitized first
+three and last ten failure records. Groups are sample counts. Use the
+collection totals for the denominator. Report side-specific combinations
+and high versus low delta separately. No owner DB access or new capture.
+
+Implementer review covered time ordering, coverage, subject capacity,
+held and pending instruments, duplicate identities and evidence isolation.
+Nine offline comparison and fifteen diagnostic tests passed. The native
+planner test initially sat outside discovery. Moving it into the test
+class verified actual execution against synthetic metadata. No claim of
+provider feasibility, financial reconciliation or increased profitability.
+Keep the deployed worker unchanged until connected review.
+
 ## December 29 • confirmed SPY put, step 4
 
 [Retained host result](PAPER_CONTRACT_HOST_20261229.json) from f6e2bc1

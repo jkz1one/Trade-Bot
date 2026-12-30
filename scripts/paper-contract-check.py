@@ -90,12 +90,44 @@ def classify(scan, plan, inventory, right, policy):
     return 'delta_only'
 
 
+def blocking_codes(plan, inventory, right):
+    """Keep combined reasons for this side, without exposing provider IDs."""
+    known = {DELTA, IDENTITY, 'STRIKE_TOO_DISTANT', 'INVENTORY_BINDING_COVERAGE_OR_FRESHNESS',
+             'CONTRACT_METADATA_STALE_DELAYED_OR_INCOMPLETE', 'OBSERVED_DELTA_REQUIRED',
+             'OPTION_VOLUME_UNAVAILABLE_OR_LOW', 'OPEN_INTEREST_UNAVAILABLE_OR_LOW',
+             'INVENTORY_CAPACITY_EXCEEDED', 'DUPLICATE_OR_CONFLICTING_CONTRACT_IDENTITY',
+             'SCAN_TIME_OR_STRUCTURE_MISMATCH', 'OUTSIDE_FROZEN_QUOTE_CAPACITY'}
+    codes = set(plan['issues']) - {'NO_ELIGIBLE_METADATA'}
+    for row in inventory['contracts']:
+        inst = row['instrument']
+        if inst['contract']['right'] == right:
+            codes.update(plan['exclusions'].get(inst['instrument_id'], ()))
+    return sorted(codes & known) + (['UNCLASSIFIED'] if not codes or codes - known else [])
+
+
+def collector(report):
+    """The stopped reporter retains only a sample of sanitized failures."""
+    counts = {r['status']: r['attempts'] for r in report.get('collection', [])}
+    failures = report.get('collector_failures', [])
+    groups = Counter()
+    for f in failures:
+        source = f.get('source_capture', {})
+        causes = tuple((c.get('error_class'), c.get('http_status')) for c in source.get('causes', []))
+        frame = (f.get('frames') or [{}])[-1]
+        groups[(tuple(f.get('codes', [])), f.get('error_class'), source.get('stage'),
+                causes, frame.get('file'), frame.get('line'))] += 1
+    return dict(attempts=counts, sampled=len(failures), sample_groups=[
+        dict(codes=codes, error=error, stage=stage, causes=causes, location=[file, line], count=n)
+        for (codes, error, stage, causes, file, line), n in groups.most_common(5)])
+
+
 def coverage(db, policy, report):
     """December 29 regular session. Six warm-up slots, then 72 scheduled slots."""
     slots = dict(db.execute('SELECT slot,status FROM execution_option_runtime_slots '
                             'WHERE slot>=? AND slot<?', (OPEN + 6, OPEN + 78)))
     counts = Counter(slots.values())
     totals = {s: Counter() for s in ('SPY', 'QQQ')}
+    blocks = []
     seen = set()
     # Read only the stored decision projections, never histories or model prompts.
     query = """SELECT started_at,status,json_extract(result_json,'$.scans','$.read_plans'),
@@ -131,6 +163,15 @@ def coverage(db, policy, report):
             for right in sorted(rights):
                 category = classify(scan, plan, inventory[0] if inventory else None, right, policy)
                 summary[right + '_' + category] += 1
+                if category == 'other_block':
+                    blocks.append((stamp, symbol, right, blocking_codes(plan, inventory[0], right)))
+                if category == 'delta_only':
+                    magnitudes = [abs(Decimal(str(m['delta']))) for m in inventory[0]['contracts']
+                                  if m['instrument']['contract']['right'] == right]
+                    label = ('high' if min(magnitudes) > Decimal(str(policy['maximum_abs_delta']))
+                             else 'low' if max(magnitudes) < Decimal(str(policy['minimum_abs_delta']))
+                             else 'mixed')
+                    summary[right + '_delta_' + label] += 1
     require(len(seen) == report['decision_count'], 'DECISION_COUNT_MISMATCH')
     require(len(slots) + 6 == report['cycle_count'], 'SLOT_COUNT_MISMATCH')
     saved_counts = Counter()
@@ -139,7 +180,7 @@ def coverage(db, policy, report):
         saved_counts[status] += row['count']
     require(saved_counts == counts + Counter(SKIPPED=6), 'SLOT_STATUS_MISMATCH')
     return dict(scheduled=72, missing=72 - len(slots), slots=dict(counts), decisions=len(seen),
-                by_symbol=totals)
+                by_symbol=totals, other_blocks=sorted(blocks)[:12])
 
 
 def saved(directory):
@@ -160,7 +201,7 @@ def closing_review(directory, path, binding):
     report = saved(directory)
     out = {k: report.get(k) for k in ('window_end', 'container_exit_code', 'cycle_outcomes',
            'decision_count', 'decision_reason_counts', 'run_issues', 'run_execution', 'model_spending', 'flat_feed_recoveries')}
-    out.update(status='SAVED_REPORT', live_enabled=False, reasons=report['operation']['reasons'],
+    out.update(collector=collector(report), status='SAVED_REPORT', live_enabled=False, reasons=report['operation']['reasons'],
                model_calls=report.get('model_calls', {}).get('run'),
                free_bytes=shutil.disk_usage(directory).free)
     try:

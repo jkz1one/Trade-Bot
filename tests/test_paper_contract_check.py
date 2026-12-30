@@ -109,7 +109,26 @@ class ContractCheck(unittest.TestCase):
     def test_additional_rejection(self):
         self.result['read_plans'][0]['exclusions']['private-PUT'].append('STRIKE_TOO_DISTANT')
         self.write()
-        self.assertEqual(self.summary()['coverage']['by_symbol']['SPY']['PUT_other_block'], 1)
+        coverage = self.summary()['coverage']
+        self.assertEqual(coverage['by_symbol']['SPY']['PUT_other_block'], 1)
+        self.assertEqual(coverage['other_blocks'], [(at, 'SPY', 'PUT', [audit['DELTA'], 'STRIKE_TOO_DISTANT'])])
+        self.assertNotIn('private-', json.dumps(coverage))
+
+    def test_missing_metadata_and_collector_sample(self):
+        self.result['read_plans'][0].update(issues=['INVENTORY_BINDING_COVERAGE_OR_FRESHNESS'], exclusions={})
+        self.write()
+        result = self.summary(collection=[dict(status='FAILED', attempts=50)], collector_failures=[
+            dict(error_class='ValueError', message='private-message',
+                 source_capture=dict(stage='MARKET_READ', causes=[dict(error_class='HTTPStatusError', http_status=429)]))])
+        self.assertEqual(result['collector']['attempts'], {'FAILED': 50})
+        self.assertEqual(result['collector']['sampled'], 1)
+        self.assertEqual(result['coverage']['other_blocks'][0][-1], ['INVENTORY_BINDING_COVERAGE_OR_FRESHNESS'])
+        self.assertNotIn('private-', json.dumps(result))
+
+    def test_low_delta(self):
+        self.frame['inventories'][0]['contracts'][1]['delta'] = '-.1'
+        self.write()
+        self.assertEqual(self.summary()['coverage']['by_symbol']['SPY']['PUT_delta_low'], 1)
 
     def test_retained_planned(self):
         self.result['read_plans'][0].update(issues=[], instruments=[dict(contract=dict(right='PUT'))])
