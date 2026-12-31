@@ -71,13 +71,14 @@ def upgrade_time(property_name):
                           '/org/freedesktop/systemd1/unit/apt_2ddaily_2dupgrade_2etimer',
                           'org.freedesktop.systemd1.Timer', property_name])
     if not re.fullmatch(r't [0-9]{1,20}', value) or not 0 < int(value[2:]) < 2**64 - 1:
-        raise ValueError('UPGRADE_TIMER_UNAVAILABLE')
+        field = 'LAST' if property_name == 'LastTriggerUSec' else 'NEXT'
+        raise ValueError('UPGRADE_TIMER_UNAVAILABLE_' + field)
     return int(value[2:])
 
 
 def upgrade_delay(observed, due):
     if type(observed) is not int or type(due) is not int or not 0 < observed < due:
-        raise ValueError('UPGRADE_TIMER_UNAVAILABLE')
+        raise ValueError('UPGRADE_TIMER_UNAVAILABLE_INTERVAL')
     seconds = (due - observed + 999_999) // 1_000_000
     return seconds + UPGRADE_SETTLE_SECONDS if seconds <= TIMEOUT else 0
 

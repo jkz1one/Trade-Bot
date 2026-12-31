@@ -6,6 +6,24 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 31 • two separate pre-session failures
+
+On b8b6a82 the offline controller logged WAIT_MAINTENANCE for 02:22 ET,
+then UPGRADE_TIMER_UNAVAILABLE without PAUSE_REQUESTED. No qualification
+pass or release change. The [systemd 255 timer interface](https://www.freedesktop.org/software/systemd/man/255/org.freedesktop.systemd1.html)
+exposes separate unsigned LastTriggerUSec and NextElapseUSecRealtime.
+Distinguish invalid last trigger, next deadline and nonfuture interval in
+future failures. Keep every existing refusal. The current timer and journal
+can corroborate timing but cannot recover a missing historical D-Bus reply.
+
+The b7e4c04 probe failed at the first SPY page before quote comparison.
+Inspect the retained [MCP structured result](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#structured-content)
+under structuredContent.data, counting plan, size, field and duplicate
+violations without returning provider data. Diagnostic only. No schema,
+page limit, acceptance or worker change. Stop after one local review.
+At 11:07 ET the original session showed fresh feed and heartbeat, 14
+completed cycles, six skips and zero fills. Await the saved close.
+
 ## December 31 • optional overnight offline qualification
 
 The operator requested unattended qualification before market hours.

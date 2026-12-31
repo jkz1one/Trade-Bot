@@ -1,18 +1,13 @@
 # Current PAPER operator procedure
 
-## December 31 • overnight alternative before 08:00 ET
+## December 31 • retained evidence review
 
-Only if the operator chooses qualification over the morning session, run
-paper-clock-offline.py --pause-and-qualify once as a detached root service
-from a clean pinned checkout. Inspect PAPER_OFFLINE in the service journal.
-A maintenance wait may precede the pause. A pause invalidates approval.
-Leave the timer installed. While paused, expect no morning preparation,
-probe coverage or connected session. Keep all receipts, including partial
-ones. If interrupted inspect the recorded child services before any action.
-Require OFFLINE_RELEASE_CHECKS_PASSED with offline_verified true before
-planning a separate provider check. Never treat this as installation or
-permission to resume. The scheduled procedure below applies only when
-the original schedule remains enabled.
+The overnight service stopped at UPGRADE_TIMER_UNAVAILABLE before
+requesting a pause. The strike probe stopped on spy-paired-strikes-1.
+Keep both sets of evidence and the running PAPER session intact.
+Use paper-1231-review.py to inspect aggregate checks and timer history
+only. Do not repeat either launch. Review the terminal account after
+close before any maintenance.
 
 ## December 31 • scheduled PAPER session
 
@@ -35,9 +30,8 @@ decisions, eight skipped and nine absent. Do not count it as uninterrupted.
 The first replay accounted for all 73 clock failures and b7e4c04
 passed the image rehearsal. The ordered comparison cleared 2137 of 2137 attempts on 6af426b.
 The [clock image](PAPER_CLOCK_BUILD_HOST_20261231.json) is staged. Do not
-repeat the build. Keep the original worker and the separate observation below.
-At 09:55 ET inspect paper-strike-1231.service journal lines beginning with
-PAPER_STRIKE and check the daily dashboard. Never rerun the probe.
+repeat the build. Preserve /root/paper-strike-20261231 and the journal.
+No retry of the pre-start probe. No change to the daily timer.
 
 After 16:10 ET use paper-contract-check.py --after-close --session 2026-12-31
 --verify-account against the saved report. Confirm the worker exited and
@@ -58,15 +52,3 @@ records rollback precautions only.
 After the workers stop, plan a separate volume snapshot and restore check
 before relying on new evidence for promotion. Keep the original until
 explicit retirement approval. No reboot test or snapshot is established.
-
-## December 31 • conditional read-only coverage
-
-Use the rehearsed b7e4c04 revision for --observe-1231 once. The confirmed separate
-[transient calendar timer](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html)
-can dispatch at 14:50:22 UTC (09:50:22 ET) away from the minute tick.
-A reboot can lose the transient timer. Retain the service journal. It requires READY before launch and may
-refresh read OAuth. It briefly holds the controller and host locks.
-No changes to the daily timer. Preserve /root/paper-strike-20261231 including any
-partial results. On failure or missed window leave the scheduled worker
-alone. No retry, deployment, activation or risk changes. Review counts,
-same-strike overlap, both sides and missing deltas. No trade inference.
