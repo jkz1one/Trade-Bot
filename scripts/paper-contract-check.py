@@ -13,8 +13,8 @@ from pathlib import Path
 DISPLAY = Path('/var/lib/trade-bot-dashboard-publish/connected-price-options-v1/options.db')
 HANDOFF = Path('/root/paper-follow-1228/daily-handoff/previous-installation.json')
 AT = '2026-12-29T15:55:16.320882+00:00'
-# Only the two reviewed full sessions. Do not extrapolate this window to early closes.
-SESSIONS = ('2026-12-29', '2026-12-30')
+# Only the reviewed full sessions. Do not extrapolate this window to early closes.
+SESSIONS = ('2026-12-29', '2026-12-30', '2026-12-31')
 
 
 def opening_slot(session):

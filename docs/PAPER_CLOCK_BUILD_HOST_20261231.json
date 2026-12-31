@@ -1,0 +1,12 @@
+{
+  "status": "IMAGE_BUILT_TESTED",
+  "step": "COMPLETE",
+  "release": "6af426b23c8f7530972943ebb577c4b4d5c8788c",
+  "live_enabled": false,
+  "deployed": false,
+  "full_release_qualified": false,
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-clock-build-j7_9q6pu",
+  "inputs": "1bab72a355655032a735bc5799ef8b0a24ee6e6e69fbf510cac8d11c26d41535",
+  "image_id": "sha256:c438586d02b0f03215e0e5568901c46dc82438e17d06afebc88b97f4f77254ba",
+  "root_free": 6406934528
+}

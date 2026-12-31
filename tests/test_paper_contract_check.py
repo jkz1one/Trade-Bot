@@ -175,21 +175,26 @@ class ContractCheck(unittest.TestCase):
         self.assertEqual(out['coverage']['by_symbol']['SPY']['PUT_delta_only'], 72)
 
     def test_second_day_selects_only_matching_session(self):
+        self.check_session('2026-12-30', 288)
+
+    def test_third_day_selects_only_matching_session(self):
+        self.check_session('2026-12-31', 576)
+
+    def check_session(self, day, offset):
         self.write()
         self.summary()
         folder = self.path.parent
-        day = '2026-12-30'
         with self.assertRaises(KeyError):
             audit['closing_review'](folder, self.path, 'a'*64, day)
         def advance(text):
-            return text.replace('2026-12-29', day).replace('20261229', '20261230')
+            return text.replace('2026-12-29', day).replace('20261229', day.replace('-', ''))
         for name in ('state.json', 'daily-20261229-report.json'):
             (folder / advance(name)).write_text(advance((folder / name).read_text()))
         first = audit['opening_slot'](day)
         with closing(sqlite3.connect(self.path)) as db:
             db.execute("UPDATE dashboard_snapshot SET payload=replace(payload,'2026-12-29',?)", (day,))
-            db.execute('INSERT INTO execution_option_runtime_slots SELECT slot+288,status,reason '
-                       'FROM execution_option_runtime_slots')
+            db.execute('INSERT INTO execution_option_runtime_slots SELECT slot+?,status,reason '
+                       'FROM execution_option_runtime_slots', (offset,))
             db.execute('INSERT INTO execution_option_opportunities VALUES(?,?,?,?,?)',
                        (f'degen:{first+17}', advance(at), 'COMPLETE', advance(json.dumps(self.frame)),
                         advance(json.dumps(self.result))))

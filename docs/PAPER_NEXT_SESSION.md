@@ -1,6 +1,6 @@
 # Current PAPER operator procedure
 
-## December 30 • review the second scheduled close
+## December 31 • keep the scheduled PAPER session
 
 [The operator receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
 PAPER_SCHEDULE_RESUMED with 47e15b5. The timer was active, the pause
@@ -20,11 +20,16 @@ offline only. Do not issue provider requests alongside the active feed.
 decisions, eight skipped and nine absent. Do not count it as uninterrupted.
 The first replay accounted for all 73 clock failures and b7e4c04
 passed the image rehearsal. The ordered comparison cleared 2137 of 2137 attempts on 6af426b.
-Use paper-clock-build.py once before 08:00 ET on December 31. It requires
-WAITING_NEXT_SESSION and the verified evidence mount. Retain PAPER_BUILD
-from the paper-clock-build-1231 service journal. Inspect retained evidence
-before retrying a failed or interrupted build. IMAGE_BUILT_TESTED only
-stages the image. No install, rollout or schedule change is implied.
+The [clock image](PAPER_CLOCK_BUILD_HOST_20261231.json) is staged. Do not
+repeat the build. Keep the original worker and the separate observation below.
+At 09:55 ET inspect paper-strike-1231.service journal lines beginning with
+PAPER_STRIKE and check the daily dashboard. Never rerun the probe.
+
+After 16:10 ET use paper-contract-check.py --after-close --session 2026-12-31
+--verify-account against the saved report. Confirm the worker exited and
+account is flat before planning maintenance. Keep the schedule unchanged
+if evidence is incomplete. The new image still requires offline qualification
+and fresh market-hours provider evidence before installation.
 
 To pause the schedule, use the installed controller from the project checkout.
 Run `python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py pause`. A new pause invalidates approval.

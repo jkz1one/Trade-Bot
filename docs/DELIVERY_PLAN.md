@@ -6,6 +6,19 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 31 • staged clock image
+
+[Host build](PAPER_CLOCK_BUILD_HOST_20261231.json) via 1af0641 passed the
+isolated tests for 6af426b. Keep 8c2890c installed. The new image needs
+its own history/recovery, entry series, reporting, duration, image,
+migration and current provider checks. Preserve the existing approvals
+until the saved close and rollback readiness have been reviewed.
+
+The [NYSE calendar](https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx)
+lists December 24 as the December 2026 early close and January 1 as a
+holiday. Extend the existing read-only 72-slot review to December 31
+only. Test day isolation and keep unreviewed dates blocked.
+
 ## December 30 • isolated image build after ordered replay
 
 6af426b returned CLOCK_SEQUENCE_CLEAR on the host. The candidate clock
