@@ -249,6 +249,7 @@ class Listings(unittest.TestCase):
     def setUp(self):
         self.schemas = json.loads((Path(__file__).parent / 'fixtures/robinhood_read_schemas.json').read_text())
         self.pages, self.requests, self.morning = {}, [], {'contracts': []}
+        self.arguments = []
         for symbol, fixed, near in [('SPY', 738, 736), ('QQQ', 620, 622)]:
             for side in ('call', 'put'):
                 rows = []
@@ -261,20 +262,22 @@ class Listings(unittest.TestCase):
                     rows.append(row)
                 self.morning['contracts'].append({'provider_record': rows[0].copy()})
                 self.pages[symbol, side] = {'instruments': rows}
-            self.pages[symbol, 'call']['next'] = 'opaque+token='
+
+    def split(self, symbol, side):
+        page = self.pages[symbol, side]
+        page['next'] = 'opaque+token='
+        self.pages[symbol, side, page['next']] = {'instruments': [page['instruments'].pop()]}
 
     def capture(self, name, plan):
         self.requests.append(name)
         call, = plan['calls']
         args = call['arguments']
+        self.arguments.append(args.copy())
         symbol = args['chain_id'][:3]
-        cursor = args.get('cursor')
-        if cursor:
-            self.assertEqual(cursor, 'opaque+token=')
-        data = self.pages[symbol, 'put' if cursor else 'call']
-        if args.get('type'):
-            self.assertEqual(args['type'], 'call')
-            data = {'instruments': self.pages[symbol, 'call']['instruments']}
+        key = (symbol, args.get('type'))
+        if 'cursor' in args:
+            key += (args['cursor'],)
+        data = self.pages[key] if 'type' in args else {'instruments': []}
         tick = now + timedelta(seconds=len(self.requests))
         receipt = dict(label=call['label'], tool=call['tool'], completed=True,
                        attempted_at=tick.isoformat(), received_at=tick.isoformat(),
@@ -296,17 +299,68 @@ class Listings(unittest.TestCase):
         self.assertFalse(listing['execution_authority'])
         self.assertEqual(listing['listed_at'], now+timedelta(seconds=4))
         self.assertEqual([len(x) for x in listing['page_hashes'].values()], [2, 2])
+        self.assertEqual(self.arguments, [
+            dict(chain_id=symbol+'-chain', expiration_dates=now.date().isoformat(),
+                 state='active', tradability='tradable', type=side)
+            for symbol in ('SPY', 'QQQ') for side in ('call', 'put')])
 
     def test_morning_probe_unchanged(self):
         from app.mixed.session_capture import listed_strike
         strike, hashes = listed_strike('SPY', now.date(), 'SPY-chain', Decimal(737), self.capture)
         self.assertEqual((strike, len(hashes), self.requests), (736, 1, ['spy-strikes-1']))
+        self.assertEqual(self.arguments[0]['type'], 'call')
+
+    def test_query_scoped_cursor(self):
+        for symbol in ('SPY', 'QQQ'):
+            for side in ('call', 'put'):
+                self.split(symbol, side)
+        listing = self.listing()
+        self.assertEqual([len(x) for x in listing['page_hashes'].values()], [4, 4])
+        for first, second in zip(self.arguments[::2], self.arguments[1::2], strict=True):
+            self.assertNotIn('cursor', first)
+            self.assertEqual(second, dict(first, cursor='opaque+token='))
 
     def test_cursor_loop(self):
-        self.pages['SPY', 'put']['next'] = 'opaque+token='
+        self.split('SPY', 'call')
+        self.pages['SPY', 'call', 'opaque+token=']['next'] = 'opaque+token='
         with self.assertRaisesRegex(ValueError, 'CURSOR_REPEATED'):
             self.listing()
         self.assertEqual(len(self.requests), 2)
+
+    def test_shared_page_limit(self):
+        self.split('SPY', 'call')
+        self.split('SPY', 'put')
+        self.pages['SPY', 'put', 'opaque+token=']['next'] = 'fifth'
+        with self.assertRaisesRegex(ValueError, 'PAGE_LIMIT'):
+            self.listing()
+        self.assertEqual(len(self.requests), 4)
+
+    def test_no_room_for_puts(self):
+        self.split('SPY', 'call')
+        second = self.pages['SPY', 'call', 'opaque+token=']
+        second['next'] = 'third'
+        row = dict(second['instruments'][0], id='third-call', strike_price='737')
+        self.pages['SPY', 'call', 'third'] = {'instruments': [row], 'next': 'fourth'}
+        with self.assertRaisesRegex(ValueError, 'PAGE_LIMIT'):
+            self.listing()
+        self.assertEqual(len(self.requests), 3)
+
+    def test_wrong_side_or_reused_id(self):
+        row = self.pages['SPY', 'put']['instruments'][0]
+        row['type'] = 'call'
+        with self.assertRaisesRegex(ValueError, 'LISTING_INVALID'):
+            self.listing()
+        row.update(type='put', id=self.pages['SPY', 'call']['instruments'][0]['id'])
+        with self.assertRaisesRegex(ValueError, 'LISTING_INVALID'):
+            self.listing()
+
+    def test_page_row_limit(self):
+        page = self.pages['SPY', 'call']
+        page['instruments'] = [dict(page['instruments'][0], id=str(i), strike_price=str(i+1))
+                               for i in range(257)]
+        with self.assertRaisesRegex(ValueError, 'LISTING_INVALID'):
+            self.listing()
+        self.assertEqual(len(self.requests), 1)
 
     def test_duplicate_terms(self):
         rows = self.pages['SPY', 'put']['instruments']
@@ -388,11 +442,32 @@ class Probe(unittest.TestCase):
         self.assertEqual(self.calls[-2:], ['history','quotes'])
         self.assertEqual(len(self.calls), 6)
 
+    def test_full_read_budget(self):
+        for symbol in ('SPY','QQQ'):
+            for side in ('call','put'):
+                self.pages.split(symbol, side)
+        self.feed.calls_per_minute = 10
+        self.assertEqual(self.observe()['subjects'], 8)
+        self.assertEqual(self.calls, [f'{s}-paired-strikes-{p}' for s in ('spy','qqq')
+                                      for p in range(1,5)] + ['history','quotes'])
+
     def test_missing_bar(self):
         self.missing = True
         with self.assertRaisesRegex(ValueError, 'BAR_COVERAGE'):
             self.observe()
         self.assertNotIn('quotes', self.calls)
+
+    def test_empty_first_side_stops(self):
+        self.pages.pages['SPY', 'call'] = {'instruments': []}
+        with self.assertRaisesRegex(ValueError, 'STRIKE_LISTING_EMPTY_CALL'):
+            self.observe()
+        self.assertEqual(self.calls, ['spy-paired-strikes-1'])
+
+    def test_empty_put_with_cursor_stops(self):
+        self.pages.pages['SPY', 'put'] = {'instruments': None, 'next': 'opaque+token='}
+        with self.assertRaisesRegex(ValueError, 'STRIKE_LISTING_EMPTY_PUT'):
+            self.observe()
+        self.assertEqual(self.calls, ['spy-paired-strikes-1', 'spy-paired-strikes-2'])
 
     def test_no_reads(self):
         self.feed.calls_per_minute = 9

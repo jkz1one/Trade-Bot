@@ -1,0 +1,21 @@
+{
+  "provider_calls": 0,
+  "live_enabled": false,
+  "listing": {
+    "check": "EMPTY",
+    "rows": 0,
+    "cap": 256,
+    "sides": {},
+    "next_page": false,
+    "mismatches": {}
+  },
+  "events": [
+    ["2026-12-31T05:24:12+00:00", "WAIT_MAINTENANCE"],
+    ["2026-12-31T06:52:52+00:00", "service_Starting"],
+    ["2026-12-31T06:53:41+00:00", "BLOCKED"],
+    ["2026-12-31T06:54:04+00:00", "service_Finished"]
+  ],
+  "next": {"utc": "2027-01-01T06:46:31+00:00", "future": true},
+  "last": {"utc": "2026-12-31T06:52:51+00:00", "future": false},
+  "claim": false
+}

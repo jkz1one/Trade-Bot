@@ -98,11 +98,13 @@ def listed_rows(symbol, target, chain, capture, *, calls_only, review_page=None)
     """Keep the morning call-only probe unchanged. Shadow needs both sides."""
     cursor, cursors, identities, records, hashes = None, set(), set(), [], []
     prefix = symbol.lower() + ('' if calls_only else '-paired')
+    side = 'call'
     for page_number in range(1, MAX_STRIKE_PAGES + 1):
+        # One shared budget. A fourth call page would leave no room for puts.
+        if not calls_only and side == 'call' and page_number == MAX_STRIKE_PAGES:
+            raise ValueError('STRIKE_LISTING_PAGE_LIMIT')
         arguments = {'chain_id': chain, 'expiration_dates': target.isoformat(),
-                     'state': 'active', 'tradability': 'tradable'}
-        if calls_only:
-            arguments['type'] = 'call'
+                     'state': 'active', 'tradability': 'tradable', 'type': side}
         if cursor is not None:
             arguments['cursor'] = cursor
         request = plan([{'label': prefix + '-listed-strikes',
@@ -114,10 +116,12 @@ def listed_rows(symbol, target, chain, capture, *, calls_only, review_page=None)
         if review_page is not None:
             review_page(result)
         rows = pages[0].get('instruments') or []
-        if len(rows) > MAX_STRIKES_PER_PAGE or (not calls_only and not rows):
+        if not calls_only and not rows:
+            raise ValueError('STRIKE_LISTING_EMPTY_' + side.upper())
+        if len(rows) > MAX_STRIKES_PER_PAGE:
             raise ValueError('STRIKE_LISTING_INVALID')
         for row in rows:
-            strike = checked_contract(row, symbol, target, chain, right='call' if calls_only else None)
+            strike = checked_contract(row, symbol, target, chain, right=side)
             if row['id'] in identities:
                 raise ValueError('STRIKE_LISTING_INVALID')
             identities.add(row['id'])
@@ -125,6 +129,11 @@ def listed_rows(symbol, target, chain, capture, *, calls_only, review_page=None)
         hashes.append(digest(artifact))
         cursor = pages[0].get('next')
         if not cursor:
+            if not calls_only and side == 'call':
+                # A new filter starts a new cursor sequence. IDs stay shared.
+                side, cursor = 'put', None
+                cursors.clear()
+                continue
             if not records:
                 raise ValueError('STRIKE_LISTING_EMPTY')
             return records, hashes

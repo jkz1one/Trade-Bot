@@ -6,6 +6,58 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 31 • maintenance timing and empty SPY page
+
+The [host review](PAPER_REVIEW_HOST_20261231.json) used 6130654 and
+made zero provider calls. The journal shows the b8b6a82 controller
+blocked at 06:53:41 UTC during the 06:52:52–06:54:04 upgrade. No claim
+existed. The actual stop preceded the previously recorded 02:22 ET
+estimate. The journal cannot explain that difference or recover the
+D-Bus value rejected by the older generic timer check.
+
+The later next deadline was 06:46:31 UTC January 1. At the December 31
+16:10 ET review boundary that would leave 34,591 seconds. The 33,780
+second follow check alone would pass. After a simulated 5,024 second
+candidate, follow would defer another 31,367 seconds with PAPER paused.
+Use the same timer helper before any claim with a 44,670 second minimum
+for this controller. That covers candidate, follow, 90 seconds of
+observation grace and release. Keep the separate January 4 preparation
+reserve, including a further follow deferral if the timer shifts.
+
+[Ubuntu](https://ubuntu.com/server/docs/how-to/software/automatic-updates/)
+randomizes APT activation. [systemd 255 timers](https://www.freedesktop.org/software/systemd/man/255/systemd.timer.html)
+allow scheduling slack. The [unit and timer properties](https://www.freedesktop.org/software/systemd/man/255/org.freedesktop.systemd1.html)
+expose service state separately from trigger and next deadline. Keep
+the existing 30 minute allowance. At a planned wake only, observe a
+busy service every five seconds for up to 120 seconds on a
+[monotonic clock](https://docs.python.org/3.12/library/time.html#time.monotonic).
+Require inactive, a fresh trigger, safe shutdown state and another full
+window. A failed unit, invalid timer or late observation stops the run.
+Recheck source, account and all admission gates after waiting. There is
+no APT change, pause while waiting, new launch or automatic retry.
+
+The b7e4c04 SPY page matched the saved plan and returned zero rows
+with no next page. The diagnostic groups null and empty lists. The old
+probe rejected this fixture after one read. The reason for the empty
+response remains unknown. A larger page cap cannot recover it. Test
+the existing morning call filter followed by an explicit put filter
+in the shadow comparison only. The [reviewed instrument schema](../tests/fixtures/robinhood_read_schemas.json)
+describes both types and requires verbatim cursors with other arguments
+unchanged. Reuse the [MCP structured output](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#structured-content)
+validator and require each returned row to match its side. Reset cursors
+between sides and share contract IDs and the four-page budget per
+symbol. Stop on either empty side or incomplete pagination. Keep 256
+rows per page, ten total reads, morning identities and original clocks.
+No substitute strikes, trade rule changes or reopened probe window.
+
+Implementer review covered claim order, interrupted waits, stale timers,
+cursor isolation, read accounting and bounded failure reporting.
+86/86 focused local tests passed with no skips across review, controller,
+build, close reporting, probe host and strike comparison. The simulated
+23-second overlap cleared on the next five-second poll. Both six-read
+and ten-read synthetic comparisons completed. The staged image, provider
+behavior and account close still require separate host evidence.
+
 ## December 31 • verify the offline controller before a new reservation
 
 On 70ef829 the staging controller calls `status` from its launch tree.

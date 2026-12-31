@@ -18,6 +18,7 @@ CLOSED_SESSION = '2026-12-31'
 DAILY_HELPER = '247bdcf5037f7ac2224dacfede45647091c433bf'
 DAILY_RELEASE = '8c2890c9cf369b08de0655115f5cb25b10ba1ffd'
 PREPARE = datetime(2027, 1, 4, 14, tzinfo=UTC)
+UPGRADE_DRAIN_SECONDS = 120
 
 
 def require(ok, reason):
@@ -65,7 +66,12 @@ def idle_window(status, now, image, reserve_seconds):
     return day
 
 
-def preflight(f):
+def chain_seconds(f):
+    # The candidate precedes the follow service and the release check follows it.
+    return f.candidate.CONTROLLER_TIMEOUT_SECONDS + f.TIMEOUT + 90 + f.gate.CONTROLLER_SECONDS
+
+
+def preflight(f, *, wait_seconds=0):
     c, host = f.candidate, f.host
     base = host.EVIDENCE
     require(os.geteuid() == 0 and base.is_mount() and base.samefile(build['VOLUME'])
@@ -89,9 +95,8 @@ def preflight(f):
         require(not host.command(['docker','ps','--filter','label='+label,'--format','{{.ID}}']), 'ACTIVE_WORKER')
     audit = runpy.run_path(str(ROOT/'scripts/paper-contract-check.py'))
     daily = ['python3','-IB',str(DAILY/'scripts/paper-daily.py')]
-    # Include a possible deferred follow, its full ceiling and the release check.
-    reserve = (c.CONTROLLER_TIMEOUT_SECONDS + 2*f.TIMEOUT + f.UPGRADE_SETTLE_SECONDS
-               + f.gate.CONTROLLER_SECONDS + 90 + 3600)
+    # Keep the original allowance for a later shift of the follow timer.
+    reserve = wait_seconds + chain_seconds(f) + f.TIMEOUT + f.UPGRADE_SETTLE_SECONDS + 3600
     day = idle_window(json.loads(host.command(daily+['status'])), datetime.now(UTC), audit['IMAGE'], reserve)
     saved = audit['saved'](Path('/var/lib/trade-bot-paper-daily'), CLOSED_SESSION)
     binding = f.gate.read(audit['HANDOFF'])['snapshot']['binding_sha256']
@@ -105,24 +110,40 @@ def preflight(f):
     return daily
 
 
+def wait_for_maintenance(f, plan):
+    """Wait once before claiming anything. Never retry a rejected timer reading."""
+    report('WAIT_MAINTENANCE', earliest=plan['earliest_start_ny'], plan=plan)
+    time.sleep(plan['delay_seconds'])
+    deadline = time.monotonic() + UPGRADE_DRAIN_SECONDS
+    while True:
+        require(time.monotonic() < deadline, 'UPGRADE_SERVICE_TIMEOUT')
+        state = f.upgrade_service_state()
+        remaining = deadline - time.monotonic()
+        require(remaining > 0, 'UPGRADE_SERVICE_TIMEOUT')
+        if state == 'inactive':
+            break
+        require(state in ('activating', 'active', 'deactivating'), 'UPGRADE_SERVICE_NOT_IDLE')
+        time.sleep(min(5, remaining))
+    checked = f.upgrade_window(plan=plan, minimum_seconds=chain_seconds(f))
+    report('MAINTENANCE_RECHECKED', observation=checked)
+
+
 def chain(f, *, check_only=False):
     c, gate = f.candidate, f.gate
     helper = c.source_identity(ROOT)
+    horizon = chain_seconds(f)
+    plan = f.upgrade_window(minimum_seconds=horizon)
+    delay = plan['delay_seconds']
+    daily = preflight(f, wait_seconds=delay + UPGRADE_DRAIN_SECONDS if delay else 0)
     if check_only:
-        preflight(f)
-        plan = f.upgrade_window()
         report('PREFLIGHT_ONLY', closed_session=CLOSED_SESSION, upgrade_window=plan,
-               pause_requested=False, qualification_started=False)
+               required_seconds=horizon, pause_requested=False, qualification_started=False)
         return
-    plan = f.upgrade_window()
-    if plan['delay_seconds'] and plan['delay_seconds'] <= c.CONTROLLER_TIMEOUT_SECONDS + f.UPGRADE_SETTLE_SECONDS + 90:
-        report('WAIT_MAINTENANCE', earliest=plan['earliest_start_ny'])
-        time.sleep(plan['delay_seconds'])
-        f.upgrade_window(plan=plan)
-    daily = preflight(f)
-    plan = f.upgrade_window()
-    require(not plan['delay_seconds'] or plan['delay_seconds'] >
-            c.CONTROLLER_TIMEOUT_SECONDS + f.UPGRADE_SETTLE_SECONDS + 30, 'MAINTENANCE_CONFLICT')
+    if delay:
+        wait_for_maintenance(f, plan)
+        require(c.source_identity(ROOT) == helper, 'HELPER_CHANGED_DURING_WAIT')
+        daily = preflight(f)
+    require(f.upgrade_window(minimum_seconds=horizon)['delay_seconds'] == 0, 'MAINTENANCE_CONFLICT')
     (folder/'offline-claim').mkdir(mode=0o700)
     report('PAUSE_REQUESTED')
     paused = json.loads(f.host.command(daily+['pause']))

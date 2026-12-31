@@ -76,31 +76,38 @@ def upgrade_time(property_name):
     return int(value[2:])
 
 
-def upgrade_delay(observed, due):
+def upgrade_delay(observed, due, *, minimum_seconds=TIMEOUT):
     if type(observed) is not int or type(due) is not int or not 0 < observed < due:
         raise ValueError('UPGRADE_TIMER_UNAVAILABLE_INTERVAL')
+    if type(minimum_seconds) is not int or minimum_seconds < TIMEOUT:
+        raise ValueError('UPGRADE_WINDOW_TOO_SHORT')
     seconds = (due - observed + 999_999) // 1_000_000
-    return seconds + UPGRADE_SETTLE_SECONDS if seconds <= TIMEOUT else 0
+    return seconds + UPGRADE_SETTLE_SECONDS if seconds <= minimum_seconds else 0
 
 
-def upgrade_window(*, plan=None):
+def upgrade_service_state():
+    return host.command(['systemctl', 'show', '--property=ActiveState', '--value',
+                         'apt-daily-upgrade.service'])
+
+
+def upgrade_window(*, plan=None, minimum_seconds=TIMEOUT):
     """Plan one activation or recheck it. Never change APT or reschedule a worker."""
     shutdown = host.command(['busctl', '--system', 'get-property', 'org.freedesktop.login1',
                              '/org/freedesktop/login1', 'org.freedesktop.login1.Manager', 'ScheduledShutdown'])
     if shutdown not in ('(st) "" 18446744073709551615', '(st) "" 0'):
         raise ValueError('SHUTDOWN_STATE_UNSAFE')
     due = upgrade_time('NextElapseUSecRealtime')
-    if host.command(['systemctl', 'show', '--property=ActiveState', '--value',
-                     'apt-daily-upgrade.service']) != 'inactive':
+    if upgrade_service_state() != 'inactive':
         raise ValueError('UPGRADE_SERVICE_NOT_IDLE')
     now = time.time_ns() // 1000
     # Require space for the existing controller ceiling. The extra half hour
     # only selects a wakeup time. It cannot substitute for a fresh observation.
-    delay = upgrade_delay(now, due)
+    delay = upgrade_delay(now, due, minimum_seconds=minimum_seconds)
     result = {'observed_usec': now, 'next_upgrade_usec': due, 'delay_seconds': delay,
               'earliest_start_ny': datetime.fromtimestamp(now / 1_000_000 + delay, NY).isoformat()}
     if plan is not None:
-        if (plan['delay_seconds'] != upgrade_delay(plan.get('observed_usec'), plan.get('next_upgrade_usec'))
+        if (plan['delay_seconds'] != upgrade_delay(plan.get('observed_usec'), plan.get('next_upgrade_usec'),
+                                                   minimum_seconds=minimum_seconds)
                 or now < plan['observed_usec'] + plan['delay_seconds'] * 1_000_000):
             raise ValueError('UPGRADE_PLAN_MISMATCH')
         if delay:

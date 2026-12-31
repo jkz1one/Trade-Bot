@@ -2,13 +2,12 @@
 
 ## December 31 • retained evidence review
 
-The overnight service stopped at UPGRADE_TIMER_UNAVAILABLE before
-requesting a pause. The strike probe stopped on spy-paired-strikes-1.
-Keep both sets of evidence and the running PAPER session intact.
-Use the existing PAPER_REVIEW line if available. Otherwise run
-paper-1231-review.py once to inspect aggregate checks and timer history.
-An unavailable field leaves that cause open. Do not repeat either
-launch. Review the terminal account after close before any maintenance.
+The [read-only review](PAPER_REVIEW_HOST_20261231.json) is complete.
+The controller blocked during the upgrade, 23 seconds before it finished.
+No claim was made. The first SPY page had zero rows and no next page.
+Keep both sets of evidence. Do not repeat the review or either launch.
+The maintenance and strike changes have only been tested locally.
+The next step is the December 31 close check below.
 
 ## December 31 • scheduled PAPER session
 
@@ -43,7 +42,8 @@ and fresh market-hours provider evidence before installation.
 Only after reviewing that close, a clean detached helper can run
 `scripts/paper-clock-offline.py --check-only`. It verifies the staged
 image, stopped account, storage, next preparation and maintenance window.
-PREFLIGHT_ONLY cannot pause, reserve, start a worker or qualify the image.
+PREFLIGHT_ONLY reports the full required window and any planned delay.
+It cannot wait for maintenance, pause, reserve, start a worker or qualify the image.
 Retain any BLOCKED reason and stop. Do not run --pause-and-qualify as
 part of this review. Preserve the existing approval and installed checkout.
 

@@ -174,6 +174,7 @@ class Offline(unittest.TestCase):
         self.addCleanup(env.stop)
         self.output = io.StringIO()
         f = self.f = runpy.run_path(str(scripts/'paper-release-gate.py'))['module']('paper-follow')
+        self.real_window = f.upgrade_window
         f.upgrade_window = Mock(return_value={'delay_seconds':0})
         f.host.command = Mock(return_value=json.dumps(dict(status='PAUSED',reasons=['MANUAL_PAUSE'],live_enabled=False)))
         f.host.idle = Mock()
@@ -210,6 +211,8 @@ class Offline(unittest.TestCase):
         with patch('time.sleep') as sleep, contextlib.redirect_stdout(self.output):
             chain(self.f, check_only=True)
         self.assertIn('PREFLIGHT_ONLY', self.output.getvalue())
+        self.assertEqual(json.loads(self.output.getvalue().split(' ',1)[1])['required_seconds'], 44670)
+        chain.__globals__['preflight'].assert_called_once_with(self.f, wait_seconds=3120)
         sleep.assert_not_called()
         self.assertFalse((self.root/'offline-claim').exists())
         self.f.host.command.assert_not_called()
@@ -233,10 +236,119 @@ class Offline(unittest.TestCase):
     def test_wait_before_pause(self):
         self.f.upgrade_window.side_effect = [dict(delay_seconds=60,earliest_start_ny='later'),
                                             ValueError('UPGRADE_NOT_IDLE')]
+        self.f.upgrade_service_state = Mock(return_value='inactive')
         with patch('time.sleep') as sleep, self.assertRaisesRegex(ValueError,'UPGRADE_NOT_IDLE'):
             self.execute()
         sleep.assert_called_once_with(60)
         self.f.host.command.assert_not_called()
+
+    def test_maintenance_covers_candidate_follow_and_release(self):
+        f = self.f
+        horizon = offline['chain_seconds'](f)
+        # Dec 31 16:10 ET to the observed Jan 1 06:46:31 UTC timer deadline.
+        observed = int(now.timestamp())*10**6
+        due = observed + 34591*10**6
+        self.assertEqual(f.upgrade_delay(observed,due), 0)
+        self.assertEqual(f.upgrade_delay(observed,due,minimum_seconds=horizon), 36391)
+        boundary = observed + horizon*10**6
+        self.assertEqual(f.upgrade_delay(observed,boundary,minimum_seconds=horizon), horizon+1800)
+        self.assertEqual(f.upgrade_delay(observed,boundary+1,minimum_seconds=horizon), 0)
+        for short in (False, f.TIMEOUT-1):
+            with self.assertRaisesRegex(ValueError,'WINDOW_TOO_SHORT'):
+                f.upgrade_delay(observed,due,minimum_seconds=short)
+
+    def test_busy_at_wake_then_fresh_trigger_required(self):
+        f = self.f
+        f.upgrade_window = self.real_window
+        trigger = int(now.timestamp()) + 34591
+        elapsed = 0
+        def sleep(seconds):
+            nonlocal elapsed
+            elapsed += seconds
+        def command(args):
+            if args[-1] == 'ScheduledShutdown':
+                return '(st) "" 0'
+            if args[-1] == 'apt-daily-upgrade.service':
+                # Same 23 seconds remaining at wake as the retained journal.
+                return 'activating' if 36391 <= elapsed < 36414 else 'inactive'
+            if args[-1] == 'NextElapseUSecRealtime':
+                if 36391 <= elapsed < 36414:
+                    return 't 0'
+                return 't '+str((trigger + (86400 if elapsed else 0))*10**6)
+            if args[-1] == 'LastTriggerUSec':
+                return 't '+str(trigger*10**6)
+            self.assertEqual(args,['daily','pause'])
+            self.assertEqual(elapsed,36416)
+            return json.dumps(dict(status='PAUSED',reasons=['MANUAL_PAUSE'],live_enabled=False))
+        f.host.command.side_effect = command
+        with patch('time.sleep',sleep), patch('time.monotonic',lambda:elapsed), \
+                patch('time.time_ns',lambda:(int(now.timestamp())+elapsed)*10**9):
+            self.execute()
+        self.assertIn('MAINTENANCE_RECHECKED', self.output.getvalue())
+        self.assertEqual(chain.__globals__['preflight'].call_count,2)
+        f.candidate.start.assert_called_once()
+
+    def test_invalid_post_upgrade_evidence_stops_before_pause(self):
+        f = self.f
+        f.upgrade_window = self.real_window
+        observed = int(now.timestamp())
+        for field, bad, reason in [('ScheduledShutdown', '(st) "reboot" 1', 'SHUTDOWN_STATE_UNSAFE'),
+                                   ('NextElapseUSecRealtime', 't 0', 'UNAVAILABLE_NEXT'),
+                                   ('LastTriggerUSec', f't {observed*10**6}', 'TRIGGER_UNCONFIRMED'),
+                                   ('NextElapseUSecRealtime', f't {(observed+2000)*10**6}', 'OVERLAPS')]:
+            elapsed = 0
+            def sleep(seconds):
+                nonlocal elapsed
+                elapsed += seconds
+            def command(args):
+                if elapsed and args[-1] == field:
+                    return bad
+                return {'ScheduledShutdown':'(st) "" 0', 'apt-daily-upgrade.service':'inactive',
+                        'NextElapseUSecRealtime':f't {(observed+(86400 if elapsed else 1))*10**6}',
+                        'LastTriggerUSec':f't {(observed+1)*10**6}'}[args[-1]]
+            f.host.command.side_effect = command
+            with self.subTest(field=field,bad=bad), patch('time.sleep',sleep), \
+                    patch('time.time_ns',lambda:(observed+elapsed)*10**9), self.assertRaisesRegex(ValueError,reason):
+                self.execute()
+            self.assertEqual(elapsed, 1801)
+            self.assertFalse((self.root/'offline-claim').exists())
+        f.candidate.start.assert_not_called()
+
+    def test_changed_source_or_new_hold_during_wait(self):
+        f = self.f
+        f.upgrade_window.side_effect = [dict(delay_seconds=10,earliest_start_ny='later'), {},
+                                       dict(delay_seconds=10,earliest_start_ny='later'), {}]
+        f.upgrade_service_state = Mock(return_value='inactive')
+        f.candidate.source_identity.side_effect = ['helper','different','helper','helper']
+        chain.__globals__['preflight'].side_effect = [['daily'],['daily'], ValueError('OUTSTANDING_SESSION')]
+        for reason in ('HELPER_CHANGED_DURING_WAIT', 'OUTSTANDING_SESSION'):
+            with patch('time.sleep'), self.assertRaisesRegex(ValueError,reason):
+                self.execute()
+        f.host.command.assert_not_called()
+        self.assertFalse((self.root/'offline-claim').exists())
+
+    def test_wait_is_bounded_and_failed_units_never_advance(self):
+        f = self.f
+        f.upgrade_window.return_value = dict(delay_seconds=10,earliest_start_ny='later')
+        for state,reason in [('activating','TIMEOUT'),('failed','NOT_IDLE'),('unknown','NOT_IDLE')]:
+            f.upgrade_service_state = Mock(return_value=state)
+            elapsed = 0
+            def sleep(seconds):
+                nonlocal elapsed
+                elapsed += seconds
+            with self.subTest(state=state), patch('time.sleep',sleep), patch('time.monotonic',lambda:elapsed), \
+                    self.assertRaisesRegex(ValueError,reason):
+                self.execute()
+            self.assertEqual(elapsed,130 if state=='activating' else 10)
+        f.host.command.assert_not_called()
+        self.assertFalse((self.root/'offline-claim').exists())
+
+    def test_changed_window_before_claim(self):
+        self.f.upgrade_window.side_effect = [dict(delay_seconds=0),dict(delay_seconds=30000)]
+        with self.assertRaisesRegex(ValueError,'MAINTENANCE_CONFLICT'):
+            self.execute()
+        self.f.host.command.assert_not_called()
+        self.assertFalse((self.root/'offline-claim').exists())
 
     def test_candidate_failure_blocks_follow(self):
         self.f.await_candidate.side_effect = ValueError('FAILED')

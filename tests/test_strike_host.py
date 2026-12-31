@@ -44,6 +44,10 @@ class Host(unittest.TestCase):
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
             (root/'spy-paired-strikes-2-plan.json').touch()
+            for reason in ('STRIKE_LISTING_EMPTY_CALL', 'STRIKE_LISTING_EMPTY_PUT'):
+                raw = '{"reason":"' + reason + '","line":42}'
+                self.assertEqual(probe['failure'](raw, root),
+                                 dict(step='spy-paired-strikes-2', reason=reason, line=42))
             (root/'history-plan.json').touch()
             for raw in ('sensitive data', '{"reason":"private", "line":"secret"}', '{"reason":[]}'):
                 self.assertEqual(probe['failure'](raw, root), dict(step='history', reason='UNCLASSIFIED'))

@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.371. December 31, 2026, New York. Acceptance still requires a
+Version 1.372. December 31, 2026, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -199,11 +199,13 @@ December 30 with fresh feed and heartbeat. [December 30 closed](PAPER_CLOSE_HOST
 flat with 55 of 72 decisions, eight skipped and nine absent. All 73
 clock failures cleared in the ordered replay on frozen inputs. The
 [6af426b image](PAPER_CLOCK_BUILD_HOST_20261231.json) is staged only.
-The December 31 maintenance check blocked before pause and the separate
-SPY listing probe failed before quote comparison. At 11:07 ET the
-original worker had 14 completed cycles, six skips and no fills.
-The [controller repair](DELIVERY_PLAN.md#december-31--verify-the-offline-controller-before-a-new-reservation)
-is fixture verified only. Keep the installed runtime and fixed catalog.
+The [December 31 review](PAPER_REVIEW_HOST_20261231.json) places the
+offline stop 23 seconds before the upgrade finished. No claim or pause
+occurred. The separate SPY probe stopped on an empty first page with
+no continuation. Its cause remains open. At 11:07 ET the original
+worker had 14 completed cycles, six skips and no fills. The retained
+reader, [maintenance checks and explicit call and put queries](DELIVERY_PLAN.md#december-31--maintenance-timing-and-empty-spy-page)
+passed local tests only. Keep the installed runtime and fixed catalog.
 December 31 close, offline qualification and connected acceptance remain
 open. LIVE remains disabled.
 
