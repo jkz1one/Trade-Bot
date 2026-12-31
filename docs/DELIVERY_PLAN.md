@@ -6,6 +6,32 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • isolated image build after ordered replay
+
+6af426b returned CLOCK_SEQUENCE_CLEAR on the host. The candidate clock
+check accepted all 2064 delivered and 73 previously failed observations
+in order. This establishes neither restored decisions nor deployment.
+The host reported 6.8 GiB free on root and 39 GiB on evidence storage.
+
+Stage that immutable commit with paper-artifact.build during the waiting
+interval. The [Docker build image ID file](https://docs.docker.com/reference/cli/docker/buildx/build/#write-the-image-id-to-a-file---iidfile)
+identifies the new image without moving any service tag. Recheck release,
+labels and runtime identity before isolated collector and clock tests.
+Retain worktree, image ID, source tar, receipt and logs. Allow 4 GiB
+estimated root growth above 2 GiB reserve. This is a forecast, not a
+reservation. One build with a 1200 second limit, one credential-free
+test container with a 120 second limit. Stop on any failed guard or test.
+Implementer review and three simulated build tests covered isolation,
+failure handling, schedule window and disk bounds. Host verification pending.
+
+The existing candidate controller requires pause or review hold, and
+pause invalidates the resumable approval. Do not enter it during the
+scheduled morning run. This build is separate from all release gates.
+Keep history, entry, reporting, duration, production, migration and
+current-session provider proofs on the exact image before installation.
+The provider receipt must be within 300 seconds during its open session.
+The 09:50 strike observation uses the previous artifact and cannot count.
+
 ## December 30 • validate the changed sequence before building
 
 Operator receipt 006d09d on the pinned runtime classified all 73 original

@@ -19,10 +19,12 @@ offline only. Do not issue provider requests alongside the active feed.
 [December 30](PAPER_CLOSE_HOST_20261230.json) ended flat with 55/72
 decisions, eight skipped and nine absent. Do not count it as uninterrupted.
 The first replay accounted for all 73 clock failures and b7e4c04
-passed the image rehearsal. The comparison cleared all 73 original clock conflicts individually.
-Use --sequence-clock once during the stopped interval before an image
-build. Check both filesystems and retain the sequence result. Preserve the original reader and timer.
-No runtime installation. Retain the PAPER_CLOCK comparison.
+passed the image rehearsal. The ordered comparison cleared 2137 of 2137 attempts on 6af426b.
+Use paper-clock-build.py once before 08:00 ET on December 31. It requires
+WAITING_NEXT_SESSION and the verified evidence mount. Retain PAPER_BUILD
+from the paper-clock-build-1231 service journal. Inspect retained evidence
+before retrying a failed or interrupted build. IMAGE_BUILT_TESTED only
+stages the image. No install, rollout or schedule change is implied.
 
 To pause the schedule, use the installed controller from the project checkout.
 Run `python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py pause`. A new pause invalidates approval.
