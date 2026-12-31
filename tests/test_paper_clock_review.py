@@ -68,3 +68,33 @@ class Clock(unittest.TestCase):
                        dict(bid_size=99), dict(greeks=None), dict(complete=False),
                        dict(source_at=old.source_at-timedelta(seconds=1))):
             self.assertTrue(source_conflict(old, new.model_copy(update=values)))
+
+
+class Sequence(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+        from app.mixed.quote_clock import source_conflict
+        self.check = source_conflict
+        self.ordered = runpy.run_path(str(Path(__file__).resolve().parents[1]/'scripts/paper-clock-review.py'))['ordered']
+        self.q = lambda t, price: SimpleNamespace(source_at=t, model_dump=lambda exclude: {'bid':price})
+
+    def test_blocked_packet_never_advances_peers(self):
+        rows = [(1,'DELIVERED',{'A':self.q(1,1), 'B':self.q(1,1)}),
+                (2,'FAILED',{'A':self.q(1,2), 'B':self.q(3,1)}),
+                (3,'DELIVERED',{'B':self.q(2,1)})]
+        self.assertEqual(self.ordered(rows,self.check)['counts'],
+                         {'delivered_accepted':2,'previously_failed_blocked':1})
+        # A candidate clearing A also advances B. The formerly valid B then regresses.
+        permissive = lambda old,new: new.source_at < old.source_at
+        result = self.ordered(rows,permissive)
+        self.assertEqual(result['status'],'CLOCK_SEQUENCE_REVIEW')
+        self.assertEqual(result['counts']['delivered_blocked'],1)
+
+    def test_missing_subject_preserved_and_baseline_must_match(self):
+        rows = [(9,'DELIVERED',{'A':self.q(1,1)}), (10,'DELIVERED',{}),
+                (11,'FAILED',{'A':self.q(1,2)})]
+        self.assertEqual(self.ordered(rows,lambda old,new: False)['status'],'CLOCK_SEQUENCE_CLEAR')
+        with self.assertRaisesRegex(ValueError,'SEQUENCE_GAP'):
+            self.ordered(rows[::2],self.check)
+        with self.assertRaisesRegex(ValueError,'ORIGINAL_DECISION_MISMATCH'):
+            self.ordered(rows[:2]+[(11,'DELIVERED',rows[-1][2])],self.check)

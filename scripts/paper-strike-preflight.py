@@ -216,14 +216,16 @@ def connect(payload, revision):
         return result
 
 
-def clock_review(revision, *, candidate=False):
+def clock_review(revision, *, candidate=False, sequential=False):
     if not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('REVISION')
     script = subprocess.check_output(['git','show',revision+':scripts/paper-clock-review.py'], timeout=5)
-    if candidate:
+    if candidate or sequential:
         # Both files come from the same pinned tree. Only the isolated reader runs them.
         helper = subprocess.check_output(['git','show',revision+':app/mixed/quote_clock.py'], timeout=5)
         script = helper + b'\n' + script
+    if sequential:
+        script = b'SEQUENTIAL = True\n' + script
     source = Path('/var/lib/trade-bot-connected/collector')
     if source.resolve(strict=True) != source or (source/'collector.db').is_symlink():
         raise ValueError('COLLECTOR_PATH')
@@ -233,14 +235,17 @@ def clock_review(revision, *, candidate=False):
         '--cpus=1','--memory=1g','--memory-swap=1g','--ulimit','core=0',
         '--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--env','TRADER_LIVE_ENABLED=false',
         '--env','OPENBLAS_NUM_THREADS=1','--mount',f'type=bind,src={source},dst=/collector,readonly',
-        '--entrypoint','timeout',IMAGE,'-k','3s','75s','python','-IB','-'],
-        input=script, capture_output=True, timeout=90, check=True)
+        '--entrypoint','timeout',IMAGE,'-k','3s','180s' if sequential else '75s','python','-IB','-'],
+        input=script, capture_output=True, timeout=195 if sequential else 90, check=True)
     if not result.stdout.startswith(b'PAPER_CLOCK ') or len(result.stdout)>16384:
         raise ValueError('CLOCK_RECEIPT')
     return json.loads(result.stdout.split(b' ',1)[1])
 
 
 if __name__ == '__main__':
+    if sys.argv[2:] == ['--sequence-clock']:
+        print('PAPER_CLOCK', json.dumps(clock_review(sys.argv[1], sequential=True)), flush=True)
+        raise SystemExit(0)
     if sys.argv[2:] == ['--compare-clock']:
         print('PAPER_CLOCK', json.dumps(clock_review(sys.argv[1], candidate=True)), flush=True)
         raise SystemExit(0)

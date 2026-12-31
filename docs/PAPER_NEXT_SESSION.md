@@ -19,8 +19,9 @@ offline only. Do not issue provider requests alongside the active feed.
 [December 30](PAPER_CLOSE_HOST_20261230.json) ended flat with 55/72
 decisions, eight skipped and nine absent. Do not count it as uninterrupted.
 The first replay accounted for all 73 clock failures and b7e4c04
-passed the image rehearsal. Use --compare-clock on the candidate revision
-once during the stopped interval. Preserve the original reader and timer.
+passed the image rehearsal. The comparison cleared all 73 original clock conflicts individually.
+Use --sequence-clock once during the stopped interval before an image
+build. Check both filesystems and retain the sequence result. Preserve the original reader and timer.
 No runtime installation. Retain the PAPER_CLOCK comparison.
 
 To pause the schedule, use the installed controller from the project checkout.
@@ -39,7 +40,7 @@ explicit retirement approval. No reboot test or snapshot is established.
 
 ## December 31 • conditional read-only coverage
 
-Use the rehearsed b7e4c04 revision for --observe-1231 once. A separate
+Use the rehearsed b7e4c04 revision for --observe-1231 once. The confirmed separate
 [transient calendar timer](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html)
 can dispatch at 14:50:22 UTC (09:50:22 ET) away from the minute tick.
 A reboot can lose the transient timer. Retain the service journal. It requires READY before launch and may

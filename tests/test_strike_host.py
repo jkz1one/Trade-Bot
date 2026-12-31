@@ -86,8 +86,9 @@ class Host(unittest.TestCase):
             self.assertEqual(rev, 'a'*40)
             return (base/path).read_bytes()
         with patch.object(Path, 'resolve', lambda path, strict: path), patch('subprocess.check_output', side_effect=show), patch('subprocess.run', return_value=SimpleNamespace(stdout=b'PAPER_CLOCK {"failed":73}')) as run:
-            probe['clock_review']('a'*40, candidate=True)
+            probe['clock_review']('a'*40, sequential=True)
         source = run.call_args.kwargs['input']
         compile(source, 'candidate', 'exec')
+        self.assertTrue(source.startswith(b'SEQUENTIAL = True'))
         self.assertIn(b'def source_conflict(', source)
         self.assertIn('--network=none', run.call_args.args[0])

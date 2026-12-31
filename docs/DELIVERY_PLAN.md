@@ -6,6 +6,27 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • validate the changed sequence before building
+
+Operator receipt 006d09d on the pinned runtime classified all 73 original
+rejections as cleared at the clock check alone (zero unclassified).
+The first comparison used the previous installed delivery for each read.
+A newly accepted packet can advance another instrument and make its next
+timestamp a regression. This risk requires an ordered comparison.
+
+Use [SQLite ORDER BY](https://sqlite.org/lang_select.html#orderby)
+on the sequence key, verify delivered packet fingerprints, and reconstruct
+failed observations through the existing replay. Seed each instrument on
+first observation within the session. Maintain two histories and advance
+all present subjects together only if that packet passes its respective
+clock check. Keep absent subjects. Stop on gaps, changed original
+outcomes, candidate conflicts or incomplete counts. Require 2064 retained
+deliveries and 73 previously failed attempts clear. This checks frozen
+inputs only. It cannot establish recovered slots, trade outcomes or
+new image qualification. One offline run, 180 seconds, one CPU and
+1 GiB, no auth or owner mount. Implementer tests include a synthetic
+case where clearing one failure causes a later rejection.
+
 ## December 30 • distinguish book identity from revised analytics
 
 Operator replay b7e4c04 on image 592e1c4 attributed all 73 failures from
