@@ -16,26 +16,14 @@ decisions completed and zero trades. The six opening slots were warm-up.
 Keep the timer and original catalog unchanged. The rotating comparison is
 offline only. Do not issue provider requests alongside the active feed.
 
-The [11:11 ET dashboard](PAPER_COVERAGE_HOST_20261230.json) confirmed the
-December 30 worker. Leave it running. After 16:10 ET use the pinned
-paper-contract-check.py with --after-close --session 2026-12-30 --verify-account
-under a 60-second timeout. Require STOPPED_VIEW_FLAT and review the
-saved session outcome separately before proceeding. The default is December 29. Check current controller
-status with paper-daily-resume.py without arguments. The dashboard timestamp
-is current when fresh, while top-level dates refer to the original handoff.
-Return both output lines. Include one offline paper-strike-preflight.py
-run from the same verified Git revision after close. It checks synthetic
-fixtures against the pinned runtime with networking disabled. Retain the
-PAPER_STRIKE receipt or error. Leave --observe-1231 off during the close review. If the report is
-missing or the session is held,
-preserve the result and investigate before any new launch.
-
-Review issues, decision reasons, coverage by symbol and side, actual
-worker exit, model costs, fills and disk space. Check final balances,
-positions and outstanding orders against the stopped accounting records
-before accepting the session. Preserve unresolved failures including
-the earlier CalledProcessError. A matching slot count alone does not
-establish accounting or actual connected trading.
+[December 30](PAPER_CLOSE_HOST_20261230.json) ended flat with 55/72
+decisions, eight skipped and nine absent. Do not count it as uninterrupted.
+During the stopped interval, use paper-strike-preflight.py with the pinned
+revision and --review-1230 once. Keep both PAPER_CLOCK and PAPER_STRIKE.
+This runs the retained clock attribution and the offline image check
+independently. Do not enable the connected probe pending review.
+The dashboard timestamp reflects the latest observation, while top-level
+dates refer to the original handoff.
 
 To pause the schedule, use the installed controller from the project checkout.
 Run `python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py pause`. A new pause invalidates approval.

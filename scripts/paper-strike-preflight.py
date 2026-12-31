@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
+import hashlib
 
 IMAGE = 'sha256:592e1c417cbbc6b2c6eae6bdc5e3d37a526523504ebb19e919555b8bdb1580a2'
 FILES = ('app/mixed/strike_probe.py', 'app/mixed/session_capture.py', 'app/mixed/strike_shadow.py',
@@ -18,8 +18,8 @@ import sys, unittest
 from datetime import timedelta
 from types import SimpleNamespace
 import app.mixed
-app.mixed.__path__ = ['/probe/app/mixed', *app.mixed.__path__]
-sys.path.insert(0, '/probe/tests')
+app.mixed.__path__ = ['/tmp/probe/app/mixed', *app.mixed.__path__]
+sys.path.insert(0, '/tmp/probe/tests')
 import test_strike_shadow as cases
 from app.mixed import session_capture, strike_shadow, strike_probe
 from app.options import read_cli, schema_artifact
@@ -27,7 +27,7 @@ from app.options.engine import fingerprint
 from app.mixed.simulation_catalog import instruments
 from app.robinhood.schedule import XNYSCalendar
 for mod in (session_capture, strike_shadow, strike_probe):
-    if not mod.__file__.startswith('/probe/'):
+    if not mod.__file__.startswith('/tmp/probe/'):
         raise RuntimeError('SOURCE_BINDING')
 suite = unittest.defaultTestLoader.loadTestsFromModule(cases)
 result = unittest.TextTestRunner().run(suite)
@@ -57,24 +57,42 @@ print('SHADOW_OK', result.testsRun)
 """
 
 
+def bootstrap(payload):
+    """Use the same verified in-container source tree in both modes."""
+    expected = hashlib.sha256(payload.encode()).hexdigest()
+    return f"""
+import hashlib, json, sys
+from pathlib import Path
+raw = sys.stdin.buffer.read(4*1024*1024+1)
+if len(raw) > 4*1024*1024 or hashlib.sha256(raw).hexdigest() != {expected!r}:
+    raise RuntimeError('SOURCE_TRANSPORT')
+files = json.loads(raw)
+if tuple(files) != {FILES!r}:
+    raise RuntimeError('SOURCE_NAMES')
+root = Path('/tmp/probe')
+root.mkdir(mode=0o700)
+for name, source in files.items():
+    dest = root / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(source.encode())
+"""
+
+
 def preflight(revision, observe=False):
     if not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('REVISION')
-    with tempfile.TemporaryDirectory(dir='/tmp') as root:
-        for name in FILES:
-            dest = Path(root, name)
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(subprocess.check_output(['git', 'show', revision + ':' + name], timeout=5))
-        if observe:
-            return connect(root, revision)
-        output = subprocess.check_output([
-            'docker', 'run', '--rm', '--pull=never', '--network=none', '--read-only',
-            '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=64',
-            '--memory=1g', '--memory-swap=1g', '--cpus=1', '--ulimit', 'core=0',
-            '--tmpfs', '/data:rw,noexec,nosuid,size=1m', '--tmpfs', '/tmp:rw,noexec,nosuid,size=16m',
-            '--mount', f'type=bind,src={root},dst=/probe,readonly',
-            '--env', 'OPENBLAS_NUM_THREADS=1', '--entrypoint', 'timeout', IMAGE,
-            '45s', 'python', '-B', '-c', CHECK], text=True, timeout=60)
+    files = {name: subprocess.check_output(['git', 'show', revision + ':' + name],
+                                           timeout=5).decode() for name in FILES}
+    payload = json.dumps(files, ensure_ascii=True)
+    if observe:
+        return connect(payload, revision)
+    output = subprocess.check_output([
+        'docker', 'run', '-i', '--rm', '--pull=never', '--network=none', '--read-only',
+        '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=64',
+        '--memory=1g', '--memory-swap=1g', '--cpus=1', '--ulimit', 'core=0',
+        '--tmpfs', '/data:rw,noexec,nosuid,size=1m', '--tmpfs', '/tmp:rw,noexec,nosuid,size=16m',
+        '--env', 'OPENBLAS_NUM_THREADS=1', '--entrypoint', 'timeout', IMAGE,
+        '45s', 'python', '-B', '-c', bootstrap(payload) + CHECK], input=payload, text=True, timeout=60)
     match = re.fullmatch(r'SHADOW_OK ([1-9][0-9]*)\n', output)
     if not match:
         raise ValueError('RECEIPT')
@@ -110,11 +128,11 @@ def failure(stdout, out):
 
 ENTRY = """
 import sys, app.mixed
-app.mixed.__path__ = ['/probe/app/mixed', *app.mixed.__path__]
+app.mixed.__path__ = ['/tmp/probe/app/mixed', *app.mixed.__path__]
 from app.mixed import strike_probe, strike_shadow, session_capture
 try:
     for mod in (strike_probe, strike_shadow, session_capture):
-        if not mod.__file__.startswith('/probe/'):
+        if not mod.__file__.startswith('/tmp/probe/'):
             raise RuntimeError('SOURCE_BINDING')
     strike_probe.run(sys.argv[1])
 except Exception as error:
@@ -150,7 +168,7 @@ def ready(status, now):
     return day
 
 
-def connect(root, revision):
+def connect(payload, revision):
     if not 0 <= (datetime.now(timezone.utc)-datetime(2026,12,31,14,50,tzinfo=timezone.utc)).total_seconds() < 60:
         raise ValueError("WINDOW")
     daily = runpy.run_path('/opt/trade-bot-dashboard/scripts/paper-daily.py')
@@ -181,12 +199,12 @@ def connect(root, revision):
         out.mkdir(mode=0o700)
         daily['save'](out/'reservation.json', dict(revision=revision, image=IMAGE, receipt=receipt))
         command = ['docker', 'run', '--rm', '--pull=never', '--network=bridge', *host.isolation(),
-                   *host.mount(root, '/probe'), *host.mount(morning, '/morning'),
+                   '-i', *host.mount(morning, '/morning'),
                    *host.mount(policy, '/policy.json'), *host.mount(runtime, '/runtime.json'),
                    *host.mount(host.AUTH, '/auth', False), *host.mount(host.AUTH/'discovery.json','/auth/discovery.json'),
                    *host.mount(out, '/out', False), '--entrypoint', 'timeout', IMAGE,
-                   '-k','5s','165s','python','-IB','-c',ENTRY,receipt['policy_sha256'],' '.join(sorted(REASONS))]
-        proc = subprocess.run(command, timeout=190, capture_output=True, text=True)
+                   '-k','5s','165s','python','-IB','-c',bootstrap(payload)+ENTRY,receipt['policy_sha256'],' '.join(sorted(REASONS))]
+        proc = subprocess.run(command, input=payload, timeout=190, capture_output=True, text=True)
         result = dict(status='BLOCKED', exit_code=proc.returncode, live_enabled=False)
         if proc.returncode == 0:
             record = daily['read'](out/'summary.json')
@@ -198,14 +216,38 @@ def connect(root, revision):
         return result
 
 
+def clock_review(revision):
+    if not re.fullmatch('[0-9a-f]{40}', revision):
+        raise ValueError('REVISION')
+    script = subprocess.check_output(['git','show',revision+':scripts/paper-clock-review.py'], timeout=5)
+    source = Path('/var/lib/trade-bot-connected/collector')
+    if source.resolve(strict=True) != source or (source/'collector.db').is_symlink():
+        raise ValueError('COLLECTOR_PATH')
+    result = subprocess.run([
+        'docker','run','-i','--rm','--pull=never','--network=none','--read-only',
+        '--user','0:0','--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit=64',
+        '--cpus=1','--memory=1g','--memory-swap=1g','--ulimit','core=0',
+        '--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--env','TRADER_LIVE_ENABLED=false',
+        '--env','OPENBLAS_NUM_THREADS=1','--mount',f'type=bind,src={source},dst=/collector,readonly',
+        '--entrypoint','timeout',IMAGE,'-k','3s','75s','python','-IB','-'],
+        input=script, capture_output=True, timeout=90, check=True)
+    if not result.stdout.startswith(b'PAPER_CLOCK ') or len(result.stdout)>16384:
+        raise ValueError('CLOCK_RECEIPT')
+    return json.loads(result.stdout.split(b' ',1)[1])
+
+
 if __name__ == '__main__':
+    if sys.argv[2:] == ['--review-1230']:
+        try:
+            print('PAPER_CLOCK', json.dumps(clock_review(sys.argv[1])), flush=True)
+        except Exception as error:
+            print('PAPER_CLOCK', json.dumps(dict(status='UNAVAILABLE', error=type(error).__name__)), flush=True)
+        sys.argv.pop()
     if len(sys.argv) != 2 and sys.argv[2:] != ['--observe-1231']:
         raise SystemExit('Expected revision and optional --observe-1231')
     try:
         print('PAPER_STRIKE', json.dumps(preflight(sys.argv[1], len(sys.argv) == 3)))
     except Exception as error:
-        if len(sys.argv) == 2:
-            raise
         reason = str(error) if type(error) is ValueError and str(error) in REASONS else 'HOST_CHECK'
         print('PAPER_STRIKE', json.dumps(dict(status='BLOCKED', error=type(error).__name__,
                                              reason=reason, live_enabled=False)))

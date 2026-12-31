@@ -49,3 +49,30 @@ class Host(unittest.TestCase):
                 self.assertEqual(probe['failure'](raw, root), dict(step='history', reason='UNCLASSIFIED'))
             self.assertEqual(probe['failure']('{"line":55,"reason":"BAR_AGE"}', root),
                              dict(step='history', reason='BAR_AGE', line=55))
+
+    def test_stdin_bundle_in_fresh_interpreter(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+        files = {name:'pass' for name in probe['FILES']}
+        files['tests/test_strike_shadow.py'] = 'value = 123'
+        bundle = json.dumps(files)
+        with tempfile.TemporaryDirectory() as tmp:
+            script = probe['bootstrap'](bundle).replace('/tmp/probe', tmp+'/probe')
+            script += "\nsys.path.insert(0,str(root/'tests'))\nimport test_strike_shadow as t\nprint(t.value)"
+            def check(data):
+                return subprocess.run([sys.executable,'-IB','-c',script], input=data, text=True, capture_output=True)
+            self.assertIn('SOURCE_TRANSPORT', check(bundle[:-1]).stderr)
+            self.assertEqual(check(bundle).stdout, '123\n')
+
+    def test_clock_review_read_only(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        with patch.object(Path, 'resolve', lambda path, strict: path), patch('subprocess.check_output', return_value=b'source'), patch('subprocess.run', return_value=SimpleNamespace(stdout=b'PAPER_CLOCK {"failed":73}')) as run:
+            self.assertEqual(probe['clock_review']('a'*40), {'failed':73})
+        cmd, = run.call_args.args
+        self.assertIn('--network=none', cmd)
+        self.assertIn('--read-only', cmd)
+        self.assertEqual([v for v in cmd if v.startswith('type=bind')],
+                         ['type=bind,src=/var/lib/trade-bot-connected/collector,dst=/collector,readonly'])

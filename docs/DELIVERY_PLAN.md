@@ -6,6 +6,33 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • separate coverage loss from strike eligibility
+
+[Close evidence](PAPER_CLOSE_HOST_20261230.json) on f124fb2 shows a
+normal container exit but 17 scheduled decisions lost. Two flat feed
+recoveries, 73 failures out of 2137 attempts, 13 sampled at
+continuous_feed.py:919. The condition covers regressions and changes at
+equal source time. The original top-level exclusions leave the nested
+Greek receipt time in the equality test. Identical synthetic provider
+rows at two receipts reproduce that difference. No real attribution
+until replay. Keep all admission and clock checks intact.
+
+Reuse the pinned mapper and prior fingerprinted packet for each observed
+subject (up to 16 envelopes). Count attempts separately from subject
+differences. Replay is diagnostic, not a substitute for original capture
+or full normalization. Require original counts and use only a read-only
+collector mount and [SQLite mode=ro](https://sqlite.org/uri.html).
+One isolated reader, 75 seconds. No owner journal, network or credentials.
+
+The first synthetic image rehearsal failed importing test_strike_shadow.
+The host tmp bind's visibility was not established. Use [Docker stdin](https://docs.docker.com/reference/cli/docker/container/run/#keep-stdin-open--i---interactive)
+to deliver the five Git blobs, verify exact payload digest and names,
+then materialize only inside container tmpfs. Use the same transport for
+the conditional probe. Implementer review covered corruption, diagnostic
+redaction and isolation. Six host tests, a native quote difference test
+and 24 shadow tests passed locally including loading the suite through
+the new transport. Container and retained evidence verification pending.
+
 ## December 30 • verify the stopped account before the strike probe
 
 A clean worker exit with zero fills does not show whether the account
