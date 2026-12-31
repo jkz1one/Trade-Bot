@@ -32,3 +32,39 @@ class Clock(unittest.TestCase):
                          'SAME_CLOCK:bid+greeks.received_at')
         self.assertEqual(difference(a, b.model_copy(update={'source_at':a.source_at-timedelta(seconds=1)})),
                          'REGRESSION')
+
+    def test_clock_boundary(self):
+        from app.mixed.quote_clock import source_conflict
+        from app.options.governor import _fresh
+
+        fixture = fixtures.Shadow('test_wire_batch')
+        fixture.setUp()
+        fixture.capture_fixture()
+        sample = CaptureResult.model_validate(fixture.artifact['result'])
+        def mapped(seconds):
+            quotes, _ = option_quotes_and_metadata(
+                sample.schemas, sample.plan.calls[0], sample.observations[0]['raw'],
+                received_at=fixtures.now + timedelta(seconds=seconds),
+                instruments=tuple(fixture.selection['instruments'].values()))
+            return quotes[0]
+        first, later = mapped(1), mapped(11)
+        self.assertTrue(source_conflict(first, later))
+        old, new = annotate((first, later))
+        self.assertFalse(source_conflict(old, new))
+        self.assertTrue(source_conflict(new, old))
+        def changed(**values):
+            return new.model_copy(update={'greeks':new.greeks.model_copy(update=values)})
+        for values in (dict(delta=Decimal('.40')), dict(delta=Decimal('.40'), implied_volatility=Decimal('.32'))):
+            quote = changed(**values)
+            before = quote.model_dump_json()
+            self.assertFalse(source_conflict(old, quote))
+            self.assertEqual(quote.model_dump_json(), before)
+            self.assertFalse(_fresh(quote.source_at, quote.received_at, quote.received_at, 10, 2))
+        for values in (dict(delta=None), dict(theta=Decimal('-.03')), dict(provenance='ESTIMATED'),
+                       dict(complete=False), dict(source_at=fixtures.now-timedelta(seconds=1)),
+                       dict(received_at=old.received_at)):
+            self.assertTrue(source_conflict(old, changed(**values)))
+        for values in (dict(bid=Decimal('.5')), dict(ask_size=99), dict(ask=Decimal('2')),
+                       dict(bid_size=99), dict(greeks=None), dict(complete=False),
+                       dict(source_at=old.source_at-timedelta(seconds=1))):
+            self.assertTrue(source_conflict(old, new.model_copy(update=values)))

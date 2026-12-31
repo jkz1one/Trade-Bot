@@ -76,3 +76,18 @@ class Host(unittest.TestCase):
         self.assertIn('--read-only', cmd)
         self.assertEqual([v for v in cmd if v.startswith('type=bind')],
                          ['type=bind,src=/var/lib/trade-bot-connected/collector,dst=/collector,readonly'])
+
+    def test_clock_candidate_uses_pinned_sources(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        base = Path(__file__).resolve().parents[1]
+        def show(cmd, timeout):
+            rev, path = cmd[2].split(':')
+            self.assertEqual(rev, 'a'*40)
+            return (base/path).read_bytes()
+        with patch.object(Path, 'resolve', lambda path, strict: path), patch('subprocess.check_output', side_effect=show), patch('subprocess.run', return_value=SimpleNamespace(stdout=b'PAPER_CLOCK {"failed":73}')) as run:
+            probe['clock_review']('a'*40, candidate=True)
+        source = run.call_args.kwargs['input']
+        compile(source, 'candidate', 'exec')
+        self.assertIn(b'def source_conflict(', source)
+        self.assertIn('--network=none', run.call_args.args[0])

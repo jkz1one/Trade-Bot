@@ -18,6 +18,7 @@ from jsonschema.exceptions import ValidationError as SchemaError
 from pydantic import Field, model_validator
 
 from app.mixed.carry import SwingCarryIntent
+from app.mixed.quote_clock import source_conflict
 from app.mixed.sources import StockCycleInput
 from app.mixed.stock_models import StockInstrument
 from app.mixed.swing_feed import SwingHistoryPolicy
@@ -908,14 +909,7 @@ class ContinuousFeed:
                     raise ValueError("Retained normalized feed changed")
                 for identity, old in quotes(previous.frame).items():
                     q = unchecked.pop(identity, None)
-                    if q is not None and (
-                        q.source_at < old.source_at
-                        or (
-                            q.source_at == old.source_at
-                            and q.model_dump(exclude={"received_at", "receipt_sha256", "provider_updated_at"})
-                            != old.model_dump(exclude={"received_at", "receipt_sha256", "provider_updated_at"})
-                        )
-                    ):
+                    if q is not None and source_conflict(old, q):
                         raise ValueError("Source evidence regressed or changed at the same clock")
             stage = "PUBLISH"
             timing.step('PUBLISH')

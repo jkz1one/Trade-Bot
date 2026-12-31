@@ -216,10 +216,14 @@ def connect(payload, revision):
         return result
 
 
-def clock_review(revision):
+def clock_review(revision, *, candidate=False):
     if not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('REVISION')
     script = subprocess.check_output(['git','show',revision+':scripts/paper-clock-review.py'], timeout=5)
+    if candidate:
+        # Both files come from the same pinned tree. Only the isolated reader runs them.
+        helper = subprocess.check_output(['git','show',revision+':app/mixed/quote_clock.py'], timeout=5)
+        script = helper + b'\n' + script
     source = Path('/var/lib/trade-bot-connected/collector')
     if source.resolve(strict=True) != source or (source/'collector.db').is_symlink():
         raise ValueError('COLLECTOR_PATH')
@@ -237,6 +241,9 @@ def clock_review(revision):
 
 
 if __name__ == '__main__':
+    if sys.argv[2:] == ['--compare-clock']:
+        print('PAPER_CLOCK', json.dumps(clock_review(sys.argv[1], candidate=True)), flush=True)
+        raise SystemExit(0)
     if sys.argv[2:] == ['--review-1230']:
         try:
             print('PAPER_CLOCK', json.dumps(clock_review(sys.argv[1])), flush=True)

@@ -18,12 +18,10 @@ offline only. Do not issue provider requests alongside the active feed.
 
 [December 30](PAPER_CLOSE_HOST_20261230.json) ended flat with 55/72
 decisions, eight skipped and nine absent. Do not count it as uninterrupted.
-During the stopped interval, use paper-strike-preflight.py with the pinned
-revision and --review-1230 once. Keep both PAPER_CLOCK and PAPER_STRIKE.
-This runs the retained clock attribution and the offline image check
-independently. Do not enable the connected probe pending review.
-The dashboard timestamp reflects the latest observation, while top-level
-dates refer to the original handoff.
+The first replay accounted for all 73 clock failures and b7e4c04
+passed the image rehearsal. Use --compare-clock on the candidate revision
+once during the stopped interval. Preserve the original reader and timer.
+No runtime installation. Retain the PAPER_CLOCK comparison.
 
 To pause the schedule, use the installed controller from the project checkout.
 Run `python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py pause`. A new pause invalidates approval.
@@ -41,11 +39,12 @@ explicit retirement approval. No reboot test or snapshot is established.
 
 ## December 31 • conditional read-only coverage
 
-Only after reviewing the December 30 close and a successful synthetic
-image receipt on the same revision, the explicit --observe-1231 mode
-can be used once at 09:50 ET. It requires READY before launch and may
+Use the rehearsed b7e4c04 revision for --observe-1231 once. A separate
+[transient calendar timer](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html)
+can dispatch at 14:50:22 UTC (09:50:22 ET) away from the minute tick.
+A reboot can lose the transient timer. Retain the service journal. It requires READY before launch and may
 refresh read OAuth. It briefly holds the controller and host locks.
-No schedule edits. Preserve /root/paper-strike-20261231 including any
+No changes to the daily timer. Preserve /root/paper-strike-20261231 including any
 partial results. On failure or missed window leave the scheduled worker
 alone. No retry, deployment, activation or risk changes. Review counts,
 same-strike overlap, both sides and missing deltas. No trade inference.

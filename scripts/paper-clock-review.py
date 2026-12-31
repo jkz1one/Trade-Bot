@@ -27,7 +27,7 @@ def difference(old, new):
     return 'SAME_CLOCK:' + '+'.join(sorted((changed & safe) | ({'OTHER'} if changed-safe else set())))
 
 
-def replay(db):
+def replay(db, candidate=None):
     from app.mixed.continuous_feed import available_quotes, PortfolioRuntimePacket
     from app.mixed.observed_simulation import annotate
     from app.options.engine import fingerprint
@@ -57,6 +57,7 @@ def replay(db):
     def compare(seq, raw):
         captured = CaptureResult.model_validate_json(raw)
         matches = Counter()
+        blocked = False
         for call, receipt in zip(captured.plan.calls, captured.observations):
             if call.tool not in ('get_equity_quotes', 'get_option_quotes'):
                 continue
@@ -71,6 +72,8 @@ def replay(db):
                 except (ValueError, TypeError, ArithmeticError):
                     continue  # Same per-subject rejection as the installed collector.
                 current, = annotate(pair[0 if options else 1])
+                if candidate is not None and candidate(old, current):
+                    blocked = True
                 reason = difference(old, current)
                 if reason:
                     name = old.instrument.contract.underlying if options else old.instrument.symbol
@@ -78,7 +81,7 @@ def replay(db):
                         raise ValueError('UNIVERSE')
                     side = old.instrument.contract.right if options else 'STOCK'
                     matches[f'{name}.{side}.{reason}'] += 1
-        return matches
+        return matches, blocked
 
     window = ('2026-12-30T15:00:00+00:00','2026-12-30T21:00:00+00:00')
     counts = dict(db.execute('SELECT status,count(*) FROM attempts WHERE started_at>=? AND started_at<? GROUP BY status', window))
@@ -87,6 +90,7 @@ def replay(db):
     rows = db.execute("""SELECT a.sequence,a.started_at,f.details_json,a.raw_json FROM attempts a
         LEFT JOIN attempt_failures f USING(sequence) WHERE a.started_at>=? AND a.started_at<?
         AND a.status='FAILED' ORDER BY a.sequence""",window)
+    comparison = Counter()
     events, subjects, times = Counter(), Counter(), []
     for seq, stamp, details, raw in rows:
         info = json.loads(details or '{}')
@@ -95,14 +99,19 @@ def replay(db):
             continue
         times.append(datetime.fromisoformat(stamp).strftime('%H:%M:%S'))
         try:
-            found = compare(seq, raw)
+            found, blocked = compare(seq, raw)
         except (ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
             events['unavailable_'+type(exc).__name__] += 1
             continue
+        if candidate is not None and found:
+            comparison['still_blocked' if blocked else 'cleared_clock_only'] += 1
         subjects.update(found)
         kinds = {k.split('.',2)[2] for k in found}
         events['no_match' if not found else 'receipt_only' if kinds == {'SAME_CLOCK:greeks.received_at'}
                else 'includes_regression' if 'REGRESSION' in kinds else 'other_change'] += 1
+    if candidate is not None:
+        return dict(status='CLOCK_COMPARISON', failed=73, original=dict(events),
+                    unclassified=73-sum(comparison.values()), candidate=dict(comparison), deployed=False)
     return dict(status='CLOCK_REVIEW', failed=73, events=dict(events), subject_mismatches=dict(subjects),
                 first_utc=times[:1], last_utc=times[-1:], live_enabled=False)
 
@@ -113,7 +122,7 @@ if __name__ == '__main__':
             db.execute('PRAGMA query_only=ON')
             db.execute('PRAGMA trusted_schema=OFF')
             db.execute('BEGIN')
-            result = replay(db)
+            result = replay(db, globals().get("source_conflict"))
     except Exception as exc:
         result = dict(status='UNAVAILABLE', error=type(exc).__name__)
     print('PAPER_CLOCK', json.dumps(result))

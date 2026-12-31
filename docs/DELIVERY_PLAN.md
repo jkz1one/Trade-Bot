@@ -6,6 +6,31 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 30 • distinguish book identity from revised analytics
+
+Operator replay b7e4c04 on image 592e1c4 attributed all 73 failures from
+18:44:29 to 20:58:19 UTC. QQQ calls had 68 equal-clock delta and IV
+changes plus three delta changes. SPY calls had one delta and IV change.
+All included a nested Greek receipt change. One QQQ put differed only by
+that receipt. No price, size or source regression appeared in the replay.
+The same image passed all 24 offline strike tests with no provider calls.
+
+The offline catalog already separates analytics. The narrower runtime
+candidate uses [Pydantic nested exclusions](https://docs.pydantic.dev/latest/concepts/serialization/#excluding-and-including-specific-fields)
+only in the equality comparison for observed SPY/QQQ simulation contracts.
+Allow aligned nested receipts and revised non-null observed delta and IV.
+Keep the original source, full packet, Greek values, checksums, eligibility
+and lag limits. Missing values, changes to theta or provenance and book
+conflicts still block. quote_fills continues to count consumed size by
+instrument, source timestamp and side. No added execution authority.
+
+Implementer tests exercised native mapped repeats, backward time, stale
+receipts, changed terms of the observation, and isolated candidate loading.
+One 75-second read-only comparison against the same failed captures tests
+whether the candidate removes those specific conflicts. Stop on any
+unclassified results. This cannot predict later packets under a changed
+delivery history. No installed worker changes or recovery claims.
+
 ## December 30 • separate coverage loss from strike eligibility
 
 [Close evidence](PAPER_CLOSE_HOST_20261230.json) on f124fb2 shows a
