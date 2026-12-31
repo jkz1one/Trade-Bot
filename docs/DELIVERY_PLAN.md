@@ -6,6 +6,31 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 31 • distinguish incomplete close records
+
+The operator's December 31 close check on 206c5a8 returned
+`{"status":"UNAVAILABLE","error":"ValueError","reason":"STOPPED_REPORT_REQUIRED"}`.
+Identity checks passed. Account verification never ran. That receipt has
+no host timestamp or fields distinguishing the two prerequisites. Locally
+the same error covered a current report, a saved report before the day
+was marked done, and a current report with the day marked done.
+
+On installed helper 247bdcf, paper-session-report.py marks a running
+container CURRENT_SESSION_REPORT. The daily controller saves the report
+before it persists the day. Python 3.12 [os.replace](https://docs.python.org/3.12/library/os.html#os.replace)
+replaces each file atomically. The pair can still span a transition.
+Use those same two reads to report the completion flag, allowlisted
+report type and presence of a review hold. [datetime.now(tz)](https://docs.python.org/3.12/library/datetime.html#datetime.datetime.now)
+reports the observation in New York time. The comparison with 16:10 ET
+explains timing only. Neither the clock nor a second read can substitute
+for the saved report and completed day. No retries or controller changes.
+
+Implementer review covered identity checks, stale state, private fields
+and refusal before account access. 40/40 focused local close and offline
+controller tests passed, including five incomplete CLI cases. An isolated
+stdin run on temporary files retained the refusal. Host close, worker exit
+and flat account verification remain pending.
+
 ## December 31 • maintenance timing and empty SPY page
 
 The [host review](PAPER_REVIEW_HOST_20261231.json) used 6130654 and

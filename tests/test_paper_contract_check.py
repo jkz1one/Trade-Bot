@@ -143,8 +143,63 @@ class ContractCheck(unittest.TestCase):
     def test_active_or_wrong_run(self):
         with self.assertRaisesRegex(ValueError, 'STOPPED_REPORT_REQUIRED'):
             self.summary(status='CURRENT_SESSION_REPORT')
-        with self.assertRaisesRegex(ValueError, 'SESSION_MISMATCH'):
-            self.summary(container_id='other')
+        for change in (dict(container_id='other'), dict(image_id='other'), dict(live_enabled=True)):
+            with self.assertRaisesRegex(ValueError, 'SESSION_MISMATCH'):
+                self.summary(status='CURRENT_SESSION_REPORT', **change)
+
+    def test_close_command_distinguishes_incomplete_reads(self):
+        import io
+        from contextlib import redirect_stdout
+        from datetime import datetime
+        from unittest.mock import patch
+
+        script = audit['__file__']
+        session = '2026-12-31'
+        args = [script, '--after-close', '--session', session, '--verify-account']
+        ids = dict(run_id='daily-20261231', container_id='private-worker', image_id='private-image')
+        current, saved = 'CURRENT_SESSION_REPORT', 'SAVED_SESSION_REPORT'
+        for stamp, done, kind, early in [('21:09:59', None, current, True),
+                                         ('21:10:00', True, current, False),
+                                         ('21:10:01', False, saved, False),
+                                         ('21:11:00', False, 'private-status', False),
+                                         ('21:11:01', 1, saved, False)]:
+            class Clock(datetime):
+                @classmethod
+                def now(cls, tz):
+                    return datetime.fromisoformat(session + 'T' + stamp + '+00:00').astimezone(tz)
+
+            day = ids if done is None else dict(ids, done=done)
+            state = dict(days={session:day}, attention=None if early else 'private-reason')
+            report = dict(ids, status=kind, live_enabled=False)
+            files = {audit['HANDOFF'].name:dict(snapshot=dict(binding_sha256='private-binding')),
+                     'state.json':state, 'daily-20261231-report.json':report}
+            reads = []
+
+            def read(path):
+                reads.append(path.name)
+                return json.dumps(files[path.name])
+
+            output = io.StringIO()
+            with self.subTest(stamp=stamp), patch('sys.argv', args), patch('datetime.datetime', Clock), \
+                    patch.object(Path, 'read_text', read), patch('sqlite3.connect') as db, \
+                    patch('subprocess.run') as docker, redirect_stdout(output):
+                runpy.run_path(script, run_name='__main__')
+                db.assert_not_called()
+                docker.assert_not_called()
+                self.assertEqual(reads, list(files))
+                self.assertNotIn('private', output.getvalue())
+                label, raw = output.getvalue().split(' ', 1)
+                self.assertEqual(label, 'PAPER_CONTRACT')
+                result = json.loads(raw)
+                check = result.pop('check')
+                self.assertEqual(result, dict(status='UNAVAILABLE', error='ValueError',
+                                              reason='STOPPED_REPORT_REQUIRED'))
+                self.assertEqual(check['session'], session)
+                self.assertEqual(check['review_at'], '2026-12-31T16:10:00-05:00')
+                self.assertEqual(check['before_review'], early)
+                self.assertEqual(check['attention_set'], not early)
+                self.assertEqual(check['day_done'], done is True)
+                self.assertEqual(check['report_status'], kind if kind in (current, saved) else 'UNKNOWN')
 
     def test_stale_projection_retains_terminal_result(self):
         self.write()

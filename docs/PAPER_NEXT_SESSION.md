@@ -33,11 +33,13 @@ The [clock image](PAPER_CLOCK_BUILD_HOST_20261231.json) is staged. Do not
 repeat the build. Preserve /root/paper-strike-20261231 and the journal.
 No retry of the pre-start probe. No change to the daily timer.
 
-After 16:10 ET use paper-contract-check.py --after-close --session 2026-12-31
---verify-account against the saved report. Confirm the worker exited and
-account is flat before planning maintenance. Keep the schedule unchanged
-if evidence is incomplete. The new image still requires offline qualification
-and fresh market-hours provider evidence before installation.
+The first close read returned STOPPED_REPORT_REQUIRED before the account
+check. After 16:10 ET use the updated `paper-contract-check.py --after-close --session 2026-12-31 --verify-account`
+once. If still blocked, retain the PAPER_CONTRACT line including `check`
+and stop. The report type and day flag describe saved files only.
+Keep the schedule unchanged. Confirm a normal exit and STOPPED_VIEW_FLAT
+before planning maintenance. The new image still requires offline
+qualification and fresh market-hours provider evidence before installation.
 
 Only after reviewing that close, a clean detached helper can run
 `scripts/paper-clock-offline.py --check-only`. It verifies the staged

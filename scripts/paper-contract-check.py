@@ -9,6 +9,7 @@ from contextlib import closing
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 DISPLAY = Path('/var/lib/trade-bot-dashboard-publish/connected-price-options-v1/options.db')
 HANDOFF = Path('/root/paper-follow-1228/daily-handoff/previous-installation.json')
@@ -194,16 +195,34 @@ def coverage(db, policy, report, session):
                 by_symbol=totals, other_blocks=sorted(blocks)[:12])
 
 
+class StoppedReportRequired(ValueError):
+    """Describe the same two reads that failed, without rereading a moving session."""
+
+    def __init__(self, session, state, day, report):
+        super().__init__('STOPPED_REPORT_REQUIRED')
+        ny = ZoneInfo('America/New_York')
+        observed = datetime.now(ny)
+        review = datetime.fromisoformat(session + 'T16:10:00').replace(tzinfo=ny)
+        kind = report.get('status')
+        self.check = {
+            'session': session, 'observed_at': observed.isoformat(timespec='seconds'),
+            'review_at': review.isoformat(), 'before_review': observed < review,
+            'day_done': day.get('done') is True, 'attention_set': bool(state.get('attention')),
+            'report_status': kind if kind in ('CURRENT_SESSION_REPORT', 'SAVED_SESSION_REPORT') else 'UNKNOWN',
+        }
+
+
 def saved(directory, session):
     first = opening_slot(session)
     run_id = 'daily-' + session.replace('-', '')
-    day = json.loads((directory / 'state.json').read_text())['days'][session]
+    state = json.loads((directory / 'state.json').read_text())
+    day = state['days'][session]
     report = json.loads((directory / f'{run_id}-report.json').read_text())
     require(day['run_id'] == report['run_id'] == run_id
             and report['live_enabled'] is False and report['container_id'] == day['container_id']
             and report['image_id'] == day['image_id'], 'SESSION_MISMATCH')
-    require(day.get('done') is True and report['status'] == 'SAVED_SESSION_REPORT',
-            'STOPPED_REPORT_REQUIRED')
+    if day.get('done') is not True or report.get('status') != 'SAVED_SESSION_REPORT':
+        raise StoppedReportRequired(session, state, day, report)
     start, end = (datetime.fromisoformat(report[k]) for k in ('window_start', 'window_end'))
     require(first + 6 <= start.timestamp() / 300 < first + 7 and start < end
             and end.timestamp() / 300 < first + 90, 'WINDOW_MISMATCH')
@@ -371,6 +390,8 @@ if __name__ == '__main__':
             output = closing_review(Path('/var/lib/trade-bot-paper-daily'), DISPLAY, binding, args.session or AT[:10], verify_account=args.verify_account)
         else:
             output = inspect(DISPLAY, binding)
+    except StoppedReportRequired as error:
+        output = dict(status='UNAVAILABLE', error='ValueError', reason=str(error), check=error.check)
     except Exception as error:
         output = {'status': 'UNAVAILABLE', 'error': type(error).__name__}
         if type(error) is ValueError and str(error).isupper() and str(error).isidentifier():
