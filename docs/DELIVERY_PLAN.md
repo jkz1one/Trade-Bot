@@ -6,6 +6,24 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 31 • optional overnight offline qualification
+
+The operator requested unattended qualification before market hours.
+The prior bounded checks took about 82 minutes and reporting plus duration
+about 367 minutes. APT scheduling and final checks can push completion past
+preparation. The [systemd 255 transient service](https://www.freedesktop.org/software/systemd/man/255/systemd-run.html)
+runs detached under the service manager so disconnecting SSH does not
+terminate the controller. No retry or reboot persistence is assumed.
+
+paper-clock-offline.py links the existing candidate, offline follow and
+offline release functions. The older offline-follow CLI binds the December
+24 receipts. For this image derive the duration pin from verified_offline
+and revalidate in offline_handoff. Keep maintenance checks, service limits
+and release identities intact. Require explicit pause selection. A pause
+can forfeit the morning probe and session. No automatic resume, provider
+reservation, migration of the owner or deployment. Implementer review and
+simulated controller tests do not establish host qualification.
+
 ## December 31 • staged clock image
 
 [Host build](PAPER_CLOCK_BUILD_HOST_20261231.json) via 1af0641 passed the

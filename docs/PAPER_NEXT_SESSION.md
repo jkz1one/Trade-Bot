@@ -1,6 +1,20 @@
 # Current PAPER operator procedure
 
-## December 31 • keep the scheduled PAPER session
+## December 31 • overnight alternative before 08:00 ET
+
+Only if the operator chooses qualification over the morning session, run
+paper-clock-offline.py --pause-and-qualify once as a detached root service
+from a clean pinned checkout. Inspect PAPER_OFFLINE in the service journal.
+A maintenance wait may precede the pause. A pause invalidates approval.
+Leave the timer installed. While paused, expect no morning preparation,
+probe coverage or connected session. Keep all receipts, including partial
+ones. If interrupted inspect the recorded child services before any action.
+Require OFFLINE_RELEASE_CHECKS_PASSED with offline_verified true before
+planning a separate provider check. Never treat this as installation or
+permission to resume. The scheduled procedure below applies only when
+the original schedule remains enabled.
+
+## December 31 • scheduled PAPER session
 
 [The operator receipt](PAPER_INTRADAY_HOST_20261228.json) confirms
 PAPER_SCHEDULE_RESUMED with 47e15b5. The timer was active, the pause
