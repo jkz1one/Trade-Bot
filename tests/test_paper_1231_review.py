@@ -33,6 +33,18 @@ class Review(unittest.TestCase):
             out = review['listing']()
         self.assertEqual(out['check'], expected)
         self.assertNotRegex(json.dumps(out),'secret|private')
+        return out
+
+    def test_nullable_instruments_preserve_other_findings_and_first_failure(self):
+        schemas = json.loads((scripts.parent/'tests/fixtures/robinhood_read_schemas.json').read_text())
+        schema = schemas['tools']['get_option_instruments']['outputSchema']
+        self.assertIn('null',schema['properties']['data']['properties']['instruments']['items']['type'])
+        self.rows.extend([None, self.row, None])
+        result = self.check('null_row')
+        self.assertEqual(result['mismatches'], {'null_row':2, 'duplicate_id':1})
+        self.assertEqual(result['sides'], {'call':2,'other':2})
+        self.rows.extend([None]*253)
+        self.assertEqual(self.check('PAGE_LIMIT')['mismatches']['null_row'], 255)
 
     def test_bounds(self):
         self.rows.clear()

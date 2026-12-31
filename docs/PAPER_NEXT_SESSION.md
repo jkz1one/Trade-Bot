@@ -5,9 +5,10 @@
 The overnight service stopped at UPGRADE_TIMER_UNAVAILABLE before
 requesting a pause. The strike probe stopped on spy-paired-strikes-1.
 Keep both sets of evidence and the running PAPER session intact.
-Use paper-1231-review.py to inspect aggregate checks and timer history
-only. Do not repeat either launch. Review the terminal account after
-close before any maintenance.
+Use the existing PAPER_REVIEW line if available. Otherwise run
+paper-1231-review.py once to inspect aggregate checks and timer history.
+An unavailable field leaves that cause open. Do not repeat either
+launch. Review the terminal account after close before any maintenance.
 
 ## December 31 • scheduled PAPER session
 
@@ -38,6 +39,13 @@ After 16:10 ET use paper-contract-check.py --after-close --session 2026-12-31
 account is flat before planning maintenance. Keep the schedule unchanged
 if evidence is incomplete. The new image still requires offline qualification
 and fresh market-hours provider evidence before installation.
+
+Only after reviewing that close, a clean detached helper can run
+`scripts/paper-clock-offline.py --check-only`. It verifies the staged
+image, stopped account, storage, next preparation and maintenance window.
+PREFLIGHT_ONLY cannot pause, reserve, start a worker or qualify the image.
+Retain any BLOCKED reason and stop. Do not run --pause-and-qualify as
+part of this review. Preserve the existing approval and installed checkout.
 
 To pause the schedule, use the installed controller from the project checkout.
 Run `python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py pause`. A new pause invalidates approval.

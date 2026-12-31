@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 import runpy
@@ -13,6 +14,10 @@ build = runpy.run_path(str(ROOT/'scripts/paper-clock-build.py'))
 DAILY = build['DAILY']
 pin = json.loads((ROOT/'docs/PAPER_CLOCK_BUILD_HOST_20261231.json').read_text())
 folder = Path(pin['evidence_directory'])
+CLOSED_SESSION = '2026-12-31'
+DAILY_HELPER = '247bdcf5037f7ac2224dacfede45647091c433bf'
+DAILY_RELEASE = '8c2890c9cf369b08de0655115f5cb25b10ba1ffd'
+PREPARE = datetime(2027, 1, 4, 14, tzinfo=UTC)
 
 
 def require(ok, reason):
@@ -22,6 +27,42 @@ def require(ok, reason):
 
 def report(step, **fields):
     print('PAPER_OFFLINE', json.dumps({'step': step, 'live_enabled': False, **fields}), flush=True)
+
+
+def load_follow(root):
+    return runpy.run_path(str(root/'scripts/paper-release-gate.py'))['module']('paper-follow')
+
+
+def retained_follow(f, run, path, helper):
+    """The follow reader must run from its own clean, matching worktree."""
+    match = re.fullmatch(r'trade-bot-candidate-([a-z0-9_]{8})', run.name)
+    source = path/'source'
+    require(match and run.parent == f.host.EVIDENCE and run.resolve(strict=True) == run
+            and path == run.parent/('trade-bot-follow-' + match[1])
+            and source.resolve(strict=True) == source
+            and f.host.command(['git','-C',str(source),'rev-parse','--show-toplevel']) == str(source)
+            and f.candidate.source_identity(source) == helper, 'FOLLOW_SOURCE_CHANGED')
+    return load_follow(source)
+
+
+def idle_window(status, now, image, reserve_seconds):
+    """Only the reviewed gap between the Dec 31 close and Jan 4 preparation."""
+    state, config = status['operation'], status['config']
+    schedule = state['schedule']
+    require(status['paused'] is False and status['activation_pending'] is False
+            and state['live_enabled'] is False and state['status'] == 'WAITING_NEXT_SESSION'
+            and schedule['target_session'] == '2027-01-04'
+            and datetime.fromisoformat(schedule['prepare_at']) == PREPARE
+            and datetime(2026,12,31,21,10,tzinfo=UTC) <= now
+            and (PREPARE - now).total_seconds() > reserve_seconds, 'OUTSIDE_IDLE_WINDOW')
+    require(config['helper_release'] == DAILY_HELPER and config['release'] == DAILY_RELEASE
+            and config['image_id'] == image, 'DAILY_INSTALLATION_CHANGED')
+    require(not state.get('attention') and not any(day.get('launch_attempted') and not day.get('done')
+            for day in state['days'].values()), 'OUTSTANDING_SESSION')
+    day = state['days'][CLOSED_SESSION]
+    require(day.get('launch_attempted') is True and day.get('done') is True
+            and day['image_id'] == image and day['run_id'] == 'daily-20261231', 'CLOSED_SESSION_REQUIRED')
+    return day
 
 
 def preflight(f):
@@ -36,7 +77,10 @@ def preflight(f):
     artifact = c.recovery.pinned_runtime(host, folder/'runtime', pin['image_id'])
     require(artifact['release'] == pin['release'] and artifact['artifact_inputs_sha256'] == pin['inputs'],
             'ARTIFACT_CHANGED')
-    host.command(['git','-C',str(ROOT),'merge-base','--is-ancestor',c.source_identity(DAILY),pin['release']])
+    require(c.source_identity(DAILY) == DAILY_HELPER, 'DAILY_INSTALLATION_CHANGED')
+    host.command(['git','-C',str(ROOT),'merge-base','--is-ancestor',DAILY_HELPER,pin['release']])
+    require(not (folder/'offline-claim').exists() and not (folder/'offline-claim').is_symlink(),
+            'OFFLINE_ALREADY_CLAIMED')
     host.resources.require_capacity(host.resources.PAPER)
     require(shutil.disk_usage('/').free >= 2*build['GIB'], 'ROOT_RESERVE')
     for stage in ('history-recovery','reporting'):
@@ -44,22 +88,32 @@ def preflight(f):
     for label in (host.LABEL, 'trade-bot.connected-session-v1'):
         require(not host.command(['docker','ps','--filter','label='+label,'--format','{{.ID}}']), 'ACTIVE_WORKER')
     audit = runpy.run_path(str(ROOT/'scripts/paper-contract-check.py'))
-    saved = audit['saved'](Path('/var/lib/trade-bot-paper-daily'), '2026-12-30')
-    binding = f.gate.read(audit['HANDOFF'])['snapshot']['binding_sha256']
-    require(saved['container_exit_code'] == 0 and audit['stopped_account'](saved, binding)['status']
-            == 'STOPPED_VIEW_FLAT', 'STOPPED_FLAT_REQUIRED')
     daily = ['python3','-IB',str(DAILY/'scripts/paper-daily.py')]
-    status = json.loads(host.command(daily+['status']))
-    build['window'](status, datetime.now(UTC))
-    state = status['operation']
-    require(not state.get('attention') and not any(day.get('launch_attempted') and not day.get('done')
-            for day in state['days'].values()), 'OUTSTANDING_SESSION')
+    # Include a possible deferred follow, its full ceiling and the release check.
+    reserve = (c.CONTROLLER_TIMEOUT_SECONDS + 2*f.TIMEOUT + f.UPGRADE_SETTLE_SECONDS
+               + f.gate.CONTROLLER_SECONDS + 90 + 3600)
+    day = idle_window(json.loads(host.command(daily+['status'])), datetime.now(UTC), audit['IMAGE'], reserve)
+    saved = audit['saved'](Path('/var/lib/trade-bot-paper-daily'), CLOSED_SESSION)
+    binding = f.gate.read(audit['HANDOFF'])['snapshot']['binding_sha256']
+    require(saved['container_id'] and saved['container_id'] == day['container_id']
+            and type(saved['container_exit_code']) is int and saved['container_exit_code'] == 0
+            and saved['operation']['state'] == 'STOPPED'
+            and saved['operation']['container_running'] is False
+            and saved['operation']['reasons'] == ['BOUNDED_SESSION_ENDED']
+            and audit['stopped_account'](saved, binding)['status']
+            == 'STOPPED_VIEW_FLAT', 'STOPPED_FLAT_REQUIRED')
     return daily
 
 
-def chain(f):
+def chain(f, *, check_only=False):
     c, gate = f.candidate, f.gate
     helper = c.source_identity(ROOT)
+    if check_only:
+        preflight(f)
+        plan = f.upgrade_window()
+        report('PREFLIGHT_ONLY', closed_session=CLOSED_SESSION, upgrade_window=plan,
+               pause_requested=False, qualification_started=False)
+        return
     plan = f.upgrade_window()
     if plan['delay_seconds'] and plan['delay_seconds'] <= c.CONTROLLER_TIMEOUT_SECONDS + f.UPGRADE_SETTLE_SECONDS + 90:
         report('WAIT_MAINTENANCE', earliest=plan['earliest_start_ny'])
@@ -87,16 +141,18 @@ def chain(f):
     report('FOLLOW', **launch)
     require(launch['status'] in ('STARTED','OFFLINE_SCHEDULED'), 'FOLLOW_START_UNCONFIRMED')
     path = Path(launch['evidence_directory'])
+    observer = retained_follow(f, run, path, helper)
     deadline = time.monotonic() + launch['upgrade_window']['delay_seconds'] + f.TIMEOUT + 90
     while True:
-        record = f.status(path)
+        record = observer.status(path)
+        require(record.get('offline_only') is True and record.get('live_enabled') is False
+                and record.get('helper_release') == helper
+                and all(record.get(k) == v for k,v in binding.items()), 'VERIFIED_FOLLOW_REQUIRED')
         if record['status'] not in (*f.ACTIVE, 'OFFLINE_SCHEDULED'):
             break
         require(time.monotonic() < deadline, 'FOLLOW_OBSERVATION_TIMEOUT')
         time.sleep(20)
-    require(record['status'] == f.OFFLINE_PASS and record.get('offline_only') is True
-            and record['helper_release'] == helper and all(record[k] == v for k,v in binding.items()),
-            'VERIFIED_FOLLOW_REQUIRED')
+    require(record['status'] == f.OFFLINE_PASS, 'VERIFIED_FOLLOW_REQUIRED')
     seal = record['verified_offline']['duration_qualification_sha256']
     require(isinstance(seal, str) and len(seal) == 64, 'DURATION_PIN_REQUIRED')
     report('IMAGE_AND_MIGRATION', duration=record['duration_evidence'])
@@ -108,13 +164,14 @@ def chain(f):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--pause-and-qualify', action='store_true', required=True)
-    parser.parse_args()
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--check-only', action='store_true')
+    mode.add_argument('--pause-and-qualify', action='store_true')
+    args = parser.parse_args()
     os.umask(0o077)
     try:
-        follow = runpy.run_path(str(ROOT/'scripts/paper-release-gate.py'))['module']('paper-follow')
-        chain(follow)
+        chain(load_follow(ROOT), check_only=args.check_only)
     except Exception as exc:
         report('BLOCKED', reason=str(exc) if isinstance(exc, ValueError) and str(exc).isidentifier()
                and str(exc).isupper() else type(exc).__name__)

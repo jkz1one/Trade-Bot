@@ -63,6 +63,13 @@ def listing():
     expected = dict(chain_id=args['chain_id'], chain_symbol='SPY', expiration_date='2026-12-31',
                     state='active', tradability='tradable', underlying_type='equity')
     for row in rows:
+        # The reviewed instruments schema allows a null element. The probe
+        # rejects it in checked_contract before inspecting any fields.
+        if row is None:
+            first = first or 'null_row'
+            issues['null_row'] += 1
+            sides['other'] += 1
+            continue
         side = row.get('type')
         bad = [key for key, value in expected.items() if row.get(key) != value]
         sides[side if side in ('call','put') else 'other'] += 1

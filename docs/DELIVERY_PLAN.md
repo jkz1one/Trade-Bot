@@ -6,6 +6,52 @@ is supported by new evidence. This is the authoritative work order; dated review
 are supporting evidence. The [operator page](PAPER_NEXT_SESSION.md) is the only
 current host procedure.
 
+## December 31 • verify the offline controller before a new reservation
+
+On 70ef829 the staging controller calls `status` from its launch tree.
+The follow job has its own detached checkout. With the real follow
+launcher and a local Git fixture the parent reader raised
+`RETAINED_FOLLOW_SOURCE_REQUIRED` on the first read. The previous test
+replaced that reader with a mock. The overnight host run stopped earlier
+at maintenance, so this is a separate, locally reproduced blocker.
+
+Keep the reader's source check. [Git worktrees](https://git-scm.com/docs/git-worktree)
+give each checkout its own HEAD. Verify the candidate suffix, canonical
+directory, [Git working tree root](https://git-scm.com/docs/git-rev-parse#Documentation/git-rev-parse.txt---show-toplevel)
+and clean helper commit before loading the retained module once. For a
+direct script [Python 3.12 run_path](https://docs.python.org/3.12/library/runpy.html#runpy.run_path)
+sets the script path in its module globals. Reuse the release loader
+there so status resolves its own checkout. Check scope, helper, runtime
+and candidate on every read. Only the existing terminal verifier can
+supply a duration pin for the separate release check. An interrupted
+parent does not cancel children or authorize another launch.
+
+The original build window expired before the December 31 worker started.
+Keep that build closed. For the staged 6af426b image only, inspect the
+December 31 normal exit and signed flat view after 16:10 ET. Require
+the installed 247bdcf helper on 8c2890c to be idle with no review hold
+and waiting for January 4 at 09:00 ET. The [NYSE calendar](https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx)
+lists January 1 as closed. Allow for the candidate ceiling, maximum
+follow deferral and execution time, release checks, observation grace
+and one hour before preparation. The preview reports the APT window
+without waiting or claiming a run. Every launch guard still applies
+after a wait. No automatic resume or installation.
+
+The saved get_option_instruments schema permits a null list member
+under [JSON Schema type arrays](https://json-schema.org/draft/2020-12/json-schema-validation#name-type).
+The probe rejects it, but the old diagnostic raised AttributeError.
+Count nulls while preserving page-limit precedence and all other counts.
+This fixture establishes no cause for the host failure. No provider
+request, listing limit change or contract admission change.
+
+Implementer review covered source identity, stale close evidence,
+single-use claims, timer refusals and interrupted jobs. 48/48 focused
+local tests passed across clock build and controller, retained review,
+strike host and close reporting. The worktree test uses real Git and
+simulated service dispatch. The initial bytecode-enabled fixture needed
+the project's cache exclusion. Both interpreter modes passed afterward.
+Host qualification and the December 31 close remain unverified.
+
 ## December 31 • two separate pre-session failures
 
 On b8b6a82 the offline controller logged WAIT_MAINTENANCE for 02:22 ET,
