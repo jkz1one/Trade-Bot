@@ -1372,6 +1372,57 @@ unchanged code only for a predeclared variability/causality experiment. New reso
 settings are a separate measured candidate. Authentication/host limitations are
 reported explicitly; never fabricate connected evidence or claim remote execution.
 
+## January 1 — stopped report capacity repair
+
+The December 31 worker exited zero, but on January 1 its daily close still
+returned STOPPED_REPORT_REQUIRED (day_done=false, attention_set=false,
+CURRENT_SESSION_REPORT). The active timer repeatedly reported FAILED with
+CalledProcessError. The exact installed reporter returned
+REPORT_SOURCE_COPY_CAPACITY. The collector was 594,173,952 bytes, over the
+536,870,912-byte limit. Root and /tmp had 5.9 GiB remaining (93% used),
+the soak mount had 39 GiB remaining and 2.9 GiB RAM was available. These
+are observations, not a hardware sizing conclusion. No evidence was deleted.
+
+The original reporter copies both growing sources before projecting bounded
+rows. Moving scratch or increasing the cap would only postpone the same
+failure and retain substantial I/O. Instead, reuse the existing exclusive
+stopped-owner lease and its native read path, already used for diagnostic
+telemetry. SQLite [read transactions](https://sqlite.org/lang_transaction.html)
+hold a consistent historical snapshot; [URI mode=ro](https://sqlite.org/uri.html)
+prevents writes to the source database, with query_only as an additional
+guard. Python's [SQLite progress handler](https://docs.python.org/3.12/library/sqlite3.html#sqlite3.Connection.set_progress_handler)
+interrupts SQL work beyond the per-source 15-second progress deadline.
+The non-stopped private copy and live observation paths retain their former
+limits, and detached timing verification retains its existing five-second
+budget. No change to trade, data-read or strategy deadlines.
+
+A narrowly bound fetched recovery script checks the installed helper and
+runtime, the sole incomplete December 31 day, exact exited container and
+normal duration, obtains a fresh report, and independently checks the signed
+stopped account via the existing read-only, network-disabled verifier.
+Under the scheduler lock it invokes only the installed stopped reconciliation
+branch, with no launch/stop/prepare/resume capability. Report is saved first,
+then day state atomically. On failure before reconciliation, no report or
+day is written. A failure after report save leaves the genuine receipt for
+the existing incomplete-day logic. The existing timer and approval remain
+unchanged. This special recovery is bounded to before January 4 preparation;
+the reusable reporter still needs the next qualified helper installation.
+
+Local regression (Python 3.12, actual SQLite, six tests in 2.019 seconds):
+the copy path failed at the unchanged 512 MiB limit on a synthetic collector
+with 550 MiB of ballast; the stopped path returned the same scoped report
+as the small fixture, rejected a write and a competing owner, and both DB
+SHA-256 digests were unchanged. The real installed tick transition was
+exercised with mocked host/account boundaries; active worker, changed
+identity and nonflat account refused all saves. A running worker refused
+the stopped-only reporter. The pinned installed daily controller and all
+three reporter import dependencies were verified byte-identical to the
+local baseline. The implementing agent reviewed the diff; these are not
+independent or real-provider qualifications. Full repository/host tests were
+not run here. Host success requires the genuine stopped report, flat account,
+and completed day. A blocked result must identify the new failure, not be
+repeated unchanged.
+
 ## Rule for changing this plan
 
 Follow this sequence unless new evidence establishes a more efficient, logical

@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.373. December 31, 2026, New York. Acceptance still requires a
+Version 1.374. January 1, 2027, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -206,9 +206,16 @@ no continuation. Its cause remains open. At 11:07 ET the original
 worker had 14 completed cycles, six skips and no fills. The retained
 reader, [maintenance checks and explicit call and put queries](DELIVERY_PLAN.md#december-31--maintenance-timing-and-empty-spy-page)
 passed local tests only. Keep the installed runtime and fixed catalog.
-The first December 31 close read returned STOPPED_REPORT_REQUIRED
-before account verification. The [expanded diagnostic](DELIVERY_PLAN.md#december-31--distinguish-incomplete-close-records)
-is fixture verified only.
+The first December 31 close read returned STOPPED_REPORT_REQUIRED.
+The January 1 host output establishes normal Docker exit code zero, an
+unfinished day, the retained current report, minute-by-minute controller
+failure and REPORT_SOURCE_COPY_CAPACITY. The collector was 594,173,952 bytes
+with a 512 MiB cap. Root had 5.9 GiB available; the soak volume had 39 GiB.
+[Stopped close recovery](DELIVERY_PLAN.md#january-1--stopped-report-capacity-repair)
+reuses the stopped owner lease, native SQLite read transactions and the
+installed close transition. Six local regression cases passed, including a
+collector over 512 MiB with unchanged database hashes. The fetched repair
+is not installed and the host reconciliation is not yet verified.
 December 31 close, offline qualification and connected acceptance remain
 open. LIVE remains disabled.
 

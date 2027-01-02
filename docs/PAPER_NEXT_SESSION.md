@@ -33,13 +33,21 @@ The [clock image](PAPER_CLOCK_BUILD_HOST_20261231.json) is staged. Do not
 repeat the build. Preserve /root/paper-strike-20261231 and the journal.
 No retry of the pre-start probe. No change to the daily timer.
 
-The first close read returned STOPPED_REPORT_REQUIRED before the account
-check. After 16:10 ET use the updated `paper-contract-check.py --after-close --session 2026-12-31 --verify-account`
-once. If still blocked, retain the PAPER_CONTRACT line including `check`
-and stop. The report type and day flag describe saved files only.
-Keep the schedule unchanged. Confirm a normal exit and STOPPED_VIEW_FLAT
-before planning maintenance. The new image still requires offline
-qualification and fresh market-hours provider evidence before installation.
+The January 1 operator results confirm the December 31 container exited 0,
+the unfinished daily record still has a CURRENT_SESSION_REPORT, and the
+controller retries with CalledProcessError. The standalone stopped report
+returned REPORT_SOURCE_COPY_CAPACITY. The collector is 594,173,952 bytes,
+above the 512 MiB private-copy limit. Do not delete evidence or repeat the
+same report. Run the fetched, pinned `paper-close-reconcile.py` once before
+January 4 09:00 ET. It excludes the scheduler via its existing lock, checks the
+installed bindings, reads the exact stopped session with bounded native read
+transactions and verifies the signed flat stopped account. It then uses the
+installed controller's stopped reconciliation to save the report and day
+state. No provider requests, launch, resume, checkout or installation.
+Keep the timer and existing approval unchanged. Return the PAPER_RECOVERY
+line. RECONCILED is required before planning maintenance; a blocked receipt
+is not a close. The permanent reporter change is not yet installed and
+requires qualification as part of the next helper release.
 
 Only after reviewing that close, a clean detached helper can run
 `scripts/paper-clock-offline.py --check-only`. It verifies the staged

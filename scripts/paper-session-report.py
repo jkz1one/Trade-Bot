@@ -46,6 +46,7 @@ MAX_DECISION_BYTES = 16 * 1024 * 1024
 MAX_SUMMARY_FIELD = 65536
 MAX_REPORT_SOURCE_BYTES = 512 * 1024 * 1024
 REPORT_COPY_SECONDS = 5
+STOPPED_READ_SECONDS = 15
 RUNTIME_PHASES = (
     'NATIVE_SNAPSHOT', 'NATIVE_ACCEPT', 'NATIVE_SNAPSHOT_SPAWN', 'NATIVE_ACCEPT_SPAWN', 'NATIVE_ACCEPT_TRANSPORT',
     'TICK_PACKET_VALIDATION', 'TICK_NEW_RECEIPT', 'TICK_REPEAT_RECEIPT', 'TICK_QUOTE_FILLS',
@@ -1414,8 +1415,8 @@ def runtime_timing_evidence(db, start, end, *, timing_db=None, telemetry_binding
     return result
 
 
-def stopped_timing_connection(path, journal_path, lease):
-    """Read the original diagnostic store only while excluding its owner."""
+def stopped_connection(path, journal_path, lease, *, require_delete=False):
+    """Use a bounded native read transaction only during a stopped audit."""
     held = os.fstat(lease)
     lock = journal_path.with_name(journal_path.name + '.runtime.lock')
     expected = lock.lstat()
@@ -1427,15 +1428,21 @@ def stopped_timing_connection(path, journal_path, lease):
     fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
     result = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=0)
     try:
+        deadline = time.monotonic() + STOPPED_READ_SECONDS
+        result.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
         result.row_factory = sqlite3.Row
         result.execute('PRAGMA query_only=ON')
-        if result.execute('PRAGMA journal_mode').fetchone()[0] != 'delete':
+        if require_delete and result.execute('PRAGMA journal_mode').fetchone()[0] != 'delete':
             raise ValueError('TELEMETRY_REQUIRES_DELETE_JOURNAL')
         result.execute('BEGIN')
         return result
     except BaseException:
         result.close()
         raise
+
+
+def stopped_timing_connection(path, journal_path, lease):
+    return stopped_connection(path, journal_path, lease, require_delete=True)
 
 
 def stored_runtime_timing_evidence(db, journal_path, start, end, *, scratch_directory=None, stopped_lease=None):
@@ -1569,14 +1576,21 @@ def owner_report(db, start, end, *, timing=None):
 
 def report(directory, started, finished, *, scratch_directory=None, _stopped_lease=None):
     start, end = report_window(started, finished)
-    db = connection(directory / "owner/options.db", scratch_directory=scratch_directory)
+    journal = directory / "owner/options.db"
+
+    def open_source(path):
+        if _stopped_lease is not None:
+            return stopped_connection(path, journal, _stopped_lease)
+        return connection(path, scratch_directory=scratch_directory)
+
+    db = open_source(journal)
     try:
         result = owner_report(db, start, end, timing=lambda: stored_runtime_timing_evidence(
             db, directory / "owner/options.db", start, end, scratch_directory=scratch_directory,
             **({'stopped_lease': _stopped_lease} if _stopped_lease is not None else {})))
     finally:
         db.close()
-    db = connection(directory / "collector/collector.db", scratch_directory=scratch_directory)
+    db = open_source(directory / "collector/collector.db")
     try:
         result["collection"] = [dict(r) for r in db.execute(
             "SELECT status,COUNT(*) AS attempts,MIN(sequence) AS first_sequence,"
@@ -1886,21 +1900,17 @@ def inspect_session(run_id):
     return container
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-id", required=True)
-    parser.add_argument('--format', choices=('json', 'text'), default='json')
-    parser.add_argument('--expected-container')
-    parser.add_argument('--expected-image')
-    args = parser.parse_args()
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", args.run_id):
+def session_report(run_id, *, expected_container=None, expected_image=None, stopped_only=False):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", run_id):
         raise ValueError("INVALID_RUN_ID")
-    container = inspect_session(args.run_id)
-    if ((args.expected_container is not None and container['id'] != args.expected_container)
-            or (args.expected_image is not None and container['image'] != args.expected_image)):
+    container = inspect_session(run_id)
+    if ((expected_container is not None and container['id'] != expected_container)
+            or (expected_image is not None and container['image'] != expected_image)):
         raise ValueError('SESSION_IDENTITY_CHANGED')
     state = container['state']
     active = state['Status'] == 'running'
+    if stopped_only and active:
+        raise ValueError('STOPPED_REPORT_REQUIRED')
     end = datetime.now(timezone.utc).isoformat() if active else state.get('FinishedAt')
     start = state.get('StartedAt')
     timing = session_timing(container.get('cmd'), start, end)
@@ -1919,16 +1929,28 @@ def main():
         result['worker_exit'] = {'exit_code': state.get('ExitCode'),
                                  'oom_killed': state.get('OOMKilled'),
                                  'failures': terminal_failures(container.get('id'))}
-    latest = inspect_session(args.run_id)
+    latest = inspect_session(run_id)
     if (any(latest[k] != container[k] for k in ('id', 'image', 'cmd', 'label'))
             or any(latest['state'].get(k) != state.get(k) for k in
                    ('Status', 'StartedAt', 'FinishedAt', 'ExitCode', 'OOMKilled'))):
         raise ValueError('SESSION_CHANGED_DURING_REPORT')
     result['session_timing'] = timing
-    result.update(run_id=args.run_id, container_exit_code=None if active else state.get('ExitCode'),
+    result.update(run_id=run_id, container_exit_code=None if active else state.get('ExitCode'),
                   container_id=container['id'], image_id=container['image'],
                   status='CURRENT_SESSION_REPORT' if active else 'SAVED_SESSION_REPORT',
                   operation=operation(result, state))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument('--format', choices=('json', 'text'), default='json')
+    parser.add_argument('--expected-container')
+    parser.add_argument('--expected-image')
+    args = parser.parse_args()
+    result = session_report(args.run_id, expected_container=args.expected_container,
+                            expected_image=args.expected_image)
     print(short_report(result) if args.format == 'text' else json.dumps(result, indent=2))
 
 
