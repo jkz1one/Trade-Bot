@@ -1,0 +1,231 @@
+{
+  "helper": "8bd00fe83c5d0d3fb6350c709d7e4df1a210e8d8",
+  "dec29": {
+    "window_end": "2026-12-29T20:59:13.919975+00:00",
+    "container_exit_code": 0,
+    "cycle_outcomes": [
+      {
+        "count": 72,
+        "reason": [],
+        "status": [
+          "COMPLETE"
+        ]
+      },
+      {
+        "count": 6,
+        "reason": [
+          "RUNTIME_SLOT_NOT_OBSERVED"
+        ],
+        "status": [
+          "SKIPPED"
+        ]
+      }
+    ],
+    "decision_count": 72,
+    "decision_reason_counts": [
+      {
+        "decisions": 72,
+        "first_at": "2026-12-29T15:01:38.738890+00:00",
+        "last_at": "2026-12-29T20:55:16.853569+00:00",
+        "reason": [
+          "NO_ADMITTED_CONTRACT"
+        ]
+      }
+    ],
+    "run_issues": [
+      "COLLECTOR_FAILURES_RECORDED"
+    ],
+    "run_execution": {
+      "carry_in_exits": 0,
+      "completed_round_trips": 0,
+      "entry_fills": 0,
+      "exit_fills": 0,
+      "status": "RECORDED"
+    },
+    "model_spending": {
+      "budgets": {
+        "daily_budget": "1",
+        "total_budget": "5"
+      },
+      "costs": {
+        "account_total": {
+          "settled_cost": "0",
+          "unknown_calls": 0
+        },
+        "day": {
+          "settled_cost": "0",
+          "unknown_calls": 0
+        },
+        "run": {
+          "settled_cost": "0",
+          "unknown_calls": 0
+        }
+      },
+      "day": "2026-12-29",
+      "status": "COMPLETE",
+      "timezone": "America/New_York"
+    },
+    "flat_feed_recoveries": 0,
+    "status": "SAVED_REPORT",
+    "live_enabled": false,
+    "reasons": [
+      "BOUNDED_SESSION_ENDED"
+    ],
+    "model_calls": {
+      "attempts": 0,
+      "unsettled": 0
+    },
+    "free_bytes": 7523041280,
+    "coverage": {
+      "scheduled": 72,
+      "missing": 0,
+      "slots": {
+        "COMPLETE": 72
+      },
+      "decisions": 72,
+      "by_symbol": {
+        "SPY": {
+          "scans": 72,
+          "no_setup": 58,
+          "confirmed_scans": 14,
+          "PUT_delta_only": 9,
+          "PUT_other_block": 5,
+          "PUT_delta_high": 9
+        },
+        "QQQ": {
+          "scans": 72,
+          "no_setup": 62,
+          "confirmed_scans": 10,
+          "PUT_delta_only": 9,
+          "PUT_other_block": 1,
+          "PUT_delta_high": 9
+        }
+      },
+      "other_blocks": [
+        [
+          "2026-12-29T18:35:16.573989+00:00",
+          "SPY",
+          "PUT",
+          [
+            "OBSERVED_DELTA_REQUIRED"
+          ]
+        ],
+        [
+          "2026-12-29T19:30:13.313405+00:00",
+          "SPY",
+          "PUT",
+          [
+            "OBSERVED_DELTA_REQUIRED"
+          ]
+        ],
+        [
+          "2026-12-29T19:35:11.736974+00:00",
+          "SPY",
+          "PUT",
+          [
+            "OBSERVED_DELTA_REQUIRED"
+          ]
+        ],
+        [
+          "2026-12-29T20:45:15.268075+00:00",
+          "SPY",
+          "PUT",
+          [
+            "OBSERVED_DELTA_REQUIRED"
+          ]
+        ],
+        [
+          "2026-12-29T20:50:13.349888+00:00",
+          "SPY",
+          "PUT",
+          [
+            "OBSERVED_DELTA_REQUIRED"
+          ]
+        ],
+        [
+          "2026-12-29T20:55:16.853569+00:00",
+          "QQQ",
+          "PUT",
+          [
+            "OBSERVED_DELTA_REQUIRED"
+          ]
+        ]
+      ]
+    },
+    "collector": {
+      "attempts": {
+        "DELIVERED": 2142,
+        "FAILED": 1
+      },
+      "sampled": 1,
+      "sample_groups": [
+        {
+          "codes": [
+            "NORMALIZE"
+          ],
+          "error": "ValueError",
+          "stage": "MARKET_READ",
+          "causes": [
+            [
+              "ExceptionGroup",
+              null
+            ],
+            [
+              "ConnectTimeout",
+              null
+            ],
+            [
+              "CancelledError",
+              null
+            ],
+            [
+              "ConnectTimeout",
+              null
+            ],
+            [
+              "OTHER_ERROR",
+              null
+            ],
+            [
+              "TimeoutError",
+              null
+            ],
+            [
+              "CancelledError",
+              null
+            ]
+          ],
+          "location": [
+            "app/mixed/continuous_feed.py",
+            193
+          ],
+          "count": 1
+        }
+      ]
+    }
+  },
+  "dec30_dashboard": {
+    "state": "WAITING_FOR_SETUP",
+    "title": "Waiting for a setup",
+    "checked": "Dec 30, 11:11:12 AM ET",
+    "detail": "",
+    "schedule": "Session close \u00b7 Dec 30, 04:00:00 PM ET",
+    "session": "daily-20261230 \u00b7 Waiting for a setup after 70m 02s \u00b7 Dec 30, 11:11:10 AM ET",
+    "feed": "FRESH",
+    "heartbeat": "FRESH",
+    "checks": [
+      "Scope inputs are unavailable.",
+      "Original Swing history is unavailable.",
+      "A candidate read plan or scan was blocked.",
+      "Candidate setup confirmation was incomplete."
+    ],
+    "entry_fills": 0,
+    "exit_fills": 0,
+    "completed": 15,
+    "skipped": 6,
+    "confirmed": 0
+  },
+  "timer_active": true,
+  "paused": false,
+  "live_enabled": false
+}

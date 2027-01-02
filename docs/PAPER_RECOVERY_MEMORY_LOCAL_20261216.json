@@ -1,0 +1,139 @@
+{
+  "status": "INTEGRATED_HISTORY_PASSED",
+  "profile": "six-lifecycle-integrated-history-v4",
+  "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+  "provider_calls": false,
+  "live_enabled": false,
+  "continuous_duration_qualified": false,
+  "elapsed_seconds": 474.6602382760001,
+  "history_inputs": 2500,
+  "history_snapshots": 10000,
+  "history_seed": {
+    "profile": "retained-flat-history-v1",
+    "counts": {
+      "execution_snapshots": 10001,
+      "execution_events": 10008,
+      "execution_mixed_runtime_inputs": 2500,
+      "execution_option_scope_runtime_inputs": 2500,
+      "execution_portfolio_orders": 0,
+      "execution_model_calls": 0
+    },
+    "collector_attempts": 2500,
+    "preparation_seconds": 310.164698035,
+    "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+    "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+    "source_account_used": false,
+    "provider_calls": false
+  },
+  "preparation_pid": 7,
+  "reader_process": {
+    "pid": 25,
+    "owner_pid": 23,
+    "startup_seconds": 2.0828850179998426
+  },
+  "publication_padding_rows": 68584,
+  "completed_round_trips": 6,
+  "orders": {
+    "FILLED": 12
+  },
+  "decision_slots": 72,
+  "model_calls": 66,
+  "entry_halted_after_reopen": 1,
+  "final_accounting": "VERIFIED_FLAT",
+  "counts": {
+    "execution_snapshots": 10091,
+    "execution_mixed_runtime_inputs": 2590,
+    "execution_option_scope_runtime_inputs": 2590
+  },
+  "overlapping_steps": 90,
+  "reader_overlapping_steps": 77,
+  "cold_reader": {
+    "elapsed_seconds": 0.40503867600000376,
+    "status": "OK",
+    "accounting": "VERIFIED",
+    "fill_count": 12,
+    "reason": null
+  },
+  "raw_integrated_result_sha256": "b11582e125a127014b643e216c5de3eb2a4b642931a7c0ee8e5918288735274a",
+  "reopened_files_sha256": {
+    "options.db": "1fb725766aa045cf78e441163991142bce3ded759a80be3e476dcbc74e7e049d",
+    "options.db.authority.db": "bec7578288479d3846c085d9d4a6052289cac705c7cbe437201bdc23db2ae4ae"
+  },
+  "reopened_status": "VERIFIED",
+  "source_unchanged": true,
+  "verified_observations": 90,
+  "max_publication_seconds": 0.9342428400000244,
+  "max_read_seconds": 0.5566914680000536,
+  "max_source_read_seconds": 0.080497,
+  "min_native_budget_ratio": 6.94712861598679,
+  "entries": [
+    {
+      "slot": 5977320,
+      "transport_status": "COMPLETE",
+      "remaining_at_spawn_seconds": 4.533404,
+      "transport_seconds": 0.629761
+    },
+    {
+      "slot": 5977332,
+      "transport_status": "COMPLETE",
+      "remaining_at_spawn_seconds": 4.356655,
+      "transport_seconds": 0.398581
+    },
+    {
+      "slot": 5977344,
+      "transport_status": "COMPLETE",
+      "remaining_at_spawn_seconds": 4.040085,
+      "transport_seconds": 0.422902
+    },
+    {
+      "slot": 5977356,
+      "transport_status": "COMPLETE",
+      "remaining_at_spawn_seconds": 3.763993,
+      "transport_seconds": 0.376829
+    },
+    {
+      "slot": 5977368,
+      "transport_status": "COMPLETE",
+      "remaining_at_spawn_seconds": 3.407775,
+      "transport_seconds": 0.49053
+    },
+    {
+      "slot": 5977380,
+      "transport_status": "COMPLETE",
+      "remaining_at_spawn_seconds": 3.271094,
+      "transport_seconds": 0.380928
+    }
+  ],
+  "publication": {
+    "status": "FINANCIAL_PUBLICATION_PASSED",
+    "writer_probes": 3,
+    "source_unchanged": true,
+    "cold_reader": {
+      "status": "OK",
+      "accounting": "VERIFIED",
+      "fill_count": 12,
+      "reason": null
+    }
+  },
+  "local_only": {
+    "runtime": "CPython 3.12.16, installed noneditable package, loopback only, CPUs 0 and 1, tmpfs",
+    "process_peak_rss_mib": {
+      "setup": 673.5078125,
+      "trading_owner": 319.89453125
+    },
+    "elapsed_including_both_launches_seconds": 479.465889986,
+    "cgroup_memory": "UNAVAILABLE",
+    "target_image_qualified": false,
+    "bounded_candidate_passed": false,
+    "full_release_qualified": false
+  },
+  "harness_sha256": {
+    "scripts/paper-candidate-check.py": "dd7f977de461f272cf429ca5732d3427267c87c2f19202e8d04dbddb93de291f",
+    "scripts/paper-recovery-check.py": "a28d8a0d7ce355526a66b036ae556a368c0e52935e258c197e85cbd2348b1356",
+    "tests/accumulated_entry_check.py": "579f6df791dc0d1acc6f77765026ce6c51def1af19f8f8b82f8d0a4493f08738",
+    "tests/test_paper_activity_market.py": "15169b3e7e92cf9f35dd083879290d7e639eaaa240992f4b999325668ae37c62",
+    "tests/integrated_history_check.py": "5e015820929e27a27d5799a5cc4798c7eee1a949c9d909bd9a65af215c2ddfcf",
+    "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+    "tests/published_reader_check.py": "87e817c96110bd6acbf52bc90f178884ff3abc218d3236e6236743ab3392d5fe"
+  }
+}

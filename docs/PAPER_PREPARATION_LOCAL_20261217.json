@@ -1,0 +1,589 @@
+{
+  "source": "c85764e9573e8699595c2e087ce1ee4635b2d83b",
+  "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f",
+  "platform": "Linux tmpfs, CPU affinity 0,1. Noneditable Python 3.12.16, SQLite 3.55.0, 349 app files and 60 pins matched. No target cgroup or Docker.",
+  "scope": "Local migration mechanism only. One comparison per condition. No real trades, content changes on retained accounts, provider or model service calls.",
+  "definitions": {
+    "maxrss": "Linux ru_maxrss in KiB multiplied by 1024. Whole process, including initial builder in the combined arm.",
+    "max_rss": "Highest sampled process RSS per phase in bytes. Very short phases may not be sampled.",
+    "max_sum": "Maximum concurrent sampled VmRSS plus st_blocks * 512 for owner and collector *.db* files in that arm. Includes rollback journals. Neither a cgroup reading nor an estimate of disk cache residency.",
+    "fields": "/proc/self/status byte counts at max_sum, alongside file allocations in bytes. t is seconds since process measurement started.",
+    "reopen": "Fresh SQLite connection in the same process. Distinct generated binding IDs during migration can change output hashes."
+  },
+  "padding_only": {
+    "secure_delete": "local default 0",
+    "timeout_s_per_arm": 100,
+    "sample_interval_ms": 25,
+    "verified_inputs_sha256": {
+      "owner/options.db.authority.db": "8905a56fdabf9cebc118a6d74342aa559d69b977af155e09b09452ae52c960cb",
+      "owner/options.db": "975088c830358c6937a60c13233bdbb1729d57d2f36c44280160314918b6edb4",
+      "owner/options.db.runtime.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "owner/venue.db": "0488e095789d591f9d1d88aefe460497dba54e841a712778b537b5af4dadb9e8"
+    },
+    "archive_sha256": "552ffc965afc60e6a9890858f607b7cdc343a7d1f14ce223e2cc882cd056fb3e",
+    "archive_rows": 68584,
+    "generation": 17,
+    "same_authority": true,
+    "seed_and_migrate": {
+      "reopen": {
+        "version": "execution-row-checkpoint-v1",
+        "restore": {
+          "status": "VERIFIED",
+          "authority_id": "c63517a4-8e99-4ac7-9da7-b15000b78442",
+          "generation": 17
+        },
+        "source_unchanged": true,
+        "files_sha256": {
+          "options.db": "e190a31c3cdef75d6c38b066836fa908511071782c6c15d67fd19e3b3af0141f",
+          "options.db.authority.db": "482050e3e9a80e7393e49d2d3d95ffc13da1e511de782582251328d06d392d36"
+        }
+      },
+      "cmd": "warm",
+      "seconds": 22.199,
+      "maxrss": 547168256,
+      "peaks": {
+        "import": {
+          "max_sum": 263913472,
+          "max_rss": 263516160,
+          "t": 6.747,
+          "fields": {
+            "VmHWM": 263516160,
+            "VmRSS": 263516160,
+            "RssAnon": 224956416
+          },
+          "files": {
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 380928,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192
+          }
+        },
+        "padding": {
+          "max_sum": 828493824,
+          "max_rss": 545542144,
+          "t": 12.5943,
+          "fields": {
+            "VmHWM": 545542144,
+            "VmRSS": 545542144,
+            "RssAnon": 506961920
+          },
+          "files": {
+            "owner/options.db-journal": 16384,
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 282918912,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192
+          }
+        },
+        "copy": {
+          "max_sum": 830251008,
+          "max_rss": 545558528,
+          "t": 12.9083,
+          "fields": {
+            "VmHWM": 545558528,
+            "VmRSS": 545558528,
+            "RssAnon": 506961920
+          },
+          "files": {
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 284676096,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192
+          }
+        },
+        "app.execution.telemetry_store": {
+          "max_sum": 1114136576,
+          "max_rss": 546648064,
+          "t": 21.3972,
+          "fields": {
+            "VmHWM": 546648064,
+            "VmRSS": 546648064,
+            "RssAnon": 508039168
+          },
+          "files": {
+            "owner/options.db-journal": 294912,
+            "owner/options.db.timings.db-journal": 4096,
+            "owner/options.db.timings.db": 282497024,
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 284676096,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192
+          }
+        },
+        "verify": {
+          "max_sum": 1116286976,
+          "max_rss": 547295232,
+          "t": 21.4344,
+          "fields": {
+            "VmHWM": 547295232,
+            "VmRSS": 547295232,
+            "RssAnon": 508682240
+          },
+          "files": {
+            "owner/options.db.timings.db": 284278784,
+            "owner/options.db.authority.db": 28672,
+            "owner/options.db": 284676096,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192
+          }
+        }
+      }
+    },
+    "migrate_in_fresh_process": {
+      "reopen": {
+        "version": "execution-row-checkpoint-v1",
+        "restore": {
+          "status": "VERIFIED",
+          "authority_id": "c63517a4-8e99-4ac7-9da7-b15000b78442",
+          "generation": 17
+        },
+        "source_unchanged": true,
+        "files_sha256": {
+          "options.db": "5374a1b7debc45404a4f0ace7d99cda4275539e052e63289b9fc08a213fd9760",
+          "options.db.authority.db": "e59d5fb3cf1f22ecccb43105bb15e2e4bc517f222676a70d9d7d2ff7e4a62b93"
+        }
+      },
+      "cmd": "cold",
+      "seconds": 9.357,
+      "maxrss": 298352640,
+      "peaks": {
+        "import": {
+          "max_sum": 297426944,
+          "max_rss": 12734464,
+          "t": 0.2747,
+          "fields": {
+            "VmHWM": 12734464,
+            "VmRSS": 12734464,
+            "RssAnon": 7516160
+          },
+          "files": {
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 284676096,
+            "owner/options.db.authority.db": 8192
+          }
+        },
+        "app.execution.telemetry_store": {
+          "max_sum": 864362496,
+          "max_rss": 296873984,
+          "t": 8.5599,
+          "fields": {
+            "VmHWM": 297541632,
+            "VmRSS": 296873984,
+            "RssAnon": 290553856
+          },
+          "files": {
+            "owner/options.db-journal": 294912,
+            "owner/options.db.timings.db-journal": 4096,
+            "owner/options.db.timings.db": 282497024,
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 284676096,
+            "owner/options.db.authority.db": 8192
+          }
+        },
+        "app.execution.incremental_restore": {
+          "max_sum": 865943552,
+          "max_rss": 296931328,
+          "t": 8.5893,
+          "fields": {
+            "VmHWM": 297541632,
+            "VmRSS": 296931328,
+            "RssAnon": 290574336
+          },
+          "files": {
+            "owner/options.db.authority.db-journal": 12288,
+            "owner/options.db-journal": 28672,
+            "owner/options.db.timings.db": 284278784,
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 284676096,
+            "owner/options.db.authority.db": 8192
+          }
+        },
+        "verify": {
+          "max_sum": 867586048,
+          "max_rss": 298594304,
+          "t": 8.9887,
+          "fields": {
+            "VmHWM": 298594304,
+            "VmRSS": 298594304,
+            "RssAnon": 292007936
+          },
+          "files": {
+            "owner/options.db.timings.db": 284278784,
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 284676096,
+            "owner/options.db.authority.db": 28672
+          }
+        }
+      }
+    }
+  },
+  "full_history": {
+    "secure_delete": "ON during migration in both arms as stress only. Server default unknown.",
+    "timeout_s_per_arm": 950,
+    "history_sample_interval_ms": 100,
+    "other_sample_interval_ms": 20,
+    "inputs": 2500,
+    "added_snapshots": 10000,
+    "verified_inputs_sha256": {
+      "owner/options.db.authority.db": "94107fad8592465d7140085e2b39e39af58a18849c515187cddd1dba920fbb0b",
+      "owner/options.db": "497813e981c5557e30195798be0f7ba2be9c791f5968effe45105312b22d4ffb",
+      "owner/options.db.runtime.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "owner/venue.db": "2b9ad4a74f591290ab0e2d120429eb046f956d454f4a45033efaa46177a98f9e"
+    },
+    "archive_sha256": "552ffc965afc60e6a9890858f607b7cdc343a7d1f14ce223e2cc882cd056fb3e",
+    "archive_rows": 68584,
+    "generation": 25,
+    "same_authority": true,
+    "seed_and_migrate": {
+      "reopen": {
+        "version": "execution-row-checkpoint-v1",
+        "restore": {
+          "status": "VERIFIED",
+          "authority_id": "93823b89-efa2-4f08-a8f1-e100cdc76c6d",
+          "generation": 25
+        },
+        "source_unchanged": true,
+        "files_sha256": {
+          "options.db": "156a81906b5fb4a0cdf6e87f222222646cae19d4b11912153cda54feff5e8c11",
+          "options.db.authority.db": "62e5ef4738140531cb41c5bf0e6751cff733a7f5b25e24a52b13912b3a88126e"
+        }
+      },
+      "cmd": "warm-full",
+      "seconds": 425.678,
+      "maxrss": 702705664,
+      "peaks": {
+        "import": {
+          "max_sum": 261005312,
+          "max_rss": 261005312,
+          "t": 5.7303,
+          "fields": {
+            "VmHWM": 261005312,
+            "VmRSS": 261005312,
+            "RssAnon": 223678464
+          },
+          "files": {}
+        },
+        "history": {
+          "max_sum": 728973312,
+          "max_rss": 442417152,
+          "t": 383.8809,
+          "fields": {
+            "VmHWM": 442417152,
+            "VmRSS": 442417152,
+            "RssAnon": 407552000
+          },
+          "files": {
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 136802304,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "padding": {
+          "max_sum": 1270710272,
+          "max_rss": 700596224,
+          "t": 407.1742,
+          "fields": {
+            "VmHWM": 700596224,
+            "VmRSS": 700596224,
+            "RssAnon": 665706496
+          },
+          "files": {
+            "owner/options.db-mj08FC619AE": 4096,
+            "owner/options.db.authority.db-journal": 8192,
+            "owner/options.db-journal": 20480,
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 420327424,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "copy": {
+          "max_sum": 1271422976,
+          "max_rss": 700608512,
+          "t": 407.1949,
+          "fields": {
+            "VmHWM": 700608512,
+            "VmRSS": 700608512,
+            "RssAnon": 665706496
+          },
+          "files": {
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 421060608,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "app.execution.telemetry_store": {
+          "max_sum": 1839980544,
+          "max_rss": 701706240,
+          "t": 418.6052,
+          "fields": {
+            "VmHWM": 701706240,
+            "VmRSS": 701706240,
+            "RssAnon": 666931200
+          },
+          "files": {
+            "owner/options.db.authority.db-journal": 8192,
+            "owner/options.db-journal": 284946432,
+            "owner/options.db.timings.db-journal": 4096,
+            "owner/options.db.timings.db": 282501120,
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 421060608,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "app.execution.packet_history": {
+          "max_sum": 1650094080,
+          "max_rss": 702586880,
+          "t": 422.1898,
+          "fields": {
+            "VmHWM": 702586880,
+            "VmRSS": 702586880,
+            "RssAnon": 667742208
+          },
+          "files": {
+            "owner/options.db.authority.db-journal": 8192,
+            "owner/options.db-journal": 92405760,
+            "owner/options.db.timings.db": 284278784,
+            "owner/options.db.authority.db": 8192,
+            "owner/options.db": 421060608,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "app.execution.incremental_restore": {
+          "max_sum": 1559076864,
+          "max_rss": 702685184,
+          "t": 423.5983,
+          "fields": {
+            "VmHWM": 702685184,
+            "VmRSS": 702685184,
+            "RssAnon": 667840512
+          },
+          "files": {
+            "owner/options.db.authority.db-journal": 12288,
+            "owner/options.db-journal": 28672,
+            "owner/options.db.timings.db": 284278784,
+            "owner/options.db.authority.db": 1265664,
+            "owner/options.db": 421060608,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "verify": {
+          "max_sum": 1561141248,
+          "max_rss": 703029248,
+          "t": 424.0756,
+          "fields": {
+            "VmHWM": 703029248,
+            "VmRSS": 703029248,
+            "RssAnon": 668180480
+          },
+          "files": {
+            "owner/options.db.timings.db": 284278784,
+            "owner/options.db.authority.db": 3026944,
+            "owner/options.db": 421060608,
+            "owner/options.db.runtime.lock": 0,
+            "owner/venue.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        }
+      }
+    },
+    "migrate_in_fresh_process": {
+      "reopen": {
+        "version": "execution-row-checkpoint-v1",
+        "restore": {
+          "status": "VERIFIED",
+          "authority_id": "93823b89-efa2-4f08-a8f1-e100cdc76c6d",
+          "generation": 25
+        },
+        "source_unchanged": true,
+        "files_sha256": {
+          "options.db": "7991bc0f8c8a7f994c5e61f71bae3c9fe3ea94e82aa87be0959542059e18f0e0",
+          "options.db.authority.db": "0629f4e75f4b37d401445215e6091023fc88dede8861c43cd56bc3c6fb6bac3e"
+        }
+      },
+      "cmd": "cold-full",
+      "seconds": 28.026,
+      "maxrss": 408084480,
+      "peaks": {
+        "import": {
+          "max_sum": 583639040,
+          "max_rss": 12824576,
+          "t": 0.7087,
+          "fields": {
+            "VmHWM": 12824576,
+            "VmRSS": 12824576,
+            "RssAnon": 7577600
+          },
+          "files": {
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 421060608,
+            "owner/options.db.authority.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "app.execution.telemetry_store": {
+          "max_sum": 1543290880,
+          "max_rss": 405012480,
+          "t": 19.549,
+          "fields": {
+            "VmHWM": 405012480,
+            "VmRSS": 405012480,
+            "RssAnon": 398647296
+          },
+          "files": {
+            "owner/options.db-mjE6868596E": 4096,
+            "owner/options.db.authority.db-journal": 8192,
+            "owner/options.db-journal": 284946432,
+            "owner/options.db.timings.db-journal": 4096,
+            "owner/options.db.timings.db": 282501120,
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 421060608,
+            "owner/options.db.authority.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "app.execution.packet_history": {
+          "max_sum": 1353842688,
+          "max_rss": 406355968,
+          "t": 24.7968,
+          "fields": {
+            "VmHWM": 406335488,
+            "VmRSS": 406335488,
+            "RssAnon": 399880192
+          },
+          "files": {
+            "owner/options.db.authority.db-journal": 8192,
+            "owner/options.db-journal": 92405760,
+            "owner/options.db.timings.db": 284278784,
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 421060608,
+            "owner/options.db.authority.db": 8192,
+            "collector/collector.db": 149737472
+          }
+        },
+        "app.execution.incremental_restore": {
+          "max_sum": 1262919680,
+          "max_rss": 406528000,
+          "t": 26.0693,
+          "fields": {
+            "VmHWM": 406528000,
+            "VmRSS": 406528000,
+            "RssAnon": 400048128
+          },
+          "files": {
+            "owner/options.db.authority.db-journal": 12288,
+            "owner/options.db-journal": 28672,
+            "owner/options.db.timings.db": 284278784,
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 421060608,
+            "owner/options.db.authority.db": 1265664,
+            "collector/collector.db": 149737472
+          }
+        },
+        "verify": {
+          "max_sum": 1266348032,
+          "max_rss": 408236032,
+          "t": 27.0857,
+          "fields": {
+            "VmHWM": 408236032,
+            "VmRSS": 408236032,
+            "RssAnon": 401530880
+          },
+          "files": {
+            "owner/options.db.timings.db": 284278784,
+            "owner/venue.db": 8192,
+            "owner/options.db.runtime.lock": 0,
+            "owner/options.db": 421060608,
+            "owner/options.db.authority.db": 3026944,
+            "collector/collector.db": 149737472
+          }
+        }
+      }
+    }
+  },
+  "tests": {
+    "baseline": {
+      "errors": "0",
+      "failures": "1",
+      "skipped": "0",
+      "tests": "1",
+      "time": "7.020",
+      "tests_in": [
+        "tests.test_paper_recovery_check"
+      ]
+    },
+    "split-import": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "1",
+      "time": "0.624",
+      "tests_in": [
+        "tests.test_paper_recovery_check"
+      ]
+    },
+    "controller": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "236",
+      "time": "16.735",
+      "tests_in": [
+        "tests.test_paper_candidate_check",
+        "tests.test_paper_recovery_check"
+      ]
+    },
+    "regression": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "319",
+      "time": "197.749",
+      "tests_in": [
+        "tests.test_detached_timings",
+        "tests.test_incremental_restore",
+        "tests.test_packet_history",
+        "tests.test_paper_activity_market",
+        "tests.test_paper_artifact_imports",
+        "tests.test_paper_lifecycle_deadlines",
+        "tests.test_paper_runtime_artifact",
+        "tests.test_paper_soak_host"
+      ]
+    },
+    "status": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "4",
+      "time": "0.291",
+      "tests_in": [
+        "tests.test_paper_candidate_check"
+      ]
+    }
+  },
+  "notes": [
+    "baseline failed at the isolated import assertion before the fix. split-import passed after it.",
+    "status exercises the final compact status changes. The test selections overlap.",
+    "The full isolated seed, migration and trading diagnostic is a separate observation."
+  ]
+}

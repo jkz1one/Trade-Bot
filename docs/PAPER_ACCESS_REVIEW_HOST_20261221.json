@@ -1,0 +1,16 @@
+{
+  "scope": "LOCAL_CONFIGURATION_ONLY",
+  "observed_at": "2026-12-21T06:31:59.555651+00:00",
+  "status": "LOCAL_CHECKS_MATCHED",
+  "provider_calls": 0,
+  "staged_provider_credentials_read": false,
+  "connected_authorized": false,
+  "daily_paper_resumed": false,
+  "live_enabled": false,
+  "cloud_init": "FIXED_VERSION_OR_LATER",
+  "root_password": "LOCKED",
+  "ssh_connection": "ADDRESS_POLICY_MATCHED",
+  "market_read": "PRIVATE_PATHS",
+  "model": "PRIVATE_PATHS",
+  "configuration": "PRIVATE_PATHS"
+}

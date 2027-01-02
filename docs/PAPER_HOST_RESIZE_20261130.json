@@ -1,0 +1,37 @@
+{
+  "version": "operator-host-resize-observation-v1",
+  "observed_at": "2026-11-30T21:54:59.052189+00:00",
+  "source": "Operator-supplied login banner, nproc, free -h, git, timer, paper-daily status and docker ps output",
+  "agent_accessed_host": false,
+  "logical_cpus": 2,
+  "memory_display": {
+    "total": "3.8Gi", "used": "753Mi", "free": "2.6Gi",
+    "shared": "4.4Mi", "buff_cache": "689Mi", "available": "3.1Gi", "swap_total": "0B"
+  },
+  "login_banner": {
+    "observed_at": "2026-11-30T21:54:52+00:00",
+    "kernel": "6.8.0-151-generic",
+    "root_filesystem_size_display": "76.45GB",
+    "root_filesystem_used_percent": 49.6
+  },
+  "checkout_short": "2d538b7",
+  "installed_release": "2d538b7f32afa7b6df09e7af0d3534e9e27f71e5",
+  "timer": "active",
+  "paused": false,
+  "controller_status": "FAILED",
+  "attention": "SESSION_STOPPED_REVIEW_REQUIRED",
+  "reasons": ["SESSION_STOPPED_REVIEW_REQUIRED"],
+  "containers_reported": [
+    {"name": "trade-bot-dashboard", "status": "Up 4 minutes"},
+    {"name": "trade-bot-shadow-shadow-1", "status": "Up 4 minutes (unhealthy)"},
+    {"name": "trade-bot-shadow-observer-1", "status": "Up 4 minutes (healthy)"}
+  ],
+  "limitations": [
+    "Rounded host capacity is confirmed; no loaded worker capacity or latency claim.",
+    "No PAPER worker appears in docker ps; stopped containers were not inspected.",
+    "Installed release and persisted review hold are observed, not account integrity or successful operation.",
+    "SHADOW health failure cause is not supplied; it may be a retained halt or a current failure.",
+    "Worker Docker limits, exact billed plan and backup completion were not supplied.",
+    "The disk grew as well as CPU/RAM; no disk shrink or evidence deletion is requested."
+  ]
+}

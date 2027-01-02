@@ -1,0 +1,615 @@
+{
+  "version": "paper-entry-history-host-observation-v1",
+  "observed_date_new_york": "2026-12-07",
+  "source": "User-supplied server launch and status output; no direct host access",
+  "launch": {
+    "status": "STARTED",
+    "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+    "harness_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+    "artifact_selection": "BUILD",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h",
+    "storage_profile": "row-checkpoint-v1",
+    "check_command": "python3 /var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h/source/scripts/paper-candidate-check.py status --evidence /var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h",
+    "scope": "Entry, entry-series and history/recovery only; no deployment or daily resume",
+    "live_enabled": false
+  },
+  "outcome": "BOUNDED_CHECKS_PASSED",
+  "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+  "stage_results": [
+    {
+      "stage": "history-recovery",
+      "status": "HISTORY_RECOVERY_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag"
+    },
+    {
+      "stage": "entry",
+      "status": "ENTRY_GATE_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j"
+    },
+    {
+      "stage": "entry-repeat",
+      "status": "ENTRY_SERIES_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-i6dzwxff"
+    }
+  ],
+  "qualification_ready": false,
+  "daily_paper_resumed": false,
+  "live_enabled": false,
+  "limits": [
+    "All three bounded stages pass on the pinned runtime; duration, full-release and connected acceptance remain unverified.",
+    "The latest user-supplied observation is 2026-12-07T20:36:53.824161+00:00. No direct server access is claimed.",
+    "Earlier observations and failures retain their original status; the final receipt does not reprint every trial or PUT detail.",
+    "The fixture is synthetic and credential-free; cash results are not evidence of strategy returns.",
+    "Later reporting-helper changes are absent from the retained fd36022 harness."
+  ],
+  "observed_at": "2026-12-07T20:36:53.824161+00:00",
+  "status_observations": [
+    {
+      "version": "paper-candidate-check-v1",
+      "status": "RUNNING",
+      "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "checkout": "/opt/trade-bot-dashboard",
+      "unit": "trade-bot-candidate-sg1wjd6h.service",
+      "stages": [
+        {
+          "stage": "history-recovery",
+          "status": "RUNNING",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag"
+        }
+      ],
+      "harness_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "runtime_checkout": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h/source",
+      "artifact_selection": "BUILD",
+      "storage_profile": "row-checkpoint-v1",
+      "controller_timeout_seconds": 7800,
+      "created_at": "2026-12-07T19:18:54.856475+00:00",
+      "live_enabled": false,
+      "daily_paper_resumed": false,
+      "full_release_qualified": false,
+      "active_stage": "history-recovery",
+      "updated_at": "2026-12-07T19:20:04.851392+00:00",
+      "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+      "observed_at": "2026-12-07T19:55:51.386139+00:00",
+      "last_stage_result": {
+        "status": "RUNNING",
+        "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+        "worker": {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 814313,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-12-07T19:20:04.628488983Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "restart_count": 0,
+        "result": {
+          "status": "RUNNING",
+          "cases": [
+            {
+              "version": "paper-loaded-lifecycle-v1",
+              "status": "LOCAL_CONTINUOUS_RECOVERY_PASSED",
+              "application_files": 346,
+              "runtime_pins": 60,
+              "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+              "artifact_inputs_sha256": "17af130c9d40c2523a8a312ad4ee06e6f96363c983fbe759bcb4ce0182951aad",
+              "right": "CALL",
+              "fault": "CRASH_AFTER_ACCEPT",
+              "cpu_affinity": [
+                0,
+                1
+              ],
+              "memory_limit_bytes": 2147483648,
+              "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+              "peak_tree_rss_bytes": 551964672,
+              "phases": [
+                {
+                  "phase": "prepare",
+                  "timeout_seconds": 900,
+                  "expected_exit_code": 0,
+                  "pid": 8,
+                  "exit_code": 0,
+                  "elapsed_seconds": 581.8881858709501
+                },
+                {
+                  "phase": "trade",
+                  "timeout_seconds": 720,
+                  "expected_exit_code": 86,
+                  "pid": 17,
+                  "exit_code": 86,
+                  "elapsed_seconds": 620.4733660019701
+                },
+                {
+                  "phase": "recover",
+                  "timeout_seconds": 75,
+                  "expected_exit_code": 87,
+                  "pid": 385,
+                  "exit_code": 87,
+                  "elapsed_seconds": 16.076120486017317
+                },
+                {
+                  "phase": "protect",
+                  "timeout_seconds": 90,
+                  "expected_exit_code": 0,
+                  "pid": 392,
+                  "exit_code": 0,
+                  "elapsed_seconds": 34.17114828596823
+                }
+              ],
+              "seed_mib": 112,
+              "controller": "CONTINUOUS",
+              "history_profile": "retained-flat-history-v1",
+              "storage_profile": "row-checkpoint-v1",
+              "observation_profile": "published-live-terminal-audit-v1",
+              "live_reports": {
+                "trade": 20,
+                "recover": 1,
+                "protect": 1
+              },
+              "connected_health": "UNVERIFIED",
+              "host_qualification": "UNVERIFIED",
+              "qualification_ready": false,
+              "provider_calls": false,
+              "live_enabled": false,
+              "history_seed": {
+                "profile": "retained-flat-history-v1",
+                "counts": {
+                  "execution_snapshots": 10001,
+                  "execution_events": 10013,
+                  "execution_mixed_runtime_inputs": 2500,
+                  "execution_option_scope_runtime_inputs": 2500,
+                  "execution_portfolio_orders": 0,
+                  "execution_model_calls": 0
+                },
+                "collector_attempts": 2500,
+                "preparation_seconds": 556.1502211629413,
+                "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+                "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+                "source_account_used": false,
+                "provider_calls": false
+              },
+              "terminal_audit": {
+                "status": "TERMINAL_AUDIT_PASSED",
+                "source": "STOPPED_NATIVE_FILES",
+                "report_sha256": "6d5535be321007c495f7ff70aa52831514c73fe1afb2c0bcbce561269199745c",
+                "execution": {
+                  "status": "RECORDED",
+                  "entry_fills": 3,
+                  "exit_fills": 3,
+                  "completed_round_trips": 3,
+                  "carry_in_exits": 0
+                },
+                "account_total_fills": 6,
+                "storage": {
+                  "kind": "DETACHED",
+                  "authority_id": "e8303f26-a885-4fca-864d-443ff4b08846",
+                  "telemetry_id": "dd10ec82-2951-44c3-9daf-44452c422884",
+                  "archive": "CONTENT_VERIFIED",
+                  "writers": 3,
+                  "dropped": 0,
+                  "write_failures": 0,
+                  "writers_not_closed": 2,
+                  "read_view": "PRIVATE_SQLITE_SNAPSHOT",
+                  "boundary": "LIVE_OBSERVATION_NOT_TERMINAL_PROOF",
+                  "qualification_ready": false
+                }
+              },
+              "scope": "Three same-owner lifecycles through the continuous controller, no clock jumps; declared flat history volume only; no full-day or order-history capacity claim",
+              "history_progress": {
+                "status": "PREPARED",
+                "stage": "COMPLETE",
+                "planned_inputs": 2500,
+                "planned_snapshots": 10000,
+                "completed_inputs": 2500,
+                "completed_snapshots": 10000,
+                "history_committed": true,
+                "elapsed_seconds": 556.1442562149605
+              },
+              "elapsed_seconds": 1252.7816162620438,
+              "final": {
+                "counts": {
+                  "execution_portfolio_orders": 6,
+                  "execution_model_calls": 3,
+                  "execution_events": 10477,
+                  "execution_option_opportunities": 3,
+                  "execution_option_runtime_slots": 9
+                },
+                "execution": {
+                  "status": "RECORDED",
+                  "entry_fills": 3,
+                  "exit_fills": 3,
+                  "completed_round_trips": 3,
+                  "carry_in_exits": 0
+                },
+                "cash": "1086.10",
+                "settled_cash": "689.05",
+                "positions": 0,
+                "submit_count": 6,
+                "entry_halted": 1,
+                "unresolved_orders": 0,
+                "order_payload_bytes": 281424,
+                "model_calls_sha256": "7ddb3cfa35bb4d0c73c9c88c21cf8b98a9e2108e0f2e3a258c7e954efea9f003",
+                "model_costs": [
+                  "0.00002",
+                  "0.00002",
+                  "0.00002"
+                ],
+                "database_bytes": 261136384
+              },
+              "final_accounting": "VERIFIED_FLAT",
+              "checkpoint_proof": {
+                "version": "execution-row-checkpoint-v1",
+                "restore": {
+                  "status": "VERIFIED",
+                  "authority_id": "e8303f26-a885-4fca-864d-443ff4b08846",
+                  "generation": 543
+                },
+                "source_unchanged": true,
+                "files_sha256": {
+                  "options.db": "f216192401c100596fdd7b4178ca514bcbc18d0770c76706f83eaa985b983757",
+                  "options.db.authority.db": "ee3abfcfae325d4556cec88c418b8c3d810c0a6e92016377be68e1c48ba29e82"
+                }
+              },
+              "cgroup_memory": {
+                "status": "OBSERVED",
+                "scope": "mounted cgroup v2, including file/tmpfs charges",
+                "current_bytes": 775749632,
+                "peak_bytes": 1436553216,
+                "max_bytes": 2147483648,
+                "events": {
+                  "low": 0,
+                  "high": 0,
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0,
+                  "oom_group_kill": 0
+                },
+                "stat": {
+                  "anon": 197120000,
+                  "file": 554295296,
+                  "kernel": 24281088,
+                  "pagetables": 536576,
+                  "sock": 0,
+                  "shmem": 0,
+                  "slab": 23669608
+                }
+              }
+            }
+          ],
+          "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+          "qualification_ready": false,
+          "provider_calls": false,
+          "live_enabled": false,
+          "active_case": "PUT"
+        },
+        "active_case_result": {
+          "version": "paper-loaded-lifecycle-v1",
+          "status": "RUNNING",
+          "application_files": 346,
+          "runtime_pins": 60,
+          "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+          "artifact_inputs_sha256": "17af130c9d40c2523a8a312ad4ee06e6f96363c983fbe759bcb4ce0182951aad",
+          "right": "PUT",
+          "fault": "LOST_ACK",
+          "cpu_affinity": [
+            0,
+            1
+          ],
+          "memory_limit_bytes": 2147483648,
+          "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+          "peak_tree_rss_bytes": 551571456,
+          "phases": [
+            {
+              "phase": "prepare",
+              "timeout_seconds": 900,
+              "expected_exit_code": 0,
+              "pid": 404,
+              "exit_code": 0,
+              "elapsed_seconds": 654.4494151360122
+            },
+            {
+              "phase": "trade",
+              "timeout_seconds": 720,
+              "expected_exit_code": 86
+            }
+          ],
+          "seed_mib": 112,
+          "controller": "CONTINUOUS",
+          "history_profile": "retained-flat-history-v1",
+          "storage_profile": "row-checkpoint-v1",
+          "observation_profile": "published-live-terminal-audit-v1",
+          "live_reports": {},
+          "connected_health": "UNVERIFIED",
+          "host_qualification": "UNVERIFIED",
+          "qualification_ready": false,
+          "provider_calls": false,
+          "live_enabled": false,
+          "history_seed": {
+            "profile": "retained-flat-history-v1",
+            "counts": {
+              "execution_snapshots": 10001,
+              "execution_events": 10013,
+              "execution_mixed_runtime_inputs": 2500,
+              "execution_option_scope_runtime_inputs": 2500,
+              "execution_portfolio_orders": 0,
+              "execution_model_calls": 0
+            },
+            "collector_attempts": 2500,
+            "preparation_seconds": 629.1996576450765,
+            "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+            "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+            "source_account_used": false,
+            "provider_calls": false
+          }
+        },
+        "history_progress": {
+          "status": "PREPARED",
+          "stage": "COMPLETE",
+          "planned_inputs": 2500,
+          "planned_snapshots": 10000,
+          "completed_inputs": 2500,
+          "completed_snapshots": 10000,
+          "history_committed": true,
+          "elapsed_seconds": 629.1922519570217
+        },
+        "live_enabled": false,
+        "connected_health": "UNVERIFIED",
+        "qualification_ready": false
+      }
+    },
+    {
+      "observation_kind": "SELECTED_FIELDS_FROM_SUPPLIED_STATUS",
+      "selection_note": "Retains stage, artifact, worker, timing and failure boundaries; verbose CPU/I/O counters are not transcribed. Full PUT per-case details were not included in this supplied status.",
+      "version": "paper-candidate-check-v1",
+      "status": "RUNNING",
+      "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "harness_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "storage_profile": "row-checkpoint-v1",
+      "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+      "created_at": "2026-12-07T19:18:54.856475+00:00",
+      "updated_at": "2026-12-07T20:03:19.148203+00:00",
+      "observed_at": "2026-12-07T20:04:09.807698+00:00",
+      "controller_timeout_seconds": 7800,
+      "active_stage": "entry",
+      "stages": [
+        {
+          "stage": "history-recovery",
+          "status": "HISTORY_RECOVERY_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag"
+        },
+        {
+          "stage": "entry",
+          "status": "RUNNING",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j"
+        }
+      ],
+      "live_enabled": false,
+      "daily_paper_resumed": false,
+      "full_release_qualified": false,
+      "last_stage_result": {
+        "status": "RUNNING",
+        "reason": null,
+        "observed_at": "2026-12-07T20:04:09.860341+00:00",
+        "qualification_profile": "entry",
+        "planned_seconds": 335,
+        "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+        "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+        "resource_contract": {
+          "profile": "paper-2cpu-2g-v1",
+          "cpus": 2,
+          "memory_bytes": 2147483648,
+          "memory_swap_bytes": 2147483648,
+          "pids_limit": 128
+        },
+        "worker": {
+          "Status": "running",
+          "Running": true,
+          "StartedAt": "2026-12-07T20:03:18.953919472Z",
+          "FinishedAt": "0001-01-01T00:00:00Z",
+          "ExitCode": 0,
+          "OOMKilled": false,
+          "Error": ""
+        },
+        "restart_count": 0,
+        "progress_age_seconds": 0.722548246383667,
+        "memory_pressure": {
+          "status": "NO_LIMIT_EVENT_RECORDED",
+          "scope": "container lifetime; not failure-phase attribution",
+          "limit_bytes": 2147483648,
+          "peak_bytes": 918331392,
+          "peak_headroom_bytes": 1229152256,
+          "events": {
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "failure_causality": "UNDETERMINED"
+        },
+        "failure_evidence": null,
+        "retained_incidents": {
+          "status": "UNAVAILABLE",
+          "accounting_reverified": false,
+          "reason": "WORKER_NOT_STOPPED"
+        },
+        "entry_diagnostic": {
+          "status": "PENDING",
+          "reason": "FIXTURE_ENTRY_NOT_REQUESTED",
+          "recorded_resource_elapsed_seconds": 7.546736686956137
+        },
+        "session_report": {
+          "status": "RECORDED",
+          "source": "latest-report.json",
+          "observed_at": "2026-12-07T20:04:09.860973+00:00",
+          "saved_at": "2026-12-07T20:03:42.570913+00:00",
+          "receipt_age_seconds": 27.29006028175354,
+          "receipt_freshness": "CURRENT",
+          "evidence_clock": "SYNTHETIC_REPORT_WINDOW",
+          "window_start": "2026-10-28T14:00:00+00:00",
+          "window_end": "2026-10-28T14:00:05.203085+00:00",
+          "runtime_evidence_at_cutoff": {
+            "heartbeat": "FUTURE",
+            "heartbeat_at": "2026-10-28T14:00:05.549735+00:00",
+            "heartbeat_age_seconds": -0.34665,
+            "heartbeat_max_age_seconds": 20,
+            "feed": "FRESH",
+            "feed_at": "2026-10-28T14:00:01.636425+00:00",
+            "feed_age_seconds": 3.56666,
+            "feed_max_age_seconds": 30
+          },
+          "current_runtime": [
+            {
+              "status": "RUNNING",
+              "reason": null,
+              "feed_sequence": 1
+            }
+          ],
+          "cycle_count": 1,
+          "cycle_outcomes": [
+            {
+              "status": [
+                "WAITING_FOR_FEED"
+              ],
+              "reason": [
+                "OPTION_RUNTIME_FEED_UNAVAILABLE"
+              ],
+              "count": 1
+            }
+          ],
+          "decision_count": 0,
+          "run_execution": {
+            "status": "RECORDED",
+            "entry_fills": 0,
+            "exit_fills": 0,
+            "completed_round_trips": 0,
+            "carry_in_exits": 0
+          },
+          "collection": [
+            {
+              "status": "DELIVERED",
+              "attempts": 1,
+              "first_sequence": 1,
+              "last_sequence": 1
+            }
+          ],
+          "run_issues": [
+            "NO_DECISION_RECORDED"
+          ],
+          "runtime_failures": [],
+          "publication_failures": [],
+          "timing_storage": {
+            "kind": "DETACHED",
+            "authority_id": "3aa64056-2b48-40a7-962e-867ba6ddd8bf",
+            "telemetry_id": "86ca407c-100c-45de-8097-b0b5c292185e",
+            "archive": "CONTENT_VERIFIED",
+            "writers": 1,
+            "dropped": 0,
+            "write_failures": 0,
+            "writers_not_closed": 1,
+            "read_view": "PRIVATE_SQLITE_SNAPSHOT",
+            "boundary": "LIVE_OBSERVATION_NOT_TERMINAL_PROOF",
+            "qualification_ready": false
+          }
+        },
+        "progress": {
+          "status": "RUNNING",
+          "elapsed_seconds": 34.11015044292435,
+          "native_snapshot_calls": 29,
+          "native_snapshot_failures": 0,
+          "native_snapshot_max_seconds": 0.1709996999707073,
+          "capture_attempts": 4,
+          "peak_tree_rss_bytes": 425947136,
+          "source_database_bytes": 124760064,
+          "report_copy_storage": "EVIDENCE_DIRECTORY",
+          "decision_coverage": null,
+          "execution": null,
+          "final_accounting": null,
+          "failure_class": null,
+          "failure": null
+        },
+        "connected_health": "UNVERIFIED",
+        "live_enabled": false,
+        "state_modified": false
+      }
+    },
+    {
+      "version": "paper-candidate-check-v1",
+      "status": "BOUNDED_CHECKS_PASSED",
+      "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "checkout": "/opt/trade-bot-dashboard",
+      "unit": "trade-bot-candidate-sg1wjd6h.service",
+      "stages": [
+        {
+          "stage": "history-recovery",
+          "status": "HISTORY_RECOVERY_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag"
+        },
+        {
+          "stage": "entry",
+          "status": "ENTRY_GATE_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j"
+        },
+        {
+          "stage": "entry-repeat",
+          "status": "ENTRY_SERIES_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-i6dzwxff"
+        }
+      ],
+      "harness_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+      "runtime_checkout": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-sg1wjd6h/source",
+      "artifact_selection": "BUILD",
+      "storage_profile": "row-checkpoint-v1",
+      "controller_timeout_seconds": 7800,
+      "created_at": "2026-12-07T19:18:54.856475+00:00",
+      "live_enabled": false,
+      "daily_paper_resumed": false,
+      "full_release_qualified": false,
+      "active_stage": null,
+      "updated_at": "2026-12-07T20:28:13.196112+00:00",
+      "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+      "observed_at": "2026-12-07T20:36:53.824161+00:00",
+      "verified_stages": [
+        {
+          "stage": "history-recovery",
+          "status": "HISTORY_RECOVERY_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-v8pcroag",
+          "receipt_sha256": "75fb82fd9b9ba1dd9cfd6b59f4e33d99050f222fd84843e59a139f183e4962d5"
+        },
+        {
+          "stage": "entry",
+          "status": "ENTRY_GATE_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-z3gcc37j",
+          "receipt_sha256": "57c397e9200b6c32b31fbb640f56f42c246740ddbd05fbdd6c12e3aacbe4c161"
+        },
+        {
+          "stage": "entry-repeat",
+          "status": "ENTRY_SERIES_PASSED",
+          "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-i6dzwxff",
+          "receipt_sha256": "a912cb0d9299c4553c4265cd879bda6130aaa650cd6b69dad30ceb2fd7268ff6"
+        }
+      ]
+    }
+  ],
+  "interpretation": {
+    "completed_stages": [
+      "history-recovery",
+      "entry",
+      "entry-repeat"
+    ],
+    "completed_cases_reported_by_gate": [
+      "CALL",
+      "PUT"
+    ],
+    "basis": "The supplied terminal candidate status rechecked all three stage receipts against the same image and returned their hashes.",
+    "active_stage": null,
+    "remaining_bounded_stages": [],
+    "next_delivery_step": "3: finish duration/full-release mechanisms and PAPER handoff; reuse this runtime when its identity remains unchanged.",
+    "connected_health": "UNVERIFIED",
+    "daily_paper_resumed": false,
+    "full_release_qualified": false,
+    "detail_limit": "The final status is the three-stage verification result, not a fresh dump of every lifecycle or entry trial."
+  }
+}

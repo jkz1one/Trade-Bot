@@ -1,0 +1,104 @@
+{
+  "scope": "Local source-import preparation only; no Docker/cgroup or active lifecycle performance claim",
+  "environment": {
+    "python": "3.12.16",
+    "pydantic": "2.13.5",
+    "sqlite": "3.53.1",
+    "cpu_affinity_limited": false,
+    "memory_cgroup_enforced": false
+  },
+  "baseline_application_manifest_sha256": "16ad4da6c8054b51babe94384c483ec84dee4457c15eb3a6cbb3b95f9d5aa98c",
+  "candidate_application_manifest_sha256": "b3b0220c5f3f208a83c13c6088dd794c872ac1ee3b3c2b659231fbbadcc5ad72",
+  "changed_application_files": [
+    "mixed/continuous_feed.py",
+    "options/read_mapping.py",
+    "options/runtime.py"
+  ],
+  "paired_sample_count": 1,
+  "profiled_samples": {
+    "baseline_response_calls": 3000,
+    "candidate_response_calls": 1200,
+    "packets": 100,
+    "snapshots_seeded": 400,
+    "wall_time_comparison_used": false,
+    "reason": "Candidate profiled run overlapped focused regressions; use sequential unprofiled measurements instead."
+  },
+  "unprofiled_samples": {
+    "baseline_250": {
+      "profile": "retained-flat-history-v1",
+      "counts": {
+        "execution_snapshots": 1001,
+        "execution_events": 1008,
+        "execution_mixed_runtime_inputs": 250,
+        "execution_option_scope_runtime_inputs": 250,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      },
+      "collector_attempts": 250,
+      "preparation_seconds": 32.46964817200001,
+      "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+      "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+      "source_account_used": false,
+      "provider_calls": false,
+      "wall_seconds": 32.538644858
+    },
+    "candidate_250": {
+      "profile": "retained-flat-history-v1",
+      "counts": {
+        "execution_snapshots": 1001,
+        "execution_events": 1008,
+        "execution_mixed_runtime_inputs": 250,
+        "execution_option_scope_runtime_inputs": 250,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      },
+      "collector_attempts": 250,
+      "preparation_seconds": 19.8432936910001,
+      "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+      "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+      "source_account_used": false,
+      "provider_calls": false,
+      "wall_seconds": 19.899057057999926
+    },
+    "candidate_2500": {
+      "profile": "retained-flat-history-v1",
+      "counts": {
+        "execution_snapshots": 10001,
+        "execution_events": 10008,
+        "execution_mixed_runtime_inputs": 2500,
+        "execution_option_scope_runtime_inputs": 2500,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      },
+      "collector_attempts": 2500,
+      "preparation_seconds": 226.12513838299992,
+      "preparation_clock": "ACCELERATED_BEFORE_MEASURED_LIFECYCLE",
+      "payload": "NATIVE_MARKET_PACKETS_AND_FLAT_VENUE_SNAPSHOTS",
+      "source_account_used": false,
+      "provider_calls": false,
+      "wall_seconds": 226.18986749300007
+    }
+  },
+  "prior_harness_attempts": [
+    {
+      "status": "FAILED_BEFORE_INITIALIZATION",
+      "reason": "Invalid local benchmark CLI input; no financial preparation"
+    },
+    {
+      "status": "RESULT_SAVED_REPORTING_FAILED",
+      "reason": "The first unprofiled baseline completed preparation, then the optional pstats report rejected an empty profile; excluded from timing comparison"
+    }
+  ],
+  "host_timeout_resolved": false,
+  "provider_calls": false,
+  "live_enabled": false,
+  "validation": {
+    "focused_regressions": {
+      "passed": 776,
+      "failed": 0,
+      "seconds": 76.85
+    },
+    "review": "Implementing agent reviewed diff separately; not independent audit",
+    "host_candidate_run": "NOT_RUN"
+  }
+}

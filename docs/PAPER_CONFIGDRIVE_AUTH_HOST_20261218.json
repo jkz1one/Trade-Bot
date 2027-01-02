@@ -1,0 +1,41 @@
+{
+  "scope": "OPERATOR_SUPPLIED_SECURITY_OBSERVATIONS",
+  "received_date_new_york": "2026-12-18",
+  "observed_at": null,
+  "source_files_and_context": [
+    "PAPER_UPGRADE_WINDOW_HOST_20261217.json",
+    "PAPER_CONFIGDRIVE_HOST_20261217.json"
+  ],
+  "cloud_init": {
+    "reported_version": "26.2-0ubuntu1~24.04.3",
+    "source": "configdrive",
+    "private_metadata_labels": [
+      "PRESENT",
+      "PRESENT",
+      "PRESENT"
+    ],
+    "reported_nonempty_string": true,
+    "credential_values_collected": false
+  },
+  "sshd_config_result": {
+    "permitrootlogin": "yes",
+    "pubkeyauthentication": "yes",
+    "passwordauthentication": "no",
+    "kbdinteractiveauthentication": "no",
+    "authenticationmethods": "any"
+  },
+  "root_password_status": "L",
+  "passwd_status_output": "root L 2014-04-16 0 99999 7 -1",
+  "scope_limit": "sshd -T without connection-specific Match evaluation; current root password status only",
+  "historical_exposure": "UNDETERMINED",
+  "other_credential_reuse": "UNDETERMINED",
+  "host_compromise": "UNDETERMINED",
+  "decision": {
+    "offline_synthetic_qualification_may_proceed": true,
+    "require_credential_absence_for_offline_launch": false,
+    "connected_paper_or_live_authorized": false,
+    "credential_review_before_connected_release": true,
+    "reason": "Installed cloud-init fix, presently private metadata, disabled password-based SSH settings and locked root password; offline test container has no external network or credential mounts."
+  },
+  "launch_status": "UNOBSERVED"
+}

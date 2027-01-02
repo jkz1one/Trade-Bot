@@ -1,0 +1,303 @@
+{
+  "scope": "source imports; retained flat history; stock screening only; no Docker/entry/latency qualification",
+  "baseline": "0c40e8a",
+  "initial_setup_failure": "Relocated venue path rejected frozen identity before measurement; final comparison uses original synthetic venue read-only with mutation forbidden",
+  "samples": [
+    {
+      "arm": "baseline",
+      "seconds": 0.34775885399994877,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "candidate",
+      "seconds": 0.012151960999972289,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "candidate",
+      "seconds": 0.011703115000045727,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "baseline",
+      "seconds": 0.3630965869999727,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "baseline",
+      "seconds": 0.34477104000006875,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "candidate",
+      "seconds": 0.0121446890000243,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "candidate",
+      "seconds": 0.010018594999792185,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "baseline",
+      "seconds": 0.3437596400001439,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "baseline",
+      "seconds": 0.35224538800002847,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "candidate",
+      "seconds": 0.011109084000054281,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    }
+  ],
+  "provider_calls": false,
+  "live_enabled": false,
+  "counts": {
+    "execution_snapshots": 10002,
+    "execution_events": 10009,
+    "execution_mixed_runtime_inputs": 2500,
+    "execution_option_scope_runtime_inputs": 2500
+  },
+  "warmup": [
+    {
+      "arm": "baseline",
+      "seconds": 0.3955731680000554,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    },
+    {
+      "arm": "candidate",
+      "seconds": 0.013079863999791996,
+      "accepted": 0,
+      "rejections": {
+        "SPY": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        },
+        "QQQ": {
+          "SWING": [
+            "SWING_INPUT_UNAVAILABLE"
+          ],
+          "ORB_CONTINUATION": [
+            "MIXED_STOCK_INSTRUMENT_UNSUPPORTED"
+          ]
+        }
+      }
+    }
+  ],
+  "equivalent_decisions": true,
+  "swing_unavailable": true,
+  "status": "COMPARISON_PASSED",
+  "source_unchanged": true,
+  "medians_seconds": {
+    "baseline": 0.34775885399994877,
+    "candidate": 0.011703115000045727
+  },
+  "source_revision_before_change": "0c40e8a11355f9dfb3ad80f95660a7d10370e563",
+  "protocol": "One warmup and five alternating measurements per arm; 90-second process deadline; temporary copy removed; source/venue hashes unchanged; same decisions excluding bookkeeping revision."
+}

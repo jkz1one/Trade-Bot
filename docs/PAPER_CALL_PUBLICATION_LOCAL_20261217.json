@@ -1,0 +1,317 @@
+{
+  "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "server_harness": "65cebcf94994b8b8231fe786b845ee761fb00dee",
+  "host_receipt": "PAPER_CALL_PUBLICATION_HOST_20261217.json",
+  "target_image_run": false,
+  "target_memory_verified": false,
+  "qualification_ready": false,
+  "local_python": "3.12.16",
+  "local_sqlite": "3.55.0",
+  "controlled_startup": {
+    "cpu_affinity_count": 2,
+    "inputs": 25,
+    "extra_snapshots": 100,
+    "seed_mib": 112,
+    "right": "CALL",
+    "child_limit_seconds": 90,
+    "delay_before_first_publish_seconds": 6,
+    "same_controller": true,
+    "old": {
+      "child": {
+        "status": "FAILED",
+        "active_operation": "LIVE_REPORT",
+        "error_class": "ValueError",
+        "capture_attempts": 1,
+        "report_reads": 0,
+        "publications": 2
+      },
+      "workload_sha256": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+      "trade_sha256": "8034d6ca7068af103d21bb799a455f7424b67176e8086293c2dd9bbaa58a9d4f",
+      "measurements": {
+        "error": "LIFECYCLE_CURRENT_PUBLICATION_REQUIRED",
+        "shutdown": "STOPPED"
+      },
+      "events": [
+        {
+          "event": "first publisher scheduled",
+          "elapsed": 3.2960264599969378
+        },
+        {
+          "event": "verified receipt",
+          "elapsed": 6.272647335998045,
+          "state": "STOPPED_RECORDS",
+          "initial": true,
+          "age": 5.149915,
+          "published": "2026-10-28T14:00:00+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 9.352527647999523,
+          "published": "2026-10-28T14:00:08.243839+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 9.396009002997744,
+          "published": "2026-10-28T14:00:08.294721+00:00"
+        },
+        {
+          "event": "finish",
+          "elapsed": 9.407890014997975,
+          "phase": "trade"
+        }
+      ],
+      "matched_host_lines": [
+        "500",
+        "425",
+        "466",
+        "67"
+      ]
+    },
+    "new": {
+      "child": {
+        "status": "FAILED",
+        "active_operation": "CONTROLLER",
+        "error_class": "SampleStop",
+        "capture_attempts": 4,
+        "report_reads": 2,
+        "publications": 8
+      },
+      "workload_sha256": "904689d79a502ec3c49f1328a63322f227a60803bae830fdc016870549733da8",
+      "trade_sha256": "7740dab17d917404456bf8ec36f525223eca962b0d9513b04702ba1f6ccddc36",
+      "measurements": {
+        "error": "TWO_CURRENT_REPORTS",
+        "first_current_report_seconds": 8.506604,
+        "startup_publication_waits": 13,
+        "shutdown": "STOPPED"
+      },
+      "events": [
+        {
+          "event": "first publisher scheduled",
+          "elapsed": 3.086035284999525
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 9.131864989998576,
+          "published": "2026-10-28T14:00:08.237749+00:00"
+        },
+        {
+          "event": "verified receipt",
+          "elapsed": 9.389055363000807,
+          "state": "CURRENT",
+          "initial": false,
+          "age": 0.248066,
+          "published": "2026-10-28T14:00:08.237749+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 14.24596025700157,
+          "published": "2026-10-28T14:00:13.353907+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 19.319887680001557,
+          "published": "2026-10-28T14:00:18.398781+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 24.360741749002045,
+          "published": "2026-10-28T14:00:23.460179+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 29.404989687001944,
+          "published": "2026-10-28T14:00:28.505888+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 34.495092711000325,
+          "published": "2026-10-28T14:00:33.577450+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 39.58886792799967,
+          "published": "2026-10-28T14:00:38.674561+00:00"
+        },
+        {
+          "event": "verified receipt",
+          "elapsed": 39.63684828899932,
+          "state": "CURRENT",
+          "initial": false,
+          "age": 0.042486,
+          "published": "2026-10-28T14:00:38.674561+00:00"
+        },
+        {
+          "event": "publish complete",
+          "elapsed": 39.71181227499983,
+          "published": "2026-10-28T14:00:38.805627+00:00"
+        },
+        {
+          "event": "planned sample stop",
+          "elapsed": 39.72366313400198,
+          "waits": 13
+        },
+        {
+          "event": "finish",
+          "elapsed": 39.723683834999974,
+          "phase": "trade"
+        }
+      ]
+    }
+  },
+  "overlapping_selections": {
+    "first-red": {
+      "tests": 7,
+      "failures": 5,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 19.659,
+      "test_modules": {
+        "test_lifecycle_observation": 7
+      },
+      "junit_sha256": "d669bbae63dd23cda64555568e3346ae06eb5a3782ee4b58ff6dd42f7edd9b51"
+    },
+    "first-green": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 20.055,
+      "test_modules": {
+        "test_lifecycle_observation": 7,
+        "test_continuous_lifecycle": 1
+      },
+      "junit_sha256": "2a24b33504c81a358f4284ddf16c3c4b2677e2d52b767239b7b094d2274096d4"
+    },
+    "first-evidence-red": {
+      "tests": 24,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.776,
+      "test_modules": {
+        "test_paper_lifecycle_deadlines": 24
+      },
+      "junit_sha256": "e7534fd96c3c948c3df07458cc93a85bfd7cf8db764164b0c99a0b3d24db81d1"
+    },
+    "first-evidence-red2": {
+      "tests": 24,
+      "failures": 5,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.537,
+      "test_modules": {
+        "test_paper_lifecycle_deadlines": 24
+      },
+      "junit_sha256": "cdb1deed631285207a4894372d33f8360a532cbed5718901bf860468ac6570d5"
+    },
+    "first-evidence-green": {
+      "tests": 152,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.876,
+      "test_modules": {
+        "test_paper_lifecycle_deadlines": 24,
+        "test_paper_candidate_check": 128
+      },
+      "junit_sha256": "0c39d8087fe305ca909b2e3c95a62e1aeb69d64108a79e186b7ee780d9e7abe7"
+    },
+    "first-manifest-red": {
+      "tests": 11,
+      "failures": 10,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.29,
+      "test_modules": {
+        "test_paper_recovery_check": 10,
+        "test_paper_candidate_check": 1
+      },
+      "junit_sha256": "c000150a1e1a8650aeded7443d983af58f6152c1dde329508d58131cd6b8b4b0"
+    },
+    "first-manifest-green": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.896,
+      "test_modules": {
+        "test_paper_recovery_check": 10,
+        "test_paper_candidate_check": 1
+      },
+      "junit_sha256": "b98b272241706b8d53bdf1d47de541076bbd17d12d77bff929f84e8b88d9d698"
+    },
+    "initial-suite": {
+      "tests": 916,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 75.948,
+      "test_modules": {
+        "test_paper_candidate_check": 128,
+        "test_paper_recovery_check": 190,
+        "test_paper_follow": 20,
+        "test_paper_follow_host": 54,
+        "test_paper_soak_host": 171,
+        "test_paper_soak_harness": 30,
+        "test_paper_soak_promotion": 62,
+        "test_paper_release_gate": 48,
+        "test_paper_storage": 23,
+        "test_paper_preflight": 28,
+        "test_paper_duration": 65,
+        "test_lifecycle_observation": 26,
+        "test_paper_runtime_artifact": 22,
+        "test_paper_artifact_imports": 1,
+        "test_paper_lifecycle_deadlines": 24,
+        "test_continuous_lifecycle": 7,
+        "test_failure_diagnostics": 17
+      },
+      "junit_sha256": "d385ad0ee2607d03987f617ba11292f0a14c52d91e8675f27c271ce78c19d0d9"
+    },
+    "first-final": {
+      "tests": 916,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 70.581,
+      "test_modules": {
+        "test_paper_candidate_check": 128,
+        "test_paper_recovery_check": 190,
+        "test_paper_follow": 20,
+        "test_paper_follow_host": 54,
+        "test_paper_soak_host": 171,
+        "test_paper_soak_harness": 30,
+        "test_paper_soak_promotion": 62,
+        "test_paper_release_gate": 48,
+        "test_paper_storage": 23,
+        "test_paper_preflight": 28,
+        "test_paper_duration": 65,
+        "test_lifecycle_observation": 26,
+        "test_paper_runtime_artifact": 22,
+        "test_paper_artifact_imports": 1,
+        "test_paper_lifecycle_deadlines": 24,
+        "test_continuous_lifecycle": 7,
+        "test_failure_diagnostics": 17
+      },
+      "junit_sha256": "734c743af5f3c4dfe4651544f57a7f4bdab234cd0b42b1dda6bfe14a58e92346"
+    }
+  },
+  "overlay_sha256": {
+    "scripts/paper-lifecycle-check.py": "83628e4d4bf539d02943ff9c6d626721d19ef4fa56287be8601e597d54c61459",
+    "tests/continuous_lifecycle.py": "904689d79a502ec3c49f1328a63322f227a60803bae830fdc016870549733da8",
+    "tests/integrated_history_check.py": "658b482ead39c6ecd1d8cb49aeb77935e3ae7c66ec62edc25886f97e73dd7b3b",
+    "tests/test_paper_activity_market.py": "07843cf9d4b539dbf9bc6065446dc268b3334bd2813a3a5173833537e21063a5"
+  },
+  "stopped_receipt_check": {
+    "before": {
+      "regular": true,
+      "symlink": true,
+      "hardlink": true
+    },
+    "after": {
+      "regular": true,
+      "symlink": false,
+      "hardlink": false
+    },
+    "timeout_seconds": 5
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "version": "paper-preflight-validation-v1",
+  "status": "LOCAL_CHECKS_PASSED_HOST_PENDING",
+  "base_commit": "f72f52ae2c429e6589039fa8c18c3ddf5d34ae5f",
+  "identity": {
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "81217e2f2cba64bff1ce9abb03c9a086052c24aa376c6e1baf304803e70a13da",
+    "production_artifact_inputs_sha256": "4677eb921f48df4e4f99a13adc62e814b820bdd325c9af39b295577d599c4964"
+  },
+  "checks": {
+    "installed_passed": 245,
+    "skipped": 0,
+    "failed": 0,
+    "elapsed_seconds": 12.04,
+    "selection": [
+      "paper_preflight",
+      "paper_recovery_check",
+      "session_host",
+      "paper_candidate_check",
+      "paper_runtime_artifact",
+      "paper_release"
+    ],
+    "warning_policy": "error",
+    "network": "isolated user/network namespace; Docker/provider operations are test doubles",
+    "log_sha256": "ce136d037b3af9569bcf638f6dfe3f87fbe0f99dbeefbb3f40672c84eda4cc88",
+    "junit_sha256": "55090fb37249a2799a69142d8c9a9331c2c2961c909eef8137ba81e9d0a6cb9e"
+  },
+  "calendar_bootstrap": {
+    "scope": "Local installed calendar bootstrap only; no Docker/provider or host qualification",
+    "result": {
+      "status": "WINDOW_OPEN",
+      "reason": null,
+      "target_session": "2026-12-07",
+      "observed_at": "2026-12-07T16:04:21.616624+00:00"
+    }
+  },
+  "prior_iterations": [
+    {
+      "passed": 103,
+      "failed": 1,
+      "reason": "Misplaced test assertion; NameError, restored original mount assertion before final selection"
+    },
+    {
+      "passed": 143,
+      "failed": 0,
+      "superseded": true
+    },
+    {
+      "passed": 75,
+      "failed": 0,
+      "scope": "Affected follow-up subset, not additive"
+    },
+    {
+      "passed": 243,
+      "failed": 0,
+      "superseded": true
+    }
+  ],
+  "application_changed": false,
+  "previous_loaded_lifecycle_evidence": "PAPER_ROW_CHECKPOINT_VALIDATION_20261207.json",
+  "host_docker_available": false,
+  "host_executed": false,
+  "provider_calls": false,
+  "original_account_modified": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "live_enabled": false,
+  "review": "Implementing agent, not independent human audit"
+}

@@ -1,0 +1,20 @@
+{
+  "scope": "OPERATOR_SUPPLIED_PRELAUNCH_RESULT",
+  "received_date_new_york": "2026-12-17",
+  "observed_at": null,
+  "procedure_revision": "4eca78d78895cff15c7bfa880718dd673a6112b8",
+  "intended_helper_revision": "7d618dd8ab12708731fa9aa8f99a189211e3f344",
+  "command_sha256_including_lf": "83790012926e12d3d73e7db601e5dd81636f040de6796a046aa054607693b30c",
+  "operator_output": "CONFIGDRIVE_REVIEW_REQUIRED",
+  "inferred_from_command_order": {
+    "git_fetch_reached": false,
+    "follow_start_reached": false,
+    "timer_requested": false,
+    "workload_launched": false
+  },
+  "underlying_query_exit": null,
+  "admin_pass_field_state": "UNDETERMINED",
+  "exposure": "UNDETERMINED",
+  "candidate": "trade-bot-candidate-txlcy3pb",
+  "prior_bounded_status": "BOUNDED_CHECKS_PASSED"
+}

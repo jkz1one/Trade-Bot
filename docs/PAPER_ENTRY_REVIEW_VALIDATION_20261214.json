@@ -1,0 +1,871 @@
+{
+  "version": "paper-entry-review-validation-v1",
+  "date_new_york": "2026-12-14",
+  "base_release": "30b140d4a48f972ddda3444f00902833a8a71e76",
+  "base_checkout": "44fbd657c91f12982c28d4a8a786b8fe825b4226",
+  "supplied_failed_host_receipt": "PAPER_ACCUMULATED_MARGIN_HOST_20261214.json",
+  "artifact": {
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "3a7ad39d0e8d2aaae5bbe35a1148eda3dfd2e5a58367c74bcc203365b0276043",
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "pydantic": "2.13.5",
+    "pydantic_core": "2.46.5",
+    "affinity": [
+      0,
+      1
+    ],
+    "network": "LOOPBACK_ONLY_NAMESPACE",
+    "isolated_python": true,
+    "noneditable_installed": true,
+    "host_cgroup_qualified": false,
+    "files_sha256": {
+      "app/options/entry_reasoning.py": "935319864f3271e94e7bf8ce1c4fd6a92de3d4c815b034f23a438651fe6abec7",
+      "app/options/entry_judgment.py": "9ec9bd8ed8bfb57f52404713d81a9c611efb9530dfeebed2d0da23e08ef1bbf2",
+      "app/options/entry_coordination.py": "a5ccb48fd7b2c5a7db88957c4c875d2ca388012c3261992f02d8b3a69469d31b",
+      "app/options/scope_ai.py": "6ff7037d820b1ad94e72c107ff5d4fd984fd722f011539a2168da428a82149af",
+      "app/mixed/entry.py": "51f976e8b59149cc415d690434ba0425344735ed7d6ce9eaf65d12e09c344dce",
+      "app/options/entry_judgment_worker.py": "fa2a0d02baa97236920ce7b0d7ac0189bf53d5f5dd3a93fd92a08e84f54f110f",
+      "tests/accumulated_entry_check.py": "8b5da987ed2c63f2e6ece9164d635addc844c8d329f87ad1bc4739eb15ec4ec6",
+      "tests/test_paper_activity_market.py": "402ccee62d99ffec48337ea960e4af164b8741c6f8d108f1b71a086f92df5a74"
+    },
+    "parent_peak_rss_bytes": 321105920,
+    "wheel_sha256": "59c6ec6f0d3360611d9be6bc0d9f0122b8c193d851316105e0618bef42195d96",
+    "container_python_version": "3.12.15",
+    "installation": "NONEDITABLE_WHEEL_WITH_PINNED_DEPENDENCY_SITE_DIRECTORY",
+    "changed_code_sha256": {
+      "app/mixed/entry.py": "51f976e8b59149cc415d690434ba0425344735ed7d6ce9eaf65d12e09c344dce",
+      "app/options/entry_coordination.py": "a5ccb48fd7b2c5a7db88957c4c875d2ca388012c3261992f02d8b3a69469d31b",
+      "app/options/entry_judgment.py": "9ec9bd8ed8bfb57f52404713d81a9c611efb9530dfeebed2d0da23e08ef1bbf2",
+      "app/options/entry_judgment_worker.py": "fa2a0d02baa97236920ce7b0d7ac0189bf53d5f5dd3a93fd92a08e84f54f110f",
+      "app/options/entry_reasoning.py": "935319864f3271e94e7bf8ce1c4fd6a92de3d4c815b034f23a438651fe6abec7",
+      "app/options/scope_ai.py": "6ff7037d820b1ad94e72c107ff5d4fd984fd722f011539a2168da428a82149af",
+      "tests/test_option_entry_coordination.py": "923969e07ea6311533e22ad3dd98d17dd4fd6d7e43bbe20d90e1bb06cc863e40",
+      "tests/test_option_entry_judgment.py": "2a4bf639cd088fa12a1bfe752bd3950e70a07482c078e57cb0854c82236aefa5",
+      "tests/test_option_scope_ai.py": "ba63f497fde61116c8b5e94b69e39239c25d0ca7044423ba71d2a48dc6592268"
+    }
+  },
+  "final_native_acceptance": {
+    "profile": "six-lifecycle-real-entry-clock-v1",
+    "status": "ACCUMULATED_HISTORY_PASSED",
+    "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+    "continuous_duration_qualified": false,
+    "provider_calls": false,
+    "live_enabled": false,
+    "orders": {
+      "FILLED": 12
+    },
+    "model_calls": 66,
+    "decision_coverage": {
+      "expected": 72,
+      "evaluated": 72,
+      "coverage_percent": 100.0,
+      "unmeasured_slots": [],
+      "target_met": true
+    },
+    "decision_slots": 72,
+    "total_retained_slots": 78,
+    "entries": [
+      {
+        "slot": 5977320,
+        "settlement_seconds": 0.304981,
+        "remaining_at_spawn_seconds": 4.530495,
+        "transport_seconds": 0.816952,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977332,
+        "settlement_seconds": 0.606462,
+        "remaining_at_spawn_seconds": 4.084157,
+        "transport_seconds": 0.674964,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977344,
+        "settlement_seconds": 0.860561,
+        "remaining_at_spawn_seconds": 3.760602,
+        "transport_seconds": 0.7045,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977356,
+        "settlement_seconds": 1.188928,
+        "remaining_at_spawn_seconds": 3.146273,
+        "transport_seconds": 0.697423,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977368,
+        "settlement_seconds": 1.468513,
+        "remaining_at_spawn_seconds": 2.808681,
+        "transport_seconds": 0.716811,
+        "transport_status": "COMPLETE"
+      },
+      {
+        "slot": 5977380,
+        "settlement_seconds": 1.858659,
+        "remaining_at_spawn_seconds": 1.90119,
+        "transport_seconds": 0.836056,
+        "transport_status": "COMPLETE"
+      }
+    ],
+    "entry_halted_after_reopen": 1,
+    "completed_round_trips": 6,
+    "final_accounting": "VERIFIED_FLAT",
+    "elapsed_seconds": 146.64502043599896,
+    "checkpoint_proof": {
+      "version": "execution-row-checkpoint-v1",
+      "restore": {
+        "status": "VERIFIED",
+        "authority_id": "73f2da98-6d5b-4a70-b405-bbc4a8a6dc8e",
+        "generation": 600
+      },
+      "source_unchanged": true,
+      "files_sha256": {
+        "options.db": "8c3e3a04829f6873082f3a1d66d03c823ffde29f9913696431b08632a5fffd07",
+        "options.db.authority.db": "400023a9417efc9ee74f37645fdc12b9d2ed8b37e955a92d7fc410832b878df7"
+      }
+    },
+    "parent_acceptance": true
+  },
+  "minimum_remaining_to_transport_ratio": 2.2739983924521803,
+  "minimum_surplus_over_two_transport_seconds": 0.2290779999999999,
+  "final_native_run_controls": {
+    "outer_timeout_seconds": 240,
+    "network": "LOOPBACK_ONLY",
+    "entry_clock": "REAL_ELAPSED",
+    "interslot_clock": "SYNTHETIC_JUMPS",
+    "cpu_affinity_count": 2,
+    "cgroup_memory_enforced": false,
+    "concurrent_build_or_test": false,
+    "original_plan_deadlines_changed": false,
+    "margin_threshold_changed": false,
+    "host_qualified": false
+  },
+  "unit_runs_overlap_do_not_sum": [
+    {
+      "receipt": "review-boundaries.xml",
+      "receipt_sha256": "bceb1097dba474b5f74751d93f45d8698e110781f59c650ede3ed0377b102e4e",
+      "scope": "FIRST_VARIANT_REPEATED_REVIEW_FAILURE_CASES",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 9.386,
+      "failed_cases": []
+    },
+    {
+      "receipt": "regressions.xml",
+      "receipt_sha256": "246c9f74ac0b29a1e8d11036f77b09f5d9463816c42df7ca284825ac8717828d",
+      "scope": "MATCHING_SOURCE_APPLICATION_BEFORE_CHILD_EXIT_REPAIR_NOT_STRICT_INSTALLED_IMPORT_PROOF",
+      "tests": 295,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 322.371,
+      "failed_cases": [
+        "test_native_shared_worker_uses_strict_fixed_scope_schema"
+      ]
+    },
+    {
+      "receipt": "installed-boundaries.xml",
+      "receipt_sha256": "4db2a99f0d13326f9c3f8a49ba19fa7680f3aac70dd105215c696ec4e1d90e14",
+      "scope": "INSTALLED_PACKET_BOUNDARIES_AND_LEAN_SDK_FIXTURE_BEFORE_CHILD_EXIT_REPAIR",
+      "tests": 7,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 22.055,
+      "failed_cases": [
+        "test_native_shared_worker_uses_strict_fixed_scope_schema"
+      ]
+    },
+    {
+      "receipt": "worker-exit.xml",
+      "receipt_sha256": "ced45f9d472cd8cb6b567c568a2a3e670b0613fc11dc5dc6d1bc4b7564b5c422",
+      "scope": "TEST_PARAMETRIZATION_COLLECTION_ERROR_CORRECTED_NO_APPLICATION_RESULT",
+      "tests": 1,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0,
+      "seconds": 4.218,
+      "failed_cases": [
+        "tests.test_option_scope_ai"
+      ]
+    },
+    {
+      "receipt": "worker-exit-fixed.xml",
+      "receipt_sha256": "2475c47e93a2ecea5cc1540688ab99563fea739313199ee468984a0dac0c9fa6",
+      "scope": "FINAL_INSTALLED_CHILD_NORMAL_AND_STALLED_FINALIZER_WITH_CLOSED_SDK_MARKER",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 20.67,
+      "failed_cases": []
+    },
+    {
+      "receipt": "final-boundaries.xml",
+      "receipt_sha256": "2ac35e2a635544dfee79945790b87225e0ffddd9a7374b946aa9197c8cb093cf",
+      "scope": "FINAL_INSTALLED_APPLICATION_105_CASES_ONE_CHILD_TEST_STILL_INSERTED_SOURCE_PATH",
+      "tests": 105,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 165.777,
+      "failed_cases": [
+        "test_native_worker_main_uses_fixed_private_sdk_and_full_contract[asyncio]",
+        "test_paid_scope_full_cost_outcome_scales_export_and_observer[CALL]"
+      ]
+    },
+    {
+      "receipt": "final-native-sdk.xml",
+      "receipt_sha256": "d363bcd910d8c5504d3d8aee7404ea7ce7a4dbbe8694a9123599fbdb6fde2d36",
+      "scope": "CORRECTED_INSTALLED_NATIVE_SDK_TEST_SAME_FIVE_SECOND_DEADLINE",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 8.583,
+      "failed_cases": []
+    }
+  ],
+  "remaining_regression": {
+    "case": "test_paid_scope_full_cost_outcome_scales_export_and_observer[CALL]",
+    "status": "OPEN_STORED_SCOPE_OBSERVER_CAPACITY_ISSUE",
+    "original_failure": "STORED_EVIDENCE_UNAVAILABLE",
+    "read_only_retained_database_repair": {
+      "error_class": "OperationalError",
+      "error": "interrupted",
+      "elapsed_seconds": 2.0158895749991643,
+      "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/read_observer_failure.py\", line 16, in <module>\n    data = o._snapshot(db, now, 25, None, 'ALL')\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/observer.py\", line 230, in _snapshot\n    orders = self._orders(db)\n             ^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/observer.py\", line 475, in _orders\n    \"attribution\": order_attribution(db, row),\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/attribution.py\", line 122, in order_attribution\n    lineage = verified_lineage(db, intent, approval)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/entry_lineage.py\", line 99, in verified_lineage\n    result = _verified_lineage(db, intent, approval)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/entry_lineage.py\", line 120, in _verified_lineage\n    or selected_lineage(db, intent.source_key, intent.instrument) != lineage\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/entry_lineage.py\", line 48, in selected_lineage\n    scope = stored_entry(db, source_key)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/scope_execution.py\", line 222, in stored_entry\n    f\"SELECT source_key FROM {order_table(db)} WHERE client_id=?\", (row[\"client_id\"],)\n                              ^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-env/lib/python3.12/site-packages/app/options/scope_execution.py\", line 31, in order_table\n    if db.execute(\n       ^^^^^^^^^^^\nsqlite3.OperationalError: interrupted\n"
+    },
+    "read_only_retained_database_prior_application": {
+      "error_class": "OperationalError",
+      "error": "interrupted",
+      "elapsed_seconds": 2.161862344999463,
+      "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/78c1fa7aac6d/entry-margin-repair/read_observer_failure.py\", line 16, in <module>\n    data = o._snapshot(db, now, 25, None, 'ALL')\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-deadline-repair/env/lib/python3.12/site-packages/app/options/observer.py\", line 230, in _snapshot\n    orders = self._orders(db)\n             ^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-deadline-repair/env/lib/python3.12/site-packages/app/options/observer.py\", line 475, in _orders\n    \"attribution\": order_attribution(db, row),\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-deadline-repair/env/lib/python3.12/site-packages/app/options/attribution.py\", line 122, in order_attribution\n    lineage = verified_lineage(db, intent, approval)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-deadline-repair/env/lib/python3.12/site-packages/app/options/entry_lineage.py\", line 99, in verified_lineage\n    result = _verified_lineage(db, intent, approval)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-deadline-repair/env/lib/python3.12/site-packages/app/options/entry_lineage.py\", line 113, in _verified_lineage\n    verify_native_intent(db, intent, approval)\n  File \"/workspace/scratch/78c1fa7aac6d/entry-deadline-repair/env/lib/python3.12/site-packages/app/options/scope_execution.py\", line 245, in verify_native_intent\n    receipt = stored_entry(db, intent.source_key)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/78c1fa7aac6d/entry-deadline-repair/env/lib/python3.12/site-packages/app/options/scope_execution.py\", line 209, in stored_entry\n    events = db.execute(\n             ^^^^^^^^^^^\nsqlite3.OperationalError: interrupted\n"
+    },
+    "interpretation": "Both builds exceed unchanged two-second stored Scope report read deadline. No all-green suite or Scope readiness claim. Supported candidate strategy remains DEGEN.",
+    "failure_was_not_waived_or_reclassified_as_pass": true
+  },
+  "empty_history_call_count_comparison": {
+    "before": {
+      "scope": "PROFILED_SINGLE_EMPTY_HISTORY_SETTLEMENT_CALL_COUNTS_ONLY",
+      "receipt_sha256": "b9bcadcd5080535e875564370cf9a7f3935bba743f12e41a18e6398c56b7e7b3",
+      "rows": [
+        {
+          "line": 16,
+          "name": "review_for_execution",
+          "calls": 3,
+          "own_seconds": 0.000560739,
+          "total_seconds": 0.17884365300000002,
+          "file": "app/options/entry_coordination.py"
+        },
+        {
+          "line": 453,
+          "name": "review_entry_plan",
+          "calls": 8,
+          "own_seconds": 0.00046893700000000005,
+          "total_seconds": 0.146570475,
+          "file": "app/options/entry_reasoning.py"
+        },
+        {
+          "line": 365,
+          "name": "validate_result",
+          "calls": 5,
+          "own_seconds": 0.00035276700000000003,
+          "total_seconds": 0.11613387600000001,
+          "file": "app/options/entry_judgment.py"
+        },
+        {
+          "line": 137,
+          "name": "history",
+          "calls": 11,
+          "own_seconds": 0.000457731,
+          "total_seconds": 0.07405779900000001,
+          "file": "app/mixed/portfolio_store.py"
+        },
+        {
+          "line": 116,
+          "name": "preflight",
+          "calls": 14,
+          "own_seconds": 0.0009691080000000001,
+          "total_seconds": 0.049419973000000006,
+          "file": "app/options/entry_reasoning.py"
+        },
+        {
+          "line": 248,
+          "name": "reconstruct",
+          "calls": 24,
+          "own_seconds": 0.000239484,
+          "total_seconds": 0.017474192,
+          "file": "app/mixed/accounting.py"
+        }
+      ]
+    },
+    "after": {
+      "scope": "PROFILED_SINGLE_EMPTY_HISTORY_SETTLEMENT_CALL_COUNTS_ONLY",
+      "receipt_sha256": "5bcb1777b582fa0bccd9586a011c05b6d778ee5b660064bf29c07b5ea8d495f1",
+      "rows": [
+        {
+          "line": 20,
+          "name": "review_for_execution",
+          "calls": 3,
+          "own_seconds": 0.001157447,
+          "total_seconds": 0.18875423900000002,
+          "file": "app/options/entry_coordination.py"
+        },
+        {
+          "line": 137,
+          "name": "history",
+          "calls": 11,
+          "own_seconds": 0.0009486340000000001,
+          "total_seconds": 0.111584573,
+          "file": "app/mixed/portfolio_store.py"
+        },
+        {
+          "line": 467,
+          "name": "_review_validated_entry_plan",
+          "calls": 8,
+          "own_seconds": 0.00044575900000000005,
+          "total_seconds": 0.045409024000000006,
+          "file": "app/options/entry_reasoning.py"
+        },
+        {
+          "line": 371,
+          "name": "_validate_result",
+          "calls": 5,
+          "own_seconds": 0.00041498100000000003,
+          "total_seconds": 0.039167499,
+          "file": "app/options/entry_judgment.py"
+        },
+        {
+          "line": 116,
+          "name": "preflight",
+          "calls": 9,
+          "own_seconds": 0.000609012,
+          "total_seconds": 0.034196305,
+          "file": "app/options/entry_reasoning.py"
+        },
+        {
+          "line": 248,
+          "name": "reconstruct",
+          "calls": 19,
+          "own_seconds": 0.000236495,
+          "total_seconds": 0.01984756,
+          "file": "app/mixed/accounting.py"
+        }
+      ]
+    },
+    "performance_claim": false
+  },
+  "previous_history_profile": {
+    "receipt_sha256": "cec7f2197bb415299c019376882d0c530a15456c00458d6ba2ff96b47f55e434",
+    "runs": [
+      {
+        "seconds": 4.7465513560000545,
+        "cache_entries": 66,
+        "cache_bytes": 8734189,
+        "history_sha256": "e23ded10049699bcc394f845b27782640c9573de4eb872b95218efca9c9ed97c",
+        "projection_sha256": "320b8a94010c3d6415dee7caec010b0fd5b936695c51d7ff576df079489965f9"
+      },
+      {
+        "seconds": 0.08549601699996856,
+        "cache_entries": 66,
+        "cache_bytes": 8734189,
+        "history_sha256": "e23ded10049699bcc394f845b27782640c9573de4eb872b95218efca9c9ed97c",
+        "projection_sha256": "320b8a94010c3d6415dee7caec010b0fd5b936695c51d7ff576df079489965f9"
+      },
+      {
+        "seconds": 0.07747155700053554,
+        "cache_entries": 66,
+        "cache_bytes": 8734189,
+        "history_sha256": "e23ded10049699bcc394f845b27782640c9573de4eb872b95218efca9c9ed97c",
+        "projection_sha256": "320b8a94010c3d6415dee7caec010b0fd5b936695c51d7ff576df079489965f9"
+      }
+    ]
+  },
+  "profiled_sixth_settlement": {
+    "receipt_sha256": "490220ea76597082b81276861ea447d1b05b6086a04975fc2fa836e6ec8f5b0b",
+    "original_packet_preflights": 20,
+    "preflight_cumulative_seconds": 1.135903111,
+    "outcome": "UNKNOWN",
+    "performance_qualification": false,
+    "result": {
+      "profile": "six-lifecycle-real-entry-clock-v1",
+      "status": "FAILED",
+      "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+      "continuous_duration_qualified": false,
+      "provider_calls": false,
+      "live_enabled": false,
+      "error_class": "AssertionError",
+      "error": "60",
+      "orders": {
+        "FILLED": 10,
+        "UNKNOWN": 1
+      },
+      "model_calls": 61,
+      "decision_coverage": {
+        "expected": 72,
+        "evaluated": 61,
+        "coverage_percent": 84.722,
+        "unmeasured_slots": [
+          {
+            "slot": 5977381,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977382,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977383,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977384,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977385,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977386,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977387,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977388,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977389,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977390,
+            "runtime_status": "MISSING"
+          },
+          {
+            "slot": 5977391,
+            "runtime_status": "MISSING"
+          }
+        ],
+        "target_met": false
+      },
+      "decision_slots": 61,
+      "total_retained_slots": 67,
+      "entry_halted_at_stop": 1,
+      "entries": [
+        {
+          "slot": 5977320,
+          "settlement_seconds": 0.331307,
+          "remaining_at_spawn_seconds": 4.514274,
+          "transport_seconds": 0.58034,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977332,
+          "settlement_seconds": 0.552749,
+          "remaining_at_spawn_seconds": 4.20633,
+          "transport_seconds": 0.588489,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977344,
+          "settlement_seconds": 0.760588,
+          "remaining_at_spawn_seconds": 3.909887,
+          "transport_seconds": 0.551648,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977356,
+          "settlement_seconds": 0.961767,
+          "remaining_at_spawn_seconds": 3.592983,
+          "transport_seconds": 0.602602,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977368,
+          "settlement_seconds": 1.627502,
+          "remaining_at_spawn_seconds": 2.110232,
+          "transport_seconds": 0.755083,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977380,
+          "settlement_seconds": 3.634931,
+          "remaining_at_spawn_seconds": 0.392411,
+          "transport_seconds": 0.402839,
+          "transport_status": "FAILED"
+        }
+      ],
+      "elapsed_seconds": 107.15844800500054
+    }
+  },
+  "earlier_unprofiled_attempts_not_final_acceptance": [
+    {
+      "variant": "CALL_LOCAL_REUSE_BEFORE_RECURSIVE_JSON_HARDENING",
+      "result": {
+        "profile": "six-lifecycle-real-entry-clock-v1",
+        "status": "ACCUMULATED_HISTORY_PASSED",
+        "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+        "continuous_duration_qualified": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "orders": {
+          "FILLED": 12
+        },
+        "model_calls": 66,
+        "decision_coverage": {
+          "expected": 72,
+          "evaluated": 72,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        },
+        "decision_slots": 72,
+        "total_retained_slots": 78,
+        "entries": [
+          {
+            "slot": 5977320,
+            "settlement_seconds": 0.290451,
+            "remaining_at_spawn_seconds": 4.57426,
+            "transport_seconds": 0.654962,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977332,
+            "settlement_seconds": 0.589941,
+            "remaining_at_spawn_seconds": 4.141995,
+            "transport_seconds": 0.77288,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977344,
+            "settlement_seconds": 0.632001,
+            "remaining_at_spawn_seconds": 4.036833,
+            "transport_seconds": 0.542333,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977356,
+            "settlement_seconds": 0.977917,
+            "remaining_at_spawn_seconds": 3.473126,
+            "transport_seconds": 0.700247,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977368,
+            "settlement_seconds": 0.99546,
+            "remaining_at_spawn_seconds": 3.41294,
+            "transport_seconds": 0.611605,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977380,
+            "settlement_seconds": 1.379023,
+            "remaining_at_spawn_seconds": 2.815608,
+            "transport_seconds": 0.624914,
+            "transport_status": "COMPLETE"
+          }
+        ],
+        "entry_halted_after_reopen": 1,
+        "completed_round_trips": 6,
+        "final_accounting": "VERIFIED_FLAT",
+        "elapsed_seconds": 116.87432264399831
+      }
+    },
+    {
+      "variant": "PREVIOUS_INSTALLED_APPLICATION_CONTROL",
+      "result": {
+        "profile": "six-lifecycle-real-entry-clock-v1",
+        "status": "ACCUMULATED_HISTORY_PASSED",
+        "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+        "continuous_duration_qualified": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "orders": {
+          "FILLED": 12
+        },
+        "model_calls": 66,
+        "decision_coverage": {
+          "expected": 72,
+          "evaluated": 72,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        },
+        "decision_slots": 72,
+        "total_retained_slots": 78,
+        "entries": [
+          {
+            "slot": 5977320,
+            "settlement_seconds": 0.356209,
+            "remaining_at_spawn_seconds": 4.511758,
+            "transport_seconds": 0.616312,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977332,
+            "settlement_seconds": 0.533834,
+            "remaining_at_spawn_seconds": 4.223957,
+            "transport_seconds": 0.526426,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977344,
+            "settlement_seconds": 0.726278,
+            "remaining_at_spawn_seconds": 3.912438,
+            "transport_seconds": 0.584391,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977356,
+            "settlement_seconds": 1.126988,
+            "remaining_at_spawn_seconds": 3.395875,
+            "transport_seconds": 0.564169,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977368,
+            "settlement_seconds": 1.149708,
+            "remaining_at_spawn_seconds": 3.291135,
+            "transport_seconds": 0.666505,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977380,
+            "settlement_seconds": 1.416469,
+            "remaining_at_spawn_seconds": 2.713568,
+            "transport_seconds": 0.533604,
+            "transport_status": "COMPLETE"
+          }
+        ],
+        "entry_halted_after_reopen": 1,
+        "completed_round_trips": 6,
+        "final_accounting": "VERIFIED_FLAT",
+        "elapsed_seconds": 121.80863798800056
+      }
+    },
+    {
+      "variant": "RECURSIVE_JSON_HARDENING_BEFORE_CHILD_EXIT_REPAIR",
+      "result": {
+        "profile": "six-lifecycle-real-entry-clock-v1",
+        "status": "FAILED",
+        "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+        "continuous_duration_qualified": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "orders": {
+          "FILLED": 12
+        },
+        "model_calls": 66,
+        "decision_coverage": {
+          "expected": 72,
+          "evaluated": 72,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        },
+        "decision_slots": 72,
+        "total_retained_slots": 78,
+        "entries": [
+          {
+            "slot": 5977320,
+            "settlement_seconds": 0.385941,
+            "remaining_at_spawn_seconds": 4.422622,
+            "transport_seconds": 0.759919,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977332,
+            "settlement_seconds": 0.497155,
+            "remaining_at_spawn_seconds": 4.240416,
+            "transport_seconds": 0.640762,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977344,
+            "settlement_seconds": 0.870238,
+            "remaining_at_spawn_seconds": 3.698582,
+            "transport_seconds": 0.764792,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977356,
+            "settlement_seconds": 1.660563,
+            "remaining_at_spawn_seconds": 1.658276,
+            "transport_seconds": 1.037874,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977368,
+            "settlement_seconds": 1.6619,
+            "remaining_at_spawn_seconds": 2.671081,
+            "transport_seconds": 0.686055,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977380,
+            "settlement_seconds": 1.615074,
+            "remaining_at_spawn_seconds": 2.411231,
+            "transport_seconds": 0.73068,
+            "transport_status": "COMPLETE"
+          }
+        ],
+        "entry_halted_after_reopen": 1,
+        "error_class": "ValueError",
+        "error": "ACCUMULATED_NATIVE_ENTRY_MARGIN_REQUIRED",
+        "elapsed_seconds": 145.40179336300025
+      },
+      "concurrent_activity": "A later wheel build overlapped this timing run. It is a confounder, not proven failure attribution. Fourth margin failed; failed result retained."
+    }
+  ],
+  "sdk_process_completion_traces": {
+    "sdk-trace-repair": [
+      [
+        6.386600034602452e-05,
+        "START"
+      ],
+      [
+        0.11198879000039597,
+        "HTTPX_IMPORTED"
+      ],
+      [
+        0.6809912160006206,
+        "OPENAI_IMPORTED"
+      ],
+      [
+        3.7929503100003785,
+        "WORKER_IMPORTED"
+      ],
+      [
+        3.7930344190008327,
+        "MAIN"
+      ],
+      [
+        3.8078981680009747,
+        "PERFORM"
+      ],
+      [
+        3.950763752000057,
+        "TRANSPORT:/v1/responses/input_tokens"
+      ],
+      [
+        3.953800901001159,
+        "TRANSPORT:/v1/responses"
+      ],
+      [
+        4.1267213440005435,
+        "PERFORM_DONE:None"
+      ]
+    ],
+    "sdk-trace-repair-exit": [
+      [
+        5.7155000831699e-05,
+        "START"
+      ],
+      [
+        0.09125104400118289,
+        "HTTPX_IMPORTED"
+      ],
+      [
+        0.5417626319995179,
+        "OPENAI_IMPORTED"
+      ],
+      [
+        3.5183621590003895,
+        "WORKER_IMPORTED"
+      ],
+      [
+        3.5184516799999983,
+        "MAIN"
+      ],
+      [
+        3.550814549000279,
+        "PERFORM"
+      ],
+      [
+        3.693087114001173,
+        "TRANSPORT:/v1/responses/input_tokens"
+      ],
+      [
+        3.696176973000547,
+        "TRANSPORT:/v1/responses"
+      ],
+      [
+        3.8462694410009135,
+        "PERFORM_DONE:None"
+      ],
+      [
+        3.8464620800004923,
+        "MAIN_DONE:0"
+      ]
+    ],
+    "sdk-trace-baseline-exit": [
+      [
+        6.175599992275238e-05,
+        "START"
+      ],
+      [
+        0.1530475559993647,
+        "HTTPX_IMPORTED"
+      ],
+      [
+        0.7779941119988507,
+        "OPENAI_IMPORTED"
+      ],
+      [
+        4.045741919999273,
+        "WORKER_IMPORTED"
+      ],
+      [
+        4.045832028999939,
+        "MAIN"
+      ],
+      [
+        4.058537294000416,
+        "PERFORM"
+      ],
+      [
+        4.185962462999669,
+        "TRANSPORT:/v1/responses/input_tokens"
+      ],
+      [
+        4.190050072998929,
+        "TRANSPORT:/v1/responses"
+      ],
+      [
+        4.4624422149991005,
+        "PERFORM_DONE:None"
+      ],
+      [
+        4.462964721999015,
+        "MAIN_DONE:0"
+      ]
+    ]
+  },
+  "verification": {
+    "git_diff_check": "PASSED",
+    "ruff_fatal_checks": "PASSED",
+    "reviewer": "IMPLEMENTING_AGENT_SEPARATE_COMPLETED_DIFF_REVIEW",
+    "independent_human_audit": false
+  },
+  "limitations": [
+    "One passing final accelerated fixture is not a percentile or reliability claim.",
+    "Prior local baseline also passes; local timings cannot be substituted for supplied host failure.",
+    "Later settlement still grows with history; host accumulated-entry gate must pass before expensive recovery/duration.",
+    "No 2-CPU/2-GiB Docker qualification, continuous duration, authentic provider, deployment or daily resume performed here.",
+    "Private SDK mocks validate request/process behavior, not authentic provider operation.",
+    "Source paths and report deadline failures retained for exact debugging; no credentials or account data."
+  ],
+  "live_enabled": false,
+  "full_release_qualified": false
+}

@@ -1,0 +1,60 @@
+{
+  "source": "Operator-supplied SSH output, December 3, 2026",
+  "release": "b6c3b157daf1d1037ca314f7a01d4a89ad2da94d",
+  "image_id": "sha256:698efa85a0a65d43e01db2099f8ea9325e91e93046b351ea20d15205c41cba6d",
+  "evidence_directory": "/root/trade-bot-provider-check-OfCSq6dW",
+  "build_evidence": "/tmp/trade-bot-build-2ik9ipmu",
+  "status": "BOTH_CATALOGS_CAPTURED",
+  "catalogs": [
+    {
+      "target_session": "2026-12-04",
+      "status": "CATALOG_CAPTURED",
+      "evidence_directory": "/root/trade-bot-options-proof-ptvqcshm",
+      "provider_tool_calls": 8,
+      "context_sha256": "f06b6e40c866939b3d75a47ae7c04aca6ce6566c0c0baa83097602a76fcb9e83",
+      "capture_hashes": [
+        "95fa18202ba0284d5c5129113c23cae2beae09d44133c025830a532452658e36",
+        "cc7eaa9426fff734051cf74072d11c47532d88b75fe1ae60f871c2ff7813dc6a",
+        "7d2dd49d54a7fb9c1f95464752e96ba5ec130456dfff700ffbb391b0454e2eff",
+        "bfedd3f8db1e1cdc65d2429f2e580a5878dccd7b383b16b7a055ff979d3ec214"
+      ],
+      "all_fresh_at_capture": false,
+      "entitlement": "UNKNOWN",
+      "workers_started": false,
+      "trading_ready": false
+    },
+    {
+      "target_session": "2026-12-11",
+      "status": "CATALOG_CAPTURED",
+      "evidence_directory": "/root/trade-bot-options-proof-4lwbrkni",
+      "provider_tool_calls": 8,
+      "context_sha256": "480ebd5791cdc4b94245c2abeeee49d1a3cbe1bae1d08e4fe97d88069965e8dc",
+      "capture_hashes": [
+        "101dfa361c8abce7d6dee00d983ca479b792f0f7d1eae6f156f7d528237238ed",
+        "884b6185dca5eba3083b3e72badbbe4a8238ee944445b3275f987ca34b94e2dc",
+        "425fd592ce496ed9544b71db0a962f8c217e04908936e84f47d02c33bbeb1950",
+        "063bc0346a44bf19c1262512f94a9ffde8084b8464f7f14509220b379ca719c6"
+      ],
+      "all_fresh_at_capture": false,
+      "entitlement": "UNKNOWN",
+      "workers_started": false,
+      "trading_ready": false
+    }
+  ],
+  "owner_state": {
+    "runtime_status": "FAILED",
+    "halt_reason": "OPTION_RUNTIME_FAILED",
+    "entry_halted": true,
+    "owner_revision": 9412,
+    "runtime_generation": 17,
+    "feed_sequence": 2960,
+    "owner_configuration_sha256": "1f17034e5d8e2a6e6f838950cc58621230b05206eca1d268c6273c7d6d3bbb96"
+  },
+  "start_blockers": ["OWNER_NOT_NORMALLY_STOPPED", "OWNER_HALT_REQUIRES_REVIEW"],
+  "last_runtime_started_at": "2026-11-23T15:02:08.528721+00:00",
+  "daily_info_state_modified": false,
+  "deployment_observed": false,
+  "scheduler_resumed": false,
+  "live_enabled": false,
+  "scope": "Real provider compatibility and catalog capture only; no fresh-feed, connected strategy, performance or deployment qualification"
+}

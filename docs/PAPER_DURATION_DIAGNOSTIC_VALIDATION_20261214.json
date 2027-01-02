@@ -1,0 +1,352 @@
+{
+  "version": "paper-duration-diagnostic-validation-v1",
+  "date_new_york": "2026-12-14",
+  "base_commit": "76093a8c0a3609d0ce3ada0f4a96b199727bba51",
+  "runtime_release": "e88cb0623529d3f106744de66681f5a852e833fa",
+  "environment": {
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "application": "INSTALLED_NONEDITABLE",
+    "application_files_compared": 346,
+    "application_file_mismatches": 0,
+    "docker_host_qualification": false
+  },
+  "prechange_reproduction": [
+    {
+      "evidence_issue": "MISSING",
+      "observed_error_class": "AssertionError",
+      "observed_error": "Known fixture entry failed: OUTCOME_UNAVAILABLE"
+    },
+    {
+      "evidence_issue": "INVALID_JSON",
+      "observed_error_class": "AssertionError",
+      "observed_error": "Known fixture entry failed: OUTCOME_UNAVAILABLE"
+    },
+    {
+      "evidence_issue": "TOO_LARGE",
+      "observed_error_class": "AssertionError",
+      "observed_error": "Known fixture entry failed: OUTCOME_UNAVAILABLE"
+    }
+  ],
+  "initial_attempts": [
+    {
+      "name": "new regression before implementation",
+      "tests": 3,
+      "failed": 3,
+      "reason": "new metrics keyword not yet implemented"
+    },
+    {
+      "name": "direct reproduction first import",
+      "status": "TEST_RUNNER_IMPORT_ERROR",
+      "reason": "test namespace path missing; corrected runner then reproduced all three cases"
+    }
+  ],
+  "checks": [
+    {
+      "name": "fixture-evidence-tests",
+      "tests": "92",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "12.213",
+      "xml_sha256": "e594f6322204704b068687b31af3fd05b871fc6605fdee5ab09359779e6fb220"
+    },
+    {
+      "name": "fixture-evidence-final",
+      "tests": "225",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "9.555",
+      "xml_sha256": "4ad816b0fe67bff914ca83224faee29a225c275d8929500370c9e6f2fa423421"
+    },
+    {
+      "name": "duration-decision-probe",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "219.099",
+      "xml_sha256": "7e77879119ab5c3dcf43b2df49f73e061786155b057d8ea58a7f82eae90c3bc5"
+    }
+  ],
+  "accelerated_probe": {
+    "scope": "Accelerated native session; sparse capture history, not continuous host workload",
+    "rows": [
+      {
+        "cycle_key": "degen:5977320:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 36183
+      },
+      {
+        "cycle_key": "degen:5977332:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 52186
+      },
+      {
+        "cycle_key": "degen:5977344:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 67742
+      },
+      {
+        "cycle_key": "degen:5977356:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 83598
+      },
+      {
+        "cycle_key": "degen:5977368:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 99450
+      },
+      {
+        "cycle_key": "degen:5977380:portfolio:0",
+        "stored_status": "COMPLETE",
+        "status": [
+          "OPEN"
+        ],
+        "reason": [],
+        "evidence_available": true,
+        "evidence_issue": null,
+        "evidence_bytes": 115299
+      }
+    ]
+  },
+  "accelerated_probe_source": "\"\"\"One accelerated native session with all six fixture decisions reported.\"\"\"\nimport json\nimport sqlite3\nfrom pathlib import Path\n\nimport test_paper_activity_market as session\nfrom test_paper_activity_market import fixture_market\n\n\ndef test_accelerated_native_decisions_remain_reportable(fixture_market, monkeypatch):\n    rows = {}\n    step = session.step\n    worker = session.worker\n    slots = fixture_market.proof.module('paper-soak-host').activity_slots('duration')\n    first = int(worker.BASE.timestamp()) // 300\n    keys = {f'degen:{first + slot}:portfolio:0' for slot in slots}\n\n    async def observed_step(runtime):\n        await step(runtime)\n        path = fixture_market.root / 'owner/options.db'\n        with sqlite3.connect(path.as_uri() + '?mode=ro', uri=True) as db:\n            for key in keys - rows.keys():\n                row = db.execute('SELECT status FROM execution_option_opportunities WHERE cycle_key=?', (key,)).fetchone()\n                if row and row[0] == 'COMPLETE':\n                    summary = worker.reports.decision_evidence(db, key)\n                    rows[key] = {'cycle_key': key, 'stored_status': row[0], **summary}\n                    report = {'runtime_timing': {'by_status': {}}, 'runtime_failures': [],\n                              'publication_failures': [], 'decisions': [rows[key]]}\n                    worker.reject_recorded_failure(report, fixture_entry_cycle=key)\n\n    monkeypatch.setattr(session, 'step', observed_step)\n    try:\n        session.test_native_same_owner_completes_all_six_hourly_round_trips(fixture_market, monkeypatch)\n        assert rows.keys() == keys\n        assert all(r.get('status') == ['OPEN'] and r.get('evidence_available') is True for r in rows.values())\n    finally:\n        Path('/workspace/scratch/78c1fa7aac6d/duration-decision-probe.json').write_text(json.dumps({\n            'scope': 'Accelerated native session; sparse capture history, not continuous host workload',\n            'rows': [{k: r.get(k) for k in ('cycle_key', 'stored_status', 'status', 'reason',\n                                          'evidence_available', 'evidence_issue', 'evidence_bytes')}\n                     for r in sorted(rows.values(), key=lambda r: r['cycle_key'])],\n        }, indent=2))\n",
+  "scope": "Diagnostic correctness only. Accelerated six-trade session uses sparse captures; it does not reproduce four hours of concurrent host accumulation. Test counts overlap and are not cumulative.",
+  "root_cause": "UNDETERMINED_PENDING_HOST_DECISION_EVIDENCE",
+  "host_rerun_started": false,
+  "live_enabled": false,
+  "review": "Implementing-agent review; no independent audit",
+  "changed_code_sha256": {
+    "tests/soak_worker.py": "31c0c761ed2b0917e9b9b04c561634336a8502c62e3631f3b8f791ca90922294",
+    "scripts/paper-soak-host.py": "703a975dc01e636b4857a697be5def5cbdd7bf8daebd7bfdb3e5886734b5e93b",
+    "tests/test_paper_soak.py": "3f9d4604bae5cb5317fea36c19e95ed59b78c9a3dae305e2fd9f9ab06be7930e",
+    "tests/test_paper_soak_host.py": "4ea0e928abf5bee2059a23ac12e5f849e42ad9f121b0146279eb845d680246c7"
+  },
+  "unknown_path_discrimination": {
+    "base_commit": "0ca8baa82730513bbb84485e88c25e083ae8e91e",
+    "decision": "Determine whether existing order events and native timing distinguish a child acknowledgement failure from a post-acknowledgement journal commit failure.",
+    "budget_seconds": 90,
+    "network": "unshare -Urn",
+    "python_flags": [
+      "-I",
+      "-W",
+      "error"
+    ],
+    "success_conditions": "Both actual SQLite decision summaries record UNKNOWN; distinct uncertain-event error classes and native-accept trace statuses; reservation and halt retained, reconciliation matches once, no resubmission.",
+    "scope": "Injected local failure paths using the installed runtime, not a reproduction of the host cause, accumulated duration workload or performance qualification.",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 12.103,
+    "xml_sha256": "4adefb5a08d9c7584c8468e44725c8792bde52514456829642e86894b6c6f115",
+    "results": [
+      {
+        "failure_injected": "child_ack",
+        "reported_status": [
+          "UNKNOWN"
+        ],
+        "reported_reasons": [],
+        "evidence_available": true,
+        "error_class": "FixtureProcessFailed",
+        "native_accept": {
+          "phase": "NATIVE_ACCEPT",
+          "status": "FAILED",
+          "elapsed_seconds": 0.796038
+        },
+        "native_diagnostics": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.142,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1e-05,
+                "cpu_seconds": 5e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000154,
+                "cpu_seconds": 0.000148
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000159,
+                "cpu_seconds": 0.000152
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.001797,
+                "cpu_seconds": 0.001792
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.001898,
+                "cpu_seconds": 0.001891
+              }
+            ]
+          },
+          {
+            "parent_phase": "CHILD_EXIT",
+            "elapsed_seconds": 0.789,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "IMPORTS",
+                "elapsed_seconds": 9e-06,
+                "cpu_seconds": 4e-06
+              },
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 0.595445,
+                "cpu_seconds": 0.59523
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.598899,
+                "cpu_seconds": 0.59868
+              },
+              {
+                "stage": "ACCEPT",
+                "elapsed_seconds": 0.605994,
+                "cpu_seconds": 0.605776
+              }
+            ]
+          }
+        ],
+        "recovery": {
+          "matched": 1,
+          "unresolved": 0
+        },
+        "submissions": 1,
+        "entry_halt_preserved": true
+      },
+      {
+        "failure_injected": "ack_commit",
+        "reported_status": [
+          "UNKNOWN"
+        ],
+        "reported_reasons": [],
+        "evidence_available": true,
+        "error_class": "OperationalError",
+        "native_accept": {
+          "phase": "NATIVE_ACCEPT",
+          "status": "COMPLETE",
+          "elapsed_seconds": 0.540454
+        },
+        "native_diagnostics": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.086,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 9e-06,
+                "cpu_seconds": 4e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000106,
+                "cpu_seconds": 0.000101
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000111,
+                "cpu_seconds": 0.000105
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.000812,
+                "cpu_seconds": 0.000807
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.000887,
+                "cpu_seconds": 0.000882
+              }
+            ]
+          },
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.535,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "IMPORTS",
+                "elapsed_seconds": 7e-06,
+                "cpu_seconds": 4e-06
+              },
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 0.460014,
+                "cpu_seconds": 0.459984
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.462765,
+                "cpu_seconds": 0.46273
+              },
+              {
+                "stage": "ACCEPT",
+                "elapsed_seconds": 0.465415,
+                "cpu_seconds": 0.46538
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.471714,
+                "cpu_seconds": 0.471678
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.471766,
+                "cpu_seconds": 0.471729
+              }
+            ]
+          }
+        ],
+        "recovery": {
+          "matched": 1,
+          "unresolved": 0
+        },
+        "submissions": 1,
+        "entry_halt_preserved": true
+      }
+    ],
+    "probe_source": "\"\"\"Discriminate two native UNKNOWN paths; no host-cause/qualification claim.\"\"\"\nimport asyncio\nimport json\nimport sqlite3\nfrom contextlib import contextmanager\nfrom pathlib import Path\n\nimport pytest\nfrom test_mixed_entry import owner\nfrom test_mixed_selection import stock_frame\nfrom test_paper_session_report import module as reports\n\nfrom app.options.runtime_timing import CURRENT\n\n\n@pytest.mark.parametrize('failure', ['child_ack', 'ack_commit'])\ndef test_unknown_paths_keep_capacity_and_expose_distinct_evidence(tmp_path, monkeypatch, failure):\n    with owner(tmp_path, monkeypatch, choice='OPTION', portfolio=True) as (c, venue, times, _):\n        trace = {'spans': [], 'spans_omitted': 0, 'native': [], 'native_omitted': 0}\n        journal = c.engine.journal\n        injected = []\n        if failure == 'child_ack':\n            venue.fault = 'LOST_ACK'\n        else:\n            write = journal.write\n\n            @contextmanager\n            def fail_ack_commit():\n                with write() as db:\n                    yield db\n                    if not injected and db.execute(\"SELECT 1 FROM execution_events WHERE kind='PORTFOLIO_ACKNOWLEDGED'\").fetchone():\n                        injected.append(True)\n                        raise sqlite3.OperationalError('synthetic ack commit failure')\n\n            monkeypatch.setattr(journal, 'write', fail_ack_commit)\n        token = CURRENT.set(trace)\n        try:\n            entry, = asyncio.run(c.cycle(stock_frame()))['entries']\n        finally:\n            CURRENT.reset(token)\n        assert entry['status'] == 'UNKNOWN', entry\n        assert venue.submit_count == 1\n        with journal.read() as db:\n            row, = db.execute('SELECT client_id,status,active_play,attempted_at FROM execution_portfolio_orders')\n            assert row['status'] == 'UNKNOWN' and row['active_play'] and row['attempted_at']\n            assert c.engine._control(db)['halted']\n            event, = db.execute(\"SELECT payload FROM execution_events WHERE kind='ATTEMPT_UNCERTAIN'\")\n            error_class = json.loads(event[0])['error_class']\n            key, = db.execute('SELECT cycle_key FROM execution_option_opportunities').fetchone()\n            decision = reports.decision_evidence(db, key)\n        assert decision['evidence_available'] and decision['status'] == ['UNKNOWN']\n        expected = 'FixtureProcessFailed' if failure == 'child_ack' else 'OperationalError'\n        assert error_class == expected\n        native, = [s for s in trace['spans'] if s['phase'] == 'NATIVE_ACCEPT']\n        assert native['status'] == ('FAILED' if failure == 'child_ack' else 'COMPLETE')\n        venue.fault = 'NONE'\n        recovery = c.engine.reconcile(venue.snapshot(times[0]), now=times[0])\n        assert recovery['reconciled'] and recovery['attempt_recovery'] == {'matched': 1, 'unresolved': 0}\n        asyncio.run(c.cycle(stock_frame()))\n        assert venue.submit_count == 1\n        with journal.read() as db:\n            assert c.engine._control(db)['halted']\n            assert db.execute('SELECT status FROM execution_portfolio_orders').fetchone()[0] == 'OPEN'\n        Path('/workspace/scratch/78c1fa7aac6d/unknown-entry-' + failure + '.json').write_text(json.dumps({\n            'failure_injected': failure,\n            'reported_status': decision['status'],\n            'reported_reasons': decision['reason'],\n            'evidence_available': decision['evidence_available'],\n            'error_class': error_class,\n            'native_accept': native,\n            'native_diagnostics': trace['native'],\n            'recovery': recovery['attempt_recovery'],\n            'submissions': venue.submit_count,\n            'entry_halt_preserved': True,\n        }, indent=2))\n",
+    "probe_source_sha256": "6b99e240af43dfe281febb05a0a89d39960500225900fce03c4d1c32b782ee06",
+    "decision_after_result": "The failed host record and 8,313 successful snapshots cannot select between these paths. Read retained ATTEMPT_UNCERTAIN and NATIVE_ACCEPT trace before changing runtime."
+  }
+}

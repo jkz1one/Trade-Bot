@@ -1,0 +1,42 @@
+{
+  "scope": "Offline installed-package regressions; no Docker/host/provider qualification",
+  "tests": 401,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 289.587,
+  "installed_release": {
+    "version": "options-installed-release-v1",
+    "status": "VERIFIED_FILES",
+    "observed_at": "2026-12-04T17:14:18.272576Z",
+    "package": "autonomous-compounding-trader",
+    "package_version": "0.1.0",
+    "python_version": "3.12.16",
+    "application_sha256": "e84c70f1b2cc6067a5893f2a4281146385bfe003c92185fc24446f096b55f8b5",
+    "wheel_sha256": null,
+    "file_count": 343,
+    "reason": null,
+    "execution_authority": false
+  },
+  "changed_files": {
+    "mixed/portfolio_loss.py": "3c215db2a04b28a6b3283950506e2d847659717f0cab6c3938bcf32b351552dd",
+    "mixed/selection.py": "8c4e022b05b97e8d429ae098aaa216c9304ff7a8ac3c896b2340750d383a90ab"
+  },
+  "families": [
+    "portfolio*",
+    "option_loss*",
+    "option_family_loss",
+    "mixed_selection",
+    "mixed_native_owner",
+    "option_entry_coordination",
+    "observed_profile_lifecycle",
+    "continuous_lifecycle",
+    "loaded_lifecycle",
+    "execution_restore",
+    "restore_transaction"
+  ],
+  "initial_installed_collection_errors": 11,
+  "initial_collection_resolution": "Supply tests package namespace explicitly; application imports remain in site-packages",
+  "live_enabled": false,
+  "host_qualified": false
+}

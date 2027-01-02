@@ -1,0 +1,431 @@
+{
+  "version": "paper-duration-validation-v1",
+  "date_new_york": "2026-12-07",
+  "base_commit": "c8997c3042b0e4c2c3a692162aa13bee79ebf914",
+  "runtime_release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+  "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+  "application_files": 346,
+  "runtime_pins": 60,
+  "installed_application_only": true,
+  "source_tests": [
+    {
+      "selection": "initial prerequisite/handoff tests",
+      "passed": 301,
+      "seconds": 13.93,
+      "log_sha256": "3a0450cac8b063790e7a80473a752eb79a6b7b71d3def45daa28e1eddd9af64b"
+    },
+    {
+      "selection": "activity validation and copied harness tests",
+      "passed": 81,
+      "seconds": 8.87,
+      "log_sha256": "135f8b569ca603ccaa3c0930d795bc009a78c69271d18c9f65134febf3f22640"
+    }
+  ],
+  "installed_attempts": [
+    {
+      "attempt": "initial",
+      "tests": 699,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 32.772,
+      "junit_sha256": "3b9bdbc09b7b6397c8f80b4f111852d7eb17914727431652b7518f7f8810a7d6",
+      "log_sha256": "f0946efbb37c4821492317f39e1d62106537a5166d09359137439bae29195cc4",
+      "passed": 698,
+      "failure": "test_paper_release.py::test_retained_timeout_preflight_uses_exact_existing_review_without_clearing_hold[False]",
+      "reason": "Pre-existing test report stub rejected required expected_container/expected_image keywords",
+      "correction": "Test stub now accepts and asserts both identities; production daily/release code unchanged",
+      "imports": {
+        "status": "INSTALLED_IMPORTS_VERIFIED",
+        "modules": 215,
+        "root": "/workspace/scratch/b29c7148e65c/entry-atomic-env/lib/python3.12/site-packages/app",
+        "selected": [
+          "test_paper_duration.py",
+          "test_paper_soak_host.py",
+          "test_paper_soak_harness.py",
+          "test_paper_soak_promotion.py",
+          "test_paper_candidate_check.py",
+          "test_paper_soak.py",
+          "test_paper_runtime_artifact.py",
+          "test_paper_recovery_check.py",
+          "test_live_session_report.py",
+          "test_detached_timings.py",
+          "test_paper_session_report.py",
+          "test_paper_terminal_evidence.py",
+          "test_paper_release.py",
+          "test_observed_profile_lifecycle.py"
+        ],
+        "pytest_exit_code": 1
+      }
+    },
+    {
+      "attempt": "corrected regression",
+      "tests": 719,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 72.973,
+      "junit_sha256": "d56d5f21f8e0428d5c6de78a244715fd5e76cbe3236648c0d7dcec11bc643271",
+      "log_sha256": "543eebb03a5af9b4bececb6082dbc42e14eee160af0f46c1d3ff7a5682407edc",
+      "passed": 719,
+      "imports": {
+        "status": "INSTALLED_IMPORTS_VERIFIED",
+        "modules": 224,
+        "root": "/workspace/scratch/b29c7148e65c/entry-atomic-env/lib/python3.12/site-packages/app",
+        "selected": [
+          "test_paper_duration.py",
+          "test_paper_soak_host.py",
+          "test_paper_soak_harness.py",
+          "test_paper_soak_promotion.py",
+          "test_paper_candidate_check.py",
+          "test_paper_soak.py",
+          "test_paper_runtime_artifact.py",
+          "test_paper_recovery_check.py",
+          "test_live_session_report.py",
+          "test_detached_timings.py",
+          "test_paper_session_report.py",
+          "test_paper_terminal_evidence.py",
+          "test_paper_release.py",
+          "test_observed_profile_lifecycle.py"
+        ],
+        "pytest_exit_code": 0
+      }
+    },
+    {
+      "attempt": "final host gate after cgroup review",
+      "tests": 345,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 18.508,
+      "junit_sha256": "4c4fa0734476773c93df02b7e20017a0ee4007c36a69bdd3ae4ea56bd5890f43",
+      "log_sha256": "5701f60746d4ed2601ee5372a5d9de1bd4c8ec958b82d842423cc464b0309aca",
+      "passed": 345,
+      "imports": {
+        "status": "INSTALLED_IMPORTS_VERIFIED",
+        "modules": 189,
+        "root": "/workspace/scratch/b29c7148e65c/entry-atomic-env/lib/python3.12/site-packages/app",
+        "selected": [
+          "test_paper_duration.py",
+          "test_paper_soak_host.py",
+          "test_paper_soak_harness.py",
+          "test_paper_soak_promotion.py",
+          "test_paper_candidate_check.py"
+        ],
+        "pytest_exit_code": 0
+      }
+    }
+  ],
+  "workload_attempts": [
+    {
+      "attempt": 1,
+      "environment": "Isolated installed Python 3.12; two-CPU affinity; local tmpfs; sampled tree RSS, not Docker/cgroup qualification",
+      "test_image_and_release_ids": "All-zero sentinels, not real Docker identity",
+      "manifest": {
+        "run_id": "local-scheduled-activity",
+        "profile": "entry",
+        "release": "0000000000000000000000000000000000000000",
+        "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "artifact_kind": "paper-runtime-v1",
+        "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+        "artifact_inputs_sha256": "d06a5391ddf3c08ce8e2ea349b7fc50a8a0cbaed8257434f44e441a36e16dedd",
+        "resources": {
+          "profile": "paper-2cpu-2g-v1",
+          "cpus": 2,
+          "memory_bytes": 2147483648,
+          "memory_swap_bytes": 2147483648,
+          "pids_limit": 128
+        },
+        "harness": {
+          "version": "paper-soak-harness-v1",
+          "release": "0000000000000000000000000000000000000000",
+          "files": {
+            "scripts/paper-soak.py": "bcef67cc2d0e367a27d789b0f2963ddbf7cc83ef79650bd63d7238b862c66f85",
+            "scripts/paper-soak-host.py": "f18a694c5bdbe24a231cc3cd99af0b6b07f03fbd20c945725f3665ca86f51c5c",
+            "scripts/paper-soak-proof.py": "ce9a34910b8c712eda7b5b539d36b57caf017ff09599e3fd2bd469575b8bd59b",
+            "scripts/paper-soak-harness.py": "c4db7370810bbf7628e149bb36e3d82036a662ddd7157603dcd4edd4bf89ddb5",
+            "scripts/paper-session-report.py": "41435359321b36dfe735dceaa4799da97348b038d22ef529f45c0f23f6684529",
+            "tests/soak_worker.py": "aa9dc283b2b16d6869bf8e6d173ed9b17be7a4c90042f981dedef5b7fdc76aa2"
+          },
+          "effective_inputs_sha256": "b9960ed2a82cca02d4a52e6c07613ad977ff2404156547184d91cde4dbe1c1b2"
+        },
+        "activity_profile": "same-owner-targets-v1",
+        "workload_sha256": "fb686e6c0a5e302ff96da48cd32be1876740ee600ac057f22ce762ead081c66f"
+      },
+      "summary": {
+        "version": "paper-soak-launch-v1",
+        "status": "PASSED",
+        "application_files": 346,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+        "seconds": 335,
+        "seed_mib": 112,
+        "logical_cpus": 2,
+        "memory_limit_bytes": 2147483648,
+        "max_feed_recoveries": 0,
+        "worker_cpu_affinity": [
+          0,
+          1
+        ],
+        "network": "ISOLATED",
+        "host_acceptance": "UNVERIFIED",
+        "wall_clock_soak": "NOT_RUN",
+        "synthetic": true,
+        "provider_calls": false,
+        "model_service_calls": false,
+        "live_enabled": false,
+        "worker_pid": 2,
+        "worker_start_ticks": "302861",
+        "child_exit_code": 0,
+        "cgroup_memory": {
+          "status": "UNAVAILABLE"
+        }
+      },
+      "progress_selected": {
+        "status": "PASSED",
+        "synthetic": true,
+        "provider_calls": false,
+        "model_service_calls": false,
+        "live_enabled": false,
+        "planned_seconds": 335,
+        "wall_clock_full_duration": "NOT_RUN",
+        "memory_enforcement": "sampled aggregate RSS ceiling; not a kernel cgroup",
+        "memory_limit_bytes": 2147483648,
+        "logical_cpus": 2,
+        "native_snapshot_calls": 298,
+        "native_snapshot_failures": 0,
+        "native_snapshot_max_seconds": 0.1463638019999962,
+        "capture_attempts": 34,
+        "entry_model_calls": 2,
+        "management_model_calls": 0,
+        "dashboard_reads": 11,
+        "report_reads": 11,
+        "startup_publication_waits": 0,
+        "peak_tree_rss_bytes": 434642944,
+        "elapsed_seconds": 335.097961513,
+        "cgroup_memory": {
+          "status": "UNAVAILABLE"
+        },
+        "source_database_bytes": 124760064,
+        "first_current_report_seconds": 5.328850340999907,
+        "decision_coverage": {
+          "expected": 2,
+          "evaluated": 2,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        },
+        "terminal": {
+          "status": "TERMINAL_TIMING_SEALED",
+          "receipt_sha256": "2fa4a5068cbed1877c4b66585d7c1c7493cb50286f1559a46f403eb51617ee23",
+          "contract": {
+            "application_manifest_sha256": "ec66f74e261f28defe4f324d3428f927f49f1f86a62a36b4c4cc2bc0064ed057",
+            "configuration_sha256": "475dfe37b80e93ba0e286e5e095a0d1bfbc52529af5e6af5e4b016de9f0f8e3a",
+            "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "profile": "entry",
+            "release": "0000000000000000000000000000000000000000",
+            "resources": {
+              "cpus": 2,
+              "memory_bytes": 2147483648,
+              "memory_swap_bytes": 2147483648,
+              "pids_limit": 128,
+              "profile": "paper-2cpu-2g-v1"
+            },
+            "run_id": "local-scheduled-activity",
+            "workload_sha256": "fb686e6c0a5e302ff96da48cd32be1876740ee600ac057f22ce762ead081c66f"
+          },
+          "window": {
+            "start": "2026-10-28T14:00:00+00:00",
+            "end": "2026-10-28T14:05:35.097970+00:00"
+          },
+          "qualification_ready": false,
+          "execution_authority": false,
+          "source_modified": false
+        },
+        "activity_evidence": {
+          "status": "VERIFIED",
+          "profile": "same-owner-targets-v1",
+          "entry_slots": [
+            0,
+            1
+          ],
+          "completed_round_trips": 2,
+          "storage_profile": "row-checkpoint-v1",
+          "counts": {
+            "execution_portfolio_orders": 4,
+            "execution_model_calls": 2,
+            "execution_snapshots": 299,
+            "execution_events": 409,
+            "execution_mixed_runtime_inputs": 34,
+            "execution_option_runtime_slots": 8
+          },
+          "decision_coverage": {
+            "expected": 2,
+            "evaluated": 2,
+            "coverage_percent": 100.0,
+            "unmeasured_slots": [],
+            "target_met": true
+          }
+        },
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 2,
+          "exit_fills": 2,
+          "completed_round_trips": 2,
+          "carry_in_exits": 0
+        },
+        "final_accounting": "VERIFIED_FLAT",
+        "native_headroom_target_met": true,
+        "children_reaped": true
+      },
+      "timing_coverage": {
+        "boundary": "NATIVE_COMMITMENTS_IN_REPORT_WINDOW",
+        "before_first_commit": "UNOBSERVABLE",
+        "cycles": {
+          "status": "OBSERVED",
+          "committed": 2,
+          "matched": 2,
+          "without_matched_trace": 0,
+          "trace_keys_without_commitment_in_window": 0,
+          "duplicate_trace_keys": 0,
+          "not_started": 0
+        },
+        "models": {
+          "status": "OBSERVED",
+          "committed": 2,
+          "matched": 2,
+          "without_matched_trace": 0,
+          "trace_keys_without_commitment_in_window": 0,
+          "duplicate_trace_keys": 0,
+          "unsettled": 0
+        }
+      },
+      "timing_storage": {
+        "kind": "DETACHED",
+        "authority_id": "895a2509-f605-4e08-ba2d-a0ff9382bcf9",
+        "telemetry_id": "2c04b0c9-01a6-40b7-a308-18eb73649895",
+        "archive": "CONTENT_VERIFIED",
+        "writers": 1,
+        "dropped": 0,
+        "write_failures": 0,
+        "writers_not_closed": 0,
+        "read_view": "STOPPED_NATIVE_READ_TRANSACTION",
+        "boundary": "LIVE_OBSERVATION_NOT_TERMINAL_PROOF",
+        "qualification_ready": false
+      },
+      "handled_subphase_observations": {
+        "TICK_PACKET_VALIDATION:FAILED": 2,
+        "interpretation": "Handled initial unavailable-feed checks; roots complete and all planned slots evaluated"
+      },
+      "report_issues": {
+        "runtime_failures": [],
+        "publication_failures": [],
+        "run_issues": []
+      },
+      "independent_verifier": {
+        "status": "TERMINAL_TIMING_VERIFIED",
+        "activity_evidence": {
+          "completed_round_trips": 2,
+          "counts": {
+            "execution_events": 409,
+            "execution_mixed_runtime_inputs": 34,
+            "execution_model_calls": 2,
+            "execution_option_runtime_slots": 8,
+            "execution_portfolio_orders": 4,
+            "execution_snapshots": 299
+          },
+          "decision_coverage": {
+            "coverage_percent": 100.0,
+            "evaluated": 2,
+            "expected": 2,
+            "target_met": true,
+            "unmeasured_slots": []
+          },
+          "entry_slots": [
+            0,
+            1
+          ],
+          "profile": "same-owner-targets-v1",
+          "status": "VERIFIED",
+          "storage_profile": "row-checkpoint-v1"
+        },
+        "exit_code": 0,
+        "source_unchanged": true,
+        "receipt_sha256": "2fa4a5068cbed1877c4b66585d7c1c7493cb50286f1559a46f403eb51617ee23"
+      },
+      "saved_source_sha256": {
+        "progress.json": "64aefe14032dcadf148b2706450ef5b22f08cc91c7fef2d6ee9b72c8bbca87b8",
+        "terminal.json": "2fa4a5068cbed1877c4b66585d7c1c7493cb50286f1559a46f403eb51617ee23",
+        "report.json": "a22be1cb336d03a8724ba94130fc0ba8d7555c067c49f5c532c6cff9a42e7488",
+        "summary.json": "7399d5ee8ca571994265cdb5adc44755d82765a83f92e10429e03e8fa5d52537",
+        "collector/feed.json": "015b80a95834897c448ffd106743989f04a11fcccb8d88b76ef05d05675335a8",
+        "owner/options.db.timings.db": "b4844fd936bbc6bd814fb3ee6b044f5f7b8a350f38de0c7098a3f47ce420a22e",
+        "owner/options.db.authority.db": "18f839f63c5bd8bd17e60ef75ea84341672971727c5ded9156b98f9aae224fb0",
+        "owner/options.db": "d0810eba4c6dab8cf8e5ba1919cd71b167c0ee17eb17bc28e6de6c6199146be6",
+        "owner/venue.db": "63a078c2c9b116d08ff446b28bc5bf431e710e38bbd23d78ab79fc2d1dc27693"
+      }
+    }
+  ],
+  "final_source": {
+    "status": "FINAL_BUNDLE_PREPARED",
+    "descriptor": {
+      "version": "paper-soak-harness-v1",
+      "release": "0000000000000000000000000000000000000000",
+      "files": {
+        "scripts/paper-soak.py": "bcef67cc2d0e367a27d789b0f2963ddbf7cc83ef79650bd63d7238b862c66f85",
+        "scripts/paper-soak-host.py": "70217f1b85ebde4de277b792fba70301052545292a7070c9d4c48c37abfb4c50",
+        "scripts/paper-soak-proof.py": "ce9a34910b8c712eda7b5b539d36b57caf017ff09599e3fd2bd469575b8bd59b",
+        "scripts/paper-soak-harness.py": "c4db7370810bbf7628e149bb36e3d82036a662ddd7157603dcd4edd4bf89ddb5",
+        "scripts/paper-session-report.py": "41435359321b36dfe735dceaa4799da97348b038d22ef529f45c0f23f6684529",
+        "tests/soak_worker.py": "aa9dc283b2b16d6869bf8e6d173ed9b17be7a4c90042f981dedef5b7fdc76aa2"
+      },
+      "effective_inputs_sha256": "a1e66e64be2829eafedf1d2eaa7f3e99371966324e2a5e1417ab82275e42b110"
+    },
+    "post_probe_changed_harness_files": [
+      "scripts/paper-soak-host.py"
+    ],
+    "unchanged_probe_host_functions": [
+      "activity_slots",
+      "workload",
+      "checked_manifest",
+      "verify_runtime_inputs",
+      "artifact_inputs",
+      "harness_module",
+      "entry_margin"
+    ],
+    "source_files_sha256": {
+      "scripts/paper-soak.py": "bcef67cc2d0e367a27d789b0f2963ddbf7cc83ef79650bd63d7238b862c66f85",
+      "scripts/paper-soak-host.py": "70217f1b85ebde4de277b792fba70301052545292a7070c9d4c48c37abfb4c50",
+      "scripts/paper-soak-proof.py": "ce9a34910b8c712eda7b5b539d36b57caf017ff09599e3fd2bd469575b8bd59b",
+      "scripts/paper-soak-harness.py": "c4db7370810bbf7628e149bb36e3d82036a662ddd7157603dcd4edd4bf89ddb5",
+      "scripts/paper-session-report.py": "41435359321b36dfe735dceaa4799da97348b038d22ef529f45c0f23f6684529",
+      "tests/soak_worker.py": "aa9dc283b2b16d6869bf8e6d173ed9b17be7a4c90042f981dedef5b7fdc76aa2",
+      "scripts/paper-candidate-check.py": "c1cb3542d51d7ab961a1c56711708d450e5267eaf17bbdb009cf3f6deca18b19",
+      "tests/test_paper_duration.py": "794fe4e6b7f02aff80cb2dc39505eae935246af1ba28f1bf7cf2839c4852a317",
+      "tests/test_paper_release.py": "d9a870af4df6a87face88925f3b7a8ed861daff79ed2eb9623f47a79108ce4b2",
+      "tests/test_paper_soak_harness.py": "7819a34ba4d86ae14d56bf87bf72f8c8f18cc05d06b2038755084a19f231c9f3",
+      "tests/test_paper_soak_host.py": "24354aa361b2ae1b987a07700fb51e49b420d8619d9fdb3f7dd2abf7eb130bcd"
+    }
+  },
+  "post_probe_boundary": "Only host control/gate logic changed after the frozen workload. Other mounted files are byte-identical; executed host functions are AST-identical. Final host files have separate installed tests. No relabeling of the frozen probe as final host bytes.",
+  "review": {
+    "by": "implementing agent",
+    "independent_audit": false,
+    "covered": [
+      "exact image and prerequisites",
+      "same-owner native orders/coverage",
+      "missing/foreign/mutated evidence rejection",
+      "read-only verifier/source pins",
+      "retained readers after checkout removal",
+      "cgroup memory evidence",
+      "full-release refusal retained"
+    ],
+    "lint": "ruff --select F passed",
+    "diff_check": "git diff --check passed"
+  },
+  "host_duration": "NOT_RUN",
+  "full_release_qualified": false,
+  "daily_paper_resumed": false,
+  "connected_health": "UNVERIFIED",
+  "live_enabled": false
+}

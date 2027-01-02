@@ -1,0 +1,101 @@
+{
+  "window_end": "2026-12-29T20:59:13.919975+00:00",
+  "container_exit_code": 0,
+  "cycle_outcomes": [
+    {
+      "count": 72,
+      "reason": [],
+      "status": [
+        "COMPLETE"
+      ]
+    },
+    {
+      "count": 6,
+      "reason": [
+        "RUNTIME_SLOT_NOT_OBSERVED"
+      ],
+      "status": [
+        "SKIPPED"
+      ]
+    }
+  ],
+  "decision_count": 72,
+  "decision_reason_counts": [
+    {
+      "decisions": 72,
+      "first_at": "2026-12-29T15:01:38.738890+00:00",
+      "last_at": "2026-12-29T20:55:16.853569+00:00",
+      "reason": [
+        "NO_ADMITTED_CONTRACT"
+      ]
+    }
+  ],
+  "run_issues": [
+    "COLLECTOR_FAILURES_RECORDED"
+  ],
+  "run_execution": {
+    "carry_in_exits": 0,
+    "completed_round_trips": 0,
+    "entry_fills": 0,
+    "exit_fills": 0,
+    "status": "RECORDED"
+  },
+  "model_spending": {
+    "budgets": {
+      "daily_budget": "1",
+      "total_budget": "5"
+    },
+    "costs": {
+      "account_total": {
+        "settled_cost": "0",
+        "unknown_calls": 0
+      },
+      "day": {
+        "settled_cost": "0",
+        "unknown_calls": 0
+      },
+      "run": {
+        "settled_cost": "0",
+        "unknown_calls": 0
+      }
+    },
+    "day": "2026-12-29",
+    "status": "COMPLETE",
+    "timezone": "America/New_York"
+  },
+  "flat_feed_recoveries": 0,
+  "status": "SAVED_REPORT",
+  "live_enabled": false,
+  "reasons": [
+    "BOUNDED_SESSION_ENDED"
+  ],
+  "model_calls": {
+    "attempts": 0,
+    "unsettled": 0
+  },
+  "free_bytes": 7487766528,
+  "coverage": {
+    "scheduled": 72,
+    "missing": 0,
+    "slots": {
+      "COMPLETE": 72
+    },
+    "decisions": 72,
+    "by_symbol": {
+      "SPY": {
+        "scans": 72,
+        "no_setup": 58,
+        "confirmed_scans": 14,
+        "PUT_delta_only": 9,
+        "PUT_other_block": 5
+      },
+      "QQQ": {
+        "scans": 72,
+        "no_setup": 62,
+        "confirmed_scans": 10,
+        "PUT_delta_only": 9,
+        "PUT_other_block": 1
+      }
+    }
+  }
+}

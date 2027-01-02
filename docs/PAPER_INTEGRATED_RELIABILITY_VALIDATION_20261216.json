@@ -1,0 +1,874 @@
+{
+  "version": "paper-integrated-reliability-validation-v1",
+  "date_new_york": "2026-12-16",
+  "base_release": "6ff181ee4324baa2a8d0b5f9db7c5de18ff2ea71",
+  "mission": "Complete a session with reconciled trades, adequate operating margin, and demonstrated recovery from expected failures.",
+  "acceptance": "NOT_MET",
+  "deployment_changed": false,
+  "daily_paper_resumed": false,
+  "live_enabled": false,
+  "current_artifact": {
+    "application_files": 349,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f",
+    "artifact_inputs_sha256": "af9f75636dd8f4ed8e385923e9b42892fbbf7837ffd9578b172b89cd5b8798c0",
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "target_python": "3.12.15",
+    "host_cgroup_qualified": false,
+    "wheel_sha256": "d6cf907a89e0b015622f6364d9b2a95d991a24f6df345de3189e0a5b5f15dd89",
+    "harness_files_sha256": {
+      "tests/accumulated_entry_check.py": "579f6df791dc0d1acc6f77765026ce6c51def1af19f8f8b82f8d0a4493f08738",
+      "tests/integrated_history_check.py": "7fb3bb4f59c4f7dafce4e60d69245048dd022b1aa7abee6746b63e09947b47be",
+      "tests/published_reader_check.py": "87e817c96110bd6acbf52bc90f178884ff3abc218d3236e6236743ab3392d5fe",
+      "tests/test_paper_activity_market.py": "2bc7bff01bb8b518f960392c83b16a89647b262b9c0c90a4626845ea78a71d5f",
+      "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+      "scripts/paper-recovery-check.py": "55ea59a7fbbf8e0d614b52e30634f69fe68699a0145738569266e62b785a006c"
+    }
+  },
+  "limitations": [
+    "Local tests use a noneditable installed wheel and pinned dependencies; they are not the target immutable Docker image.",
+    "Two-CPU affinity and tmpfs do not establish Docker CPU quota, disk performance, cgroup headroom or host recovery.",
+    "Local Python is 3.12.16; target image pins 3.12.15.",
+    "Test selections overlap and ran across recorded implementation stages; their counts must not be summed into a unique current-build total.",
+    "Synthetic interslot jumps do not qualify uninterrupted elapsed duration or authentic providers.",
+    "The latest smaller combined run failed before its final cold/checkpoint gate. Do not infer final stopped audit acceptance from twelve recorded fills.",
+    "The partial capture-worker batch stopped at 300 seconds after 50 progress dots; no complete test pass is claimed."
+  ],
+  "test_batches": [
+    {
+      "evidence": "boundary-variability.xml",
+      "sha256": "014d3cbf5d9c69e12583a0173825afba14449dd93b44f95bb525851188ddaf12",
+      "tests": 3,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 1,
+      "seconds": 50.922,
+      "failed_cases": [
+        "tests.test_option_scope_ai.test_native_shared_worker_uses_strict_fixed_scope_schema[False]",
+        "tests.test_option_scope_ai.test_native_shared_worker_uses_strict_fixed_scope_schema[True]"
+      ]
+    },
+    {
+      "evidence": "capacity-gates.xml",
+      "sha256": "7f6c548b0cb024c66499f31159aed3b6f36a439616e6d6b04cf380edd2ddbf31",
+      "tests": 312,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 312,
+      "seconds": 16.251,
+      "failed_cases": []
+    },
+    {
+      "evidence": "capture-boundaries.xml",
+      "sha256": "c205f3127b15707c0c4431686b735137fd56e2621489719ef739bff64290c1b0",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 12,
+      "seconds": 93.036,
+      "failed_cases": []
+    },
+    {
+      "evidence": "capture-protection.xml",
+      "sha256": "a222f82f8ffe7aef3bbc4a6a83b2e4e74ad9784c457ffd1ba28e7e29757a2e6f",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 2,
+      "seconds": 175.019,
+      "failed_cases": []
+    },
+    {
+      "evidence": "entry-boundaries.xml",
+      "sha256": "526afa5cde1b153219ac93c967e2dec3b42b6f24e5686392b6abfd44f81c2d7c",
+      "tests": 176,
+      "failures": 3,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 173,
+      "seconds": 561.011,
+      "failed_cases": [
+        "tests.test_option_scope_ai.test_paid_scope_full_cost_outcome_scales_export_and_observer[CALL]",
+        "tests.test_option_scope_ai.test_native_shared_worker_uses_strict_fixed_scope_schema[False]",
+        "tests.test_option_scope_ai.test_native_shared_worker_uses_strict_fixed_scope_schema[True]"
+      ]
+    },
+    {
+      "evidence": "entry-reuse-tests.xml",
+      "sha256": "0d4077666d4b226bb08c8b8437b1a9d63be654e3ebb565c3e069288326071de8",
+      "tests": 253,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 253,
+      "seconds": 220.658,
+      "failed_cases": []
+    },
+    {
+      "evidence": "final-capacity-gates.xml",
+      "sha256": "d39e7f57329e645138902223531cbd8e2d1698cc3b372f99d046f0b8763cd817",
+      "tests": 371,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 371,
+      "seconds": 13.292,
+      "failed_cases": []
+    },
+    {
+      "evidence": "final-publisher.xml",
+      "sha256": "08fee4fa0e3eef73857d7959e0bcfd3bbfc7808c5d96c611dedc0cd2e4b3c268",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "passed": 18,
+      "seconds": 123.984,
+      "failed_cases": []
+    },
+    {
+      "evidence": "legacy-display.xml",
+      "sha256": "22055121c7465d58dc92a9e1a9cd0b010db0e09efc87958e9b6f916dd61af755",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 1,
+      "seconds": 25.612,
+      "failed_cases": []
+    },
+    {
+      "evidence": "recovery-gates.xml",
+      "sha256": "c3cb0a635d9f82406b63629336b1d83721d0d95ab5b44787631a835536d8eab9",
+      "tests": 113,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 113,
+      "seconds": 6.39,
+      "failed_cases": []
+    },
+    {
+      "evidence": "regressions.xml",
+      "sha256": "7394dccf46548ece8a0353516c156197d2944fed0b6cb2fd66df702034c9c917",
+      "tests": 451,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 1,
+      "passed": 448,
+      "seconds": 1189.676,
+      "failed_cases": [
+        "tests.test_paper_recovery_check.test_worker_passes_checkpoint_profile_to_both_cases[passed]",
+        "tests.test_paper_recovery_check.test_worker_passes_checkpoint_profile_to_both_cases[incomplete]"
+      ]
+    },
+    {
+      "evidence": "sdk-light-targeted.xml",
+      "sha256": "44de673d6ffc7a0e4686284f555875bdc8adcccc95364c61551e30ccf9ea9e34",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 27,
+      "seconds": 33.14,
+      "failed_cases": []
+    },
+    {
+      "evidence": "sdk-regressions.xml",
+      "sha256": "2cec1fca49a63f9864e3a736f172588ffe66c199dde02d6fbc40a277380ee26a",
+      "tests": 315,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 315,
+      "seconds": 68.37,
+      "failed_cases": []
+    },
+    {
+      "evidence": "worker-targeted.xml",
+      "sha256": "2c3752c46952c07b6e810017bae82a592847647626cf99364334cddd56873390",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 18,
+      "seconds": 93.143,
+      "failed_cases": []
+    }
+  ],
+  "combined_experiments": [
+    {
+      "profile": "integrated-native-history-v1",
+      "status": "INTEGRATED_HISTORY_PASSED",
+      "elapsed_seconds": 203.2889281459993,
+      "orders": {
+        "FILLED": 12
+      },
+      "model_calls": 66,
+      "decision_slots": 72,
+      "completed_round_trips": 6,
+      "final_accounting": "VERIFIED_FLAT",
+      "counts": {
+        "execution_snapshots": 1091,
+        "execution_mixed_runtime_inputs": 340,
+        "execution_option_scope_runtime_inputs": 340
+      },
+      "history_inputs": 250,
+      "history_snapshots": 1000,
+      "overlapping_steps": 90,
+      "cold_reader": {
+        "elapsed_seconds": 0.6439422950006701,
+        "status": "OK",
+        "accounting": "VERIFIED",
+        "fill_count": 12,
+        "reason": null
+      },
+      "label": "wiring-worker-1216",
+      "raw_result_sha256": "d839b6e992d914b58523423f536590945862a4fc851db7d9a3202583f3dea5a0",
+      "artifact": {
+        "application_files": 348,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "dc320cc40667b4ab211f21840edfefed2c4cb62a118a537707384b6ea21acae1",
+        "python": "3.12.16",
+        "sqlite": "3.55.0",
+        "affinity": [
+          0,
+          1
+        ],
+        "network": "LOOPBACK_ONLY_NAMESPACE",
+        "filesystem": "TMPFS",
+        "host_cgroup_qualified": false,
+        "app_path": "/tmp/trade-bot-integrated-env/lib/python3.12/site-packages/app/__init__.py",
+        "files_sha256": {
+          "tests/integrated_history_check.py": "6766c264f6c52fd95c247ea74fb310796c4cbb44ab6c938ea3e8f6a4724a736e",
+          "tests/test_paper_activity_market.py": "2bc7bff01bb8b518f960392c83b16a89647b262b9c0c90a4626845ea78a71d5f",
+          "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153"
+        },
+        "parent_peak_rss_bytes": 408027136
+      },
+      "entries": [
+        {
+          "slot": 5977320,
+          "settlement_seconds": 0.394226,
+          "remaining_at_spawn_seconds": 4.473206,
+          "transport_seconds": 0.536847,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977332,
+          "settlement_seconds": 0.488817,
+          "remaining_at_spawn_seconds": 4.040242,
+          "transport_seconds": 0.48893,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977344,
+          "settlement_seconds": 0.706818,
+          "remaining_at_spawn_seconds": 3.864899,
+          "transport_seconds": 0.531161,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977356,
+          "settlement_seconds": 0.834781,
+          "remaining_at_spawn_seconds": 3.376266,
+          "transport_seconds": 0.624254,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977368,
+          "settlement_seconds": 1.197641,
+          "remaining_at_spawn_seconds": 3.120113,
+          "transport_seconds": 0.651462,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977380,
+          "settlement_seconds": 1.440829,
+          "remaining_at_spawn_seconds": 1.653423,
+          "transport_seconds": 0.622032,
+          "transport_status": "COMPLETE"
+        }
+      ],
+      "observations_recorded": 90,
+      "minimum_entry_budget_transport_ratio": 2.6580995833011807,
+      "max_publication_seconds": 4.615349040000183,
+      "max_read_seconds": 1.6774361269999645
+    },
+    {
+      "profile": "six-lifecycle-integrated-history-v3",
+      "status": "FAILED",
+      "error_class": "AssertionError",
+      "error": "48",
+      "elapsed_seconds": 612.7034107899999,
+      "orders": {
+        "FILLED": 8,
+        "UNKNOWN": 1
+      },
+      "model_calls": 49,
+      "decision_slots": 49,
+      "history_inputs": 2500,
+      "history_snapshots": 10000,
+      "label": "full-worker-1216",
+      "raw_result_sha256": "68b9eae01e872bdba47e3e47bb9066f5e9f4adc74281be1075fee50bc1871e7b",
+      "artifact": {
+        "application_files": 348,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "dc320cc40667b4ab211f21840edfefed2c4cb62a118a537707384b6ea21acae1",
+        "python": "3.12.16",
+        "sqlite": "3.55.0",
+        "affinity": [
+          0,
+          1
+        ],
+        "network": "LOOPBACK_ONLY_NAMESPACE",
+        "filesystem": "TMPFS",
+        "host_cgroup_qualified": false,
+        "app_path": "/tmp/trade-bot-integrated-env/lib/python3.12/site-packages/app/__init__.py",
+        "files_sha256": {
+          "tests/integrated_history_check.py": "d19992fe331298c42eaebd5c2a935966ee622421d65297b507408ed03248196b",
+          "tests/test_paper_activity_market.py": "2bc7bff01bb8b518f960392c83b16a89647b262b9c0c90a4626845ea78a71d5f",
+          "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+          "tests/accumulated_entry_check.py": "4178904815b942cc3af7a560ca93d4fcbd0db67ac8328b45496a5c689df2e8e0",
+          "scripts/paper-recovery-check.py": "93d434c85c3c5fe11c1fb001fd762c31ee1779590b016cd1771e92bf209e968e"
+        },
+        "parent_peak_rss_bytes": 765755392
+      },
+      "entries": [
+        {
+          "slot": 5977320,
+          "settlement_seconds": 0.486869,
+          "remaining_at_spawn_seconds": 4.252025,
+          "transport_seconds": 0.742921,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977332,
+          "settlement_seconds": 0.795141,
+          "remaining_at_spawn_seconds": 3.81087,
+          "transport_seconds": 0.401645,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977344,
+          "settlement_seconds": 1.900661,
+          "remaining_at_spawn_seconds": 2.518157,
+          "transport_seconds": 0.894022,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977356,
+          "settlement_seconds": 2.215253,
+          "remaining_at_spawn_seconds": 1.862152,
+          "transport_seconds": 0.48968,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977368,
+          "settlement_seconds": 2.482211,
+          "remaining_at_spawn_seconds": 0.904788,
+          "transport_seconds": 0.915327,
+          "transport_status": "FAILED"
+        }
+      ],
+      "observations_recorded": 64,
+      "minimum_entry_budget_transport_ratio": 0.9884860820231459,
+      "max_publication_seconds": 1.7257771619997584,
+      "max_read_seconds": 1.6192042459997538
+    },
+    {
+      "profile": "six-lifecycle-integrated-history-v4",
+      "status": "FAILED",
+      "error_class": "AssertionError",
+      "error": "60",
+      "elapsed_seconds": 194.35151145000054,
+      "orders": {
+        "FILLED": 10,
+        "UNKNOWN": 1
+      },
+      "model_calls": 61,
+      "decision_slots": 61,
+      "history_inputs": 250,
+      "history_snapshots": 1000,
+      "label": "wiring-process-reader-1216",
+      "raw_result_sha256": "ae83320648e664ee768799778610bbfbe4ee6477dd6c93f1176927d63aada252",
+      "artifact": {
+        "application_files": 348,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "dc320cc40667b4ab211f21840edfefed2c4cb62a118a537707384b6ea21acae1",
+        "python": "3.12.16",
+        "sqlite": "3.55.0",
+        "affinity": [
+          0,
+          1
+        ],
+        "network": "LOOPBACK_ONLY_NAMESPACE",
+        "filesystem": "TMPFS",
+        "host_cgroup_qualified": false,
+        "app_path": "/tmp/trade-bot-integrated-env/lib/python3.12/site-packages/app/__init__.py",
+        "files_sha256": {
+          "tests/integrated_history_check.py": "e9fed35c15670bdca2c855c322dda5ba9432c9964a932b9eb9347cc6027a65ff",
+          "tests/test_paper_activity_market.py": "2bc7bff01bb8b518f960392c83b16a89647b262b9c0c90a4626845ea78a71d5f",
+          "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+          "tests/accumulated_entry_check.py": "4178904815b942cc3af7a560ca93d4fcbd0db67ac8328b45496a5c689df2e8e0",
+          "scripts/paper-recovery-check.py": "fed27b85e3f9a1a57ece0d14e38fdb203cd2f776aa54ee0de5d1d4d8942b7e4f",
+          "tests/published_reader_check.py": "87e817c96110bd6acbf52bc90f178884ff3abc218d3236e6236743ab3392d5fe"
+        },
+        "parent_peak_rss_bytes": 383795200
+      },
+      "entries": [
+        {
+          "slot": 5977320,
+          "settlement_seconds": 0.284685,
+          "remaining_at_spawn_seconds": 4.502972,
+          "transport_seconds": 0.781662,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977332,
+          "settlement_seconds": 0.581872,
+          "remaining_at_spawn_seconds": 4.138424,
+          "transport_seconds": 0.57723,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977344,
+          "settlement_seconds": 0.597798,
+          "remaining_at_spawn_seconds": 4.016434,
+          "transport_seconds": 0.717306,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977356,
+          "settlement_seconds": 1.012323,
+          "remaining_at_spawn_seconds": 3.287618,
+          "transport_seconds": 0.47355,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977368,
+          "settlement_seconds": 1.394562,
+          "remaining_at_spawn_seconds": 2.846003,
+          "transport_seconds": 0.647133,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977380,
+          "settlement_seconds": 2.591662,
+          "remaining_at_spawn_seconds": 1.070372,
+          "transport_seconds": 1.091593,
+          "transport_status": "FAILED"
+        }
+      ],
+      "observations_recorded": 79,
+      "minimum_entry_budget_transport_ratio": 0.9805596041748161,
+      "max_publication_seconds": 1.2742171290010447,
+      "max_read_seconds": 0.7799302930015983
+    },
+    {
+      "profile": "six-lifecycle-integrated-history-v4",
+      "status": "INTEGRATED_HISTORY_PASSED",
+      "elapsed_seconds": 226.86577084200144,
+      "orders": {
+        "FILLED": 12
+      },
+      "model_calls": 66,
+      "decision_slots": 72,
+      "completed_round_trips": 6,
+      "final_accounting": "VERIFIED_FLAT",
+      "counts": {
+        "execution_snapshots": 1091,
+        "execution_mixed_runtime_inputs": 340,
+        "execution_option_scope_runtime_inputs": 340
+      },
+      "history_inputs": 250,
+      "history_snapshots": 1000,
+      "overlapping_steps": 90,
+      "reader_overlapping_steps": 82,
+      "cold_reader": {
+        "elapsed_seconds": 0.786853206998785,
+        "status": "OK",
+        "accounting": "VERIFIED",
+        "fill_count": 12,
+        "reason": null
+      },
+      "label": "wiring-entry-reuse-1216",
+      "raw_result_sha256": "fa637e8b5310b47dc7122ef5e2cd6bfe7b7dc68481ca4b5f688e93d4625be167",
+      "artifact": {
+        "application_files": 348,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "2affed9cf679072388cd0e0cf4c9b2b55bd793b2aaabc83ceafc463365b391bf",
+        "python": "3.12.16",
+        "sqlite": "3.55.0",
+        "affinity": [
+          2,
+          3
+        ],
+        "network": "LOOPBACK_ONLY_NAMESPACE",
+        "filesystem": "TMPFS",
+        "host_cgroup_qualified": false,
+        "app_path": "/tmp/trade-bot-integrated-env/lib/python3.12/site-packages/app/__init__.py",
+        "files_sha256": {
+          "tests/integrated_history_check.py": "7fb3bb4f59c4f7dafce4e60d69245048dd022b1aa7abee6746b63e09947b47be",
+          "tests/test_paper_activity_market.py": "2bc7bff01bb8b518f960392c83b16a89647b262b9c0c90a4626845ea78a71d5f",
+          "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+          "tests/accumulated_entry_check.py": "4178904815b942cc3af7a560ca93d4fcbd0db67ac8328b45496a5c689df2e8e0",
+          "scripts/paper-recovery-check.py": "a0f943f7a4279fdc8f86f48a81e702e671ca95cd088fa2d8902a418098c9ffeb",
+          "tests/published_reader_check.py": "87e817c96110bd6acbf52bc90f178884ff3abc218d3236e6236743ab3392d5fe"
+        },
+        "parent_peak_rss_bytes": 390369280
+      },
+      "entries": [
+        {
+          "slot": 5977320,
+          "settlement_seconds": 0.567611,
+          "remaining_at_spawn_seconds": 4.32039,
+          "transport_seconds": 1.04902,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977332,
+          "settlement_seconds": 0.457527,
+          "remaining_at_spawn_seconds": 4.212693,
+          "transport_seconds": 0.427253,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977344,
+          "settlement_seconds": 0.72947,
+          "remaining_at_spawn_seconds": 3.851542,
+          "transport_seconds": 0.540561,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977356,
+          "settlement_seconds": 1.589242,
+          "remaining_at_spawn_seconds": 2.3055,
+          "transport_seconds": 1.098325,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977368,
+          "settlement_seconds": 0.990353,
+          "remaining_at_spawn_seconds": 3.205805,
+          "transport_seconds": 0.519987,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977380,
+          "settlement_seconds": 0.944613,
+          "remaining_at_spawn_seconds": 3.197996,
+          "transport_seconds": 0.426501,
+          "transport_status": "COMPLETE"
+        }
+      ],
+      "observations_recorded": 90,
+      "minimum_entry_budget_transport_ratio": 2.0991054560353266,
+      "max_publication_seconds": 1.3029980170013005,
+      "max_read_seconds": 0.8853667289986333
+    },
+    {
+      "profile": "six-lifecycle-integrated-history-v4",
+      "status": "FAILED",
+      "error_class": "TimeoutError",
+      "error": "Snapshot projection exceeded its read-lock bound",
+      "elapsed_seconds": 722.9558985179992,
+      "orders": {
+        "FILLED": 10
+      },
+      "model_calls": 50,
+      "decision_slots": 50,
+      "history_inputs": 2500,
+      "history_snapshots": 10000,
+      "label": "full-entry-reuse-1216",
+      "raw_result_sha256": "a6f31bd2004f42374cee9a875ad57bbef20d4992d2e5fd3a315305f29398df7b",
+      "artifact": {
+        "application_files": 348,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "2affed9cf679072388cd0e0cf4c9b2b55bd793b2aaabc83ceafc463365b391bf",
+        "python": "3.12.16",
+        "sqlite": "3.55.0",
+        "affinity": [
+          2,
+          3
+        ],
+        "network": "LOOPBACK_ONLY_NAMESPACE",
+        "filesystem": "TMPFS",
+        "host_cgroup_qualified": false,
+        "app_path": "/tmp/trade-bot-integrated-env/lib/python3.12/site-packages/app/__init__.py",
+        "files_sha256": {
+          "tests/integrated_history_check.py": "7fb3bb4f59c4f7dafce4e60d69245048dd022b1aa7abee6746b63e09947b47be",
+          "tests/test_paper_activity_market.py": "2bc7bff01bb8b518f960392c83b16a89647b262b9c0c90a4626845ea78a71d5f",
+          "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+          "tests/accumulated_entry_check.py": "4178904815b942cc3af7a560ca93d4fcbd0db67ac8328b45496a5c689df2e8e0",
+          "scripts/paper-recovery-check.py": "567ee578f81b6c8b56ccb494b8fa1753c3093584b21cb01b9600cf526a145bc1",
+          "tests/published_reader_check.py": "87e817c96110bd6acbf52bc90f178884ff3abc218d3236e6236743ab3392d5fe"
+        },
+        "parent_peak_rss_bytes": 738443264
+      },
+      "entries": [
+        {
+          "slot": 5977320,
+          "settlement_seconds": 0.596158,
+          "remaining_at_spawn_seconds": 4.131478,
+          "transport_seconds": 0.592484,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977332,
+          "settlement_seconds": 0.490319,
+          "remaining_at_spawn_seconds": 4.239217,
+          "transport_seconds": 0.493563,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977344,
+          "settlement_seconds": 0.657921,
+          "remaining_at_spawn_seconds": 3.649785,
+          "transport_seconds": 0.582256,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977356,
+          "settlement_seconds": 0.735454,
+          "remaining_at_spawn_seconds": 3.007884,
+          "transport_seconds": 0.543717,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977368,
+          "settlement_seconds": 1.441695,
+          "remaining_at_spawn_seconds": 2.650175,
+          "transport_seconds": 0.525091,
+          "transport_status": "COMPLETE"
+        }
+      ],
+      "observations_recorded": 65,
+      "minimum_entry_budget_transport_ratio": 5.047077554176324,
+      "max_publication_seconds": 1.5293294249986502,
+      "max_read_seconds": 0.6514150240000163
+    },
+    {
+      "profile": "six-lifecycle-integrated-history-v4",
+      "status": "FAILED",
+      "error_class": "ValueError",
+      "error": "INTEGRATED_NATIVE_ENTRY_MARGIN_REQUIRED",
+      "elapsed_seconds": 282.6041358279999,
+      "orders": {
+        "FILLED": 12
+      },
+      "model_calls": 66,
+      "decision_slots": 72,
+      "counts": {
+        "execution_snapshots": 1091,
+        "execution_mixed_runtime_inputs": 340,
+        "execution_option_scope_runtime_inputs": 340
+      },
+      "history_inputs": 250,
+      "history_snapshots": 1000,
+      "overlapping_steps": 90,
+      "reader_overlapping_steps": 83,
+      "label": "wiring-capture-worker-1216",
+      "raw_result_sha256": "f0d5a7d36736b4a1f687e8668ba6ccd7108db5e4bf362c1c34cbe3960107c104",
+      "artifact": {
+        "application_files": 349,
+        "runtime_pins": 60,
+        "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f",
+        "python": "3.12.16",
+        "sqlite": "3.55.0",
+        "affinity": [
+          0,
+          1
+        ],
+        "network": "LOOPBACK_ONLY_NAMESPACE",
+        "filesystem": "TMPFS",
+        "host_cgroup_qualified": false,
+        "app_path": "/tmp/trade-bot-integrated-env/lib/python3.12/site-packages/app/__init__.py",
+        "files_sha256": {
+          "tests/integrated_history_check.py": "7fb3bb4f59c4f7dafce4e60d69245048dd022b1aa7abee6746b63e09947b47be",
+          "tests/test_paper_activity_market.py": "2bc7bff01bb8b518f960392c83b16a89647b262b9c0c90a4626845ea78a71d5f",
+          "tests/continuous_lifecycle.py": "66185bd4a659be3494776552a30c58f589080cdef5397349b7f657dacd46b153",
+          "tests/accumulated_entry_check.py": "8696b1f159b4e433205d9e410dfcf8062b144713bc36195c0914c74359098b2c",
+          "scripts/paper-recovery-check.py": "567ee578f81b6c8b56ccb494b8fa1753c3093584b21cb01b9600cf526a145bc1",
+          "tests/published_reader_check.py": "87e817c96110bd6acbf52bc90f178884ff3abc218d3236e6236743ab3392d5fe"
+        },
+        "parent_peak_rss_bytes": 350920704
+      },
+      "entries": [
+        {
+          "slot": 5977320,
+          "settlement_seconds": 0.535708,
+          "remaining_at_spawn_seconds": 4.21676,
+          "transport_seconds": 1.106485,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977332,
+          "settlement_seconds": 1.194982,
+          "remaining_at_spawn_seconds": 3.360572,
+          "transport_seconds": 0.940079,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977344,
+          "settlement_seconds": 0.631846,
+          "remaining_at_spawn_seconds": 3.911082,
+          "transport_seconds": 0.613784,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977356,
+          "settlement_seconds": 1.094351,
+          "remaining_at_spawn_seconds": 2.400176,
+          "transport_seconds": 0.729145,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977368,
+          "settlement_seconds": 0.838251,
+          "remaining_at_spawn_seconds": 3.273866,
+          "transport_seconds": 1.453457,
+          "transport_status": "COMPLETE"
+        },
+        {
+          "slot": 5977380,
+          "settlement_seconds": 1.125021,
+          "remaining_at_spawn_seconds": 2.88478,
+          "transport_seconds": 1.748607,
+          "transport_status": "COMPLETE"
+        }
+      ],
+      "observations_recorded": 90,
+      "minimum_entry_budget_transport_ratio": 1.6497589223879352,
+      "max_publication_seconds": 1.5341148410007008,
+      "max_read_seconds": 1.0577191290012706
+    }
+  ],
+  "current_targeted_results": [
+    "capture-boundaries.xml: 12 passed on current installed app.",
+    "capture-protection.xml: worker exit and stall with two held plays both passed on current app; explicit recovery, entry fence and independent protection.",
+    "sdk-regressions.xml: 315 passed, including all four judgment paths and revised first-attempt capture gate.",
+    "final-publisher.xml: 18 passed and one cross-UID privilege skip on current installed app.",
+    "sdk-light-targeted.xml: 27 passed; identical eleven output schemas, strict/sanitized validation, cold import boundary and both formerly failing real model-worker cases. The schema code is unchanged in the current app."
+  ],
+  "private_build_probe": {
+    "status": "FAILED",
+    "error": "Dashboard verification worker exceeded its deadline",
+    "source_unchanged": true,
+    "capacity_qualified": false,
+    "raw_result_sha256": "abbdd8260c828423b37bc986f75d0df7a570835e240ebae9d5ae0050d6c104a4",
+    "scope": "One unmodified helper invocation against the retained undersized source. It failed before reaching its expected capacity rejection; do not claim successful delayed publication.",
+    "subsequent_private_copy_verification": {
+      "status": "PRIVATE_VERIFICATION_DIAGNOSTIC_PASSED",
+      "capacity_qualified": false,
+      "integrated_qualified": false,
+      "startup_seconds": 3.887367026998618,
+      "verification": {
+        "status": "VERIFIED",
+        "pid": 7,
+        "seconds": 4.145714856000268,
+        "held_plays": 0,
+        "fills": 12
+      },
+      "verification_seconds": 4.150194764999469,
+      "elapsed_seconds": 8.069930531000864
+    }
+  },
+  "rejected_native_schema_deferral": {
+    "diagnostic_only": true,
+    "observations": [
+      {
+        "deferred": false,
+        "trial": 0,
+        "elapsed_seconds": 0.8865468829990277,
+        "returncode": 0,
+        "response": "{\"order_id\":\"option-fixture-5c76c79a69074b4b8cbd31336ea0f89e\",\"snapshot\":null}",
+        "trace": "OPTION_STAGE IMPORTS 9 4\nOPTION_STAGE REQUEST 751353 751126\nOPTION_STAGE VENUE_OPEN 758699 758470\nOPTION_STAGE ACCEPT 767947 767717\nOPTION_STAGE SERIALIZE 780004 779774\nOPTION_STAGE COMPLETE 780075 779842\n",
+        "one_expected_order": true
+      },
+      {
+        "deferred": true,
+        "trial": 1,
+        "elapsed_seconds": 1.700031485999716,
+        "returncode": 0,
+        "response": "{\"order_id\":\"option-fixture-3435a5dfea9b44b6a6319df83ba8372c\",\"snapshot\":null}",
+        "trace": "OPTION_STAGE IMPORTS 11 3\nOPTION_STAGE REQUEST 398101 397988\nOPTION_STAGE VENUE_OPEN 712026 710836\nOPTION_STAGE ACCEPT 904238 903041\nOPTION_STAGE SERIALIZE 1393076 1391276\nOPTION_STAGE COMPLETE 1393578 1391772\n",
+        "one_expected_order": true
+      },
+      {
+        "deferred": false,
+        "trial": 2,
+        "elapsed_seconds": 0.5451667340003041,
+        "returncode": 0,
+        "response": "{\"order_id\":\"option-fixture-9888f36164674563ae70f6dd5d8a0a1b\",\"snapshot\":null}",
+        "trace": "OPTION_STAGE IMPORTS 9 4\nOPTION_STAGE REQUEST 461700 461644\nOPTION_STAGE VENUE_OPEN 463236 463175\nOPTION_STAGE ACCEPT 467463 467404\nOPTION_STAGE SERIALIZE 478471 478414\nOPTION_STAGE COMPLETE 478630 478568\n",
+        "one_expected_order": true
+      },
+      {
+        "deferred": true,
+        "trial": 3,
+        "elapsed_seconds": 0.814768689999255,
+        "returncode": 0,
+        "response": "{\"order_id\":\"option-fixture-621522538f8e488993c608d95d0f122e\",\"snapshot\":null}",
+        "trace": "OPTION_STAGE IMPORTS 10 3\nOPTION_STAGE REQUEST 84095 84091\nOPTION_STAGE VENUE_OPEN 137578 137572\nOPTION_STAGE ACCEPT 324527 324469\nOPTION_STAGE SERIALIZE 558192 558140\nOPTION_STAGE COMPLETE 558302 558233\n",
+        "one_expected_order": true
+      },
+      {
+        "deferred": false,
+        "trial": 4,
+        "elapsed_seconds": 0.4239094459990156,
+        "returncode": 0,
+        "response": "{\"order_id\":\"option-fixture-4a55c07a2bf44740a6120e3b7fb1fa31\",\"snapshot\":null}",
+        "trace": "OPTION_STAGE IMPORTS 8 3\nOPTION_STAGE REQUEST 359625 359549\nOPTION_STAGE VENUE_OPEN 361128 361045\nOPTION_STAGE ACCEPT 363281 363198\nOPTION_STAGE SERIALIZE 367025 366942\nOPTION_STAGE COMPLETE 367094 367010\n",
+        "one_expected_order": true
+      },
+      {
+        "deferred": true,
+        "trial": 5,
+        "elapsed_seconds": 2.0995981150008447,
+        "returncode": 0,
+        "response": "{\"order_id\":\"option-fixture-197d83fa45db446f99d8f7144d3656c5\",\"snapshot\":null}",
+        "trace": "OPTION_STAGE IMPORTS 194 8\nOPTION_STAGE REQUEST 209925 205429\nOPTION_STAGE VENUE_OPEN 256423 251841\nOPTION_STAGE ACCEPT 490512 485592\nOPTION_STAGE SERIALIZE 1111618 1106589\nOPTION_STAGE COMPLETE 1112730 1107570\n",
+        "one_expected_order": true
+      }
+    ],
+    "source_unchanged": true
+  },
+  "retained_full_failure_archive": {
+    "file_name": "Trade-Bot-Integrated-Failure-Evidence-2026-12-16.tar.gz",
+    "sha256": "220d366cf6fcd3dd59978ecab6a00c086cb62f792d5dad54a50619626b729a36",
+    "library_file_id": "libfile_fde3_f-b6edfc6fa7848191b7d6ca584388d59d_9b50f58d996c8191b210841dcc26f9f9"
+  },
+  "candidate_evidence_archive": {
+    "file": "/tmp/Trade-Bot-Candidate-Evidence-2026-12-16.tar.gz",
+    "bytes": 16622406,
+    "sha256": "3b4caa27cd7c1fbf7eeb6f55723d1259f00a7118a6dadf170379a75f2d4df6b8",
+    "files": 117,
+    "all_members_verified": true,
+    "library_file_id": "libfile_fde3_f-a549623190f48191809a6f5ad707f877_9b50f58d996c8191b210841dcc26f9f9"
+  },
+  "review": {
+    "reviewer": "IMPLEMENTING_AGENT",
+    "independent_human_audit": false,
+    "scope": [
+      "Native source attached read-only; consistent bounded in-memory SQL capture detaches before disk work.",
+      "One bounded publication worker; failures fence entries, preserve last display and private evidence, and require explicit recovery.",
+      "Signed projection is only a dashboard read model; execution and recovery keep full native verification.",
+      "Entry history and packet reuse remains within its validated synchronous call; no cache crosses admission or native acceptance.",
+      "All eleven strict output schemas match pinned SDK conversion; provider validation errors remain sanitized.",
+      "Original financial controls and quote/plan/read/publication deadlines remain."
+    ],
+    "remaining_risks": [
+      "Native cold child startup margin under target concurrent load.",
+      "Cold replay of accumulated paid-cost proofs within the publication deadline.",
+      "Target container-lifetime memory headroom with all workers.",
+      "Full combined workload, uninterrupted 21,480-second session, stopped audit and authentic-provider qualification remain unproved."
+    ]
+  },
+  "next_action": "Pin reviewed candidate; run existing target-host bounded candidate controller once. Stop at first failed combined/recovery/entry gate. No endurance, deployment, account reset, hold clear or LIVE activation."
+}

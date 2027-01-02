@@ -1,0 +1,3369 @@
+{
+  "window_start": "2026-10-28T14:00:00+00:00",
+  "window_end": "2026-10-28T14:10:16.892411+00:00",
+  "live_enabled": false,
+  "provider_calls": false,
+  "state_modified": false,
+  "cycles": [
+    {
+      "slot": 5977314,
+      "status": "SKIPPED",
+      "reason": "RUNTIME_SLOT_NOT_OBSERVED",
+      "started_at": "2026-10-28T14:00:01.288160+00:00",
+      "completed_at": "2026-10-28T14:00:01.509473+00:00"
+    },
+    {
+      "slot": 5977315,
+      "status": "SKIPPED",
+      "reason": "RUNTIME_SLOT_NOT_OBSERVED",
+      "started_at": "2026-10-28T14:00:01.288160+00:00",
+      "completed_at": "2026-10-28T14:00:01.509593+00:00"
+    },
+    {
+      "slot": 5977316,
+      "status": "SKIPPED",
+      "reason": "RUNTIME_SLOT_NOT_OBSERVED",
+      "started_at": "2026-10-28T14:00:01.288160+00:00",
+      "completed_at": "2026-10-28T14:00:01.509630+00:00"
+    },
+    {
+      "slot": 5977317,
+      "status": "SKIPPED",
+      "reason": "RUNTIME_SLOT_NOT_OBSERVED",
+      "started_at": "2026-10-28T14:00:01.288160+00:00",
+      "completed_at": "2026-10-28T14:00:01.509657+00:00"
+    },
+    {
+      "slot": 5977318,
+      "status": "SKIPPED",
+      "reason": "RUNTIME_SLOT_NOT_OBSERVED",
+      "started_at": "2026-10-28T14:00:01.288160+00:00",
+      "completed_at": "2026-10-28T14:00:01.509682+00:00"
+    },
+    {
+      "slot": 5977319,
+      "status": "SKIPPED",
+      "reason": "RUNTIME_SLOT_NOT_OBSERVED",
+      "started_at": "2026-10-28T14:00:01.288160+00:00",
+      "completed_at": "2026-10-28T14:00:01.509706+00:00"
+    },
+    {
+      "slot": 5977320,
+      "status": "COMPLETE",
+      "reason": null,
+      "started_at": "2026-10-28T14:00:01.509838+00:00",
+      "completed_at": "2026-10-28T14:00:14.543410+00:00"
+    },
+    {
+      "slot": 5977321,
+      "status": "COMPLETE",
+      "reason": null,
+      "started_at": "2026-10-28T14:05:04.045029+00:00",
+      "completed_at": "2026-10-28T14:05:08.378928+00:00"
+    },
+    {
+      "slot": 5977322,
+      "status": "COMPLETE",
+      "reason": null,
+      "started_at": "2026-10-28T14:10:06.173465+00:00",
+      "completed_at": "2026-10-28T14:10:12.136076+00:00"
+    }
+  ],
+  "decisions": [
+    {
+      "cycle_key": "degen:5977320:portfolio:0",
+      "started_at": "2026-10-28T14:00:12.923124+00:00",
+      "stored_status": "COMPLETE",
+      "evidence_available": true,
+      "evidence_bytes": 36180,
+      "omitted_summary_fields": [],
+      "status": [
+        "OPEN"
+      ],
+      "reason": [],
+      "unavailable_families": [
+        "SWING"
+      ],
+      "stock_rejections": [
+        "MIXED_STOCK_INSTRUMENT_UNSUPPORTED",
+        "SWING_INPUT_UNAVAILABLE"
+      ],
+      "option_market_sequence": 2502,
+      "option_market_review_reasons": [
+        "OFFLINE_PLAN_VALIDATED"
+      ],
+      "entry_timely": true,
+      "scope_admission_reasons": [],
+      "option_candidates": 2,
+      "stock_candidates": 0,
+      "scans": [
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "SPY"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        },
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "QQQ"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        }
+      ],
+      "contract_exclusions": [
+        "INSTRUMENT_OR_ZERO_DTE_IDENTITY_INELIGIBLE"
+      ],
+      "plan_seconds_remaining": {
+        "at_reply": 4.849302,
+        "at_option_review": 4.77784
+      },
+      "total_scans": 2,
+      "scans_omitted": 0,
+      "inventory_timing": [
+        {
+          "symbol": "SPY",
+          "source_at": "2026-10-28T14:00:11.547260Z",
+          "received_at": "2026-10-28T14:00:12.547260Z",
+          "evaluated_at": "2026-10-28T14:00:12.943294Z",
+          "source_age_seconds": 1.396034,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        },
+        {
+          "symbol": "QQQ",
+          "source_at": "2026-10-28T14:00:11.547260Z",
+          "received_at": "2026-10-28T14:00:12.547260Z",
+          "evaluated_at": "2026-10-28T14:00:12.943294Z",
+          "source_age_seconds": 1.396034,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        }
+      ]
+    },
+    {
+      "cycle_key": "degen:5977321:portfolio:0",
+      "started_at": "2026-10-28T14:05:04.114979+00:00",
+      "stored_status": "COMPLETE",
+      "evidence_available": true,
+      "evidence_bytes": 49690,
+      "omitted_summary_fields": [],
+      "status": [
+        "OPEN"
+      ],
+      "reason": [],
+      "unavailable_families": [
+        "SWING"
+      ],
+      "stock_rejections": [
+        "MIXED_STOCK_INSTRUMENT_UNSUPPORTED",
+        "SWING_INPUT_UNAVAILABLE"
+      ],
+      "option_market_sequence": 2531,
+      "option_market_review_reasons": [
+        "OFFLINE_PLAN_VALIDATED"
+      ],
+      "entry_timely": true,
+      "scope_admission_reasons": [],
+      "option_candidates": 2,
+      "stock_candidates": 0,
+      "scans": [
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "SPY"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        },
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "QQQ"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        }
+      ],
+      "contract_exclusions": [
+        "INSTRUMENT_OR_ZERO_DTE_IDENTITY_INELIGIBLE"
+      ],
+      "plan_seconds_remaining": {
+        "at_reply": 4.200895,
+        "at_option_review": 4.097642
+      },
+      "total_scans": 2,
+      "scans_omitted": 0,
+      "inventory_timing": [
+        {
+          "symbol": "SPY",
+          "source_at": "2026-10-28T14:05:01.805167Z",
+          "received_at": "2026-10-28T14:05:02.805167Z",
+          "evaluated_at": "2026-10-28T14:05:04.145563Z",
+          "source_age_seconds": 2.340396,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        },
+        {
+          "symbol": "QQQ",
+          "source_at": "2026-10-28T14:05:01.805167Z",
+          "received_at": "2026-10-28T14:05:02.805167Z",
+          "evaluated_at": "2026-10-28T14:05:04.145563Z",
+          "source_age_seconds": 2.340396,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        }
+      ]
+    },
+    {
+      "cycle_key": "degen:5977322:portfolio:0",
+      "started_at": "2026-10-28T14:10:06.357109+00:00",
+      "stored_status": "COMPLETE",
+      "evidence_available": true,
+      "evidence_bytes": 62881,
+      "omitted_summary_fields": [],
+      "status": [
+        "UNKNOWN"
+      ],
+      "reason": [],
+      "unavailable_families": [
+        "SWING"
+      ],
+      "stock_rejections": [
+        "MIXED_STOCK_INSTRUMENT_UNSUPPORTED",
+        "SWING_INPUT_UNAVAILABLE"
+      ],
+      "option_market_sequence": 2561,
+      "option_market_review_reasons": [
+        "OFFLINE_PLAN_VALIDATED"
+      ],
+      "entry_timely": true,
+      "scope_admission_reasons": [],
+      "option_candidates": 2,
+      "stock_candidates": 0,
+      "scans": [
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "SPY"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        },
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "QQQ"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        }
+      ],
+      "contract_exclusions": [
+        "INSTRUMENT_OR_ZERO_DTE_IDENTITY_INELIGIBLE"
+      ],
+      "plan_seconds_remaining": {
+        "at_reply": 3.490805,
+        "at_option_review": 3.367102
+      },
+      "total_scans": 2,
+      "scans_omitted": 0,
+      "inventory_timing": [
+        {
+          "symbol": "SPY",
+          "source_at": "2026-10-28T14:10:03.287375Z",
+          "received_at": "2026-10-28T14:10:04.287375Z",
+          "evaluated_at": "2026-10-28T14:10:06.415946Z",
+          "source_age_seconds": 3.128571,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        },
+        {
+          "symbol": "QQQ",
+          "source_at": "2026-10-28T14:10:03.287375Z",
+          "received_at": "2026-10-28T14:10:04.287375Z",
+          "evaluated_at": "2026-10-28T14:10:06.415946Z",
+          "source_age_seconds": 3.128571,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        }
+      ]
+    }
+  ],
+  "cycle_count": 9,
+  "cycle_outcomes": [
+    {
+      "status": [
+        "COMPLETE"
+      ],
+      "reason": [],
+      "count": 3
+    },
+    {
+      "status": [
+        "SKIPPED"
+      ],
+      "reason": [
+        "RUNTIME_SLOT_NOT_OBSERVED"
+      ],
+      "count": 6
+    }
+  ],
+  "decision_count": 3,
+  "cycles_omitted": 0,
+  "decisions_omitted": 0,
+  "runtime_evidence": {
+    "heartbeat": "FRESH",
+    "heartbeat_at": "2026-10-28T14:10:14.970828+00:00",
+    "heartbeat_age_seconds": 1.921583,
+    "heartbeat_max_age_seconds": 20,
+    "feed": "FRESH",
+    "feed_at": "2026-10-28T14:10:04.287375+00:00",
+    "feed_age_seconds": 12.605036,
+    "feed_max_age_seconds": 30
+  },
+  "reviewed_entry_resumes": 1,
+  "entry_control_history": {
+    "status": "OBSERVED",
+    "records": 4,
+    "omitted": 0,
+    "recent": [
+      {
+        "at": "2026-10-28T14:00:01.288160+00:00",
+        "kind": "MANUAL_HALT",
+        "reason": "OPTION_RUNTIME_FEED_UNAVAILABLE"
+      },
+      {
+        "at": "2026-10-28T14:00:03.210163+00:00",
+        "kind": "OPTION_REVIEWED_RESUME",
+        "reason": null
+      },
+      {
+        "at": "2026-10-28T14:10:09.412904+00:00",
+        "kind": "MANUAL_HALT",
+        "reason": "UNCERTAIN_PORTFOLIO_ATTEMPT"
+      },
+      {
+        "at": "2026-10-28T14:10:15.871209+00:00",
+        "kind": "MANUAL_HALT",
+        "reason": "OPTION_RUNTIME_FAILED"
+      }
+    ]
+  },
+  "current_runtime": [
+    {
+      "status": "FAILED",
+      "reason": "OPTION_RUNTIME_FAILED",
+      "feed_sequence": 2561
+    }
+  ],
+  "accepted_packet": {
+    "sequence": 2561,
+    "accepted_at": "2026-10-28T14:10:05.366351+00:00",
+    "kind": [
+      "CYCLE"
+    ],
+    "coverage_issues": [
+      "SCOPE_CURRENT_INPUT_UNAVAILABLE",
+      "SWING_PREOPEN_BINDING_WINDOW_REQUIRED"
+    ]
+  },
+  "current_control": [
+    {
+      "halted": 1,
+      "halt_reason": "OPTION_RUNTIME_FAILED"
+    }
+  ],
+  "account_total_fills": 4,
+  "fill_count_source": "PORTFOLIO_ORDER_OBSERVATIONS",
+  "run_execution": {
+    "status": "RECORDED",
+    "entry_fills": 2,
+    "exit_fills": 2,
+    "completed_round_trips": 2,
+    "carry_in_exits": 0
+  },
+  "entry_freshness": {
+    "status": "OBSERVED",
+    "reservations": 3,
+    "measured": 3,
+    "missing_or_invalid": 0,
+    "omitted": 0,
+    "clocks": {
+      "quote_age": {
+        "samples": 3,
+        "p50_seconds": 3.486333,
+        "p95_seconds": 5.00101,
+        "p99_seconds": 5.00101,
+        "max_seconds": 5.00101
+      },
+      "receive_lag": {
+        "samples": 3,
+        "p50_seconds": 1.0,
+        "p95_seconds": 1.0,
+        "p99_seconds": 1.0,
+        "max_seconds": 1.0
+      },
+      "local_age": {
+        "samples": 3,
+        "p50_seconds": 2.486333,
+        "p95_seconds": 4.00101,
+        "p99_seconds": 4.00101,
+        "max_seconds": 4.00101
+      }
+    }
+  },
+  "model_spending": {
+    "status": "COMPLETE",
+    "day": "2026-10-28",
+    "timezone": "America/New_York",
+    "budgets": {
+      "daily_budget": "1",
+      "total_budget": "5"
+    },
+    "costs": {
+      "run": {
+        "settled_cost": "0.00006",
+        "unknown_calls": 0
+      },
+      "day": {
+        "settled_cost": "0.00006",
+        "unknown_calls": 0
+      },
+      "account_total": {
+        "settled_cost": "0.00006",
+        "unknown_calls": 0
+      }
+    }
+  },
+  "runtime_failures": [],
+  "publication_failure_evidence": "AVAILABLE",
+  "publication_failures": [],
+  "runtime_timing": {
+    "status": "OBSERVED",
+    "records": 302,
+    "measured": 302,
+    "missing_or_invalid": 0,
+    "omitted": 0,
+    "spans_omitted": 0,
+    "native_omitted": 0,
+    "by_status": {
+      "TICK:FAILED": 1,
+      "TICK:COMPLETE": 298,
+      "TICK_PACKET_VALIDATION:COMPLETE": 296,
+      "TICK_REPEAT_RECEIPT:COMPLETE": 235,
+      "TICK_QUOTE_FILLS:COMPLETE": 296,
+      "NATIVE_SNAPSHOT_SPAWN:COMPLETE": 297,
+      "NATIVE_SNAPSHOT:COMPLETE": 297,
+      "PROTECTION_POSITIONS:COMPLETE": 297,
+      "RECONCILE_COMMIT:COMPLETE": 297,
+      "DELIVERY_COMMIT:COMPLETE": 298,
+      "PROTECTION_HEARTBEAT:COMPLETE": 29,
+      "PROTECTION:COMPLETE": 298,
+      "CYCLE:COMPLETE": 3,
+      "CYCLE_OPPORTUNITY_CLAIM:COMPLETE": 3,
+      "SCAN:COMPLETE": 3,
+      "STOCK_SCAN:COMPLETE": 3,
+      "SCOPE_SCAN:COMPLETE": 3,
+      "ENTRY_MODEL_ADMISSION:COMPLETE": 3,
+      "ENTRY_MODEL_REQUEST:COMPLETE": 3,
+      "ENTRY_MODEL:COMPLETE": 3,
+      "ENTRY_MIXED_SELECTION:COMPLETE": 3,
+      "ENTRY_SCOPE_RECEIPT_CHECK:COMPLETE": 3,
+      "ENTRY_SCOPE_SELECTION:COMPLETE": 3,
+      "ENTRY_OPTION_MARKET_READ:COMPLETE": 3,
+      "ENTRY_REVIEW:COMPLETE": 3,
+      "ADMISSION:COMPLETE": 5,
+      "ENTRY_SETTLEMENT_AND_RESERVATION:COMPLETE": 3,
+      "NATIVE_ACCEPT_SPAWN:COMPLETE": 5,
+      "NATIVE_ACCEPT_TRANSPORT:FAILED": 1,
+      "NATIVE_ACCEPT:FAILED": 1,
+      "DISPATCH:COMPLETE": 5,
+      "TICK_NEW_RECEIPT:COMPLETE": 61,
+      "PROTECTION_ASSESS:COMPLETE": 21,
+      "PROTECTION_RESERVATION:COMPLETE": 8,
+      "NATIVE_ACCEPT_TRANSPORT:COMPLETE": 4,
+      "NATIVE_ACCEPT:COMPLETE": 4,
+      "TICK_PACKET_VALIDATION:FAILED": 2
+    },
+    "phases": {
+      "TICK": {
+        "samples": 299,
+        "p50_seconds": 1.160165,
+        "p95_seconds": 2.269366,
+        "p99_seconds": 3.14704,
+        "max_seconds": 4.641967
+      },
+      "TICK_PACKET_VALIDATION": {
+        "samples": 298,
+        "p50_seconds": 0.075497,
+        "p95_seconds": 0.197227,
+        "p99_seconds": 0.261865,
+        "max_seconds": 0.41127
+      },
+      "TICK_REPEAT_RECEIPT": {
+        "samples": 235,
+        "p50_seconds": 0.780578,
+        "p95_seconds": 1.496426,
+        "p99_seconds": 1.955333,
+        "max_seconds": 3.688303
+      },
+      "TICK_QUOTE_FILLS": {
+        "samples": 296,
+        "p50_seconds": 0.020888,
+        "p95_seconds": 0.053879,
+        "p99_seconds": 0.130346,
+        "max_seconds": 0.139152
+      },
+      "NATIVE_SNAPSHOT_SPAWN": {
+        "samples": 297,
+        "p50_seconds": 0.002054,
+        "p95_seconds": 0.011436,
+        "p99_seconds": 0.041055,
+        "max_seconds": 0.218394
+      },
+      "NATIVE_SNAPSHOT": {
+        "samples": 297,
+        "p50_seconds": 0.19762,
+        "p95_seconds": 0.35194,
+        "p99_seconds": 0.417352,
+        "max_seconds": 0.511317
+      },
+      "PROTECTION_POSITIONS": {
+        "samples": 297,
+        "p50_seconds": 3e-06,
+        "p95_seconds": 4e-06,
+        "p99_seconds": 2.3e-05,
+        "max_seconds": 3.9e-05
+      },
+      "RECONCILE_COMMIT": {
+        "samples": 297,
+        "p50_seconds": 0.134044,
+        "p95_seconds": 0.41334,
+        "p99_seconds": 0.641695,
+        "max_seconds": 0.780235
+      },
+      "DELIVERY_COMMIT": {
+        "samples": 298,
+        "p50_seconds": 0.016569,
+        "p95_seconds": 0.031204,
+        "p99_seconds": 0.046182,
+        "max_seconds": 0.07392
+      },
+      "PROTECTION_HEARTBEAT": {
+        "samples": 29,
+        "p50_seconds": 0.019149,
+        "p95_seconds": 0.042938,
+        "p99_seconds": 0.053341,
+        "max_seconds": 0.053341
+      },
+      "PROTECTION": {
+        "samples": 298,
+        "p50_seconds": 0.366716,
+        "p95_seconds": 0.745918,
+        "p99_seconds": 1.116212,
+        "max_seconds": 1.974336
+      },
+      "CYCLE": {
+        "samples": 3,
+        "p50_seconds": 4.33092,
+        "p95_seconds": 5.953916,
+        "p99_seconds": 5.953916,
+        "max_seconds": 5.953916
+      },
+      "CYCLE_OPPORTUNITY_CLAIM": {
+        "samples": 3,
+        "p50_seconds": 0.008972,
+        "p95_seconds": 0.016935,
+        "p99_seconds": 0.016935,
+        "max_seconds": 0.016935
+      },
+      "SCAN": {
+        "samples": 3,
+        "p50_seconds": 0.095129,
+        "p95_seconds": 0.241971,
+        "p99_seconds": 0.241971,
+        "max_seconds": 0.241971
+      },
+      "STOCK_SCAN": {
+        "samples": 3,
+        "p50_seconds": 0.260549,
+        "p95_seconds": 0.661699,
+        "p99_seconds": 0.661699,
+        "max_seconds": 0.661699
+      },
+      "SCOPE_SCAN": {
+        "samples": 3,
+        "p50_seconds": 0.003033,
+        "p95_seconds": 0.003215,
+        "p99_seconds": 0.003215,
+        "max_seconds": 0.003215
+      },
+      "ENTRY_MODEL_ADMISSION": {
+        "samples": 3,
+        "p50_seconds": 0.204849,
+        "p95_seconds": 0.21091,
+        "p99_seconds": 0.21091,
+        "max_seconds": 0.21091
+      },
+      "ENTRY_MODEL_REQUEST": {
+        "samples": 3,
+        "p50_seconds": 0.222116,
+        "p95_seconds": 0.255086,
+        "p99_seconds": 0.255086,
+        "max_seconds": 0.255086
+      },
+      "ENTRY_MODEL": {
+        "samples": 3,
+        "p50_seconds": 0.005519,
+        "p95_seconds": 0.01183,
+        "p99_seconds": 0.01183,
+        "max_seconds": 0.01183
+      },
+      "ENTRY_MIXED_SELECTION": {
+        "samples": 3,
+        "p50_seconds": 0.002087,
+        "p95_seconds": 0.002929,
+        "p99_seconds": 0.002929,
+        "max_seconds": 0.002929
+      },
+      "ENTRY_SCOPE_RECEIPT_CHECK": {
+        "samples": 3,
+        "p50_seconds": 0.053221,
+        "p95_seconds": 0.071089,
+        "p99_seconds": 0.071089,
+        "max_seconds": 0.071089
+      },
+      "ENTRY_SCOPE_SELECTION": {
+        "samples": 3,
+        "p50_seconds": 0.001105,
+        "p95_seconds": 0.002085,
+        "p99_seconds": 0.002085,
+        "max_seconds": 0.002085
+      },
+      "ENTRY_OPTION_MARKET_READ": {
+        "samples": 3,
+        "p50_seconds": 0.008798,
+        "p95_seconds": 0.010356,
+        "p99_seconds": 0.010356,
+        "max_seconds": 0.010356
+      },
+      "ENTRY_REVIEW": {
+        "samples": 3,
+        "p50_seconds": 0.239619,
+        "p95_seconds": 0.240622,
+        "p99_seconds": 0.240622,
+        "max_seconds": 0.240622
+      },
+      "ADMISSION": {
+        "samples": 5,
+        "p50_seconds": 0.301285,
+        "p95_seconds": 1.123089,
+        "p99_seconds": 1.123089,
+        "max_seconds": 1.123089
+      },
+      "ENTRY_SETTLEMENT_AND_RESERVATION": {
+        "samples": 3,
+        "p50_seconds": 1.646437,
+        "p95_seconds": 2.413116,
+        "p99_seconds": 2.413116,
+        "max_seconds": 2.413116
+      },
+      "NATIVE_ACCEPT_SPAWN": {
+        "samples": 5,
+        "p50_seconds": 0.007331,
+        "p95_seconds": 0.017905,
+        "p99_seconds": 0.017905,
+        "max_seconds": 0.017905
+      },
+      "NATIVE_ACCEPT_TRANSPORT": {
+        "samples": 5,
+        "p50_seconds": 1.068381,
+        "p95_seconds": 1.52539,
+        "p99_seconds": 1.52539,
+        "max_seconds": 1.52539
+      },
+      "NATIVE_ACCEPT": {
+        "samples": 5,
+        "p50_seconds": 1.08245,
+        "p95_seconds": 1.538674,
+        "p99_seconds": 1.538674,
+        "max_seconds": 1.538674
+      },
+      "DISPATCH": {
+        "samples": 5,
+        "p50_seconds": 1.085954,
+        "p95_seconds": 1.748625,
+        "p99_seconds": 1.748625,
+        "max_seconds": 1.748625
+      },
+      "TICK_NEW_RECEIPT": {
+        "samples": 61,
+        "p50_seconds": 0.019679,
+        "p95_seconds": 0.040227,
+        "p99_seconds": 0.065556,
+        "max_seconds": 0.065556
+      },
+      "PROTECTION_ASSESS": {
+        "samples": 21,
+        "p50_seconds": 0.056931,
+        "p95_seconds": 0.176377,
+        "p99_seconds": 0.197223,
+        "max_seconds": 0.197223
+      },
+      "PROTECTION_RESERVATION": {
+        "samples": 8,
+        "p50_seconds": 0.003028,
+        "p95_seconds": 0.414209,
+        "p99_seconds": 0.414209,
+        "max_seconds": 0.414209
+      }
+    },
+    "recent": [
+      {
+        "id": 30309,
+        "started_at": "2026-10-28T14:10:15.792768+00:00",
+        "kind": "TICK",
+        "status": "FAILED",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": null,
+        "packet_sha256": null,
+        "elapsed_seconds": 0.051097,
+        "native": [],
+        "collector_attempt": null,
+        "collector_binding": "UNAVAILABLE_OR_MISMATCHED"
+      },
+      {
+        "id": 30308,
+        "started_at": "2026-10-28T14:10:10.348655+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2561,
+        "packet_sha256": "7a7b6c40b0f58e2eb8d60d08bc0ddaee06a0d64dae29141b4ca08625329b4a4c",
+        "elapsed_seconds": 4.641967,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.3,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000216,
+                "cpu_seconds": 0.000212
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000224,
+                "cpu_seconds": 0.000218
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.006021,
+                "cpu_seconds": 0.006021
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.00634,
+                "cpu_seconds": 0.006336
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2561,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30307,
+        "started_at": "2026-10-28T14:10:06.185266+00:00",
+        "kind": "CYCLE",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": 5977322,
+        "packet_sequence": 2561,
+        "packet_sha256": "7a7b6c40b0f58e2eb8d60d08bc0ddaee06a0d64dae29141b4ca08625329b4a4c",
+        "elapsed_seconds": 5.953916,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_READ",
+            "elapsed_seconds": 1.067,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "IMPORTS",
+                "elapsed_seconds": 5.1e-05,
+                "cpu_seconds": 1e-05
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2561,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30306,
+        "started_at": "2026-10-28T14:10:05.353660+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2561,
+        "packet_sha256": "7a7b6c40b0f58e2eb8d60d08bc0ddaee06a0d64dae29141b4ca08625329b4a4c",
+        "elapsed_seconds": 0.830118,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.295,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.3e-05,
+                "cpu_seconds": 8e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000256,
+                "cpu_seconds": 0.00025
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000265,
+                "cpu_seconds": 0.000257
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.007932,
+                "cpu_seconds": 0.007929
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.009382,
+                "cpu_seconds": 0.009378
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2561,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30305,
+        "started_at": "2026-10-28T14:10:03.073354+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2560,
+        "packet_sha256": "040e82370591085b1ff48b3c42a0be7bf000410534ae00b6699f62d731471444",
+        "elapsed_seconds": 2.278823,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.247,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000247,
+                "cpu_seconds": 0.000243
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000255,
+                "cpu_seconds": 0.000249
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.005418,
+                "cpu_seconds": 0.005417
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.006485,
+                "cpu_seconds": 0.006482
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2560,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30304,
+        "started_at": "2026-10-28T14:10:00.254338+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2560,
+        "packet_sha256": "040e82370591085b1ff48b3c42a0be7bf000410534ae00b6699f62d731471444",
+        "elapsed_seconds": 1.70134,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.31,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 9e-06,
+                "cpu_seconds": 8e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.001133,
+                "cpu_seconds": 0.001135
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.00143,
+                "cpu_seconds": 0.001189
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.00449,
+                "cpu_seconds": 0.004204
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.005153,
+                "cpu_seconds": 0.004592
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2560,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30303,
+        "started_at": "2026-10-28T14:09:57.046137+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2560,
+        "packet_sha256": "040e82370591085b1ff48b3c42a0be7bf000410534ae00b6699f62d731471444",
+        "elapsed_seconds": 2.206499,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.308,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.1e-05,
+                "cpu_seconds": 7e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000578,
+                "cpu_seconds": 0.000575
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000591,
+                "cpu_seconds": 0.000584
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.006518,
+                "cpu_seconds": 0.006517
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.007289,
+                "cpu_seconds": 0.007291
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2560,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30302,
+        "started_at": "2026-10-28T14:09:55.262319+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2560,
+        "packet_sha256": "040e82370591085b1ff48b3c42a0be7bf000410534ae00b6699f62d731471444",
+        "elapsed_seconds": 0.781775,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.243,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.4e-05,
+                "cpu_seconds": 9e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.00041,
+                "cpu_seconds": 0.000406
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000424,
+                "cpu_seconds": 0.000417
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.006235,
+                "cpu_seconds": 0.006233
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.01045,
+                "cpu_seconds": 0.01045
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2560,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30301,
+        "started_at": "2026-10-28T14:09:53.032118+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2559,
+        "packet_sha256": "ed270e8ad67620dc9a6a159175c046da76250653ffe50f486c8a82b866a6e18d",
+        "elapsed_seconds": 2.229993,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.259,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000247,
+                "cpu_seconds": 0.000242
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000254,
+                "cpu_seconds": 0.000248
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.003854,
+                "cpu_seconds": 0.003853
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.005175,
+                "cpu_seconds": 0.005175
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2559,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30300,
+        "started_at": "2026-10-28T14:09:49.970723+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2559,
+        "packet_sha256": "ed270e8ad67620dc9a6a159175c046da76250653ffe50f486c8a82b866a6e18d",
+        "elapsed_seconds": 1.909154,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.249,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.3e-05,
+                "cpu_seconds": 7e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000267,
+                "cpu_seconds": 0.000262
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000281,
+                "cpu_seconds": 0.000274
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.004312,
+                "cpu_seconds": 0.00431
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.004689,
+                "cpu_seconds": 0.004683
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2559,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30299,
+        "started_at": "2026-10-28T14:09:47.459302+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2559,
+        "packet_sha256": "ed270e8ad67620dc9a6a159175c046da76250653ffe50f486c8a82b866a6e18d",
+        "elapsed_seconds": 1.509801,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.198,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.1e-05,
+                "cpu_seconds": 5.5e-05
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000305,
+                "cpu_seconds": 0.000302
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000314,
+                "cpu_seconds": 0.000309
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.003816,
+                "cpu_seconds": 0.003814
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.004169,
+                "cpu_seconds": 0.004165
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2559,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30298,
+        "started_at": "2026-10-28T14:09:45.743232+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2559,
+        "packet_sha256": "ed270e8ad67620dc9a6a159175c046da76250653ffe50f486c8a82b866a6e18d",
+        "elapsed_seconds": 0.715139,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.196,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.2e-05,
+                "cpu_seconds": 7e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000332,
+                "cpu_seconds": 0.000328
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000346,
+                "cpu_seconds": 0.000339
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.004456,
+                "cpu_seconds": 0.004453
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.004827,
+                "cpu_seconds": 0.004823
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2559,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30297,
+        "started_at": "2026-10-28T14:09:43.424873+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2558,
+        "packet_sha256": "ea8c07521efa3a9c8a7c3cfd0e92b3fc21193d78193b8225fe438b419e903e92",
+        "elapsed_seconds": 2.318144,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.232,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000372,
+                "cpu_seconds": 0.000367
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000382,
+                "cpu_seconds": 0.000375
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.00897,
+                "cpu_seconds": 0.008967
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.009379,
+                "cpu_seconds": 0.009374
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2558,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30296,
+        "started_at": "2026-10-28T14:09:40.869033+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2558,
+        "packet_sha256": "ea8c07521efa3a9c8a7c3cfd0e92b3fc21193d78193b8225fe438b419e903e92",
+        "elapsed_seconds": 1.553697,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.181,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 9e-06,
+                "cpu_seconds": 5e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.00027,
+                "cpu_seconds": 0.000266
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000279,
+                "cpu_seconds": 0.000273
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.003348,
+                "cpu_seconds": 0.003345
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.004729,
+                "cpu_seconds": 0.004717
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2558,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30295,
+        "started_at": "2026-10-28T14:09:37.867787+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2558,
+        "packet_sha256": "ea8c07521efa3a9c8a7c3cfd0e92b3fc21193d78193b8225fe438b419e903e92",
+        "elapsed_seconds": 1.999579,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.334,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000544,
+                "cpu_seconds": 0.00054
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000557,
+                "cpu_seconds": 0.00055
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.005128,
+                "cpu_seconds": 0.005118
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.005717,
+                "cpu_seconds": 0.005704
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2558,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30294,
+        "started_at": "2026-10-28T14:09:36.026232+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2558,
+        "packet_sha256": "ea8c07521efa3a9c8a7c3cfd0e92b3fc21193d78193b8225fe438b419e903e92",
+        "elapsed_seconds": 0.839963,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.283,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.2e-05,
+                "cpu_seconds": 7e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000563,
+                "cpu_seconds": 0.00056
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.0006,
+                "cpu_seconds": 0.000593
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.007948,
+                "cpu_seconds": 0.007947
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.008587,
+                "cpu_seconds": 0.008583
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2558,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30293,
+        "started_at": "2026-10-28T14:09:33.364575+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2557,
+        "packet_sha256": "5b8aa324b934f25268cc62b33992e37b8648b48acd2df39682308f35023f524f",
+        "elapsed_seconds": 2.661284,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.225,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000274,
+                "cpu_seconds": 0.00027
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000283,
+                "cpu_seconds": 0.000277
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.00394,
+                "cpu_seconds": 0.003938
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.005815,
+                "cpu_seconds": 0.005813
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2557,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30292,
+        "started_at": "2026-10-28T14:09:30.362175+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2557,
+        "packet_sha256": "5b8aa324b934f25268cc62b33992e37b8648b48acd2df39682308f35023f524f",
+        "elapsed_seconds": 2.001293,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.288,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.2e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000273,
+                "cpu_seconds": 0.000267
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000282,
+                "cpu_seconds": 0.000275
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.00583,
+                "cpu_seconds": 0.005826
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.006341,
+                "cpu_seconds": 0.006337
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2557,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30291,
+        "started_at": "2026-10-28T14:09:27.151442+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2557,
+        "packet_sha256": "5b8aa324b934f25268cc62b33992e37b8648b48acd2df39682308f35023f524f",
+        "elapsed_seconds": 2.209464,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.379,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.3e-05,
+                "cpu_seconds": 7e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.001566,
+                "cpu_seconds": 0.001567
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.001622,
+                "cpu_seconds": 0.001614
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.008655,
+                "cpu_seconds": 0.008651
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.010216,
+                "cpu_seconds": 0.010212
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2557,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30290,
+        "started_at": "2026-10-28T14:09:24.792068+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2557,
+        "packet_sha256": "5b8aa324b934f25268cc62b33992e37b8648b48acd2df39682308f35023f524f",
+        "elapsed_seconds": 1.357126,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.417,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 9e-06,
+                "cpu_seconds": 5e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000239,
+                "cpu_seconds": 0.000235
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000247,
+                "cpu_seconds": 0.000242
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.006947,
+                "cpu_seconds": 0.006946
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.007783,
+                "cpu_seconds": 0.007781
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2557,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30289,
+        "started_at": "2026-10-28T14:09:21.393468+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2556,
+        "packet_sha256": "4533850eb3de28302fdad02cadf0b2e01210336febc27551e4b6c1264a0b44e3",
+        "elapsed_seconds": 3.14704,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.41,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.1e-05,
+                "cpu_seconds": 8e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000302,
+                "cpu_seconds": 0.000299
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000315,
+                "cpu_seconds": 0.000309
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.006405,
+                "cpu_seconds": 0.006406
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.006938,
+                "cpu_seconds": 0.006936
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2556,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30288,
+        "started_at": "2026-10-28T14:09:17.098977+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2556,
+        "packet_sha256": "4533850eb3de28302fdad02cadf0b2e01210336febc27551e4b6c1264a0b44e3",
+        "elapsed_seconds": 3.292473,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.385,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 8e-06,
+                "cpu_seconds": 5e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000345,
+                "cpu_seconds": 0.000344
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.00036,
+                "cpu_seconds": 0.000355
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.004984,
+                "cpu_seconds": 0.004983
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.005435,
+                "cpu_seconds": 0.005433
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2556,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30287,
+        "started_at": "2026-10-28T14:09:15.268652+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2556,
+        "packet_sha256": "4533850eb3de28302fdad02cadf0b2e01210336febc27551e4b6c1264a0b44e3",
+        "elapsed_seconds": 0.827769,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.282,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.001022,
+                "cpu_seconds": 0.001021
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.001057,
+                "cpu_seconds": 0.001051
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.008608,
+                "cpu_seconds": 0.008611
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.009268,
+                "cpu_seconds": 0.009266
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2556,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30286,
+        "started_at": "2026-10-28T14:09:12.635626+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2555,
+        "packet_sha256": "d6cf74379cd0bb6d0268a94a6dceb31bb1d13c3d3822268a469b3cf010a952b3",
+        "elapsed_seconds": 2.632626,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.219,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1.1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.000229,
+                "cpu_seconds": 0.000224
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000237,
+                "cpu_seconds": 0.00023
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.006376,
+                "cpu_seconds": 0.006374
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.007291,
+                "cpu_seconds": 0.007288
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2555,
+        "collector_binding": "MATCHED"
+      },
+      {
+        "id": 30285,
+        "started_at": "2026-10-28T14:09:09.862789+00:00",
+        "kind": "TICK",
+        "status": "COMPLETE",
+        "generation": 2,
+        "slot": null,
+        "packet_sequence": 2555,
+        "packet_sha256": "d6cf74379cd0bb6d0268a94a6dceb31bb1d13c3d3822268a469b3cf010a952b3",
+        "elapsed_seconds": 1.771879,
+        "native": [
+          {
+            "parent_phase": "RESPONSE_VALIDATE",
+            "elapsed_seconds": 0.272,
+            "child_trace_status": "OBSERVED",
+            "child_stages": [
+              {
+                "stage": "REQUEST",
+                "elapsed_seconds": 1e-05,
+                "cpu_seconds": 6e-06
+              },
+              {
+                "stage": "VENUE_OPEN",
+                "elapsed_seconds": 0.00026,
+                "cpu_seconds": 0.000255
+              },
+              {
+                "stage": "SNAPSHOT",
+                "elapsed_seconds": 0.000269,
+                "cpu_seconds": 0.000263
+              },
+              {
+                "stage": "SERIALIZE",
+                "elapsed_seconds": 0.004979,
+                "cpu_seconds": 0.004976
+              },
+              {
+                "stage": "COMPLETE",
+                "elapsed_seconds": 0.005234,
+                "cpu_seconds": 0.005229
+              }
+            ]
+          }
+        ],
+        "collector_attempt": 2555,
+        "collector_binding": "MATCHED"
+      }
+    ],
+    "execution_quote_clocks": {
+      "quote_age_seconds": {
+        "samples": 10,
+        "p50_seconds": 2.736848,
+        "p95_seconds": 6.125529,
+        "p99_seconds": 6.125529,
+        "max_seconds": 6.125529
+      },
+      "receive_lag_seconds": {
+        "samples": 10,
+        "p50_seconds": 1.0,
+        "p95_seconds": 1.0,
+        "p99_seconds": 1.0,
+        "max_seconds": 1.0
+      },
+      "local_age_seconds": {
+        "samples": 10,
+        "p50_seconds": 1.736848,
+        "p95_seconds": 5.125529,
+        "p99_seconds": 5.125529,
+        "max_seconds": 5.125529
+      }
+    },
+    "quote_age_by_phase": {
+      "CYCLE:ADMISSION": {
+        "samples": 3,
+        "p50_seconds": 3.486333,
+        "p95_seconds": 5.00101,
+        "p99_seconds": 5.00101,
+        "max_seconds": 5.00101
+      },
+      "CYCLE:DISPATCH": {
+        "samples": 3,
+        "p50_seconds": 4.05106,
+        "p95_seconds": 6.125529,
+        "p99_seconds": 6.125529,
+        "max_seconds": 6.125529
+      },
+      "TICK:ADMISSION": {
+        "samples": 2,
+        "p50_seconds": 1.34772,
+        "p95_seconds": 2.736848,
+        "p99_seconds": 2.736848,
+        "max_seconds": 2.736848
+      },
+      "TICK:DISPATCH": {
+        "samples": 2,
+        "p50_seconds": 1.416109,
+        "p95_seconds": 3.038273,
+        "p99_seconds": 3.038273,
+        "max_seconds": 3.038273
+      }
+    },
+    "native_spawn_budget": {
+      "NATIVE_SNAPSHOT_SPAWN": {
+        "samples": 297,
+        "p50_seconds": 4.999813,
+        "p95_seconds": 4.999878,
+        "p99_seconds": 4.999892,
+        "max_seconds": 4.999893,
+        "min_seconds": 4.996508
+      },
+      "NATIVE_ACCEPT_SPAWN": {
+        "samples": 5,
+        "p50_seconds": 4.418145,
+        "p95_seconds": 4.895543,
+        "p99_seconds": 4.895543,
+        "max_seconds": 4.895543,
+        "min_seconds": 1.064807
+      }
+    },
+    "native_observed_intervals": {
+      "REQUEST": {
+        "samples": 301,
+        "p50_seconds": 0.000269,
+        "p95_seconds": 0.0010119999999999999,
+        "p99_seconds": 0.005596000000000045,
+        "max_seconds": 0.008909000000000056
+      },
+      "VENUE_OPEN": {
+        "samples": 301,
+        "p50_seconds": 1.0999999999999996e-05,
+        "p95_seconds": 0.00023999999999999998,
+        "p99_seconds": 0.01018399999999997,
+        "max_seconds": 0.019930000000000003
+      },
+      "SNAPSHOT": {
+        "samples": 297,
+        "p50_seconds": 0.00363,
+        "p95_seconds": 0.007348,
+        "p99_seconds": 0.012902,
+        "max_seconds": 0.019468
+      },
+      "SERIALIZE": {
+        "samples": 301,
+        "p50_seconds": 0.0003449999999999998,
+        "p95_seconds": 0.0015609999999999999,
+        "p99_seconds": 0.0031759999999999996,
+        "max_seconds": 0.010504000000000001
+      },
+      "IMPORTS": {
+        "samples": 4,
+        "p50_seconds": 0.624333,
+        "p95_seconds": 1.107925,
+        "p99_seconds": 1.107925,
+        "max_seconds": 1.107925
+      },
+      "ACCEPT": {
+        "samples": 4,
+        "p50_seconds": 0.018557999999999963,
+        "p95_seconds": 0.06599899999999992,
+        "p99_seconds": 0.06599899999999992,
+        "max_seconds": 0.06599899999999992
+      }
+    },
+    "packet_age": {
+      "samples": 299,
+      "p50_seconds": 4.646849,
+      "p95_seconds": 9.709231,
+      "p99_seconds": 10.184991,
+      "max_seconds": 10.3953
+    },
+    "inspected_bytes": 578387,
+    "scheduler_delay": {
+      "samples": 299,
+      "p50_seconds": 0.0010448240009282017,
+      "p95_seconds": 0.004325238998717396,
+      "p99_seconds": 0.49644190999970306,
+      "max_seconds": 3.16469621899887
+    },
+    "trace_start_write": null,
+    "trace_start_prepare": {
+      "samples": 302,
+      "p50_seconds": 0.009055,
+      "p95_seconds": 0.018113,
+      "p99_seconds": 0.025704,
+      "max_seconds": 0.057861
+    },
+    "trace_storage": {
+      "DETACHED": 302
+    },
+    "coverage": {
+      "boundary": "NATIVE_COMMITMENTS_IN_REPORT_WINDOW",
+      "before_first_commit": "UNOBSERVABLE",
+      "cycles": {
+        "status": "OBSERVED",
+        "committed": 3,
+        "matched": 3,
+        "without_matched_trace": 0,
+        "trace_keys_without_commitment_in_window": 0,
+        "duplicate_trace_keys": 0,
+        "not_started": 6
+      },
+      "models": {
+        "status": "OBSERVED",
+        "committed": 3,
+        "matched": 3,
+        "without_matched_trace": 0,
+        "trace_keys_without_commitment_in_window": 0,
+        "duplicate_trace_keys": 0,
+        "unsettled": 0
+      }
+    },
+    "storage": {
+      "kind": "DETACHED",
+      "authority_id": "ab194931-36e5-4f02-8f6b-c49de60a9e7f",
+      "telemetry_id": "25b3844b-63f8-4163-aadf-86481bdf8d81",
+      "archive": "CONTENT_VERIFIED",
+      "writers": 1,
+      "dropped": 0,
+      "write_failures": 0,
+      "writers_not_closed": 0,
+      "read_view": "PRIVATE_SQLITE_SNAPSHOT",
+      "boundary": "LIVE_OBSERVATION_NOT_TERMINAL_PROOF",
+      "qualification_ready": false
+    }
+  },
+  "first_decisions": [
+    {
+      "cycle_key": "degen:5977320:portfolio:0",
+      "started_at": "2026-10-28T14:00:12.923124+00:00",
+      "stored_status": "COMPLETE",
+      "evidence_available": true,
+      "evidence_bytes": 36180,
+      "omitted_summary_fields": [],
+      "status": [
+        "OPEN"
+      ],
+      "reason": [],
+      "unavailable_families": [
+        "SWING"
+      ],
+      "stock_rejections": [
+        "MIXED_STOCK_INSTRUMENT_UNSUPPORTED",
+        "SWING_INPUT_UNAVAILABLE"
+      ],
+      "option_market_sequence": 2502,
+      "option_market_review_reasons": [
+        "OFFLINE_PLAN_VALIDATED"
+      ],
+      "entry_timely": true,
+      "scope_admission_reasons": [],
+      "option_candidates": 2,
+      "stock_candidates": 0,
+      "scans": [
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "SPY"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        },
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "QQQ"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        }
+      ],
+      "contract_exclusions": [
+        "INSTRUMENT_OR_ZERO_DTE_IDENTITY_INELIGIBLE"
+      ],
+      "plan_seconds_remaining": {
+        "at_reply": 4.849302,
+        "at_option_review": 4.77784
+      },
+      "total_scans": 2,
+      "scans_omitted": 0,
+      "inventory_timing": [
+        {
+          "symbol": "SPY",
+          "source_at": "2026-10-28T14:00:11.547260Z",
+          "received_at": "2026-10-28T14:00:12.547260Z",
+          "evaluated_at": "2026-10-28T14:00:12.943294Z",
+          "source_age_seconds": 1.396034,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        },
+        {
+          "symbol": "QQQ",
+          "source_at": "2026-10-28T14:00:11.547260Z",
+          "received_at": "2026-10-28T14:00:12.547260Z",
+          "evaluated_at": "2026-10-28T14:00:12.943294Z",
+          "source_age_seconds": 1.396034,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        }
+      ]
+    },
+    {
+      "cycle_key": "degen:5977321:portfolio:0",
+      "started_at": "2026-10-28T14:05:04.114979+00:00",
+      "stored_status": "COMPLETE",
+      "evidence_available": true,
+      "evidence_bytes": 49690,
+      "omitted_summary_fields": [],
+      "status": [
+        "OPEN"
+      ],
+      "reason": [],
+      "unavailable_families": [
+        "SWING"
+      ],
+      "stock_rejections": [
+        "MIXED_STOCK_INSTRUMENT_UNSUPPORTED",
+        "SWING_INPUT_UNAVAILABLE"
+      ],
+      "option_market_sequence": 2531,
+      "option_market_review_reasons": [
+        "OFFLINE_PLAN_VALIDATED"
+      ],
+      "entry_timely": true,
+      "scope_admission_reasons": [],
+      "option_candidates": 2,
+      "stock_candidates": 0,
+      "scans": [
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "SPY"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        },
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "QQQ"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        }
+      ],
+      "contract_exclusions": [
+        "INSTRUMENT_OR_ZERO_DTE_IDENTITY_INELIGIBLE"
+      ],
+      "plan_seconds_remaining": {
+        "at_reply": 4.200895,
+        "at_option_review": 4.097642
+      },
+      "total_scans": 2,
+      "scans_omitted": 0,
+      "inventory_timing": [
+        {
+          "symbol": "SPY",
+          "source_at": "2026-10-28T14:05:01.805167Z",
+          "received_at": "2026-10-28T14:05:02.805167Z",
+          "evaluated_at": "2026-10-28T14:05:04.145563Z",
+          "source_age_seconds": 2.340396,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        },
+        {
+          "symbol": "QQQ",
+          "source_at": "2026-10-28T14:05:01.805167Z",
+          "received_at": "2026-10-28T14:05:02.805167Z",
+          "evaluated_at": "2026-10-28T14:05:04.145563Z",
+          "source_age_seconds": 2.340396,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        }
+      ]
+    },
+    {
+      "cycle_key": "degen:5977322:portfolio:0",
+      "started_at": "2026-10-28T14:10:06.357109+00:00",
+      "stored_status": "COMPLETE",
+      "evidence_available": true,
+      "evidence_bytes": 62881,
+      "omitted_summary_fields": [],
+      "status": [
+        "UNKNOWN"
+      ],
+      "reason": [],
+      "unavailable_families": [
+        "SWING"
+      ],
+      "stock_rejections": [
+        "MIXED_STOCK_INSTRUMENT_UNSUPPORTED",
+        "SWING_INPUT_UNAVAILABLE"
+      ],
+      "option_market_sequence": 2561,
+      "option_market_review_reasons": [
+        "OFFLINE_PLAN_VALIDATED"
+      ],
+      "entry_timely": true,
+      "scope_admission_reasons": [],
+      "option_candidates": 2,
+      "stock_candidates": 0,
+      "scans": [
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "SPY"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        },
+        {
+          "strategy": "DEGEN",
+          "symbol": [
+            "QQQ"
+          ],
+          "issues": [],
+          "setups": [
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "CONFIRMED"
+              ],
+              "reasons": []
+            },
+            {
+              "family": [
+                "ORB_CONTINUATION"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "VWAP_PULLBACK"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ]
+            },
+            {
+              "family": [
+                "FAILED_BREAK_REVERSAL"
+              ],
+              "status": [
+                "WATCHING"
+              ],
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED"
+              ]
+            }
+          ]
+        }
+      ],
+      "contract_exclusions": [
+        "INSTRUMENT_OR_ZERO_DTE_IDENTITY_INELIGIBLE"
+      ],
+      "plan_seconds_remaining": {
+        "at_reply": 3.490805,
+        "at_option_review": 3.367102
+      },
+      "total_scans": 2,
+      "scans_omitted": 0,
+      "inventory_timing": [
+        {
+          "symbol": "SPY",
+          "source_at": "2026-10-28T14:10:03.287375Z",
+          "received_at": "2026-10-28T14:10:04.287375Z",
+          "evaluated_at": "2026-10-28T14:10:06.415946Z",
+          "source_age_seconds": 3.128571,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        },
+        {
+          "symbol": "QQQ",
+          "source_at": "2026-10-28T14:10:03.287375Z",
+          "received_at": "2026-10-28T14:10:04.287375Z",
+          "evaluated_at": "2026-10-28T14:10:06.415946Z",
+          "source_age_seconds": 3.128571,
+          "receive_lag_seconds": 1.0,
+          "clock_order_valid": true,
+          "max_metadata_age_seconds": 10
+        }
+      ]
+    }
+  ],
+  "decision_reason_counts": [
+    {
+      "reason": [],
+      "decisions": 3,
+      "first_at": "2026-10-28T14:00:12.923124+00:00",
+      "last_at": "2026-10-28T14:10:06.357109+00:00"
+    }
+  ],
+  "halt_history": [
+    {
+      "occurred_at": "2026-10-28T14:00:01.288160+00:00",
+      "reason": [
+        "OPTION_RUNTIME_FEED_UNAVAILABLE"
+      ]
+    },
+    {
+      "occurred_at": "2026-10-28T14:10:09.412904+00:00",
+      "reason": [
+        "UNCERTAIN_PORTFOLIO_ATTEMPT"
+      ]
+    },
+    {
+      "occurred_at": "2026-10-28T14:10:15.871209+00:00",
+      "reason": [
+        "OPTION_RUNTIME_FAILED"
+      ]
+    }
+  ],
+  "expired_before_native_submission": 0,
+  "attempt_recovery": {
+    "matched_in_run": 0,
+    "unresolved_at_last_snapshot": 1
+  },
+  "flat_feed_recoveries": 0,
+  "model_calls": {
+    "run": {
+      "attempts": 3,
+      "unsettled": 0
+    },
+    "account_total": {
+      "attempts": 3,
+      "unsettled": 0
+    }
+  },
+  "collection": [
+    {
+      "status": "DELIVERED",
+      "attempts": 62,
+      "first_sequence": 2501,
+      "last_sequence": 2562
+    }
+  ],
+  "latest_packet": {
+    "sequence": 2562,
+    "started_at": "2026-10-28T14:10:13.910222+00:00",
+    "kind": [
+      "MARKET"
+    ],
+    "coverage_issues": [
+      "SCOPE_CURRENT_INPUT_UNAVAILABLE",
+      "SWING_PREOPEN_BINDING_WINDOW_REQUIRED"
+    ]
+  },
+  "packet_summary": [
+    {
+      "kind": [
+        "MARKET"
+      ],
+      "coverage_issues": [
+        "SCOPE_CURRENT_INPUT_UNAVAILABLE",
+        "SWING_ORIGINAL_SOURCES_UNAVAILABLE"
+      ],
+      "packets": 1,
+      "first_sequence": 2501,
+      "last_sequence": 2501
+    },
+    {
+      "kind": [
+        "CYCLE"
+      ],
+      "coverage_issues": [
+        "SCOPE_CURRENT_INPUT_UNAVAILABLE",
+        "SWING_PREOPEN_BINDING_WINDOW_REQUIRED"
+      ],
+      "packets": 3,
+      "first_sequence": 2502,
+      "last_sequence": 2561
+    },
+    {
+      "kind": [
+        "MARKET"
+      ],
+      "coverage_issues": [
+        "SCOPE_CURRENT_INPUT_UNAVAILABLE",
+        "SWING_PREOPEN_BINDING_WINDOW_REQUIRED"
+      ],
+      "packets": 58,
+      "first_sequence": 2503,
+      "last_sequence": 2562
+    }
+  ],
+  "collection_timing": {
+    "status": "OBSERVED",
+    "attempts": 62,
+    "measured": 62,
+    "missing_or_invalid": 0,
+    "omitted": 0,
+    "by_status": {
+      "DELIVERED": {
+        "samples": 62,
+        "p50_seconds": 1.164789,
+        "p95_seconds": 1.556612,
+        "p99_seconds": 1.698204,
+        "max_seconds": 1.698204
+      }
+    },
+    "phases": {
+      "PREPARE": {
+        "samples": 62,
+        "p50_seconds": 0.011895,
+        "p95_seconds": 0.040276,
+        "p99_seconds": 0.059085,
+        "max_seconds": 0.059085
+      },
+      "HISTORY_PLAN": {
+        "samples": 62,
+        "p50_seconds": 0.001577,
+        "p95_seconds": 0.090498,
+        "p99_seconds": 0.269058,
+        "max_seconds": 0.269058
+      },
+      "CAPTURE": {
+        "samples": 62,
+        "p50_seconds": 1.001405,
+        "p95_seconds": 1.059289,
+        "p99_seconds": 1.18751,
+        "max_seconds": 1.18751
+      },
+      "PERSIST_CAPTURE": {
+        "samples": 62,
+        "p50_seconds": 0.001175,
+        "p95_seconds": 0.004578,
+        "p99_seconds": 0.014134,
+        "max_seconds": 0.014134
+      },
+      "SOURCE_BINDING": {
+        "samples": 62,
+        "p50_seconds": 0.006027,
+        "p95_seconds": 0.014884,
+        "p99_seconds": 0.031405,
+        "max_seconds": 0.031405
+      },
+      "HISTORY_BINDING": {
+        "samples": 62,
+        "p50_seconds": 0.030317,
+        "p95_seconds": 0.079984,
+        "p99_seconds": 0.228394,
+        "max_seconds": 0.228394
+      },
+      "NORMALIZE": {
+        "samples": 62,
+        "p50_seconds": 0.091627,
+        "p95_seconds": 0.306295,
+        "p99_seconds": 0.574793,
+        "max_seconds": 0.574793
+      },
+      "SOURCE_CLOCK_CHECK": {
+        "samples": 62,
+        "p50_seconds": 0.003852,
+        "p95_seconds": 0.021049,
+        "p99_seconds": 0.036271,
+        "max_seconds": 0.036271
+      },
+      "PUBLISH": {
+        "samples": 62,
+        "p50_seconds": 0.009742,
+        "p95_seconds": 0.031415,
+        "p99_seconds": 0.038343,
+        "max_seconds": 0.038343
+      }
+    },
+    "child_observed_intervals": {},
+    "attempt_total": {
+      "samples": 62,
+      "p50_seconds": 1.164789,
+      "p95_seconds": 1.556612,
+      "p99_seconds": 1.698204,
+      "max_seconds": 1.698204
+    }
+  },
+  "run_issues": []
+}

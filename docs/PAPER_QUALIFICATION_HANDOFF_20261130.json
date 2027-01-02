@@ -1,0 +1,460 @@
+{
+  "version": "paper-qualification-handoff-checks-v1",
+  "observed_at": "2026-12-01T01:23:46.119050+00:00",
+  "base_commit": "d5f64b2da67bd7e7a219a86467878b1f88e65fa1",
+  "scope": "Local implementation and integration, not host or connected qualification",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "checks": [
+    {
+      "suite": "migration/timing/terminal/soak/host/promotion/observed lifecycle/resources",
+      "passed": 314,
+      "failed": 0,
+      "seconds": 29.69,
+      "log_sha256": "863a2efb97d523cdbfd2fc5f6cb59ca648fe45be7d2b2e9f8c595c6d8331d23b"
+    },
+    {
+      "suite": "terminal and soak after handled-subphase integration repair",
+      "passed": 93,
+      "failed": 0,
+      "new_cases": 6,
+      "seconds": 4.54,
+      "log_sha256": "22ce694e21abeb87e453ee96086da7d3b0d6ef37fd727895c0742e76e0365d1a"
+    },
+    {
+      "suite": "targeted Ruff E9/F63/F7/F82/F401/F841 and git diff --check",
+      "status": "PASSED",
+      "full_style_lint": false
+    }
+  ],
+  "initial_runtime_attempts": [
+    {
+      "source_directory": "/tmp/paper-integrated-proof-iwca55gz",
+      "status": "BOOTSTRAP_FAILED",
+      "failure": "ModuleNotFoundError: tests",
+      "elapsed_seconds": null,
+      "native_snapshot_calls": null,
+      "native_snapshot_failures": null,
+      "run_execution": null,
+      "writers": [],
+      "manifest": {
+        "run_id": "local-integrated-entry",
+        "profile": "entry",
+        "release": "d5f64b2da67bd7e7a219a86467878b1f88e65fa1",
+        "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "application_manifest_sha256": "4f76236cfc94f93080e14c6d25b3a16574a6b10b1f8b4e4e2781d463bacb12b7",
+        "artifact_inputs_sha256": "ce2d2455e9c3f475d4d22932c2154b52aeaf6b0e8c34b05bada4738a1efb1bea",
+        "resources": {
+          "profile": "paper-2cpu-2g-v1",
+          "cpus": 2,
+          "memory_bytes": 2147483648,
+          "memory_swap_bytes": 2147483648,
+          "pids_limit": 128
+        },
+        "workload_sha256": "47e14ff92b43016d5d7d97b442460ab25971dadffe74e0c2f03493ded0ef8e88"
+      }
+    },
+    {
+      "source_directory": "/tmp/paper-integrated-proof-yb3wfglr",
+      "status": "FAILED",
+      "failure": "TERMINAL_WRITERS_INCOMPLETE",
+      "elapsed_seconds": 335.3660787609988,
+      "native_snapshot_calls": 303,
+      "native_snapshot_failures": 0,
+      "run_execution": {
+        "status": "RECORDED",
+        "entry_fills": 1,
+        "exit_fills": 1,
+        "completed_round_trips": 1,
+        "carry_in_exits": 0
+      },
+      "writers": [
+        {
+          "id": "1ec3ca9a-9271-4834-b046-f82bcd958032",
+          "status": "CLOSED",
+          "dropped": 0,
+          "failures": 6,
+          "last_error": "SQLITE_BUSY",
+          "pending": 0
+        }
+      ],
+      "manifest": {
+        "run_id": "local-integrated-entry",
+        "profile": "entry",
+        "release": "d5f64b2da67bd7e7a219a86467878b1f88e65fa1",
+        "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "application_manifest_sha256": "4f76236cfc94f93080e14c6d25b3a16574a6b10b1f8b4e4e2781d463bacb12b7",
+        "artifact_inputs_sha256": "efb271ff8e62a94d5669cf2b21310ee851489a79cc70c53acca1c8f1be7cdabb",
+        "resources": {
+          "profile": "paper-2cpu-2g-v1",
+          "cpus": 2,
+          "memory_bytes": 2147483648,
+          "memory_swap_bytes": 2147483648,
+          "pids_limit": 128
+        },
+        "workload_sha256": "0ab5dd57001396aea514a62e40d59dcbf588713f813e4e66b9bb08ae2c43f674"
+      }
+    },
+    {
+      "source_directory": "/tmp/paper-integrated-proof-ps1kn1wf",
+      "status": "FAILED",
+      "failure": "TERMINAL_TIMING_INCOMPLETE",
+      "elapsed_seconds": 335.32336298599876,
+      "native_snapshot_calls": 304,
+      "native_snapshot_failures": 0,
+      "run_execution": {
+        "status": "RECORDED",
+        "entry_fills": 1,
+        "exit_fills": 1,
+        "completed_round_trips": 1,
+        "carry_in_exits": 0
+      },
+      "writers": [
+        {
+          "id": "3d828536-2b97-40e7-bed5-cb853d19d41c",
+          "status": "CLOSED",
+          "dropped": 0,
+          "failures": 0,
+          "last_error": null,
+          "pending": 0
+        }
+      ],
+      "manifest": {
+        "run_id": "local-integrated-entry",
+        "profile": "entry",
+        "release": "d5f64b2da67bd7e7a219a86467878b1f88e65fa1",
+        "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "application_manifest_sha256": "a8ae28aa1ecaa2de1fc3eec0f1b5f36948ba9ce12da5cfad3c7310c3adda1d83",
+        "artifact_inputs_sha256": "c2d6bf6d37cc931750e35c0bb9471aa45532ee84cd4925730b5fc8cae264fbf0",
+        "resources": {
+          "profile": "paper-2cpu-2g-v1",
+          "cpus": 2,
+          "memory_bytes": 2147483648,
+          "memory_swap_bytes": 2147483648,
+          "pids_limit": 128
+        },
+        "workload_sha256": "0a4dce3e3abb8f4fed14da1c8c76941808245d80e7cbe5d272ea63b3b68b2cff"
+      }
+    }
+  ],
+  "controlled_contention": {
+    "before": "2 failed: transient reader permanently marked failure; writer had no retry budget",
+    "after": "Transient reader releases then exactly one durable record; persistent reader exhausts budget, never acknowledges uncommitted rows, retains failure after recovery",
+    "failure_health_regression": "First retry implementation omitted persistent writer-health failures; corrected with separate health-only persistence, existing FULL/protection checks pass"
+  },
+  "stopped_verifier_replay": {
+    "status": "TERMINAL_TIMING_VERIFIED",
+    "original_run_status": "FAILED",
+    "source_modified": false,
+    "qualification_ready": false,
+    "receipt_sha256": "f1344e6d0fdfdd2b80cde2a3fcfcc0db387e9b8da1337c5f804a507746bba095"
+  },
+  "final_local_runtime": {
+    "source_directory": "/tmp/paper-integrated-proof-p81i_o1t",
+    "manifest": {
+      "run_id": "local-integrated-entry",
+      "profile": "entry",
+      "release": "d5f64b2da67bd7e7a219a86467878b1f88e65fa1",
+      "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "application_manifest_sha256": "a8ae28aa1ecaa2de1fc3eec0f1b5f36948ba9ce12da5cfad3c7310c3adda1d83",
+      "artifact_inputs_sha256": "c0a91c36c57cd6f0efa4123b5566583a1bbc4765347339fd0e1b9226131768b9",
+      "resources": {
+        "profile": "paper-2cpu-2g-v1",
+        "cpus": 2,
+        "memory_bytes": 2147483648,
+        "memory_swap_bytes": 2147483648,
+        "pids_limit": 128
+      },
+      "workload_sha256": "0b31cfe4042c58002807ec631f7798fd2e4e5343b74ba44b008f01436dee806f"
+    },
+    "artifact_identity": "WORKING_SOURCE_CONTENT_CHECK_ONLY; image ID is an explicit zero placeholder, release field is the base commit, not a qualified Docker release",
+    "environment": {
+      "docker": false,
+      "artifact_identity": "LOCAL_SOURCE_SNAPSHOT_TEST_ONLY",
+      "source": "/tmp/paper-integrated-proof-p81i_o1t/source",
+      "application_manifest_sha256": "a8ae28aa1ecaa2de1fc3eec0f1b5f36948ba9ce12da5cfad3c7310c3adda1d83",
+      "enforcement": "2-CPU affinity and sampled RSS; no host cgroup proof",
+      "storage": "local tmpfs, not host disk",
+      "cost_limit_seconds": 515,
+      "decision": "Does the complete migrated runtime seal its original-clock evidence while preserving handled risk pauses and rejecting native/component failures?"
+    },
+    "summary": {
+      "version": "paper-soak-launch-v1",
+      "status": "PASSED",
+      "application_files": 343,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "a8ae28aa1ecaa2de1fc3eec0f1b5f36948ba9ce12da5cfad3c7310c3adda1d83",
+      "seconds": 335,
+      "seed_mib": 112,
+      "logical_cpus": 2,
+      "memory_limit_bytes": 2147483648,
+      "max_feed_recoveries": 0,
+      "worker_cpu_affinity": [
+        0,
+        1
+      ],
+      "network": "ISOLATED",
+      "host_acceptance": "UNVERIFIED",
+      "wall_clock_soak": "NOT_RUN",
+      "synthetic": true,
+      "provider_calls": false,
+      "model_service_calls": false,
+      "live_enabled": false,
+      "worker_pid": 6,
+      "worker_start_ticks": "1488525",
+      "child_exit_code": 0,
+      "cgroup_memory": {
+        "status": "UNAVAILABLE"
+      }
+    },
+    "progress": {
+      "status": "PASSED",
+      "elapsed_seconds": 335.1908339540005,
+      "planned_seconds": 335,
+      "native_snapshot_calls": 304,
+      "native_snapshot_failures": 0,
+      "native_snapshot_max_seconds": 0.16098020400022506,
+      "capture_attempts": 34,
+      "peak_tree_rss_bytes": 478797824,
+      "source_database_bytes": 124760064,
+      "decision_coverage": {
+        "expected": 2,
+        "evaluated": 2,
+        "coverage_percent": 100.0,
+        "unmeasured_slots": [],
+        "target_met": true
+      },
+      "execution": {
+        "status": "RECORDED",
+        "entry_fills": 1,
+        "exit_fills": 1,
+        "completed_round_trips": 1,
+        "carry_in_exits": 0
+      },
+      "final_accounting": "VERIFIED_FLAT",
+      "failure": null,
+      "children_reaped": true,
+      "native_headroom_target_met": true
+    },
+    "writers": [
+      {
+        "id": "ff3681ec-9a37-4443-9736-ff2bf1fd418a",
+        "status": "CLOSED",
+        "dropped": 0,
+        "failures": 0,
+        "last_error": null,
+        "pending": 0
+      }
+    ],
+    "terminal_pin": "a629aca0016d8aef3b7f0730160887a51797e76a26fdc35615f1e080862f28af",
+    "terminal_sources": {
+      "authority": {
+        "bytes": 8192,
+        "sha256": "4719d6bb8abd408f620eeb7b7a2bd57fe1993edc60e026a31925c1dc099028a7"
+      },
+      "journal": {
+        "bytes": 124760064,
+        "sha256": "a3c41c1095919395184319a915b57469fb07b1d3c1dead765aab9d2870f64f73"
+      },
+      "telemetry": {
+        "bytes": 125046784,
+        "sha256": "c4376e126b7dbf69d08d6576ee023fd9880ed56e8036ac899f896412419e0cc8"
+      }
+    },
+    "terminal_window": {
+      "end": "2026-10-28T14:05:35.190840+00:00",
+      "start": "2026-10-28T14:00:00+00:00"
+    },
+    "timing": {
+      "status": "OBSERVED",
+      "records": 306,
+      "measured": 306,
+      "missing_or_invalid": 0,
+      "omitted": 0,
+      "coverage": {
+        "before_first_commit": "UNOBSERVABLE",
+        "boundary": "NATIVE_COMMITMENTS_IN_REPORT_WINDOW",
+        "cycles": {
+          "committed": 2,
+          "duplicate_trace_keys": 0,
+          "matched": 2,
+          "not_started": 0,
+          "status": "OBSERVED",
+          "trace_keys_without_commitment_in_window": 0,
+          "without_matched_trace": 0
+        },
+        "models": {
+          "committed": 1,
+          "duplicate_trace_keys": 0,
+          "matched": 1,
+          "status": "OBSERVED",
+          "trace_keys_without_commitment_in_window": 0,
+          "unsettled": 0,
+          "without_matched_trace": 0
+        }
+      },
+      "by_status": {
+        "ADMISSION:COMPLETE": 2,
+        "CYCLE:COMPLETE": 2,
+        "CYCLE_OPPORTUNITY_CLAIM:COMPLETE": 2,
+        "DELIVERY_COMMIT:COMPLETE": 304,
+        "DISPATCH:COMPLETE": 2,
+        "ENTRY_MIXED_SELECTION:COMPLETE": 1,
+        "ENTRY_MODEL:COMPLETE": 1,
+        "ENTRY_MODEL_ADMISSION:COMPLETE": 1,
+        "ENTRY_MODEL_ADMISSION:FAILED": 1,
+        "ENTRY_MODEL_REQUEST:COMPLETE": 2,
+        "ENTRY_OPTION_MARKET_READ:COMPLETE": 1,
+        "ENTRY_REVIEW:COMPLETE": 1,
+        "ENTRY_SCOPE_RECEIPT_CHECK:COMPLETE": 1,
+        "ENTRY_SCOPE_SELECTION:COMPLETE": 1,
+        "ENTRY_SETTLEMENT_AND_RESERVATION:COMPLETE": 1,
+        "NATIVE_ACCEPT:COMPLETE": 2,
+        "NATIVE_ACCEPT_SPAWN:COMPLETE": 2,
+        "NATIVE_ACCEPT_TRANSPORT:COMPLETE": 2,
+        "NATIVE_SNAPSHOT:COMPLETE": 304,
+        "NATIVE_SNAPSHOT_SPAWN:COMPLETE": 304,
+        "PROTECTION:COMPLETE": 304,
+        "PROTECTION_ASSESS:COMPLETE": 18,
+        "PROTECTION_HEARTBEAT:COMPLETE": 26,
+        "PROTECTION_POSITIONS:COMPLETE": 304,
+        "PROTECTION_RESERVATION:COMPLETE": 8,
+        "RECONCILE_COMMIT:COMPLETE": 304,
+        "SCAN:COMPLETE": 2,
+        "SCOPE_SCAN:COMPLETE": 2,
+        "STOCK_SCAN:COMPLETE": 2,
+        "TICK:COMPLETE": 304,
+        "TICK_NEW_RECEIPT:COMPLETE": 34,
+        "TICK_PACKET_VALIDATION:COMPLETE": 302,
+        "TICK_PACKET_VALIDATION:FAILED": 2,
+        "TICK_QUOTE_FILLS:COMPLETE": 302,
+        "TICK_REPEAT_RECEIPT:COMPLETE": 268
+      },
+      "trace_storage": {
+        "DETACHED": 306
+      }
+    },
+    "entry_diagnostic": {
+      "status": "RECORDED",
+      "decision_status": "OPEN",
+      "stored_status": "COMPLETE",
+      "clocks": {
+        "as_of": "2026-10-28T14:00:11.472505Z",
+        "deadline": "2026-10-28T14:00:16.472505Z",
+        "account_captured_at": "2026-10-28T14:00:11.389866Z",
+        "account_max_age_seconds": 20,
+        "quote_max_age_seconds": 10,
+        "model_completed_at": "2026-10-28T14:00:11.536059+00:00",
+        "review_at": "2026-10-28T14:00:11.562882+00:00",
+        "options": [
+          {
+            "source_at": "2026-10-28T14:00:10.203512Z",
+            "received_at": "2026-10-28T14:00:11.203512Z",
+            "admission_deadline": "2026-10-28T14:00:16.472505Z"
+          },
+          {
+            "source_at": "2026-10-28T14:00:10.203512Z",
+            "received_at": "2026-10-28T14:00:11.203512Z",
+            "admission_deadline": "2026-10-28T14:00:16.472505Z"
+          }
+        ]
+      }
+    },
+    "report": {
+      "window_start": "2026-10-28T14:00:00+00:00",
+      "window_end": "2026-10-28T14:05:35.190840+00:00",
+      "runtime_evidence": {
+        "heartbeat": "FRESH",
+        "heartbeat_at": "2026-10-28T14:05:35.036765+00:00",
+        "heartbeat_age_seconds": 0.154075,
+        "heartbeat_max_age_seconds": 20,
+        "feed": "FRESH",
+        "feed_at": "2026-10-28T14:05:31.337776+00:00",
+        "feed_age_seconds": 3.853064,
+        "feed_max_age_seconds": 30
+      },
+      "current_runtime": [
+        {
+          "status": "STOPPED",
+          "reason": "OPTION_RUNTIME_STOPPED",
+          "feed_sequence": 34
+        }
+      ],
+      "cycle_count": 2,
+      "cycle_outcomes": [
+        {
+          "status": [
+            "COMPLETE"
+          ],
+          "reason": [],
+          "count": 2
+        }
+      ],
+      "decision_count": 2,
+      "decision_reason_counts": [
+        {
+          "reason": [],
+          "decisions": 1,
+          "first_at": "2026-10-28T14:00:11.458742+00:00",
+          "last_at": "2026-10-28T14:00:11.458742+00:00"
+        },
+        {
+          "reason": [
+            "ENTRY_MODEL_RISK_PAUSE"
+          ],
+          "decisions": 1,
+          "first_at": "2026-10-28T14:05:01.590520+00:00",
+          "last_at": "2026-10-28T14:05:01.590520+00:00"
+        }
+      ],
+      "run_execution": {
+        "status": "RECORDED",
+        "entry_fills": 1,
+        "exit_fills": 1,
+        "completed_round_trips": 1,
+        "carry_in_exits": 0
+      },
+      "collection": [
+        {
+          "status": "DELIVERED",
+          "attempts": 34,
+          "first_sequence": 1,
+          "last_sequence": 34
+        }
+      ],
+      "runtime_failures": [],
+      "publication_failures": [],
+      "run_issues": []
+    },
+    "interim_observation": "An active report recorded FUTURE heartbeat relative to its requested cutoff; it is retained as an observation, never terminal proof or a healthy-feed claim",
+    "logs": {
+      "launch.log": "b1ee3a9ca46741e82bbcd6bcf905ab7bd65b6c55f423d15190a734bc84d64ef8",
+      "run/worker.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "review": {
+    "by": "implementing assistant",
+    "independent_audit": false,
+    "areas": [
+      "bounded diagnostic retries and rollback acknowledgement",
+      "configuration and workload binding",
+      "read-only source verification and separately retained host pin",
+      "exact image reuse and source/restart invalidation",
+      "missing diagnostics and handled risk pauses",
+      "unchanged financial authority, paid usage and protection"
+    ],
+    "known_limits": [
+      "Docker orchestration is mocked locally",
+      "local tmpfs/affinity/RSS checks are not host disk/cgroup performance",
+      "representative repeated lifecycles in one loaded owner and financial-history growth remain open",
+      "production-image handoff remains open",
+      "connected provider and strategy evidence remain unverified"
+    ]
+  },
+  "host_modified": false,
+  "deployment_performed": false,
+  "duration_start_blocked": true,
+  "live_enabled": false
+}

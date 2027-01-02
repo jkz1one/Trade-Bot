@@ -1,0 +1,106 @@
+{
+  "scope": "OPERATOR_SUPPLIED_SUMMARY",
+  "target_session": "2026-12-21",
+  "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "preparation": {
+    "status": "R3_INSTALL_PREPARED",
+    "extra_backup": "BYTES_AND_INTEGRITY_VERIFIED",
+    "backup_files": 5,
+    "reviewed_timeout": "daily-20261123",
+    "additional_swing_catalog_at_install": true,
+    "provider_calls": 0,
+    "installation_started": false,
+    "scheduler_resumed": false,
+    "live_enabled": false
+  },
+  "gate": {
+    "status": "BLOCKED",
+    "active_stage": "provider",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-release-gate-n6tauiu8",
+    "helper_release": "7b86a34ac768474b925749cba64a863a582959e1",
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "trading_ready": false,
+    "connected_health": "UNVERIFIED",
+    "full_release_qualified": false
+  },
+  "provider": {
+    "status": "BLOCKED",
+    "active_stage": "catalog",
+    "metadata_requests": 0,
+    "model_authentication": "UNVERIFIED",
+    "model_calls": 0,
+    "orders_submitted": 0,
+    "owner_modified": false,
+    "structured_response_capability": "UNVERIFIED",
+    "sustained_freshness": "UNVERIFIED",
+    "failure_stage": "VALIDATE_PLAN",
+    "error_classes": [
+      "ExceptionGroup",
+      "ExceptionGroup",
+      "SchemaContractChanged"
+    ],
+    "http_statuses": []
+  },
+  "catalog_failure": {
+    "stage": "VALIDATE_PLAN",
+    "completed_reads": 0,
+    "schema_sha256": "02bd3894fe1fd865506236ac60cdaa5c5864f392623a627527e770ed43c22430",
+    "schema_contract_sha256": "14fcc6a7745ee3920709df5ad5f48d539ff4c47b4ccc54f2dcff503b7898524e",
+    "schema_changes": {
+      "changes": [
+        {
+          "path": [
+            "get_equity_historicals",
+            "outputSchema",
+            "properties",
+            "data",
+            "properties",
+            "notice"
+          ],
+          "change": "ADDED"
+        },
+        {
+          "path": [
+            "get_equity_quotes",
+            "outputSchema",
+            "properties",
+            "data",
+            "properties",
+            "not_found"
+          ],
+          "change": "ADDED"
+        },
+        {
+          "path": [
+            "get_equity_quotes",
+            "outputSchema",
+            "properties",
+            "data",
+            "properties",
+            "results",
+            "items",
+            "properties",
+            "symbol"
+          ],
+          "change": "ADDED"
+        },
+        {
+          "path": [
+            "get_equity_quotes",
+            "outputSchema",
+            "properties",
+            "data",
+            "properties",
+            "results",
+            "items",
+            "required"
+          ],
+          "change": "CHANGED"
+        }
+      ],
+      "limit_reached": false,
+      "compatible": false
+    }
+  }
+}

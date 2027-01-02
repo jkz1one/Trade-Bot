@@ -1,0 +1,1129 @@
+{
+  "version": "paper-publication-recovery-local-v1",
+  "decision": "Local recovery after first-publication change only. No server qualification or deployment authority.",
+  "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "harness_revision": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+  "test_overlay_sha256": {
+    "scripts/paper-lifecycle-check.py": "83628e4d4bf539d02943ff9c6d626721d19ef4fa56287be8601e597d54c61459",
+    "tests/continuous_lifecycle.py": "904689d79a502ec3c49f1328a63322f227a60803bae830fdc016870549733da8",
+    "tests/integrated_history_check.py": "658b482ead39c6ecd1d8cb49aeb77935e3ae7c66ec62edc25886f97e73dd7b3b",
+    "tests/test_paper_activity_market.py": "07843cf9d4b539dbf9bc6065446dc268b3334bd2813a3a5173833537e21063a5"
+  },
+  "continuous_case_outer_limit_seconds": 1880,
+  "synthetic_padding_mib_per_case": 112,
+  "sampled_tree_rss_only": true,
+  "actual_host_capacity_measured": false,
+  "combined_financial_stage_tested": false,
+  "probe": "One fresh, synthetic owner per case. No additional publication delay. The 25-pair stop below is a separate negative control.",
+  "cases": [
+    {
+      "status": "LOCAL_CONTINUOUS_RECOVERY_PASSED",
+      "right": "CALL",
+      "fault": "CRASH_AFTER_ACCEPT",
+      "history_profile": "retained-flat-history-v1",
+      "storage_profile": "row-checkpoint-v1",
+      "observation_profile": "published-live-terminal-audit-v1",
+      "cpu_affinity": [
+        1,
+        2
+      ],
+      "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+      "peak_tree_rss_bytes": 1104379904,
+      "first_current_report_seconds": 5.262967,
+      "startup_publication_waits": 0,
+      "elapsed_seconds": 907.5976349910015,
+      "host_qualification": "UNVERIFIED",
+      "connected_health": "UNVERIFIED",
+      "qualification_ready": false,
+      "live_enabled": false,
+      "provider_calls": false,
+      "application_files": 349,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f",
+      "artifact_inputs_sha256": "1b70e3ed9d94b5c59faba2d684d401c1bb118a447d3ebe7f2973412b8254750b",
+      "history_progress": {
+        "status": "PREPARED",
+        "stage": "COMPLETE",
+        "planned_inputs": 2500,
+        "planned_snapshots": 10000,
+        "completed_inputs": 2500,
+        "completed_snapshots": 10000,
+        "history_committed": true,
+        "elapsed_seconds": 247.46512142600113
+      },
+      "live_reports": {
+        "trade": 20,
+        "recover": 0,
+        "protect": 1
+      },
+      "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+      "harness_revision": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+      "environment": "local isolated Python 3.12.16, SQLite 3.55.0, tmpfs, two CPU affinity, loopback only",
+      "image_test": false,
+      "target_cgroup_test": false,
+      "phases": [
+        {
+          "phase": "prepare",
+          "timeout_seconds": 900,
+          "expected_exit_code": 0,
+          "exit_code": 0,
+          "elapsed_seconds": 261.72216633500284
+        },
+        {
+          "phase": "trade",
+          "timeout_seconds": 720,
+          "expected_exit_code": 86,
+          "exit_code": 86,
+          "elapsed_seconds": 610.2582720550017
+        },
+        {
+          "phase": "recover",
+          "timeout_seconds": 75,
+          "expected_exit_code": 87,
+          "exit_code": 87,
+          "elapsed_seconds": 10.649928177997936
+        },
+        {
+          "phase": "protect",
+          "timeout_seconds": 90,
+          "expected_exit_code": 0,
+          "exit_code": 0,
+          "elapsed_seconds": 24.90568069100118
+        }
+      ],
+      "phase_counts": {
+        "trade": {
+          "status": "EXPECTED_OWNER_CRASH_READY",
+          "capture_attempts": 61,
+          "publications": 117,
+          "report_reads": 20
+        },
+        "recover": {
+          "status": "EXPECTED_HELD_OWNER_CRASH_READY",
+          "capture_attempts": 1,
+          "publications": 1,
+          "report_reads": 0
+        },
+        "protect": {
+          "status": "RECOVERY_WORKLOAD_PASSED",
+          "capture_attempts": 2,
+          "publications": 4,
+          "report_reads": 1
+        }
+      },
+      "checkpoints": {
+        "first_owner_exit": {
+          "submit_count": 5,
+          "unresolved_orders": 1,
+          "positions": 0,
+          "entry_halted": 1,
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "cash": "1057.40",
+          "settled_cash": "792.70",
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 2,
+            "exit_fills": 2,
+            "completed_round_trips": 2,
+            "carry_in_exits": 0
+          }
+        },
+        "second_owner_exit": {
+          "submit_count": 5,
+          "unresolved_orders": 0,
+          "positions": 1,
+          "entry_halted": 1,
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "cash": "953.75",
+          "settled_cash": "689.05",
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 3,
+            "exit_fills": 2,
+            "completed_round_trips": 2,
+            "carry_in_exits": 0
+          }
+        },
+        "protection_reopen": {
+          "submit_count": 5,
+          "unresolved_orders": 0,
+          "positions": 1,
+          "entry_halted": 1,
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "cash": "953.75",
+          "settled_cash": "689.05",
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 3,
+            "exit_fills": 2,
+            "completed_round_trips": 2,
+            "carry_in_exits": 0
+          }
+        },
+        "end": {
+          "submit_count": 6,
+          "unresolved_orders": 0,
+          "positions": 0,
+          "entry_halted": 1,
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "cash": "1086.10",
+          "settled_cash": "689.05",
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 3,
+            "exit_fills": 3,
+            "completed_round_trips": 3,
+            "carry_in_exits": 0
+          }
+        }
+      },
+      "model_records_unchanged_since_first_exit": true,
+      "terminal": {
+        "runtime_failures": 0,
+        "publication_failures": 0,
+        "accounting": "VERIFIED_FLAT",
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 3,
+          "exit_fills": 3,
+          "completed_round_trips": 3,
+          "carry_in_exits": 0
+        },
+        "timing": {
+          "archive": "CONTENT_VERIFIED",
+          "kind": "DETACHED",
+          "dropped": 0,
+          "write_failures": 0,
+          "writers_not_closed": 2
+        },
+        "window_start": "2026-10-28T14:00:00+00:00",
+        "window_end": "2026-10-28T14:10:39.024088+00:00",
+        "cycle_count": 9,
+        "decision_count": 3,
+        "attempt_recovery": {
+          "matched_in_run": 1,
+          "unresolved_at_last_snapshot": 0
+        },
+        "current_control": [
+          {
+            "halted": 1,
+            "halt_reason": "OPTION_RUNTIME_STOPPED"
+          }
+        ],
+        "run_issues": [],
+        "expired_before_native_submission": 0,
+        "collection": [
+          {
+            "status": "DELIVERED",
+            "attempts": 64,
+            "first_sequence": 2501,
+            "last_sequence": 2564
+          }
+        ],
+        "pre_window_slots_recorded_as_skipped": [
+          5977314,
+          5977315,
+          5977316,
+          5977317,
+          5977318,
+          5977319
+        ],
+        "in_window_slots_completed": [
+          5977320,
+          5977321,
+          5977322
+        ],
+        "halt_reasons": [
+          [
+            "OPTION_RUNTIME_FEED_UNAVAILABLE"
+          ],
+          [
+            "UNCERTAIN_PORTFOLIO_ATTEMPT"
+          ],
+          [
+            "OPTION_RUNTIME_INTERRUPTED"
+          ],
+          [
+            "OPTION_RUNTIME_INTERRUPTED"
+          ],
+          [
+            "OPTION_RUNTIME_STOPPED"
+          ]
+        ],
+        "entry_freshness_observations": 3
+      },
+      "restore": "VERIFIED",
+      "generation": 664,
+      "source_unchanged": true,
+      "ledger_check": {
+        "snapshot_matches_venue": true,
+        "source_files_sha256": {
+          "options.db": "44c565f041537d03ade2caca0ef9439ea41b3ac64ccecebe8e696c857b4302d3",
+          "options.db.authority.db": "bf513e67a5c4944d8cfba42a2d54a40acace1ce17636147abd9e2596731656e6",
+          "options.db.timings.db": "195c050da3d4d13a642f0026ce117d1d637897c26c542cb647d101cc71d3e86e",
+          "venue.db": "fa170ea90e9192817d7f349be6026a6977b97e71cbf0aaf4d718a5a97d797cac"
+        },
+        "quick_check": [
+          "options.db",
+          "venue.db"
+        ],
+        "entries_halted": true,
+        "working_orders": 0,
+        "venue_submissions": 6,
+        "initial_capital": "1000",
+        "cash": "1086.10",
+        "settled_cash": "689.05",
+        "positions": 0,
+        "fees": "9.90",
+        "fills": [
+          {
+            "sequence": 1,
+            "round_trip": 1,
+            "side": "BUY",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.02",
+            "fee": "1.65",
+            "cash": "896.35",
+            "settled_cash": "896.35",
+            "source_minus_attempt_seconds": 8.673671,
+            "source_to_fill_seconds": 1.488232
+          },
+          {
+            "sequence": 2,
+            "round_trip": 1,
+            "side": "SELL",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.34",
+            "fee": "1.65",
+            "cash": "1028.70",
+            "settled_cash": "896.35",
+            "source_minus_attempt_seconds": 8.715231,
+            "source_to_fill_seconds": 1.178747
+          },
+          {
+            "sequence": 3,
+            "round_trip": 2,
+            "side": "BUY",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.02",
+            "fee": "1.65",
+            "cash": "925.05",
+            "settled_cash": "792.70",
+            "source_minus_attempt_seconds": 8.375544,
+            "source_to_fill_seconds": 1.469976
+          },
+          {
+            "sequence": 4,
+            "round_trip": 2,
+            "side": "SELL",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.34",
+            "fee": "1.65",
+            "cash": "1057.40",
+            "settled_cash": "792.70",
+            "source_minus_attempt_seconds": 8.783532,
+            "source_to_fill_seconds": 1.093936
+          },
+          {
+            "sequence": 5,
+            "round_trip": 3,
+            "side": "BUY",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.02",
+            "fee": "1.65",
+            "cash": "953.75",
+            "settled_cash": "689.05",
+            "source_minus_attempt_seconds": 10.384847,
+            "source_to_fill_seconds": 1.625487
+          },
+          {
+            "sequence": 6,
+            "round_trip": 3,
+            "side": "SELL",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.34",
+            "fee": "1.65",
+            "cash": "1086.10",
+            "settled_cash": "689.05",
+            "source_minus_attempt_seconds": 7.889688,
+            "source_to_fill_seconds": 1.347875
+          }
+        ],
+        "completed_round_trips": 3,
+        "fixture_model_rows": 3,
+        "simulated_model_cost": "0.00006"
+      },
+      "retained_hashes": {
+        "prepare.json": "31bacb97662d5d043de5e7d895f82f50ffac904da790d141557b918ac1d4a9af",
+        "history-seed.json": "35a9391d23015baf43d4a53682199e69ff25623067e0cafb53743e0f865428ac",
+        "trade.json": "7fe0bc3c8b33c2bd65b06a5e8f673ec166e1c79d02329c870e1ba19cb5fd1eb3",
+        "crash.json": "4f78358a0601179a5162b5abf0d591bfdc19fb5d988d598f10d44a44a2a8fa47",
+        "recover.json": "1343cd0eac9813de5460a954398dd50f84156439e4c51d7ab28a26e59b4a186a",
+        "held-crash.json": "2f54a647b389ca06b729ff8b86e8e17ebc68dac943e9824b084c19255c25b2c4",
+        "protect.json": "553a1945c7d2852009d8838e25c4d3ceb9c0f368a8c511ad7d1861588ff6dfc0",
+        "result.json": "b503f436e49068a4fdcfbb13308c20a21e4386c7f5ace5af7380cd1b34fe0cdb",
+        "terminal-report.json": "54ec4fff8d73c05939995771556cad5f71e1e07ce6f55f8784c1005514edbfa3"
+      },
+      "observed_utc": {
+        "start": "2026-12-17T19:36:49+00:00",
+        "end": "2026-12-17T19:52:01+00:00"
+      },
+      "stopped_database_checks": {
+        "locks": [
+          "owner",
+          "collector"
+        ],
+        "before_after_hashes_match": true,
+        "scans": [
+          {
+            "database": "owner/options.db",
+            "bytes": 261136384,
+            "sha256": "44c565f041537d03ade2caca0ef9439ea41b3ac64ccecebe8e696c857b4302d3",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 3,
+            "foreign_key_violations": 0
+          },
+          {
+            "database": "owner/options.db.authority.db",
+            "bytes": 3178496,
+            "sha256": "bf513e67a5c4944d8cfba42a2d54a40acace1ce17636147abd9e2596731656e6",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 0,
+            "foreign_key_violations": 0
+          },
+          {
+            "database": "owner/options.db.timings.db",
+            "bytes": 125411328,
+            "sha256": "195c050da3d4d13a642f0026ce117d1d637897c26c542cb647d101cc71d3e86e",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 0,
+            "foreign_key_violations": 0
+          },
+          {
+            "database": "owner/venue.db",
+            "bytes": 73728,
+            "sha256": "fa170ea90e9192817d7f349be6026a6977b97e71cbf0aaf4d718a5a97d797cac",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 0,
+            "foreign_key_violations": 0
+          },
+          {
+            "database": "collector/collector.db",
+            "bytes": 153583616,
+            "sha256": "dd5d2af2f57fcaebbc40204db6cef680673ec4ac93ab68c4c6c5970b2e59c67f",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 0,
+            "foreign_key_violations": 0
+          }
+        ],
+        "elapsed_seconds": 1.1612024959977134,
+        "limit_seconds": 60
+      },
+      "journal_check": {
+        "attempts": 6,
+        "ordinary_acknowledgments": 5,
+        "ack_timestamp_equals_attempt": 5,
+        "native_children": {
+          "trade": 453,
+          "recover": 3,
+          "protect": 9
+        },
+        "nonzero_native_exits": {
+          "trade": [
+            95
+          ],
+          "recover": [],
+          "protect": []
+        },
+        "third_entry": {
+          "events": [
+            {
+              "kind": "PORTFOLIO_ATTEMPT_STARTED",
+              "sequence": 10555,
+              "at": "2026-10-28T14:10:04.854767+00:00"
+            },
+            {
+              "kind": "ATTEMPT_UNCERTAIN",
+              "sequence": 10557,
+              "at": "2026-10-28T14:10:04.854767+00:00"
+            },
+            {
+              "kind": "PORTFOLIO_ATTEMPT_RECOVERED",
+              "sequence": 10561,
+              "at": "2026-10-28T14:10:15.054276+00:00"
+            }
+          ],
+          "same_order_id_through_fill": true,
+          "recovered_status": "OPEN",
+          "fill_count_at_recovery": 0,
+          "faulted_fill_sequence": 5,
+          "fill_at": "2026-10-28T14:10:16.865101Z",
+          "fill_quote_source_at": "2026-10-28T14:10:15.239614Z",
+          "first_owner_marker_at": "2026-10-28T14:10:06.524267+00:00",
+          "second_owner_marker_at": "2026-10-28T14:10:17.247277+00:00"
+        }
+      },
+      "trade_receipt_bytes": 27539,
+      "trade_receipt_matches": true,
+      "wrong_side_or_shifted_time_rejected": true,
+      "original_clock_preserved": true,
+      "first_reopen_matches_uncertain_checkpoint": true,
+      "second_reopen_matches_held_checkpoint": true,
+      "fault_class": "FixtureProcessFailed",
+      "fault_checkpoint": "COMPLETED_THIRD_CYCLE",
+      "history_counts": {
+        "execution_snapshots": 10001,
+        "execution_events": 10013,
+        "execution_mixed_runtime_inputs": 2500,
+        "execution_option_scope_runtime_inputs": 2500,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      }
+    },
+    {
+      "status": "LOCAL_CONTINUOUS_RECOVERY_PASSED",
+      "right": "PUT",
+      "fault": "LOST_ACK",
+      "history_profile": "retained-flat-history-v1",
+      "storage_profile": "row-checkpoint-v1",
+      "observation_profile": "published-live-terminal-audit-v1",
+      "cpu_affinity": [
+        1,
+        2
+      ],
+      "memory_enforcement": "SAMPLED_TREE_RSS_NOT_CGROUP",
+      "peak_tree_rss_bytes": 772509696,
+      "first_current_report_seconds": 5.118583,
+      "startup_publication_waits": 0,
+      "elapsed_seconds": 902.0657014610006,
+      "host_qualification": "UNVERIFIED",
+      "connected_health": "UNVERIFIED",
+      "qualification_ready": false,
+      "live_enabled": false,
+      "provider_calls": false,
+      "application_files": 349,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f",
+      "artifact_inputs_sha256": "1b70e3ed9d94b5c59faba2d684d401c1bb118a447d3ebe7f2973412b8254750b",
+      "history_progress": {
+        "status": "PREPARED",
+        "stage": "COMPLETE",
+        "planned_inputs": 2500,
+        "planned_snapshots": 10000,
+        "completed_inputs": 2500,
+        "completed_snapshots": 10000,
+        "history_committed": true,
+        "elapsed_seconds": 237.48792871600017
+      },
+      "live_reports": {
+        "trade": 20,
+        "recover": 1,
+        "protect": 1
+      },
+      "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+      "harness_revision": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+      "environment": "local isolated Python 3.12.16, SQLite 3.55.0, tmpfs, two CPU affinity, loopback only",
+      "image_test": false,
+      "target_cgroup_test": false,
+      "phases": [
+        {
+          "phase": "prepare",
+          "timeout_seconds": 900,
+          "expected_exit_code": 0,
+          "exit_code": 0,
+          "elapsed_seconds": 254.38610903100198
+        },
+        {
+          "phase": "trade",
+          "timeout_seconds": 720,
+          "expected_exit_code": 86,
+          "exit_code": 86,
+          "elapsed_seconds": 611.8706576830009
+        },
+        {
+          "phase": "recover",
+          "timeout_seconds": 75,
+          "expected_exit_code": 87,
+          "exit_code": 87,
+          "elapsed_seconds": 10.727994824999769
+        },
+        {
+          "phase": "protect",
+          "timeout_seconds": 90,
+          "expected_exit_code": 0,
+          "exit_code": 0,
+          "elapsed_seconds": 25.013361019999138
+        }
+      ],
+      "phase_counts": {
+        "trade": {
+          "status": "EXPECTED_OWNER_CRASH_READY",
+          "capture_attempts": 61,
+          "publications": 117,
+          "report_reads": 20
+        },
+        "recover": {
+          "status": "EXPECTED_HELD_OWNER_CRASH_READY",
+          "capture_attempts": 1,
+          "publications": 1,
+          "report_reads": 1
+        },
+        "protect": {
+          "status": "RECOVERY_WORKLOAD_PASSED",
+          "capture_attempts": 2,
+          "publications": 4,
+          "report_reads": 1
+        }
+      },
+      "checkpoints": {
+        "first_owner_exit": {
+          "submit_count": 5,
+          "unresolved_orders": 1,
+          "positions": 0,
+          "entry_halted": 1,
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "cash": "1057.40",
+          "settled_cash": "792.70",
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 2,
+            "exit_fills": 2,
+            "completed_round_trips": 2,
+            "carry_in_exits": 0
+          }
+        },
+        "second_owner_exit": {
+          "submit_count": 5,
+          "unresolved_orders": 0,
+          "positions": 1,
+          "entry_halted": 1,
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "cash": "953.75",
+          "settled_cash": "689.05",
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 3,
+            "exit_fills": 2,
+            "completed_round_trips": 2,
+            "carry_in_exits": 0
+          }
+        },
+        "protection_reopen": {
+          "submit_count": 5,
+          "unresolved_orders": 0,
+          "positions": 1,
+          "entry_halted": 1,
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "cash": "953.75",
+          "settled_cash": "689.05",
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 3,
+            "exit_fills": 2,
+            "completed_round_trips": 2,
+            "carry_in_exits": 0
+          }
+        },
+        "end": {
+          "submit_count": 6,
+          "unresolved_orders": 0,
+          "positions": 0,
+          "entry_halted": 1,
+          "model_costs": [
+            "0.00002",
+            "0.00002",
+            "0.00002"
+          ],
+          "cash": "1086.10",
+          "settled_cash": "689.05",
+          "execution": {
+            "status": "RECORDED",
+            "entry_fills": 3,
+            "exit_fills": 3,
+            "completed_round_trips": 3,
+            "carry_in_exits": 0
+          }
+        }
+      },
+      "model_records_unchanged_since_first_exit": true,
+      "terminal": {
+        "runtime_failures": 0,
+        "publication_failures": 0,
+        "accounting": "VERIFIED_FLAT",
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 3,
+          "exit_fills": 3,
+          "completed_round_trips": 3,
+          "carry_in_exits": 0
+        },
+        "timing": {
+          "archive": "CONTENT_VERIFIED",
+          "kind": "DETACHED",
+          "dropped": 0,
+          "write_failures": 0,
+          "writers_not_closed": 2
+        },
+        "window_start": "2026-10-28T14:00:00+00:00",
+        "window_end": "2026-10-28T14:10:39.836983+00:00",
+        "cycle_count": 9,
+        "decision_count": 3,
+        "attempt_recovery": {
+          "matched_in_run": 1,
+          "unresolved_at_last_snapshot": 0
+        },
+        "current_control": [
+          {
+            "halted": 1,
+            "halt_reason": "OPTION_RUNTIME_STOPPED"
+          }
+        ],
+        "run_issues": [],
+        "expired_before_native_submission": 0,
+        "collection": [
+          {
+            "status": "DELIVERED",
+            "attempts": 64,
+            "first_sequence": 2501,
+            "last_sequence": 2564
+          }
+        ],
+        "pre_window_slots_recorded_as_skipped": [
+          5977314,
+          5977315,
+          5977316,
+          5977317,
+          5977318,
+          5977319
+        ],
+        "in_window_slots_completed": [
+          5977320,
+          5977321,
+          5977322
+        ],
+        "halt_reasons": [
+          [
+            "OPTION_RUNTIME_FEED_UNAVAILABLE"
+          ],
+          [
+            "UNCERTAIN_PORTFOLIO_ATTEMPT"
+          ],
+          [
+            "OPTION_RUNTIME_INTERRUPTED"
+          ],
+          [
+            "OPTION_RUNTIME_INTERRUPTED"
+          ],
+          [
+            "OPTION_RUNTIME_STOPPED"
+          ]
+        ],
+        "entry_freshness_observations": 3
+      },
+      "restore": "VERIFIED",
+      "generation": 670,
+      "source_unchanged": true,
+      "ledger_check": {
+        "snapshot_matches_venue": true,
+        "source_files_sha256": {
+          "options.db": "5c3ed6861fae50377fd211466130572ca5137e01eb2aec0aaa5fd366b8afa0fb",
+          "options.db.authority.db": "e5e318550e9d099c61f399ccce7af6b372ed7eb873e50a88d46ad2bd80008df4",
+          "options.db.timings.db": "f7bfeb4af1ed2aa8ebeb07e3e64bf8b26098ff1fe86235200e94614d2ebbd99b",
+          "venue.db": "af39de5a295d3eb08a79c85bdbdb3961d5130e346d8463079cef8163d507f948"
+        },
+        "quick_check": [
+          "options.db",
+          "venue.db"
+        ],
+        "entries_halted": true,
+        "working_orders": 0,
+        "venue_submissions": 6,
+        "initial_capital": "1000",
+        "cash": "1086.10",
+        "settled_cash": "689.05",
+        "positions": 0,
+        "fees": "9.90",
+        "fills": [
+          {
+            "sequence": 1,
+            "round_trip": 1,
+            "side": "BUY",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.02",
+            "fee": "1.65",
+            "cash": "896.35",
+            "settled_cash": "896.35",
+            "source_minus_attempt_seconds": 8.544643,
+            "source_to_fill_seconds": 1.316092
+          },
+          {
+            "sequence": 2,
+            "round_trip": 1,
+            "side": "SELL",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.34",
+            "fee": "1.65",
+            "cash": "1028.70",
+            "settled_cash": "896.35",
+            "source_minus_attempt_seconds": 8.474661,
+            "source_to_fill_seconds": 1.083838
+          },
+          {
+            "sequence": 3,
+            "round_trip": 2,
+            "side": "BUY",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.02",
+            "fee": "1.65",
+            "cash": "925.05",
+            "settled_cash": "792.70",
+            "source_minus_attempt_seconds": 7.640572,
+            "source_to_fill_seconds": 1.108292
+          },
+          {
+            "sequence": 4,
+            "round_trip": 2,
+            "side": "SELL",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.34",
+            "fee": "1.65",
+            "cash": "1057.40",
+            "settled_cash": "792.70",
+            "source_minus_attempt_seconds": 8.32988,
+            "source_to_fill_seconds": 1.907508
+          },
+          {
+            "sequence": 5,
+            "round_trip": 3,
+            "side": "BUY",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.02",
+            "fee": "1.65",
+            "cash": "953.75",
+            "settled_cash": "689.05",
+            "source_minus_attempt_seconds": 10.089058,
+            "source_to_fill_seconds": 1.995825
+          },
+          {
+            "sequence": 6,
+            "round_trip": 3,
+            "side": "SELL",
+            "quantity": 1,
+            "multiplier": 100,
+            "price": "1.34",
+            "fee": "1.65",
+            "cash": "1086.10",
+            "settled_cash": "689.05",
+            "source_minus_attempt_seconds": 6.92173,
+            "source_to_fill_seconds": 1.884485
+          }
+        ],
+        "completed_round_trips": 3,
+        "fixture_model_rows": 3,
+        "simulated_model_cost": "0.00006"
+      },
+      "retained_hashes": {
+        "prepare.json": "e44f89aab1741d610572442cfabed3f34766cb68f83f8815a9c97a7951b206bf",
+        "history-seed.json": "19f21667720f02d68c77bac8bcfeb9f9fafc7f1de45678be8e56f9b919b9fa58",
+        "trade.json": "d3b2a940cc4b117d90abd7cf5d1cd8fd64314a8d179244c48f725446845ced70",
+        "crash.json": "753c11b639fdc8cb52814a60c677d1f5a00ae15761fe170631572d919347b9fb",
+        "recover.json": "3e3b51693b39b81991698f2bb3ad666ce996c0eb26dc877d4ebdbbceb7d0aedb",
+        "held-crash.json": "028f7aa0a6756c02e0e5d74d662019668bf21c647319457ecbd1d53bdace311b",
+        "protect.json": "c4c736e435515fad9dcc1e2492ac54b6a5181997972e78942d5228164f6bba31",
+        "result.json": "c76e72448cb537aeb03c79b386dfd6680b0030a2f66a81ba17f4fd2137166ec8",
+        "terminal-report.json": "5613ae3827c060e5648033f0f15f0f9ec66200b48f54a2a454eaa289e5e66e9f"
+      },
+      "observed_utc": {
+        "start": "2026-12-17T19:52:33+00:00",
+        "end": "2026-12-17T20:07:40+00:00"
+      },
+      "stopped_database_checks": {
+        "locks": [
+          "owner",
+          "collector"
+        ],
+        "before_after_hashes_match": true,
+        "scans": [
+          {
+            "database": "owner/options.db",
+            "bytes": 261136384,
+            "sha256": "5c3ed6861fae50377fd211466130572ca5137e01eb2aec0aaa5fd366b8afa0fb",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 3,
+            "foreign_key_violations": 0
+          },
+          {
+            "database": "owner/options.db.authority.db",
+            "bytes": 3178496,
+            "sha256": "e5e318550e9d099c61f399ccce7af6b372ed7eb873e50a88d46ad2bd80008df4",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 0,
+            "foreign_key_violations": 0
+          },
+          {
+            "database": "owner/options.db.timings.db",
+            "bytes": 125427712,
+            "sha256": "f7bfeb4af1ed2aa8ebeb07e3e64bf8b26098ff1fe86235200e94614d2ebbd99b",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 0,
+            "foreign_key_violations": 0
+          },
+          {
+            "database": "owner/venue.db",
+            "bytes": 73728,
+            "sha256": "af39de5a295d3eb08a79c85bdbdb3961d5130e346d8463079cef8163d507f948",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 0,
+            "foreign_key_violations": 0
+          },
+          {
+            "database": "collector/collector.db",
+            "bytes": 153583616,
+            "sha256": "5d9083498fa7b42806480ef95f2fc3d5486147cc29ff70576438900c467b2226",
+            "integrity_check": "ok",
+            "declared_foreign_key_columns": 0,
+            "foreign_key_violations": 0
+          }
+        ],
+        "elapsed_seconds": 1.2766077689993836,
+        "limit_seconds": 60
+      },
+      "journal_check": {
+        "attempts": 6,
+        "ordinary_acknowledgments": 5,
+        "ack_timestamp_equals_attempt": 5,
+        "native_children": {
+          "trade": 458,
+          "recover": 3,
+          "protect": 9
+        },
+        "nonzero_native_exits": {
+          "trade": [
+            1
+          ],
+          "recover": [],
+          "protect": []
+        },
+        "third_entry": {
+          "events": [
+            {
+              "kind": "PORTFOLIO_ATTEMPT_STARTED",
+              "sequence": 10564,
+              "at": "2026-10-28T14:10:05.062095+00:00"
+            },
+            {
+              "kind": "ATTEMPT_UNCERTAIN",
+              "sequence": 10566,
+              "at": "2026-10-28T14:10:05.062095+00:00"
+            },
+            {
+              "kind": "PORTFOLIO_ATTEMPT_RECOVERED",
+              "sequence": 10570,
+              "at": "2026-10-28T14:10:14.951382+00:00"
+            }
+          ],
+          "same_order_id_through_fill": true,
+          "recovered_status": "OPEN",
+          "fill_count_at_recovery": 0,
+          "faulted_fill_sequence": 5,
+          "fill_at": "2026-10-28T14:10:17.146978Z",
+          "fill_quote_source_at": "2026-10-28T14:10:15.151153Z",
+          "first_owner_marker_at": "2026-10-28T14:10:06.963107+00:00",
+          "second_owner_marker_at": "2026-10-28T14:10:17.628677+00:00"
+        }
+      },
+      "trade_receipt_bytes": 27779,
+      "trade_receipt_matches": true,
+      "wrong_side_or_shifted_time_rejected": true,
+      "original_clock_preserved": true,
+      "first_reopen_matches_uncertain_checkpoint": true,
+      "second_reopen_matches_held_checkpoint": true,
+      "fault_class": "FixtureProcessFailed",
+      "fault_checkpoint": "COMPLETED_THIRD_CYCLE",
+      "history_counts": {
+        "execution_snapshots": 10001,
+        "execution_events": 10013,
+        "execution_mixed_runtime_inputs": 2500,
+        "execution_option_scope_runtime_inputs": 2500,
+        "execution_portfolio_orders": 0,
+        "execution_model_calls": 0
+      }
+    }
+  ],
+  "reproduced_first_report_failure": {
+    "snapshot_matches_venue": true,
+    "source_files_sha256": {
+      "options.db": "e22d1f92fb375fd0c66446d099a8a2aecd2f2c3921839af073253e45d18e4429",
+      "options.db.authority.db": "29ddc772fba94a8f66f0a7c019e35fd2d34c81ef2eb51f6bad648c258e04da91",
+      "options.db.timings.db": "587fe224cfa68119390ce09efe2c0c7eaaaa3971f61a2403e1465231bfee9bd8",
+      "venue.db": "5e0fa88a9de8170b7e982eba548cc1bae9b45a5ad6b36ca18ced38bdf86114aa"
+    },
+    "quick_check": [
+      "options.db",
+      "venue.db"
+    ],
+    "entries_halted": true,
+    "working_orders": 0,
+    "venue_submissions": 0,
+    "initial_capital": "1000",
+    "cash": "1000",
+    "settled_cash": "1000",
+    "positions": 0,
+    "fees": "0",
+    "fills": [],
+    "completed_round_trips": 0,
+    "fixture_model_rows": 0,
+    "simulated_model_cost": "0"
+  },
+  "deliberate_stop_after_two_current_reads": {
+    "snapshot_matches_venue": true,
+    "source_files_sha256": {
+      "options.db": "30408198757dbae540831bbc73ca90ae9a7700302527620474086e45ae4a1700",
+      "options.db.authority.db": "19dfc475c0183314dc2bdf8c7ec856befc494070b8fbec34b6c64f519501e27c",
+      "options.db.timings.db": "2333744573316d0a1e54ca1df2beb67194ac95c494afe75dadb7d4ba42e55d5b",
+      "venue.db": "307ff51ef2ab11610f5a92fa8558f7d4baf4af9b43e027b28b83d54191ca42c7"
+    },
+    "quick_check": [
+      "options.db",
+      "venue.db"
+    ],
+    "entries_halted": true,
+    "working_orders": 1,
+    "venue_submissions": 2,
+    "initial_capital": "1000",
+    "cash": "896.35",
+    "settled_cash": "896.35",
+    "positions": 1,
+    "fees": "1.65",
+    "fills": [
+      {
+        "sequence": 1,
+        "round_trip": 1,
+        "side": "BUY",
+        "quantity": 1,
+        "multiplier": 100,
+        "price": "1.02",
+        "fee": "1.65",
+        "cash": "896.35",
+        "settled_cash": "896.35",
+        "source_minus_attempt_seconds": 8.390556,
+        "source_to_fill_seconds": 1.085522
+      }
+    ],
+    "completed_round_trips": 0,
+    "fixture_model_rows": 1,
+    "simulated_model_cost": "0.00002"
+  },
+  "reporting_tests": {
+    "operator_permission_changes": false,
+    "host_docker_exercised": false,
+    "initial_uid": 1000,
+    "initial_run": {
+      "junit_sha256": "eaafe732c2413a0345d4244ffd592599ca5aeb6606511bbceaf85c71e07aeed9",
+      "counts": {
+        "passed": 137,
+        "failed": 4,
+        "skipped": 1
+      },
+      "seconds": 267.778,
+      "modules": [
+        "test_connected_publisher",
+        "test_dashboard_reader",
+        "test_dashboard_snapshot",
+        "test_live_session_report"
+      ]
+    },
+    "namespace_owner_run": {
+      "junit_sha256": "32cbc33c7a739b395db7ce0de9ff240c0c6991ea89a386024d4365c4e7bda87a",
+      "counts": {
+        "passed": 8,
+        "failed": 0,
+        "skipped": 1
+      },
+      "seconds": 7.148,
+      "modules": [
+        "test_dashboard_snapshot",
+        "test_live_session_report"
+      ]
+    },
+    "namespace_scope": "Local user mapped to UID 0 only in an isolated test namespace. No target Docker run.",
+    "reader_uid_10001_available": false,
+    "rechecked_tests": {
+      "tests.test_live_session_report.test_host_reader_uses_exact_image_with_only_readonly_publication_and_reporter": [
+        "failed",
+        "passed"
+      ],
+      "tests.test_live_session_report.test_lost_reader_reply_cleans_up_only_its_own_helper[False]": [
+        "failed",
+        "passed"
+      ],
+      "tests.test_live_session_report.test_lost_reader_reply_cleans_up_only_its_own_helper[True]": [
+        "failed",
+        "passed"
+      ],
+      "tests.test_live_session_report.test_host_reader_refuses_unbound_inputs_or_unverified_output[image]": [
+        "passed",
+        "passed"
+      ],
+      "tests.test_live_session_report.test_host_reader_refuses_unbound_inputs_or_unverified_output[snapshot]": [
+        "passed",
+        "passed"
+      ],
+      "tests.test_live_session_report.test_host_reader_refuses_unbound_inputs_or_unverified_output[duplicate_snapshot]": [
+        "passed",
+        "passed"
+      ],
+      "tests.test_live_session_report.test_host_reader_refuses_unbound_inputs_or_unverified_output[binding]": [
+        "passed",
+        "passed"
+      ],
+      "tests.test_live_session_report.test_host_reader_refuses_unbound_inputs_or_unverified_output[unverified]": [
+        "failed",
+        "passed"
+      ],
+      "tests.test_dashboard_snapshot.test_cross_uid_snapshot_is_readable_by_unprivileged_dashboard_without_auth_copy": [
+        "skipped",
+        "skipped"
+      ]
+    }
+  }
+}

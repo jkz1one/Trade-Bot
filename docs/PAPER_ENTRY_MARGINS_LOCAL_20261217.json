@@ -1,0 +1,411 @@
+{
+  "scope": "OFFLINE_335_SECOND_REPORTING_DIAGNOSTIC_ONLY",
+  "date_new_york": "2026-12-17",
+  "verifier": "b05c57f563c6ffbf7651337cc6cabe8842185623",
+  "server_qualified": false,
+  "local": {
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "filesystem": "tmpfs",
+    "network": "loopback only",
+    "docker": false,
+    "systemd": false,
+    "placeholder_image_id": true,
+    "observed_target_cgroup": false,
+    "tests_on_separate_cpus_during_part_of_run": true,
+    "attempts": 1,
+    "outer_timeout_seconds": 560,
+    "child_timeout_seconds": 515,
+    "started_at": "2026-12-17T20:51:23Z",
+    "finished_at": "2026-12-17T20:57:15Z"
+  },
+  "inputs": {
+    "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+    "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f",
+    "artifact_inputs_sha256": "af9f75636dd8f4ed8e385923e9b42892fbbf7837ffd9578b172b89cd5b8798c0",
+    "harness": {
+      "version": "paper-soak-harness-v1",
+      "release": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+      "files": {
+        "scripts/paper-soak.py": "3a7e60d665415a863f448ff4d429260b3f0f383e0ff986f0f3cea42ac9ce8ec7",
+        "scripts/paper-soak-host.py": "47e8eb80eb42a15d975f2ce0d24932cb877513a4d52b151435a9309138fddc4c",
+        "scripts/paper-soak-proof.py": "ce9a34910b8c712eda7b5b539d36b57caf017ff09599e3fd2bd469575b8bd59b",
+        "scripts/paper-soak-harness.py": "c4db7370810bbf7628e149bb36e3d82036a662ddd7157603dcd4edd4bf89ddb5",
+        "scripts/paper-session-report.py": "2ad70320f0a40cc53a33f31b16868945584a2817b39cc351def6b9c08c10ec63",
+        "tests/soak_worker.py": "31c0c761ed2b0917e9b9b04c561634336a8502c62e3631f3b8f791ca90922294"
+      },
+      "effective_inputs_sha256": "2555f21e80ead276f1d9244e93f28e28acaa3a65af69ec7b7351b3a4235a18b7"
+    },
+    "activity_profile": "same-owner-targets-v1",
+    "workload_sha256": "c2cc2692360170ff87d88ec10cf900abbe2150cd0af860da7d1b1478275573ee"
+  },
+  "launcher": {
+    "status": "PASSED",
+    "seed_mib": 112,
+    "logical_cpus": 2,
+    "worker_cpu_affinity": [
+      1,
+      2
+    ],
+    "application_files": 349,
+    "runtime_pins": 60,
+    "synthetic": true,
+    "provider_calls": false,
+    "model_service_calls": false,
+    "live_enabled": false,
+    "child_exit_code": 0,
+    "host_acceptance": "UNVERIFIED",
+    "wall_clock_soak": "NOT_RUN",
+    "memory_limit_bytes": 2147483648,
+    "cgroup_memory": {
+      "status": "UNAVAILABLE"
+    }
+  },
+  "worker": {
+    "status": "PASSED",
+    "planned_seconds": 335,
+    "elapsed_seconds": 335.30283899500137,
+    "first_current_report_seconds": 5.291559360000974,
+    "startup_publication_waits": 0,
+    "dashboard_reads": 11,
+    "report_reads": 11,
+    "native_snapshot_calls": 300,
+    "native_snapshot_failures": 0,
+    "native_deadline_seconds": 5.0,
+    "native_snapshot_max_seconds": 0.3007538450001448,
+    "native_snapshot_p99_seconds": 0.1270432860001165,
+    "peak_tree_rss_bytes": 584560640,
+    "cgroup_memory": {
+      "status": "UNAVAILABLE"
+    },
+    "children_reaped": true,
+    "final_accounting": "VERIFIED_FLAT",
+    "activity_evidence": {
+      "status": "VERIFIED",
+      "profile": "same-owner-targets-v1",
+      "entry_slots": [
+        0,
+        1
+      ],
+      "completed_round_trips": 2,
+      "storage_profile": "row-checkpoint-v1",
+      "counts": {
+        "execution_portfolio_orders": 4,
+        "execution_model_calls": 2,
+        "execution_snapshots": 301,
+        "execution_events": 413,
+        "execution_mixed_runtime_inputs": 34,
+        "execution_option_runtime_slots": 8
+      },
+      "decision_coverage": {
+        "expected": 2,
+        "evaluated": 2,
+        "coverage_percent": 100.0,
+        "unmeasured_slots": [],
+        "target_met": true
+      }
+    }
+  },
+  "fixture_utc": {
+    "window_start": "2026-10-28T14:00:00+00:00",
+    "planned_cutoff": "2026-10-28T14:05:35+00:00",
+    "last_live": {
+      "window_end": "2026-10-28T14:05:09.435041+00:00",
+      "account_total_fills": 2,
+      "run_execution": {
+        "status": "RECORDED",
+        "entry_fills": 1,
+        "exit_fills": 1,
+        "completed_round_trips": 1,
+        "carry_in_exits": 0
+      }
+    },
+    "stopped": {
+      "window_end": "2026-10-28T14:05:35.302847+00:00",
+      "account_total_fills": 4,
+      "run_execution": {
+        "status": "RECORDED",
+        "entry_fills": 2,
+        "exit_fills": 2,
+        "completed_round_trips": 2,
+        "carry_in_exits": 0
+      }
+    },
+    "runtime_failures": 0,
+    "publication_failures": 0,
+    "run_issues": 0,
+    "seconds_from_last_sale_to_planned_cutoff": 1.350914,
+    "seconds_from_last_sale_to_stopped_window_end": 1.653761
+  },
+  "manifest_compatibility_check": {
+    "local_manifest_only": true,
+    "read_only_mount_count": 6,
+    "changed_files": [
+      "scripts/paper-soak-host.py"
+    ],
+    "original_verified": true,
+    "reviewed_verified": true,
+    "reviewed_effective_inputs_sha256": "5ff3abdfa41090aa012e0dc2cbea2b69e575518fb166c547f9bfe7eb92269fbb",
+    "reviewed_workload_sha256": "eb913b9a714e4d646c0b92956821b8badc9cb960b85c830b261ade49a9e58c44",
+    "stale_workload": "QUALIFICATION_WORKLOAD_CHANGED",
+    "crossed_harness_each_way": "SOAK_HARNESS_CHANGED"
+  },
+  "stopped_reconciliation": {
+    "resolved_and_verified_packet_count": 34,
+    "identical_attempt_and_ack_event_times": 4,
+    "actual_venue_acceptance_age": "UNAVAILABLE",
+    "last_four_delivered_inputs": [
+      {
+        "sequence": 31,
+        "accepted_at": "2026-10-28T14:05:03.545325+00:00"
+      },
+      {
+        "sequence": 32,
+        "accepted_at": "2026-10-28T14:05:13.551277+00:00"
+      },
+      {
+        "sequence": 33,
+        "accepted_at": "2026-10-28T14:05:23.724491+00:00"
+      },
+      {
+        "sequence": 34,
+        "accepted_at": "2026-10-28T14:05:33.593069+00:00"
+      }
+    ],
+    "owner_and_fixture_quick_check": "ok",
+    "foreign_key_violations": 0,
+    "distinct_play_pairs": 2,
+    "distinct_submissions": 4,
+    "distinct_fills": 4,
+    "initial_capital": "1000",
+    "multiplier": 100,
+    "fills": [
+      {
+        "side": "BUY",
+        "attempted_at": "2026-10-28T14:00:13.747150+00:00",
+        "quote_source_at": "2026-10-28T14:00:22.401063Z",
+        "occurred_at": "2026-10-28T14:00:23.481919Z",
+        "quantity": 1,
+        "price": "1.02",
+        "fee": "1.65",
+        "delivery_sequence": 3,
+        "accepted_at": "2026-10-28T14:00:23.455696+00:00",
+        "ack_event_minus_attempt_s": 0.0
+      },
+      {
+        "side": "SELL",
+        "attempted_at": "2026-10-28T14:00:33.660316+00:00",
+        "quote_source_at": "2026-10-28T14:00:42.404392Z",
+        "occurred_at": "2026-10-28T14:00:43.704743Z",
+        "quantity": 1,
+        "price": "1.34",
+        "fee": "1.65",
+        "delivery_sequence": 5,
+        "accepted_at": "2026-10-28T14:00:43.667079+00:00",
+        "ack_event_minus_attempt_s": 0.0
+      },
+      {
+        "side": "BUY",
+        "attempted_at": "2026-10-28T14:05:04.189629+00:00",
+        "quote_source_at": "2026-10-28T14:05:12.504820Z",
+        "occurred_at": "2026-10-28T14:05:13.606120Z",
+        "quantity": 1,
+        "price": "1.02",
+        "fee": "1.65",
+        "delivery_sequence": 32,
+        "accepted_at": "2026-10-28T14:05:13.551277+00:00",
+        "ack_event_minus_attempt_s": 0.0
+      },
+      {
+        "side": "SELL",
+        "attempted_at": "2026-10-28T14:05:23.932498+00:00",
+        "quote_source_at": "2026-10-28T14:05:32.531755Z",
+        "occurred_at": "2026-10-28T14:05:33.649086Z",
+        "quantity": 1,
+        "price": "1.34",
+        "fee": "1.65",
+        "delivery_sequence": 34,
+        "accepted_at": "2026-10-28T14:05:33.593069+00:00",
+        "ack_event_minus_attempt_s": 0.0
+      }
+    ],
+    "fees": "6.60",
+    "cash": "1057.40",
+    "settled_cash": "792.70",
+    "open_positions": 0,
+    "account_and_venue_match": true,
+    "fixture_model_cost": "0.00004",
+    "entry_margins": [
+      {
+        "status": "MET",
+        "remaining_at_spawn_seconds": 4.671524,
+        "transport_seconds": 0.336301,
+        "margin_seconds": 4.335223,
+        "minimum_budget_to_transport_ratio": 2
+      },
+      {
+        "status": "MET",
+        "remaining_at_spawn_seconds": 4.535595,
+        "transport_seconds": 0.421637,
+        "margin_seconds": 4.113958,
+        "minimum_budget_to_transport_ratio": 2
+      }
+    ]
+  },
+  "proof": {
+    "first_wrapper_result": "BlockingIOError with owner lock held by calling wrapper",
+    "corrected_wrapper": {
+      "status": "TERMINAL_TIMING_VERIFIED",
+      "receipt_sha256": "b4795966c201304540e5cb40552bb0c5cbd635216495a040e1feb55439bc3882",
+      "source_modified": false
+    },
+    "activity_matches_worker": true,
+    "unchanged_file_count": 29,
+    "proof_sha256": "5330e2ea2808a1af8552012857cfac21c23479c4e87c141521ce55a31575d94a",
+    "selected_sha256": {
+      "summary.json": "d328289fb48e173ada9b0f21f69eec9cd1c7358dd39323d7af587ffaff3bd1fd",
+      "progress.json": "36ddcc50b86683dc3069b0e9a4b279092bac8457ad5de9e24accb00483c9aa7a",
+      "latest-report.json": "c7d417fa5afb447ff4043834cffde0ea45fd99b8ec6f96b5ab916bf1dd76d020",
+      "report.json": "38b39ce91dbfca16ef2c14590e7f2fd327627661f1cb47ae01e36a75ba914d32",
+      "terminal.json": "b4795966c201304540e5cb40552bb0c5cbd635216495a040e1feb55439bc3882",
+      "entry-diagnostic.json": "188f631c013893ba1a1863d106cee2d41966db48ba5d0a636119fade980df436",
+      "owner/options.db": "650824b8eaf179f3e67b901bb73d4268e940386ff3827174da9288775cfedaa9",
+      "owner/options.db.authority.db": "7f07a43f8088b98b3391adea947f85e6098e92e6374f13e84a04ddcac54ad62e",
+      "owner/options.db.timings.db": "3f771b61f81058d5d45d1d20cf0828884948d41308bebdccef598e74b72523ba",
+      "owner/venue.db": "2e1669062588236e7edb23f15d60e26a2e7108cffc7cddc35c9d05ec8d00036d"
+    }
+  },
+  "isolated_completion_comparison": {
+    "no_docker_status_or_promotion": true,
+    "version": "paper-soak-host-v4",
+    "terminal_verified_after_proof": true,
+    "original": {
+      "outcome": "ENTRY_GATE_PASSED",
+      "reason": null
+    },
+    "revised": {
+      "outcome": "INCOMPLETE",
+      "reason": "MEMORY_HEADROOM_NOT_QUALIFIED"
+    }
+  },
+  "overlapping_test_selections": [
+    {
+      "selection": "margins-red",
+      "tests": 12,
+      "failures": 10,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.35,
+      "junit_sha256": "a4d4095d23b291f548d53534b9e6b8938361efed7607d29e84518e9209993beb"
+    },
+    {
+      "selection": "margins-green",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.326,
+      "junit_sha256": "2780d3fdcff7818da0c212029506b13ee8e7f6c277ce9cc7767d9e65c97ba164"
+    },
+    {
+      "selection": "view-red",
+      "tests": 13,
+      "failures": 13,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.696,
+      "junit_sha256": "28c565d961cdb3be78b60889d98aa2afffe4880f890163220c0763fc83238982"
+    },
+    {
+      "selection": "view-green",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.374,
+      "junit_sha256": "25eb3fbd304c2cb14eddd81cf9d005227e750447d64307b5e8cd2aede61654fc"
+    },
+    {
+      "selection": "core",
+      "tests": 475,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 20.952,
+      "junit_sha256": "89cedf1cf24c174bfdcb7c89d9033ec838dce35a70c428ad7c6d1ef555ec5953"
+    },
+    {
+      "selection": "duration-fixed",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.306,
+      "junit_sha256": "fe6f0895a5a0150a3f9d8ef4662241d90d806f2ed5337ce0c7263de283f0dada"
+    },
+    {
+      "selection": "audit-red",
+      "tests": 9,
+      "failures": 9,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.509,
+      "junit_sha256": "2cce96e501fb99bce4d04d781c632f1c4a43ae91cd3bde631d50d886c5af3312"
+    },
+    {
+      "selection": "expanded",
+      "tests": 1025,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 62.4,
+      "junit_sha256": "1a534d5bc0cbd7cfeba84a1f18489a887180f046b9154c0f9afe21336391cf8b"
+    },
+    {
+      "selection": "trial-red",
+      "tests": 3,
+      "failures": 3,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.405,
+      "junit_sha256": "5c1c87c46be345d9c47b97d82de028db37ca30030193934a2800e2e1340f480b"
+    },
+    {
+      "selection": "trial-green",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.433,
+      "junit_sha256": "812ad42fd6ba2e0a62e940fad550ec3a6be8371e27d59b15d345075121a64df7"
+    },
+    {
+      "selection": "reviewed",
+      "tests": 1027,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 58.44,
+      "junit_sha256": "175ac294705d99ece3fb5f45d26133acfadfc093a946f520a061a9a08bbb4c11"
+    }
+  ],
+  "reviewed_counts": {
+    "test_lifecycle_observation": 26,
+    "test_paper_candidate_check": 136,
+    "test_paper_duration": 65,
+    "test_paper_follow": 20,
+    "test_paper_follow_host": 54,
+    "test_paper_lifecycle_deadlines": 24,
+    "test_paper_preflight": 28,
+    "test_paper_recovery_check": 190,
+    "test_paper_release_gate": 48,
+    "test_paper_runtime_artifact": 22,
+    "test_paper_soak": 63,
+    "test_paper_soak_harness": 30,
+    "test_paper_soak_host": 174,
+    "test_paper_soak_promotion": 79,
+    "test_paper_storage": 23,
+    "test_paper_terminal_evidence": 37,
+    "test_soak_diagnostics": 8
+  }
+}

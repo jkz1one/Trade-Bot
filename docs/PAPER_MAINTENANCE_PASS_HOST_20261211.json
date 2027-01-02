@@ -1,0 +1,53 @@
+{
+  "date_new_york": "2026-12-11",
+  "source": "Operator-supplied console output. Selected values only. Candidate completion has not been supplied.",
+  "maintenance": {
+    "status": "MAINTENANCE_CHECK_PASSED",
+    "helper_release": "14db2106d92da85b7f08611d9d8ae807ca351a2f",
+    "policy_sha256": "26900489d8bd02ffc2dc0dc229014def24a5c34545b36fe4d578832a260d38b7",
+    "selection": {
+      "trade-bot-candidate-a1b2c3_4.service": 0,
+      "trade-bot-preflight-a1b2c3_4.service": 0,
+      "trade-bot-provider-a1b2c3_4.service": 0,
+      "trade-bot-release-gate-a1b2c3_4.service": 0,
+      "docker.service": 1,
+      "containerd.service": 1,
+      "ssh.service": 1,
+      "apt-daily-upgrade.service": 1,
+      "trade-bot-paper-runtime.service": 1,
+      "trade-bot-paper-control.service": 1,
+      "trade-bot-candidate-production.service": 1,
+      "trade-bot-candidate-a1b2c3_4.timer": 1
+    },
+    "needrestart_version": "3.6-7ubuntu4.6",
+    "effective_policy_verified": true,
+    "unit": "trade-bot-candidate-dp2p5kvm.service",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-maintenance-check-dp2p5kvm",
+    "live_enabled": false,
+    "trading_ready": false,
+    "updates_disabled": false,
+    "systemd_run_exit_code": 1,
+    "probe": {
+      "status": "INTERRUPTED",
+      "error_class": "ControllerInterrupted",
+      "reason": "CONTROLLER_SIGNAL:SIGTERM",
+      "interruption": {
+        "signal": "SIGTERM",
+        "received_at": "2026-12-11T22:45:18.494920+00:00",
+        "initiator": "UNDETERMINED"
+      },
+      "live_enabled": false
+    }
+  },
+  "candidate": {
+    "status": "STARTED",
+    "release": "e88cb0623529d3f106744de66681f5a852e833fa",
+    "harness_release": "14db2106d92da85b7f08611d9d8ae807ca351a2f",
+    "artifact_selection": "PINNED_IMAGE",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-nkxb6ltu",
+    "storage_profile": "row-checkpoint-v1",
+    "live_enabled": false
+  },
+  "image_id_from_invocation": "sha256:905a55cccd0b23936a87c62c35c611f2e450686f653da120839082e9e5f77334",
+  "server_restart_required_banner": true
+}

@@ -1,0 +1,90 @@
+{
+  "source": "Selected fields from operator-supplied status; no direct host access",
+  "observed_at": "2026-12-09T18:02:48.423268+00:00",
+  "status": "FAILED",
+  "reason": "SOAK_EXIT_OR_ASSERTION_FAILURE",
+  "qualification_profile": "duration",
+  "release": "fd360222adbe05d5ac6fbfc3aebccf1a749efdae",
+  "image_id": "sha256:63a3e75613b56c17896b6b623b7b2c97e63aa17f07d19877028ad25f2e188096",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-fd360222adbe-1ge305zk",
+  "planned_seconds": 21480,
+  "resource_contract": {
+    "profile": "paper-2cpu-2g-v1",
+    "cpus": 2,
+    "memory_bytes": 2147483648,
+    "memory_swap_bytes": 2147483648,
+    "pids_limit": 128
+  },
+  "worker": {
+    "Status": "exited",
+    "Running": false,
+    "StartedAt": "2026-12-08T00:55:38.170168484Z",
+    "FinishedAt": "2026-12-08T02:00:56.690860532Z",
+    "ExitCode": 1,
+    "OOMKilled": false,
+    "Error": ""
+  },
+  "restart_count": 0,
+  "memory_pressure": {
+    "status": "NO_LIMIT_EVENT_RECORDED",
+    "scope": "container lifetime; not failure-phase attribution",
+    "limit_bytes": 2147483648,
+    "peak_bytes": 768294912,
+    "peak_headroom_bytes": 1379188736,
+    "events": {"max": 0, "oom": 0, "oom_kill": 0},
+    "failure_causality": "UNDETERMINED"
+  },
+  "failure_evidence": [{"phase": "OBSERVATION", "error_class": "ValueError", "frames": []}],
+  "progress": {
+    "status": "FAILED",
+    "elapsed_seconds": 3901.3601453490555,
+    "native_snapshot_calls": 2944,
+    "native_snapshot_failures": 0,
+    "native_snapshot_max_seconds": 0.4298604299547151,
+    "capture_attempts": 390,
+    "peak_tree_rss_bytes": 480235520,
+    "source_database_bytes": 124760064,
+    "report_copy_storage": "EVIDENCE_DIRECTORY",
+    "decision_coverage": null,
+    "execution": null,
+    "final_accounting": null,
+    "activity_evidence": null,
+    "failure_class": "ValueError",
+    "failure": "ACTIVITY_SCHEDULED_ROUND_TRIP_MISSING"
+  },
+  "saved_session_observation": {
+    "evidence_clock": "SYNTHETIC_REPORT_WINDOW",
+    "window_start": "2026-10-28T14:00:00+00:00",
+    "window_end": "2026-10-28T15:05:01.561758+00:00",
+    "heartbeat": "FRESH",
+    "feed": "FRESH",
+    "feed_sequence": 390,
+    "cycle_count": 13,
+    "completed_cycles": 13,
+    "decision_count": 13,
+    "decision_reasons": [
+      {"reason": [], "decisions": 1},
+      {"reason": ["ENTRY_MODEL_HOLD_OR_REJECTED"], "decisions": 2},
+      {"reason": ["NO_ADMITTED_CONTRACT"], "decisions": 10, "first_at": "2026-10-28T14:15:02.681045+00:00"}
+    ],
+    "run_execution": {"status": "RECORDED", "entry_fills": 1, "exit_fills": 1, "completed_round_trips": 1, "carry_in_exits": 0},
+    "runtime_failures": [],
+    "publication_failures": [],
+    "terminal_accounting_reverified": false
+  },
+  "release_gate": {
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-release-gate-nvym1n63",
+    "helper_release": "772c9a9937912a79efc6034a451e1acaa818ed09",
+    "status": "FAILED",
+    "active_stage": "duration",
+    "stages": [],
+    "reason": "STOPPED_SUCCESSFUL_DURATION_REQUIRED",
+    "created_at": "2026-12-09T17:51:56.251215+00:00",
+    "updated_at": "2026-12-09T17:51:57.262597+00:00",
+    "production_image_migration_provider_checks_ran": false
+  },
+  "connected_health": "UNVERIFIED",
+  "live_enabled": false,
+  "state_modified": false,
+  "conclusion": "The duration assertion failed after one recorded round trip. Earlier bounded passes remain historical; this is not a duration, release or connected-trading pass."
+}

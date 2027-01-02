@@ -1,0 +1,34 @@
+{
+  "source": "OPERATOR_SUPPLIED_LAUNCH_RESPONSE",
+  "date_new_york": "2026-12-18",
+  "operator_procedure_revision": "e0fd6967acbc4ab77e0c936d4ac92df372f247eb",
+  "requested": {
+    "helper_release": "0a2a497ec33cde2e3935290e8ed47691cbe48edb",
+    "candidate_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb",
+    "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+    "after_duration_failure": true
+  },
+  "response": {
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r3",
+    "check_command": "python3 -IB /var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r3/source/scripts/paper-follow.py status --evidence /var/lib/trade-bot-paper-soak/trade-bot-follow-txlcy3pb-r3",
+    "live_enabled": false,
+    "offline_only": true,
+    "upgrade_window": {
+      "observed_usec": 1797655695267496,
+      "next_upgrade_usec": 1797662742023416,
+      "delay_seconds": 8847,
+      "earliest_start_ny": "2026-12-19T02:15:42.267496-05:00"
+    },
+    "status": "OFFLINE_SCHEDULED",
+    "provider_session": null
+  },
+  "derived": {
+    "seconds_to_next_upgrade": 7046.75592,
+    "next_upgrade_ny": "2026-12-19T01:45:42.023416-05:00",
+    "reporting_seconds": 390,
+    "duration_seconds": 21480,
+    "nominal_earliest_finish_ny": "2026-12-19T08:20:12.267496-05:00",
+    "excludes_setup_and_verification": true
+  },
+  "qualification_state": "SCHEDULED_ONLY"
+}

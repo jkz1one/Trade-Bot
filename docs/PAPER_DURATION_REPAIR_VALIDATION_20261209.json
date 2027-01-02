@@ -1,0 +1,2687 @@
+{
+  "version": "paper-duration-repair-validation-v1",
+  "date_new_york": "2026-12-09",
+  "base_commit": "a99e18b0645c88892e9bb948841b0e35e06cac55",
+  "environment": {
+    "python": "3.12.16",
+    "pydantic": "2.13.5",
+    "installed_package": "NONEDITABLE",
+    "test_imports": "Application modules asserted under installed site-packages; only fixture path added",
+    "network": "unshare -Urn, loopback-only",
+    "warnings": "error",
+    "docker_host_qualification": false
+  },
+  "wheel_sha256": "eaf5847f8ab0e1e755c17ef32ca208f509214e8958a3daf95cb6749f456ce54c",
+  "original_scan_reproduction": {
+    "installed_app": "/workspace/scratch/b29c7148e65c/entry-atomic-env/lib/python3.12/site-packages/app/__init__.py",
+    "elapsed_seconds": 1.7648496699999896,
+    "kind": "FIXTURE_SCAN_REPRODUCTION_NOT_DURATION",
+    "rows": [
+      {
+        "slot": 0,
+        "symbol": "SPY",
+        "bars": 6,
+        "status": "CONFIRMED",
+        "reasons": [],
+        "issues": [],
+        "volume_ratio": "3.000000000000"
+      },
+      {
+        "slot": 0,
+        "symbol": "QQQ",
+        "bars": 6,
+        "status": "CONFIRMED",
+        "reasons": [],
+        "issues": [],
+        "volume_ratio": "3.000000000000"
+      },
+      {
+        "slot": 1,
+        "symbol": "SPY",
+        "bars": 7,
+        "status": "CONFIRMED",
+        "reasons": [],
+        "issues": [],
+        "volume_ratio": "1.800000000000"
+      },
+      {
+        "slot": 1,
+        "symbol": "QQQ",
+        "bars": 7,
+        "status": "CONFIRMED",
+        "reasons": [],
+        "issues": [],
+        "volume_ratio": "1.800000000000"
+      },
+      {
+        "slot": 2,
+        "symbol": "SPY",
+        "bars": 8,
+        "status": "CONFIRMED",
+        "reasons": [],
+        "issues": [],
+        "volume_ratio": "1.285714285714"
+      },
+      {
+        "slot": 2,
+        "symbol": "QQQ",
+        "bars": 8,
+        "status": "CONFIRMED",
+        "reasons": [],
+        "issues": [],
+        "volume_ratio": "1.285714285714"
+      },
+      {
+        "slot": 3,
+        "symbol": "SPY",
+        "bars": 9,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 3,
+        "symbol": "QQQ",
+        "bars": 9,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 12,
+        "symbol": "SPY",
+        "bars": 18,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 12,
+        "symbol": "QQQ",
+        "bars": 18,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 24,
+        "symbol": "SPY",
+        "bars": 30,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 24,
+        "symbol": "QQQ",
+        "bars": 30,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 36,
+        "symbol": "SPY",
+        "bars": 42,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 36,
+        "symbol": "QQQ",
+        "bars": 42,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 48,
+        "symbol": "SPY",
+        "bars": 54,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 48,
+        "symbol": "QQQ",
+        "bars": 54,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 60,
+        "symbol": "SPY",
+        "bars": 66,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 60,
+        "symbol": "QQQ",
+        "bars": 66,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 71,
+        "symbol": "SPY",
+        "bars": 77,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      },
+      {
+        "slot": 71,
+        "symbol": "QQQ",
+        "bars": 77,
+        "status": "WATCHING",
+        "reasons": [
+          "VOLUME_CONFIRMATION_REQUIRED",
+          "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED"
+        ],
+        "issues": [],
+        "volume_ratio": "1.000000000000"
+      }
+    ]
+  },
+  "original_cutoff_failure": {
+    "errors": [
+      {
+        "file": "app/mixed/sources.py",
+        "line": 204,
+        "function": "candidate",
+        "message": "1 validation error for StockProposal\n  Value error, Original stock source, geometry and deadlines are required [type=value_error, input_value={'action': 'OPEN_LONG', '... and native protection'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      {
+        "file": "app/options/engine.py",
+        "line": 68,
+        "function": "wrapped",
+        "message": "1 validation error for StockProposal\n  Value error, Original stock source, geometry and deadlines are required [type=value_error, input_value={'action': 'OPEN_LONG', '... and native protection'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      {
+        "file": "app/mixed/sources.py",
+        "line": 271,
+        "function": "candidates",
+        "message": "1 validation error for StockProposal\n  Value error, Original stock source, geometry and deadlines are required [type=value_error, input_value={'action': 'OPEN_LONG', '... and native protection'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      {
+        "file": "app/options/engine.py",
+        "line": 68,
+        "function": "wrapped",
+        "message": "1 validation error for StockProposal\n  Value error, Original stock source, geometry and deadlines are required [type=value_error, input_value={'action': 'OPEN_LONG', '... and native protection'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      {
+        "file": "app/mixed/selection.py",
+        "line": 219,
+        "function": "collect",
+        "message": "1 validation error for StockProposal\n  Value error, Original stock source, geometry and deadlines are required [type=value_error, input_value={'action': 'OPEN_LONG', '... and native protection'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      {
+        "file": "app/options/runtime_timing.py",
+        "line": 76,
+        "function": "synchronous",
+        "message": "1 validation error for StockProposal\n  Value error, Original stock source, geometry and deadlines are required [type=value_error, input_value={'action': 'OPEN_LONG', '... and native protection'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      {
+        "file": "app/options/runtime_timing.py",
+        "line": 48,
+        "function": "phase",
+        "message": "1 validation error for StockProposal\n  Value error, Original stock source, geometry and deadlines are required [type=value_error, input_value={'action': 'OPEN_LONG', '... and native protection'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      {
+        "file": "app/options/coordinator.py",
+        "line": 1209,
+        "function": "_cycle_once",
+        "message": "1 validation error for StockProposal\n  Value error, Original stock source, geometry and deadlines are required [type=value_error, input_value={'action': 'OPEN_LONG', '... and native protection'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      }
+    ],
+    "decision": {
+      "cycle_key": "degen:5977386:portfolio:0",
+      "error_class": "ValidationError",
+      "families": [
+        "DEGEN",
+        "SWING",
+        "SCOPE"
+      ],
+      "reason": "DEGEN_CYCLE_FAILED",
+      "status": "HOLD"
+    }
+  },
+  "experiments": [
+    {
+      "name": "initial-cutoff-fixture",
+      "tests": 5,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 107.127,
+      "xml_sha256": "2da0410f4fc4b137fbd8cc10c950b0d2b6756a29e69f6c5ddbaf219cb57548e2",
+      "conclusion": "Four fixture checks passed. Whole-session expectation incorrectly required 72 model calls; native cutoff correctly limits requests to 66. Expectation repaired; no cutoff relaxation.",
+      "failures_observed": [
+        {
+          "test": "test_native_same_owner_completes_all_six_hourly_round_trips",
+          "message": "assert [0, 1, 2, 3, 4, 5, ...] == [0, 1, 2, 3, 4, 5, ...]\n  \n  Right contains 6 more items, first extra item: 66\n  Use -v to get more diff"
+        }
+      ]
+    },
+    {
+      "name": "cutoff-runtime-failure",
+      "tests": 5,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 110.041,
+      "xml_sha256": "96508ad8137d8e822ed05b81abde32504877f8a31026acebd561e7cbc75004b5",
+      "conclusion": "Four fixture checks passed. Six trades completed but stock proposal validation halted the native runtime at slot 66, leaving six slots uncovered. Actual app expiry guard added.",
+      "failures_observed": [
+        {
+          "test": "test_native_same_owner_completes_all_six_hourly_round_trips",
+          "message": "assert False"
+        }
+      ]
+    },
+    {
+      "name": "boundary-clock-fixture",
+      "tests": 8,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 9.02,
+      "xml_sha256": "736f17c029c89945e621ea0a70734fb723c04e27e5211d44f1fdc02a20398561",
+      "conclusion": "Seven checks passed. One boundary assertion expected cutoff rejection where a read spanning the completed-bar boundary correctly produces COMPLETED_BARS_STALE. Test corrected; native freshness retained.",
+      "failures_observed": [
+        {
+          "test": "test_stock_candidates_reject_entry_cutoff_without_invalid_proposal[0]",
+          "message": "KeyError: 'ORB_CONTINUATION'"
+        }
+      ]
+    },
+    {
+      "name": "regression-receipt-fixture",
+      "tests": 15,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 113.809,
+      "xml_sha256": "84f5ac2e8efc193113e423becabbb8cd83152449b2e8cf08d5d053588b9f5bf1",
+      "conclusion": "All 13 whole-session/fixture tests and one duration test passed. CPU-label test receipt omitted the mandatory version/resources fields. Receipt fixture corrected; host validation retained.",
+      "failures_observed": [
+        {
+          "test": "test_elapsed_duration_and_cpu_contract_are_checked_separately[baseline-1cpu-1g-v1]",
+          "message": "ValueError: RESOURCE_RECEIPT_VERSION_REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "helper-regression",
+      "tests": 485,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 33.408,
+      "xml_sha256": "a0fb235da8e9251b32c48b11dd247323304bb6028ca8c633d15a84c6d155dbe5",
+      "conclusion": "All 485 affected checks passed on the noneditable repaired application. No skips or network access.",
+      "failures_observed": []
+    }
+  ],
+  "whole_session_checks": {
+    "status": "PASSED",
+    "tests": 13,
+    "results": [
+      {
+        "name": "test_original_flat_extension_reproduces_loss_of_later_setups",
+        "elapsed_seconds": 1.089
+      },
+      {
+        "name": "test_every_five_minute_input_preserves_history_and_native_contract_eligibility",
+        "elapsed_seconds": 4.297
+      },
+      {
+        "name": "test_activity_history_repair_preserves_quotes_identity_and_source_clocks[None]",
+        "elapsed_seconds": 0.074
+      },
+      {
+        "name": "test_activity_history_repair_preserves_quotes_identity_and_source_clocks[target1]",
+        "elapsed_seconds": 0.071
+      },
+      {
+        "name": "test_schedule_check_rejects_bad_fixture_before_creating_a_trading_owner[False]",
+        "elapsed_seconds": 0.38
+      },
+      {
+        "name": "test_schedule_check_rejects_bad_fixture_before_creating_a_trading_owner[True]",
+        "elapsed_seconds": 0.169
+      },
+      {
+        "name": "test_stock_candidates_reject_entry_cutoff_without_invalid_proposal[-1]",
+        "elapsed_seconds": 0.141
+      },
+      {
+        "name": "test_stock_candidates_reject_entry_cutoff_without_invalid_proposal[0]",
+        "elapsed_seconds": 0.144
+      },
+      {
+        "name": "test_stock_candidates_reject_entry_cutoff_without_invalid_proposal[1]",
+        "elapsed_seconds": 0.159
+      },
+      {
+        "name": "test_stock_candidates_reject_entry_cutoff_without_invalid_proposal[61]",
+        "elapsed_seconds": 0.383
+      },
+      {
+        "name": "test_stock_candidates_reject_entry_cutoff_without_invalid_proposal[901]",
+        "elapsed_seconds": 0.144
+      },
+      {
+        "name": "test_native_same_owner_completes_all_six_hourly_round_trips",
+        "elapsed_seconds": 103.047
+      },
+      {
+        "name": "test_completed_duration_requires_full_elapsed_workload",
+        "elapsed_seconds": 0.0
+      }
+    ],
+    "synthetic_slots": 72,
+    "symbols": [
+      "SPY",
+      "QQQ"
+    ],
+    "native_functional_lifecycle": {
+      "entry_slots": [
+        0,
+        12,
+        24,
+        36,
+        48,
+        60
+      ],
+      "completed_round_trips": 6,
+      "filled_orders": 12,
+      "model_calls": 66,
+      "decision_slots_evaluated": 72,
+      "unresolved_orders": 0,
+      "entry_halted": false,
+      "flat": true,
+      "cold_reopen_balances_unchanged": true
+    },
+    "boundary": "Synthetic idle-clock advances; real native admission, fixture execution, accounting and cold reopen. Not a continuous elapsed-time or performance proof."
+  },
+  "final_affected_regression": {
+    "passed": 485,
+    "failed": 0,
+    "skipped": 0,
+    "pytest_elapsed_seconds": 33.6,
+    "installed_modules": 210,
+    "files": [
+      "tests/test_paper_duration.py",
+      "tests/test_paper_soak_host.py",
+      "tests/test_paper_soak_harness.py",
+      "tests/test_paper_soak_promotion.py",
+      "tests/test_paper_soak.py",
+      "tests/test_paper_release_gate.py",
+      "tests/test_mixed_selection.py",
+      "tests/test_strategy_isolation.py",
+      "tests/test_mixed_stock_carry.py"
+    ]
+  },
+  "denominator": "485 final regression cases and 13 successful fixture/full-session cases; earlier attempts overlap and are not summed as independent reliability trials. The command containing the 13 passes ended on a separate invalid receipt fixture, corrected and covered in the final 485.",
+  "lint": {
+    "scoped_rules": "E9,F",
+    "status": "PASSED",
+    "note": "The first invocation used the default interpreter without Ruff. The installed Ruff is used. An inherited broad configuration reports pre-existing style rules and unused test unpacking; no broad lint pass is claimed."
+  },
+  "continuous_probe": {
+    "attempt": 2,
+    "status": "PASSED",
+    "environment": "Isolated installed Python, two-CPU affinity, local tmpfs and sampled tree RSS. No Docker image or host cgroup qualification.",
+    "purpose": "Exercise the repaired activity precheck and two entries/exits through the actual continuously running controller, collector and reporting consumer.",
+    "stop_conditions": "335 measured seconds, native/report/accounting failure, or outer 550-second limit.",
+    "manifest": {
+      "run_id": "local-duration-repair-probe-2",
+      "profile": "entry",
+      "release": "0000000000000000000000000000000000000000",
+      "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "artifact_kind": "paper-runtime-v1",
+      "application_manifest_sha256": "d4bf5cf62fd8ffec55d55dfc7ead95ec341b8b472a310d4eef234f5fda9161c8",
+      "artifact_inputs_sha256": "6d0ea08aeb804c358fa1278b8744d8fe90713b11733e5bd4e7594be535d47c23",
+      "resources": {
+        "profile": "paper-2cpu-2g-v1",
+        "cpus": 2,
+        "memory_bytes": 2147483648,
+        "memory_swap_bytes": 2147483648,
+        "pids_limit": 128
+      },
+      "harness": {
+        "version": "paper-soak-harness-v1",
+        "release": "0000000000000000000000000000000000000000",
+        "files": {
+          "scripts/paper-soak.py": "bcef67cc2d0e367a27d789b0f2963ddbf7cc83ef79650bd63d7238b862c66f85",
+          "scripts/paper-soak-host.py": "05cecee7a5e927a85576a457ae1473deff634d2274e21cf481520be5b273fb4a",
+          "scripts/paper-soak-proof.py": "ce9a34910b8c712eda7b5b539d36b57caf017ff09599e3fd2bd469575b8bd59b",
+          "scripts/paper-soak-harness.py": "c4db7370810bbf7628e149bb36e3d82036a662ddd7157603dcd4edd4bf89ddb5",
+          "scripts/paper-session-report.py": "41435359321b36dfe735dceaa4799da97348b038d22ef529f45c0f23f6684529",
+          "tests/soak_worker.py": "3dd2fe95a5d0d3cea1c142867bb32610952e657a7ad2cd23b380e33f6b2b057b"
+        },
+        "effective_inputs_sha256": "6d0ea08aeb804c358fa1278b8744d8fe90713b11733e5bd4e7594be535d47c23"
+      },
+      "activity_profile": "same-owner-targets-v1",
+      "workload_sha256": "3184d149382eaf04514ff6b244a8dedec355c05232b996fa3ff9e8d8cccef488"
+    },
+    "identity_note": "All-zero release/image sentinels deliberately identify local proof, not a Docker artifact.",
+    "summary": {
+      "version": "paper-soak-launch-v1",
+      "status": "PASSED",
+      "application_files": 346,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "d4bf5cf62fd8ffec55d55dfc7ead95ec341b8b472a310d4eef234f5fda9161c8",
+      "seconds": 335,
+      "seed_mib": 112,
+      "logical_cpus": 2,
+      "memory_limit_bytes": 2147483648,
+      "max_feed_recoveries": 0,
+      "worker_cpu_affinity": [
+        0,
+        1
+      ],
+      "network": "ISOLATED",
+      "host_acceptance": "UNVERIFIED",
+      "wall_clock_soak": "NOT_RUN",
+      "synthetic": true,
+      "provider_calls": false,
+      "model_service_calls": false,
+      "live_enabled": false,
+      "worker_pid": 7,
+      "worker_start_ticks": "248824",
+      "child_exit_code": 0,
+      "cgroup_memory": {
+        "status": "UNAVAILABLE"
+      }
+    },
+    "progress": {
+      "status": "PASSED",
+      "planned_seconds": 335,
+      "elapsed_seconds": 335.224655087,
+      "wall_clock_full_duration": "NOT_RUN",
+      "native_snapshot_calls": 304,
+      "native_snapshot_failures": 0,
+      "native_snapshot_max_seconds": 0.08731512600024871,
+      "capture_attempts": 34,
+      "report_reads": 11,
+      "peak_tree_rss_bytes": 429420544,
+      "decision_coverage": {
+        "expected": 2,
+        "evaluated": 2,
+        "coverage_percent": 100.0,
+        "unmeasured_slots": [],
+        "target_met": true
+      },
+      "execution": {
+        "status": "RECORDED",
+        "entry_fills": 2,
+        "exit_fills": 2,
+        "completed_round_trips": 2,
+        "carry_in_exits": 0
+      },
+      "activity_evidence": {
+        "status": "VERIFIED",
+        "profile": "same-owner-targets-v1",
+        "entry_slots": [
+          0,
+          1
+        ],
+        "completed_round_trips": 2,
+        "storage_profile": "row-checkpoint-v1",
+        "counts": {
+          "execution_portfolio_orders": 4,
+          "execution_model_calls": 2,
+          "execution_snapshots": 305,
+          "execution_events": 419,
+          "execution_mixed_runtime_inputs": 34,
+          "execution_option_runtime_slots": 8
+        },
+        "decision_coverage": {
+          "expected": 2,
+          "evaluated": 2,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        }
+      },
+      "final_accounting": "VERIFIED_FLAT",
+      "children_reaped": true,
+      "terminal": {
+        "status": "TERMINAL_TIMING_SEALED",
+        "receipt_sha256": "2fc943e901a54bf9a8e08fee7193f4fef4f06659c73e1089c255d16927422b1e",
+        "contract": {
+          "application_manifest_sha256": "d4bf5cf62fd8ffec55d55dfc7ead95ec341b8b472a310d4eef234f5fda9161c8",
+          "configuration_sha256": "3b5658439898eb9e8ee00bbcde9a5a2f7985e5bffd3372cea94c59b8aca634ff",
+          "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "profile": "entry",
+          "release": "0000000000000000000000000000000000000000",
+          "resources": {
+            "cpus": 2,
+            "memory_bytes": 2147483648,
+            "memory_swap_bytes": 2147483648,
+            "pids_limit": 128,
+            "profile": "paper-2cpu-2g-v1"
+          },
+          "run_id": "local-duration-repair-probe-2",
+          "workload_sha256": "3184d149382eaf04514ff6b244a8dedec355c05232b996fa3ff9e8d8cccef488"
+        },
+        "window": {
+          "start": "2026-10-28T14:00:00+00:00",
+          "end": "2026-10-28T14:05:35.224667+00:00"
+        },
+        "qualification_ready": false,
+        "execution_authority": false,
+        "source_modified": false
+      }
+    },
+    "input_check": {
+      "status": "ELIGIBLE_SYNTHETIC_SCHEDULE",
+      "scope": "SYNTHETIC_INPUT_SCHEDULE_ONLY",
+      "provider_calls": false,
+      "live_enabled": false,
+      "samples": [
+        {
+          "slot": 0,
+          "symbol": "SPY",
+          "confirmed": [
+            "ORB_CONTINUATION"
+          ],
+          "issues": [],
+          "plan_issues": [],
+          "contracts": 1,
+          "setups": [
+            {
+              "family": "ORB_CONTINUATION",
+              "right": "CALL",
+              "status": "CONFIRMED",
+              "reasons": [],
+              "invalidation": "759.924000000000",
+              "reference": "760.000000000000"
+            },
+            {
+              "family": "ORB_CONTINUATION",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED"
+              ],
+              "invalidation": "758.075800000000",
+              "reference": "758.000000000000"
+            },
+            {
+              "family": "VWAP_PULLBACK",
+              "right": "CALL",
+              "status": "WATCHING",
+              "reasons": [
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT",
+                "PRIOR_VWAP_SEPARATION_REQUIRED"
+              ],
+              "invalidation": "759.857340000000",
+              "reference": "759.933333333333"
+            },
+            {
+              "family": "VWAP_PULLBACK",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED"
+              ],
+              "invalidation": "760.900000000000",
+              "reference": "759.933333333333"
+            },
+            {
+              "family": "FAILED_BREAK_REVERSAL",
+              "right": "CALL",
+              "status": "WATCHING",
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED"
+              ],
+              "invalidation": "760.023990000000",
+              "reference": "758.000000000000"
+            },
+            {
+              "family": "FAILED_BREAK_REVERSAL",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ],
+              "invalidation": "760.576050000000",
+              "reference": "760.000000000000"
+            }
+          ]
+        },
+        {
+          "slot": 0,
+          "symbol": "QQQ",
+          "confirmed": [
+            "ORB_CONTINUATION"
+          ],
+          "issues": [],
+          "plan_issues": [],
+          "contracts": 1,
+          "setups": [
+            {
+              "family": "ORB_CONTINUATION",
+              "right": "CALL",
+              "status": "CONFIRMED",
+              "reasons": [],
+              "invalidation": "704.929500000000",
+              "reference": "705.000000000000"
+            },
+            {
+              "family": "ORB_CONTINUATION",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED"
+              ],
+              "invalidation": "703.070300000000",
+              "reference": "703.000000000000"
+            },
+            {
+              "family": "VWAP_PULLBACK",
+              "right": "CALL",
+              "status": "WATCHING",
+              "reasons": [
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT",
+                "PRIOR_VWAP_SEPARATION_REQUIRED"
+              ],
+              "invalidation": "704.862840000000",
+              "reference": "704.933333333333"
+            },
+            {
+              "family": "VWAP_PULLBACK",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED"
+              ],
+              "invalidation": "705.900000000000",
+              "reference": "704.933333333333"
+            },
+            {
+              "family": "FAILED_BREAK_REVERSAL",
+              "right": "CALL",
+              "status": "WATCHING",
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED"
+              ],
+              "invalidation": "705.029490000000",
+              "reference": "703.000000000000"
+            },
+            {
+              "family": "FAILED_BREAK_REVERSAL",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ],
+              "invalidation": "705.570550000000",
+              "reference": "705.000000000000"
+            }
+          ]
+        },
+        {
+          "slot": 1,
+          "symbol": "SPY",
+          "confirmed": [
+            "ORB_CONTINUATION"
+          ],
+          "issues": [],
+          "plan_issues": [],
+          "contracts": 1,
+          "setups": [
+            {
+              "family": "ORB_CONTINUATION",
+              "right": "CALL",
+              "status": "CONFIRMED",
+              "reasons": [],
+              "invalidation": "759.924000000000",
+              "reference": "760.000000000000"
+            },
+            {
+              "family": "ORB_CONTINUATION",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED"
+              ],
+              "invalidation": "758.075800000000",
+              "reference": "758.000000000000"
+            },
+            {
+              "family": "VWAP_PULLBACK",
+              "right": "CALL",
+              "status": "WATCHING",
+              "reasons": [
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT",
+                "PRIOR_VWAP_SEPARATION_REQUIRED"
+              ],
+              "invalidation": "760.112358743363",
+              "reference": "760.188377581120"
+            },
+            {
+              "family": "VWAP_PULLBACK",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED"
+              ],
+              "invalidation": "760.910000000000",
+              "reference": "760.188377581120"
+            },
+            {
+              "family": "FAILED_BREAK_REVERSAL",
+              "right": "CALL",
+              "status": "WATCHING",
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ],
+              "invalidation": "760.223970000000",
+              "reference": "758.000000000000"
+            },
+            {
+              "family": "FAILED_BREAK_REVERSAL",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ],
+              "invalidation": "760.976090000000",
+              "reference": "760.000000000000"
+            }
+          ]
+        },
+        {
+          "slot": 1,
+          "symbol": "QQQ",
+          "confirmed": [
+            "ORB_CONTINUATION"
+          ],
+          "issues": [],
+          "plan_issues": [],
+          "contracts": 1,
+          "setups": [
+            {
+              "family": "ORB_CONTINUATION",
+              "right": "CALL",
+              "status": "CONFIRMED",
+              "reasons": [],
+              "invalidation": "704.929500000000",
+              "reference": "705.000000000000"
+            },
+            {
+              "family": "ORB_CONTINUATION",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "OPENING_BREAK_AND_HOLD_REQUIRED"
+              ],
+              "invalidation": "703.070300000000",
+              "reference": "703.000000000000"
+            },
+            {
+              "family": "VWAP_PULLBACK",
+              "right": "CALL",
+              "status": "WATCHING",
+              "reasons": [
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT",
+                "PRIOR_VWAP_SEPARATION_REQUIRED"
+              ],
+              "invalidation": "705.117858743363",
+              "reference": "705.188377581120"
+            },
+            {
+              "family": "VWAP_PULLBACK",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "VWAP_TREND_STRUCTURE_INSUFFICIENT",
+                "EMA_TREND_ALIGNMENT_REQUIRED",
+                "PRIOR_VWAP_SEPARATION_REQUIRED",
+                "DIRECTIONAL_CANDLE_CONFIRMATION_REQUIRED"
+              ],
+              "invalidation": "705.910000000000",
+              "reference": "705.188377581120"
+            },
+            {
+              "family": "FAILED_BREAK_REVERSAL",
+              "right": "CALL",
+              "status": "WATCHING",
+              "reasons": [
+                "OBSERVED_FAILED_BREAK_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ],
+              "invalidation": "705.229470000000",
+              "reference": "703.000000000000"
+            },
+            {
+              "family": "FAILED_BREAK_REVERSAL",
+              "right": "PUT",
+              "status": "WATCHING",
+              "reasons": [
+                "FIFTEEN_MINUTE_CONFIRMATION_REQUIRED",
+                "VWAP_CONFIRMATION_REQUIRED",
+                "REVERSAL_CONTINUATION_REQUIRED"
+              ],
+              "invalidation": "705.970590000000",
+              "reference": "705.000000000000"
+            }
+          ]
+        }
+      ]
+    },
+    "independent_verification": {
+      "result": {
+        "status": "TERMINAL_TIMING_VERIFIED",
+        "receipt_sha256": "2fc943e901a54bf9a8e08fee7193f4fef4f06659c73e1089c255d16927422b1e",
+        "contract": {
+          "application_manifest_sha256": "d4bf5cf62fd8ffec55d55dfc7ead95ec341b8b472a310d4eef234f5fda9161c8",
+          "configuration_sha256": "3b5658439898eb9e8ee00bbcde9a5a2f7985e5bffd3372cea94c59b8aca634ff",
+          "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "profile": "entry",
+          "release": "0000000000000000000000000000000000000000",
+          "resources": {
+            "cpus": 2,
+            "memory_bytes": 2147483648,
+            "memory_swap_bytes": 2147483648,
+            "pids_limit": 128,
+            "profile": "paper-2cpu-2g-v1"
+          },
+          "run_id": "local-duration-repair-probe-2",
+          "workload_sha256": "3184d149382eaf04514ff6b244a8dedec355c05232b996fa3ff9e8d8cccef488"
+        },
+        "window": {
+          "start": "2026-10-28T14:00:00+00:00",
+          "end": "2026-10-28T14:05:35.224667+00:00"
+        },
+        "timing": {
+          "status": "OBSERVED",
+          "records": 307,
+          "measured": 307,
+          "missing_or_invalid": 0,
+          "omitted": 0,
+          "spans_omitted": 0,
+          "native_omitted": 0,
+          "by_status": {
+            "TICK:COMPLETE": 305,
+            "TICK_PACKET_VALIDATION:COMPLETE": 303,
+            "TICK_REPEAT_RECEIPT:COMPLETE": 269,
+            "TICK_QUOTE_FILLS:COMPLETE": 303,
+            "NATIVE_SNAPSHOT_SPAWN:COMPLETE": 304,
+            "NATIVE_SNAPSHOT:COMPLETE": 304,
+            "PROTECTION_POSITIONS:COMPLETE": 304,
+            "DELIVERY_COMMIT:COMPLETE": 305,
+            "RECONCILE_COMMIT:COMPLETE": 304,
+            "PROTECTION:COMPLETE": 305,
+            "TICK_NEW_RECEIPT:COMPLETE": 34,
+            "PROTECTION_ASSESS:COMPLETE": 35,
+            "PROTECTION_HEARTBEAT:COMPLETE": 51,
+            "PROTECTION_RESERVATION:COMPLETE": 15,
+            "ADMISSION:COMPLETE": 4,
+            "NATIVE_ACCEPT_SPAWN:COMPLETE": 4,
+            "NATIVE_ACCEPT_TRANSPORT:COMPLETE": 4,
+            "NATIVE_ACCEPT:COMPLETE": 4,
+            "DISPATCH:COMPLETE": 4,
+            "CYCLE:COMPLETE": 2,
+            "CYCLE_OPPORTUNITY_CLAIM:COMPLETE": 2,
+            "SCAN:COMPLETE": 2,
+            "STOCK_SCAN:COMPLETE": 2,
+            "SCOPE_SCAN:COMPLETE": 2,
+            "ENTRY_MODEL_ADMISSION:COMPLETE": 2,
+            "ENTRY_MODEL_REQUEST:COMPLETE": 2,
+            "ENTRY_MODEL:COMPLETE": 2,
+            "ENTRY_MIXED_SELECTION:COMPLETE": 2,
+            "ENTRY_SCOPE_RECEIPT_CHECK:COMPLETE": 2,
+            "ENTRY_SCOPE_SELECTION:COMPLETE": 2,
+            "ENTRY_OPTION_MARKET_READ:COMPLETE": 2,
+            "ENTRY_REVIEW:COMPLETE": 2,
+            "ENTRY_SETTLEMENT_AND_RESERVATION:COMPLETE": 2,
+            "TICK_PACKET_VALIDATION:FAILED": 2
+          },
+          "phases": {
+            "TICK": {
+              "samples": 305,
+              "p50_seconds": 0.126944,
+              "p95_seconds": 0.206428,
+              "p99_seconds": 0.305672,
+              "max_seconds": 0.552467
+            },
+            "TICK_PACKET_VALIDATION": {
+              "samples": 305,
+              "p50_seconds": 0.017709,
+              "p95_seconds": 0.03043,
+              "p99_seconds": 0.039579,
+              "max_seconds": 0.074813
+            },
+            "TICK_REPEAT_RECEIPT": {
+              "samples": 269,
+              "p50_seconds": 0.018961,
+              "p95_seconds": 0.033073,
+              "p99_seconds": 0.052913,
+              "max_seconds": 0.239164
+            },
+            "TICK_QUOTE_FILLS": {
+              "samples": 303,
+              "p50_seconds": 0.00719,
+              "p95_seconds": 0.01376,
+              "p99_seconds": 0.019078,
+              "max_seconds": 0.032293
+            },
+            "NATIVE_SNAPSHOT_SPAWN": {
+              "samples": 304,
+              "p50_seconds": 0.000793,
+              "p95_seconds": 0.002996,
+              "p99_seconds": 0.006854,
+              "max_seconds": 0.056405
+            },
+            "NATIVE_SNAPSHOT": {
+              "samples": 304,
+              "p50_seconds": 0.041148,
+              "p95_seconds": 0.055792,
+              "p99_seconds": 0.070381,
+              "max_seconds": 0.0873
+            },
+            "PROTECTION_POSITIONS": {
+              "samples": 304,
+              "p50_seconds": 2e-06,
+              "p95_seconds": 2e-06,
+              "p99_seconds": 3e-06,
+              "max_seconds": 5.4e-05
+            },
+            "DELIVERY_COMMIT": {
+              "samples": 305,
+              "p50_seconds": 0.007145,
+              "p95_seconds": 0.009467,
+              "p99_seconds": 0.012687,
+              "max_seconds": 0.021375
+            },
+            "RECONCILE_COMMIT": {
+              "samples": 304,
+              "p50_seconds": 0.028976,
+              "p95_seconds": 0.061343,
+              "p99_seconds": 0.098076,
+              "max_seconds": 0.12069
+            },
+            "PROTECTION": {
+              "samples": 305,
+              "p50_seconds": 0.074288,
+              "p95_seconds": 0.115903,
+              "p99_seconds": 0.162383,
+              "max_seconds": 0.513932
+            },
+            "TICK_NEW_RECEIPT": {
+              "samples": 34,
+              "p50_seconds": 0.006793,
+              "p95_seconds": 0.011735,
+              "p99_seconds": 0.013321,
+              "max_seconds": 0.013321
+            },
+            "PROTECTION_ASSESS": {
+              "samples": 35,
+              "p50_seconds": 0.023728,
+              "p95_seconds": 0.042658,
+              "p99_seconds": 0.043156,
+              "max_seconds": 0.043156
+            },
+            "PROTECTION_HEARTBEAT": {
+              "samples": 51,
+              "p50_seconds": 0.008386,
+              "p95_seconds": 0.01146,
+              "p99_seconds": 0.022949,
+              "max_seconds": 0.022949
+            },
+            "PROTECTION_RESERVATION": {
+              "samples": 15,
+              "p50_seconds": 0.001147,
+              "p95_seconds": 0.098936,
+              "p99_seconds": 0.098936,
+              "max_seconds": 0.098936
+            },
+            "ADMISSION": {
+              "samples": 4,
+              "p50_seconds": 0.068689,
+              "p95_seconds": 0.180285,
+              "p99_seconds": 0.180285,
+              "max_seconds": 0.180285
+            },
+            "NATIVE_ACCEPT_SPAWN": {
+              "samples": 4,
+              "p50_seconds": 0.000697,
+              "p95_seconds": 0.001158,
+              "p99_seconds": 0.001158,
+              "max_seconds": 0.001158
+            },
+            "NATIVE_ACCEPT_TRANSPORT": {
+              "samples": 4,
+              "p50_seconds": 0.303774,
+              "p95_seconds": 0.362238,
+              "p99_seconds": 0.362238,
+              "max_seconds": 0.362238
+            },
+            "NATIVE_ACCEPT": {
+              "samples": 4,
+              "p50_seconds": 0.304659,
+              "p95_seconds": 0.363344,
+              "p99_seconds": 0.363344,
+              "max_seconds": 0.363344
+            },
+            "DISPATCH": {
+              "samples": 4,
+              "p50_seconds": 0.306017,
+              "p95_seconds": 0.364805,
+              "p99_seconds": 0.364805,
+              "max_seconds": 0.364805
+            },
+            "CYCLE": {
+              "samples": 2,
+              "p50_seconds": 0.64858,
+              "p95_seconds": 1.224392,
+              "p99_seconds": 1.224392,
+              "max_seconds": 1.224392
+            },
+            "CYCLE_OPPORTUNITY_CLAIM": {
+              "samples": 2,
+              "p50_seconds": 0.003752,
+              "p95_seconds": 0.004817,
+              "p99_seconds": 0.004817,
+              "max_seconds": 0.004817
+            },
+            "SCAN": {
+              "samples": 2,
+              "p50_seconds": 0.008649,
+              "p95_seconds": 0.026949,
+              "p99_seconds": 0.026949,
+              "max_seconds": 0.026949
+            },
+            "STOCK_SCAN": {
+              "samples": 2,
+              "p50_seconds": 0.012722,
+              "p95_seconds": 0.05634,
+              "p99_seconds": 0.05634,
+              "max_seconds": 0.05634
+            },
+            "SCOPE_SCAN": {
+              "samples": 2,
+              "p50_seconds": 0.001113,
+              "p95_seconds": 0.001299,
+              "p99_seconds": 0.001299,
+              "max_seconds": 0.001299
+            },
+            "ENTRY_MODEL_ADMISSION": {
+              "samples": 2,
+              "p50_seconds": 0.008046,
+              "p95_seconds": 0.031487,
+              "p99_seconds": 0.031487,
+              "max_seconds": 0.031487
+            },
+            "ENTRY_MODEL_REQUEST": {
+              "samples": 2,
+              "p50_seconds": 0.012889,
+              "p95_seconds": 0.037128,
+              "p99_seconds": 0.037128,
+              "max_seconds": 0.037128
+            },
+            "ENTRY_MODEL": {
+              "samples": 2,
+              "p50_seconds": 0.001482,
+              "p95_seconds": 0.00206,
+              "p99_seconds": 0.00206,
+              "max_seconds": 0.00206
+            },
+            "ENTRY_MIXED_SELECTION": {
+              "samples": 2,
+              "p50_seconds": 0.000338,
+              "p95_seconds": 0.00043,
+              "p99_seconds": 0.00043,
+              "max_seconds": 0.00043
+            },
+            "ENTRY_SCOPE_RECEIPT_CHECK": {
+              "samples": 2,
+              "p50_seconds": 0.010698,
+              "p95_seconds": 0.019271,
+              "p99_seconds": 0.019271,
+              "max_seconds": 0.019271
+            },
+            "ENTRY_SCOPE_SELECTION": {
+              "samples": 2,
+              "p50_seconds": 0.000573,
+              "p95_seconds": 0.000616,
+              "p99_seconds": 0.000616,
+              "max_seconds": 0.000616
+            },
+            "ENTRY_OPTION_MARKET_READ": {
+              "samples": 2,
+              "p50_seconds": 0.00297,
+              "p95_seconds": 0.003072,
+              "p99_seconds": 0.003072,
+              "max_seconds": 0.003072
+            },
+            "ENTRY_REVIEW": {
+              "samples": 2,
+              "p50_seconds": 0.026807,
+              "p95_seconds": 0.27073,
+              "p99_seconds": 0.27073,
+              "max_seconds": 0.27073
+            },
+            "ENTRY_SETTLEMENT_AND_RESERVATION": {
+              "samples": 2,
+              "p50_seconds": 0.201532,
+              "p95_seconds": 0.627967,
+              "p99_seconds": 0.627967,
+              "max_seconds": 0.627967
+            }
+          },
+          "recent": [
+            {
+              "id": 30314,
+              "started_at": "2026-10-28T14:05:34.980833+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 34,
+              "packet_sha256": "11109b97914fd8b7cd6cafbf49e072ae67be3dbd154020c22a501a91f0bfb15c",
+              "elapsed_seconds": 0.19118,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.055,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 3e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 6.1e-05,
+                      "cpu_seconds": 6e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 6.5e-05,
+                      "cpu_seconds": 6.3e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.00046,
+                      "cpu_seconds": 0.00046
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000568,
+                      "cpu_seconds": 0.000567
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30313,
+              "started_at": "2026-10-28T14:05:33.815003+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 34,
+              "packet_sha256": "11109b97914fd8b7cd6cafbf49e072ae67be3dbd154020c22a501a91f0bfb15c",
+              "elapsed_seconds": 0.163947,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.038,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 6.7e-05,
+                      "cpu_seconds": 6.5e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.1e-05,
+                      "cpu_seconds": 6.8e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000447,
+                      "cpu_seconds": 0.000446
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.00056,
+                      "cpu_seconds": 0.000557
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30312,
+              "started_at": "2026-10-28T14:05:32.612864+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 34,
+              "packet_sha256": "11109b97914fd8b7cd6cafbf49e072ae67be3dbd154020c22a501a91f0bfb15c",
+              "elapsed_seconds": 0.200391,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.046,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.7e-05,
+                      "cpu_seconds": 7.4e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 8.1e-05,
+                      "cpu_seconds": 7.8e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000599,
+                      "cpu_seconds": 0.000597
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000717,
+                      "cpu_seconds": 0.000714
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30311,
+              "started_at": "2026-10-28T14:05:31.433968+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 34,
+              "packet_sha256": "11109b97914fd8b7cd6cafbf49e072ae67be3dbd154020c22a501a91f0bfb15c",
+              "elapsed_seconds": 0.174791,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.046,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000698,
+                      "cpu_seconds": 0.000344
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.00076,
+                      "cpu_seconds": 0.000353
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.001505,
+                      "cpu_seconds": 0.001074
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.001821,
+                      "cpu_seconds": 0.001204
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30310,
+              "started_at": "2026-10-28T14:05:30.405886+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 33,
+              "packet_sha256": "bfe2edff9c5f099c3e03dce077a950e47cdce80ec51d9355080d1bf5b0505a28",
+              "elapsed_seconds": 0.208571,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.041,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000158,
+                      "cpu_seconds": 0.000126
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000164,
+                      "cpu_seconds": 0.00013
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000568,
+                      "cpu_seconds": 0.000535
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000685,
+                      "cpu_seconds": 0.000652
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30309,
+              "started_at": "2026-10-28T14:05:29.186121+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 33,
+              "packet_sha256": "bfe2edff9c5f099c3e03dce077a950e47cdce80ec51d9355080d1bf5b0505a28",
+              "elapsed_seconds": 0.218643,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.045,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.1e-05,
+                      "cpu_seconds": 6.9e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.5e-05,
+                      "cpu_seconds": 7.3e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.00053,
+                      "cpu_seconds": 0.000529
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000689,
+                      "cpu_seconds": 0.000687
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30308,
+              "started_at": "2026-10-28T14:05:27.879266+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 33,
+              "packet_sha256": "bfe2edff9c5f099c3e03dce077a950e47cdce80ec51d9355080d1bf5b0505a28",
+              "elapsed_seconds": 0.305672,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.087,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 5.9e-05,
+                      "cpu_seconds": 5.7e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 6.3e-05,
+                      "cpu_seconds": 6e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000583,
+                      "cpu_seconds": 0.000581
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000667,
+                      "cpu_seconds": 0.000665
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30307,
+              "started_at": "2026-10-28T14:05:26.651435+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 33,
+              "packet_sha256": "bfe2edff9c5f099c3e03dce077a950e47cdce80ec51d9355080d1bf5b0505a28",
+              "elapsed_seconds": 0.226908,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.04,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000142,
+                      "cpu_seconds": 0.000141
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.00015,
+                      "cpu_seconds": 0.000148
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000619,
+                      "cpu_seconds": 0.000618
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000777,
+                      "cpu_seconds": 0.000775
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30306,
+              "started_at": "2026-10-28T14:05:25.419769+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 33,
+              "packet_sha256": "bfe2edff9c5f099c3e03dce077a950e47cdce80ec51d9355080d1bf5b0505a28",
+              "elapsed_seconds": 0.226403,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.046,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 9.3e-05,
+                      "cpu_seconds": 9e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9.7e-05,
+                      "cpu_seconds": 9.3e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000815,
+                      "cpu_seconds": 0.000813
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000992,
+                      "cpu_seconds": 0.00099
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30305,
+              "started_at": "2026-10-28T14:05:24.174388+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 33,
+              "packet_sha256": "bfe2edff9c5f099c3e03dce077a950e47cdce80ec51d9355080d1bf5b0505a28",
+              "elapsed_seconds": 0.243876,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.044,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 7e-06,
+                      "cpu_seconds": 6e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 9.9e-05,
+                      "cpu_seconds": 9.7e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000103,
+                      "cpu_seconds": 0.000101
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.0005,
+                      "cpu_seconds": 0.000499
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000615,
+                      "cpu_seconds": 0.000613
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30304,
+              "started_at": "2026-10-28T14:05:22.953315+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 33,
+              "packet_sha256": "bfe2edff9c5f099c3e03dce077a950e47cdce80ec51d9355080d1bf5b0505a28",
+              "elapsed_seconds": 0.213632,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.04,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 6.1e-05,
+                      "cpu_seconds": 6e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 6.5e-05,
+                      "cpu_seconds": 6.3e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000437,
+                      "cpu_seconds": 0.000436
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.00055,
+                      "cpu_seconds": 0.000548
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30303,
+              "started_at": "2026-10-28T14:05:21.400360+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 33,
+              "packet_sha256": "bfe2edff9c5f099c3e03dce077a950e47cdce80ec51d9355080d1bf5b0505a28",
+              "elapsed_seconds": 0.552467,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.04,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.7e-05,
+                      "cpu_seconds": 8.5e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9.1e-05,
+                      "cpu_seconds": 8.8e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000849,
+                      "cpu_seconds": 0.000847
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000956,
+                      "cpu_seconds": 0.000954
+                    }
+                  ]
+                },
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.29,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "IMPORTS",
+                      "elapsed_seconds": 7e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 0.243546,
+                      "cpu_seconds": 0.237933
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.245688,
+                      "cpu_seconds": 0.239869
+                    },
+                    {
+                      "stage": "ACCEPT",
+                      "elapsed_seconds": 0.251145,
+                      "cpu_seconds": 0.245277
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.260565,
+                      "cpu_seconds": 0.254635
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.260718,
+                      "cpu_seconds": 0.254684
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30302,
+              "started_at": "2026-10-28T14:05:20.867296+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.162861,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.039,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 6.5e-05,
+                      "cpu_seconds": 6.3e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 6.9e-05,
+                      "cpu_seconds": 6.6e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000451,
+                      "cpu_seconds": 0.00045
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000995,
+                      "cpu_seconds": 0.000994
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30301,
+              "started_at": "2026-10-28T14:05:19.673374+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.192615,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.045,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.6e-05,
+                      "cpu_seconds": 7.4e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 8e-05,
+                      "cpu_seconds": 7.7e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000499,
+                      "cpu_seconds": 0.000496
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000776,
+                      "cpu_seconds": 0.000735
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30300,
+              "started_at": "2026-10-28T14:05:18.492392+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.178907,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.041,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.1e-05,
+                      "cpu_seconds": 6.9e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.5e-05,
+                      "cpu_seconds": 7.2e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000505,
+                      "cpu_seconds": 0.000503
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000667,
+                      "cpu_seconds": 0.000665
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30299,
+              "started_at": "2026-10-28T14:05:17.310313+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.180266,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.04,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.4e-05,
+                      "cpu_seconds": 7.2e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.8e-05,
+                      "cpu_seconds": 7.6e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000497,
+                      "cpu_seconds": 0.000496
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.00065,
+                      "cpu_seconds": 0.000648
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30298,
+              "started_at": "2026-10-28T14:05:16.137343+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.16979,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.04,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.7e-05,
+                      "cpu_seconds": 7.5e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 8.2e-05,
+                      "cpu_seconds": 7.8e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000485,
+                      "cpu_seconds": 0.000482
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000601,
+                      "cpu_seconds": 0.000598
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30297,
+              "started_at": "2026-10-28T14:05:14.961867+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.173594,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.038,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 7.3e-05,
+                      "cpu_seconds": 7e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.7e-05,
+                      "cpu_seconds": 7.4e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000516,
+                      "cpu_seconds": 0.000514
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000628,
+                      "cpu_seconds": 0.000625
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30296,
+              "started_at": "2026-10-28T14:05:13.783418+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.168923,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.039,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 3e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.2e-05,
+                      "cpu_seconds": 8e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 8.6e-05,
+                      "cpu_seconds": 8.3e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000566,
+                      "cpu_seconds": 0.000563
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000742,
+                      "cpu_seconds": 0.000739
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30295,
+              "started_at": "2026-10-28T14:05:12.580935+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.200588,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.041,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 5e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 6.9e-05,
+                      "cpu_seconds": 6.6e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.3e-05,
+                      "cpu_seconds": 7e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000495,
+                      "cpu_seconds": 0.000493
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.00068,
+                      "cpu_seconds": 0.000678
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30294,
+              "started_at": "2026-10-28T14:05:11.408391+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 32,
+              "packet_sha256": "d3fe8dd691a3997c958648afce4801a003c9d1c33e9acaf8dad8182d8e47796a",
+              "elapsed_seconds": 0.17039,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.041,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.5e-05,
+                      "cpu_seconds": 8.3e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9e-05,
+                      "cpu_seconds": 8.7e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000579,
+                      "cpu_seconds": 0.000578
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000734,
+                      "cpu_seconds": 0.000733
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30293,
+              "started_at": "2026-10-28T14:05:10.784994+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 31,
+              "packet_sha256": "6f2eb11cf43eea824a09affbcdd5f140da3b99a5eb980a57ee78298b0281f3c6",
+              "elapsed_seconds": 0.178812,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.041,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 0.000106,
+                      "cpu_seconds": 0.000104
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000112,
+                      "cpu_seconds": 0.000109
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000624,
+                      "cpu_seconds": 0.000622
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000858,
+                      "cpu_seconds": 0.000856
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30292,
+              "started_at": "2026-10-28T14:05:09.557059+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 31,
+              "packet_sha256": "6f2eb11cf43eea824a09affbcdd5f140da3b99a5eb980a57ee78298b0281f3c6",
+              "elapsed_seconds": 0.226119,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.056,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 7e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.8e-05,
+                      "cpu_seconds": 8.5e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 9.3e-05,
+                      "cpu_seconds": 8.9e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000575,
+                      "cpu_seconds": 0.000572
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000744,
+                      "cpu_seconds": 0.000741
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30291,
+              "started_at": "2026-10-28T14:05:08.313212+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 31,
+              "packet_sha256": "6f2eb11cf43eea824a09affbcdd5f140da3b99a5eb980a57ee78298b0281f3c6",
+              "elapsed_seconds": 0.228715,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.07,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 6e-06,
+                      "cpu_seconds": 4e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 8.3e-05,
+                      "cpu_seconds": 8.1e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 0.000104,
+                      "cpu_seconds": 8.9e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000758,
+                      "cpu_seconds": 0.000736
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000991,
+                      "cpu_seconds": 0.000962
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 30290,
+              "started_at": "2026-10-28T14:05:07.102623+00:00",
+              "kind": "TICK",
+              "status": "COMPLETE",
+              "generation": 2,
+              "slot": null,
+              "packet_sequence": 31,
+              "packet_sha256": "6f2eb11cf43eea824a09affbcdd5f140da3b99a5eb980a57ee78298b0281f3c6",
+              "elapsed_seconds": 0.20847,
+              "native": [
+                {
+                  "parent_phase": "RESPONSE_VALIDATE",
+                  "elapsed_seconds": 0.04,
+                  "child_trace_status": "OBSERVED",
+                  "child_stages": [
+                    {
+                      "stage": "REQUEST",
+                      "elapsed_seconds": 4e-06,
+                      "cpu_seconds": 2e-06
+                    },
+                    {
+                      "stage": "VENUE_OPEN",
+                      "elapsed_seconds": 6.8e-05,
+                      "cpu_seconds": 6.6e-05
+                    },
+                    {
+                      "stage": "SNAPSHOT",
+                      "elapsed_seconds": 7.2e-05,
+                      "cpu_seconds": 7e-05
+                    },
+                    {
+                      "stage": "SERIALIZE",
+                      "elapsed_seconds": 0.000452,
+                      "cpu_seconds": 0.00045
+                    },
+                    {
+                      "stage": "COMPLETE",
+                      "elapsed_seconds": 0.000572,
+                      "cpu_seconds": 0.000569
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "execution_quote_clocks": {
+            "quote_age_seconds": {
+              "samples": 8,
+              "p50_seconds": 1.263767,
+              "p95_seconds": 1.851369,
+              "p99_seconds": 1.851369,
+              "max_seconds": 1.851369
+            },
+            "receive_lag_seconds": {
+              "samples": 8,
+              "p50_seconds": 1.0,
+              "p95_seconds": 1.0,
+              "p99_seconds": 1.0,
+              "max_seconds": 1.0
+            },
+            "local_age_seconds": {
+              "samples": 8,
+              "p50_seconds": 0.263767,
+              "p95_seconds": 0.851369,
+              "p99_seconds": 0.851369,
+              "max_seconds": 0.851369
+            }
+          },
+          "quote_age_by_phase": {
+            "TICK:ADMISSION": {
+              "samples": 2,
+              "p50_seconds": 1.126109,
+              "p95_seconds": 1.194998,
+              "p99_seconds": 1.194998,
+              "max_seconds": 1.194998
+            },
+            "TICK:DISPATCH": {
+              "samples": 2,
+              "p50_seconds": 1.148622,
+              "p95_seconds": 1.263767,
+              "p99_seconds": 1.263767,
+              "max_seconds": 1.263767
+            },
+            "CYCLE:ADMISSION": {
+              "samples": 2,
+              "p50_seconds": 1.265253,
+              "p95_seconds": 1.671043,
+              "p99_seconds": 1.671043,
+              "max_seconds": 1.671043
+            },
+            "CYCLE:DISPATCH": {
+              "samples": 2,
+              "p50_seconds": 1.348842,
+              "p95_seconds": 1.851369,
+              "p99_seconds": 1.851369,
+              "max_seconds": 1.851369
+            }
+          },
+          "native_spawn_budget": {
+            "NATIVE_SNAPSHOT_SPAWN": {
+              "samples": 304,
+              "p50_seconds": 4.999908,
+              "p95_seconds": 4.999924,
+              "p99_seconds": 4.999928,
+              "max_seconds": 4.999933,
+              "min_seconds": 4.999418
+            },
+            "NATIVE_ACCEPT_SPAWN": {
+              "samples": 4,
+              "p50_seconds": 4.737184,
+              "p95_seconds": 4.965905,
+              "p99_seconds": 4.965905,
+              "max_seconds": 4.965905,
+              "min_seconds": 4.19148
+            }
+          },
+          "native_observed_intervals": {
+            "REQUEST": {
+              "samples": 308,
+              "p50_seconds": 7.4e-05,
+              "p95_seconds": 0.000218,
+              "p99_seconds": 0.0017860000000000098,
+              "max_seconds": 0.002491000000000021
+            },
+            "VENUE_OPEN": {
+              "samples": 308,
+              "p50_seconds": 4.000000000000002e-06,
+              "p95_seconds": 3.699999999999998e-05,
+              "p99_seconds": 0.0030090000000000394,
+              "max_seconds": 0.005682999999999994
+            },
+            "SNAPSHOT": {
+              "samples": 304,
+              "p50_seconds": 0.000496,
+              "p95_seconds": 0.001029,
+              "p99_seconds": 0.0016040000000000002,
+              "max_seconds": 0.002404
+            },
+            "SERIALIZE": {
+              "samples": 308,
+              "p50_seconds": 0.00010300000000000001,
+              "p95_seconds": 0.00023000000000000006,
+              "p99_seconds": 0.00037600000000000014,
+              "max_seconds": 0.00065
+            },
+            "IMPORTS": {
+              "samples": 4,
+              "p50_seconds": 0.266372,
+              "p95_seconds": 0.31229500000000004,
+              "p99_seconds": 0.31229500000000004,
+              "max_seconds": 0.31229500000000004
+            },
+            "ACCEPT": {
+              "samples": 4,
+              "p50_seconds": 0.006309999999999982,
+              "p95_seconds": 0.012141999999999986,
+              "p99_seconds": 0.012141999999999986,
+              "max_seconds": 0.012141999999999986
+            }
+          },
+          "packet_age": {
+            "samples": 305,
+            "p50_seconds": 4.572708,
+            "p95_seconds": 9.126707,
+            "p99_seconds": 9.507735,
+            "max_seconds": 10.008769
+          },
+          "inspected_bytes": 590976,
+          "scheduler_delay": {
+            "samples": 305,
+            "p50_seconds": 0.0012518919998001365,
+            "p95_seconds": 0.004529469999852154,
+            "p99_seconds": 0.010856872999738698,
+            "max_seconds": 0.015015536000191787
+          },
+          "trace_start_write": null,
+          "trace_start_prepare": {
+            "samples": 307,
+            "p50_seconds": 0.004193,
+            "p95_seconds": 0.012818,
+            "p99_seconds": 0.037973,
+            "max_seconds": 0.050628
+          },
+          "trace_storage": {
+            "DETACHED": 307
+          },
+          "coverage": {
+            "boundary": "NATIVE_COMMITMENTS_IN_REPORT_WINDOW",
+            "before_first_commit": "UNOBSERVABLE",
+            "cycles": {
+              "status": "OBSERVED",
+              "committed": 2,
+              "matched": 2,
+              "without_matched_trace": 0,
+              "trace_keys_without_commitment_in_window": 0,
+              "duplicate_trace_keys": 0,
+              "not_started": 0
+            },
+            "models": {
+              "status": "OBSERVED",
+              "committed": 2,
+              "matched": 2,
+              "without_matched_trace": 0,
+              "trace_keys_without_commitment_in_window": 0,
+              "duplicate_trace_keys": 0,
+              "unsettled": 0
+            }
+          }
+        },
+        "qualification_ready": false,
+        "execution_authority": false,
+        "source_modified": false,
+        "activity_evidence": {
+          "status": "VERIFIED",
+          "profile": "same-owner-targets-v1",
+          "entry_slots": [
+            0,
+            1
+          ],
+          "completed_round_trips": 2,
+          "storage_profile": "row-checkpoint-v1",
+          "counts": {
+            "execution_portfolio_orders": 4,
+            "execution_model_calls": 2,
+            "execution_snapshots": 305,
+            "execution_events": 419,
+            "execution_mixed_runtime_inputs": 34,
+            "execution_option_runtime_slots": 8
+          },
+          "decision_coverage": {
+            "expected": 2,
+            "evaluated": 2,
+            "coverage_percent": 100.0,
+            "unmeasured_slots": [],
+            "target_met": true
+          }
+        }
+      },
+      "source_unchanged": true,
+      "files_sha256": {
+        "activity-input-check/collector.db": "0c0f6c6adfd8e855122392b9f985dffb29352d6466f7fb995fddd83b47e3d636",
+        "activity-input-check/collector.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "activity-input-check/feed.json": "561a9ebc87f204f8eaf5f37ecd2f2e6e8447b5844c50602deff928938e22d1db",
+        "activity-input-check.json": "6c772d71b9a085e9770161a3290813eefda5d855a2b720f5f2d5dd8a6dde9d9c",
+        "collector/collector.db": "985ae8f83e88a0247d2d1dc173e450342ec591a89cd1e85490f655776691cd8a",
+        "collector/collector.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "collector/feed.json": "d5d2c68021e75f4dbf8d3db8c98a33a75353abfb3da8723fb04bf38bd30df26e",
+        "dashboard/binding.json": "1258a47c5ef3b3a4b73118c549a8baaec9cf89e694ed0946ab21ddfa63654f29",
+        "dashboard/options.db": "afc23b10bee4a8c3b001e599b49d6cb63c842ef882fb92fac9e655e10f829d7b",
+        "dashboard/publisher.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "entry-diagnostic.json": "a9e975fd9d9b27b3c856cc7ea007ea163e65a62c33e4f864512eab7a0d5c5321",
+        "latest-report.json": "7f057f2a00115a6e2cfed9a1f3c38c90c4afc4789ea523c74552339c41c835d9",
+        "owner/options.db": "be8e4e67de61f787d57e78f4d6eba732e6fe95b5ebb334e5cc80da6c1dc4b70a",
+        "owner/options.db.authority.db": "a97759fe25868a4be318e67d77be6ea7b7edca32a4bce3f37c05762a293921f4",
+        "owner/options.db.runtime.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "owner/options.db.timings.db": "bc71184f4daec73f6d94cf67970d14e93b7f90f312ecdce483d4772f9672030e",
+        "owner/runtime.json": "8cff84384d6e446d292500e3c28641bbfdbd23e3501f0c950bd46b6288b7f6a4",
+        "owner/venue.db": "3c424b042ef2a9908a63b3e7024fbd40de71782a1e7f8e355020bd3a1497d3aa",
+        "password": "253a3fed0c89986c4fa78c6892eab8778221b4eeda9315c78bad686a687175c5",
+        "policy.json": "db0d4d670ce198b25925466e986cb6b2f2b5f007b0f9578329160a4861ef1930",
+        "progress.json": "2551de670ebd838ed7dfef4f124af91452a7e4a50b0bc6eb347dd9d27e1b7665",
+        "report.json": "b0a9947b24bf96b7e5768487590143db347988fc1b99959f1fb2fd5fe551c4c8",
+        "schemas.json": "791af0cce0114893e9b14a0dc26ff00f541b2866c6d9d6e35cb84fa1d17cb3e5",
+        "summary.json": "62181f048aa6d95b7c4d80f42865a5c8e3c398f0822223ee953d3eb88becb42a",
+        "synthetic-key": "c586e4979da260fb019200e9a9bdf276e0fa3be1bab0e23a6798b8ea526870ee",
+        "terminal.json": "2fc943e901a54bf9a8e08fee7193f4fef4f06659c73e1089c255d16927422b1e",
+        "worker.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "scope": "Independent installed local verifier; synthetic input, no Docker host qualification"
+    }
+  },
+  "host_duration": "UNVERIFIED",
+  "production_image": "UNVERIFIED",
+  "provider_checks": "NOT_RUN",
+  "daily_paper_resumed": false,
+  "live_enabled": false,
+  "review": "Implementing-agent review, not independent human review",
+  "code_commit": "e88cb0623529d3f106744de66681f5a852e833fa",
+  "installed_identity": {
+    "application_files": 346,
+    "source_wheel_install_identical": true,
+    "application_manifest_sha256": "d4bf5cf62fd8ffec55d55dfc7ead95ec341b8b472a310d4eef234f5fda9161c8",
+    "runtime_pins": 60,
+    "checked_versions": {
+      "pydantic": "2.13.5",
+      "pytest": "9.1.1"
+    }
+  },
+  "pip_check": "PASSED",
+  "documentation_links_checked": 107,
+  "continuous_probe_interrupted_attempt": {
+    "classification": "INTERRUPTED_BY_WORKSPACE_RESTART",
+    "last_receipt_status": "RUNNING",
+    "last_elapsed_seconds": 235.6748600879996,
+    "last_native_snapshot_failures": 0,
+    "last_capture_attempts": 24,
+    "worker_absent": true,
+    "terminal_result_available": false,
+    "retry_reason": "Execution environment restarted before 335-second probe completion; same source, fresh output only."
+  }
+}

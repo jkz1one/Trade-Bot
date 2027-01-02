@@ -1,0 +1,227 @@
+{
+  "scope": "LOCAL_FOLLOW_CONTROLLER_AND_STORAGE_CHECKS_ONLY",
+  "date_new_york": "2026-12-17",
+  "revision": "e702795e887399b10729e00cd12b578172de4273",
+  "host_checkpoint": {
+    "operator_receipt_file": "PAPER_PUBLICATION_RUNNING_HOST_20261217.json",
+    "sha256": "977870870c8df529cc9ba65eeacae80bd18ca335f00d58fd78196b5272ec5a5f",
+    "observed_at_ny": "2026-12-17T16:27:42.812427-05:00",
+    "elapsed_seconds": 2307.543209,
+    "through_call_headroom_percent": 31.178284,
+    "forecast_at": "2026-12-17T20:49:16.315301+00:00",
+    "change_in_available_bytes_since_previous_history_preflight": -1498935296,
+    "projected_available_after_candidate_if_all_planned_bytes_used": 8364793856,
+    "planning_minimum_before_reporting_bytes": 8589934592,
+    "conditional_gap_bytes": 225140736,
+    "current_available_bytes": null
+  },
+  "python": "3.12.16",
+  "test_selection_timeout_seconds": 240,
+  "overlapping_selections": [
+    {
+      "label": "follow-red",
+      "tests": 6,
+      "failures": 4,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.248,
+      "junit_sha256": "2d8521e7eb193dcfe5a74f1a10cd316d7274fe0d9c85df5e085178880a929bf4"
+    },
+    {
+      "label": "follow-green",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.415,
+      "junit_sha256": "798cb6838c0b9201d14c646d4ff6c39f3071a8bf42857f35e77e63f329c7e119"
+    },
+    {
+      "label": "space-red",
+      "tests": 10,
+      "failures": 5,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.282,
+      "junit_sha256": "2aa050821c6ea62f714a6cef5460b2a4af15e947d6e80850e20b3722e622fb0d"
+    },
+    {
+      "label": "space-green",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.191,
+      "junit_sha256": "78e5ce6a82e1b2f745ae4c85fcdaa60ba7cf1fc3ae34aec5296afb948fbdca42"
+    },
+    {
+      "label": "follow-core",
+      "tests": 106,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 1.164,
+      "junit_sha256": "d2c877863c637b917c4d0aaed02a380c665773a34e4a1bd42d12fc1a5e2694cb"
+    },
+    {
+      "label": "cli-red",
+      "tests": 7,
+      "failures": 3,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.52,
+      "junit_sha256": "d1e37d147bc3fc3e310201c84355edd7f3ed4f04fcb68a521a3294e4fcc12b1f"
+    },
+    {
+      "label": "cli-green",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 0.359,
+      "junit_sha256": "1dcf6fed602d15d350679930f834b47e413828d3a6e5a03c10b6d08cece27061"
+    },
+    {
+      "label": "broad",
+      "tests": 885,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 24.126,
+      "junit_sha256": "e2c013f7112eed7dd68a37eeaefe1756b2c0df1d169ed2a24fabdcb40b263c9d"
+    }
+  ],
+  "final_module_counts": {
+    "test_paper_candidate_check": 136,
+    "test_paper_duration": 65,
+    "test_paper_follow": 26,
+    "test_paper_follow_host": 57,
+    "test_paper_preflight": 28,
+    "test_paper_recovery_check": 190,
+    "test_paper_release_gate": 48,
+    "test_paper_runtime_artifact": 22,
+    "test_paper_soak_harness": 30,
+    "test_paper_soak_host": 174,
+    "test_paper_soak_promotion": 79,
+    "test_paper_storage": 30
+  },
+  "filesystem_probe_timeout_seconds": 30,
+  "real_statvfs": [
+    {
+      "volume": "scratch",
+      "controller": {
+        "observed_at": "2026-12-17T21:36:49.137052+00:00",
+        "stage": "reporting",
+        "status": "INSUFFICIENT_SPACE",
+        "available_bytes": 1028485120,
+        "available_inodes": 1107440,
+        "planned_growth_bytes": 6442450944,
+        "planned_inodes": 8192,
+        "projected_available_bytes": -5413965824,
+        "projected_available_inodes": 1099248,
+        "reserve_bytes": 2147483648,
+        "reserve_inodes": 16384
+      },
+      "preview": {
+        "available_bytes": 1028485120,
+        "available_inodes": 1107440,
+        "observed_at": "2026-12-17T21:36:49.137495+00:00",
+        "planned_growth_bytes": 6442450944,
+        "planned_inodes": 8192,
+        "projected_available_bytes": -5413965824,
+        "projected_available_inodes": 1099248,
+        "reserve_bytes": 2147483648,
+        "reserve_inodes": 16384,
+        "stage": "reporting",
+        "status": "INSUFFICIENT_SPACE"
+      },
+      "exit_code": 1,
+      "unchanged": true
+    },
+    {
+      "volume": "shared-memory",
+      "controller": {
+        "observed_at": "2026-12-17T21:36:49.139433+00:00",
+        "stage": "provider",
+        "status": "SCENARIO_FITS",
+        "available_bytes": 4419960832,
+        "available_inodes": 1275728,
+        "planned_growth_bytes": 1073741824,
+        "planned_inodes": 8192,
+        "projected_available_bytes": 3346219008,
+        "projected_available_inodes": 1267536,
+        "reserve_bytes": 2147483648,
+        "reserve_inodes": 16384
+      },
+      "preview": {
+        "available_bytes": 4419960832,
+        "available_inodes": 1275728,
+        "observed_at": "2026-12-17T21:36:49.139737+00:00",
+        "planned_growth_bytes": 1073741824,
+        "planned_inodes": 8192,
+        "projected_available_bytes": 3346219008,
+        "projected_available_inodes": 1267536,
+        "reserve_bytes": 2147483648,
+        "reserve_inodes": 16384,
+        "stage": "provider",
+        "status": "SCENARIO_FITS"
+      },
+      "exit_code": 0,
+      "unchanged": true
+    }
+  ],
+  "short_reporting": {
+    "file_count": 29,
+    "allocated_file_bytes": 255492096,
+    "allocated_databases": {
+      "dashboard/options.db": 2736128,
+      "collector/collector.db": 2150400,
+      "owner/options.db.timings.db": 125071360,
+      "owner/options.db.authority.db": 118784,
+      "owner/options.db": 124760064,
+      "owner/venue.db": 49152,
+      "activity-input-check/collector.db": 241664
+    },
+    "all_local_hashes_match": true
+  },
+  "phone_check": {
+    "source": "local linked Git object store and private detached worktree",
+    "simulated": [
+      "manager",
+      "candidate receipts",
+      "evidence root"
+    ],
+    "timeout_seconds_per_case": 15,
+    "cases": [
+      {
+        "fixture": "RUNNING",
+        "status": "RUNNING",
+        "events": [
+          "show",
+          "preview"
+        ],
+        "preview": "INSUFFICIENT_SPACE",
+        "exit_code": 1
+      },
+      {
+        "fixture": "FAILED",
+        "status": "FAILED",
+        "events": [],
+        "preview": null,
+        "exit_code": 1
+      },
+      {
+        "fixture": "BOUNDED_CHECKS_PASSED",
+        "status": "INCOMPLETE",
+        "events": [],
+        "preview": null,
+        "exit_code": 1
+      }
+    ],
+    "checkout_and_fixture_unchanged": true,
+    "temporary_worktrees_remaining": 0
+  },
+  "target_follow_started": false,
+  "server_space_at_handoff_verified": false,
+  "retained_evidence_retired": false
+}

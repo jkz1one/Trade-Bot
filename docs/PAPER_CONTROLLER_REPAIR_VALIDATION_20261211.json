@@ -1,0 +1,120 @@
+{
+  "version": "paper-controller-repair-validation-v1",
+  "date_new_york": "2026-12-11",
+  "base_release": "6360bed931dba55eaa230fabde130728f7824928",
+  "runtime_release": "e88cb0623529d3f106744de66681f5a852e833fa",
+  "application_unchanged": true,
+  "installed_identity": {
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "d4bf5cf62fd8ffec55d55dfc7ead95ec341b8b472a310d4eef234f5fda9161c8",
+    "provider_calls": false,
+    "live_enabled": false
+  },
+  "wheel_sha256": "09a24b17ea5e31dcab3606a6acb0bbce353391aed388dadc9ed021fba9549182",
+  "source_files_sha256": {
+    "scripts/paper-candidate-check.py": "33630d49b96985b261d3895fc1d2926ef681c8d792872ba50cca60e5fa447364",
+    "scripts/paper-preflight.py": "2df3c0352bddb29ca8b4ff8bf37893caa55d437d5b174c70ac3c3cadd41b5d7b",
+    "scripts/paper-provider-check.py": "a0540b5c6f78ec644949a7d508578ba18cf4f18870b12cb793a8438fc7bd44ec",
+    "scripts/paper-release-gate.py": "f5e8c23325b0ea1e5fe93679e6db9b172b050769f9105e24473302b8accdf898",
+    "scripts/paper-system-check.py": "e414a4d51bd2eca3eeea1bbbf088176c5adb9afbe8345451dce28ab36d0a5a1f",
+    "tests/test_paper_candidate_check.py": "febd3e8e59324b95fb7f4ae5b32aaa4d2832066311c508ab06029479f5b15057",
+    "tests/test_paper_preflight.py": "9df8089d85724756717eb18199f870627e652fa41e76d07f9f916fc8b02a9af7",
+    "tests/test_paper_provider_check.py": "d134025257ab867d3bdbf86f4ac2ef2b11b8b1478a611d41a51e9b24107b38c3",
+    "tests/test_paper_release_gate.py": "d28184e8edb6f05525d04076675fa9977f56d684bdaf19a4fdae66e2eba3ad4d"
+  },
+  "attempts": [
+    {
+      "kind": "INSTALLED_NONROOT_REGRESSION",
+      "tests": 401,
+      "failures": 7,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 367.343,
+      "suites": {
+        "": {
+          "passed": 394,
+          "failed": 7,
+          "skipped": 0
+        }
+      },
+      "failed_cases": [
+        {
+          "name": "::test_atomic_state_retains_pause_across_install",
+          "message": "ValueError: Private root-owned host input required"
+        },
+        {
+          "name": "::test_explicit_resume_preserves_same_day_launch_guard",
+          "message": "AssertionError: Regex pattern did not match.\n  Expected regex: 'NORMALLY_STOPPED'\n  Actual message: 'ROOT_HOST_OPERATOR_REQUIRED'"
+        },
+        {
+          "name": "::test_activation_hold_refuses_resume_without_clearing_original_review[True]",
+          "message": "AssertionError: Regex pattern did not match.\n  Expected regex: 'RELEASE_ACTIVATION_REVIEW_REQUIRED'\n  Actual message: 'ROOT_HOST_OPERATOR_REQUIRED'"
+        },
+        {
+          "name": "::test_activation_hold_refuses_resume_without_clearing_original_review[False]",
+          "message": "AssertionError: Regex pattern did not match.\n  Expected regex: 'RELEASE_ACTIVATION_REVIEW_REQUIRED'\n  Actual message: 'ROOT_HOST_OPERATOR_REQUIRED'"
+        },
+        {
+          "name": "::test_pause_during_launch_stops_exact_worker_before_lock_release",
+          "message": "ValueError: ROOT_HOST_OPERATOR_REQUIRED"
+        },
+        {
+          "name": "::test_publish_status_exports_only_bounded_evidence_from_saved_worker",
+          "message": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-agent/pytest-2/test_publish_status_exports_on0/exports/connected-price-options-v1/paper-status.json'"
+        },
+        {
+          "name": "::test_controller_retains_original_stage_across_three_failures_and_retry_limit",
+          "message": "ValueError: ROOT_HOST_OPERATOR_REQUIRED"
+        }
+      ],
+      "junit_sha256": "9f6f9854c7d153416a4fe6682f554d277336553b41b93d0c437d90f338b727c0",
+      "interpretation": "Seven root-only daily-controller tests were invoked without their required privilege; remaining 394 tests passed. Original failed attempt retained."
+    },
+    {
+      "kind": "FINAL_CONTROLLERS_AND_SEVEN_ROOT_CASES",
+      "tests": 193,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 6.461,
+      "suites": {
+        "": {
+          "passed": 193,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "failed_cases": [],
+      "junit_sha256": "be67af820b68a12eab825b392af0d37b0a17944f655151a7362e8274dc633e59",
+      "privileges": "isolated user namespace maps only the caller to UID 0; no host service actions",
+      "interpretation": "Final controller sources and all seven initially failed daily cases passed. Earlier passing native-session cases were not rerun."
+    }
+  ],
+  "review": {
+    "method": "implementing-agent completed-diff review",
+    "independent_human_audit": false,
+    "checks": [
+      "No application/dependency edits",
+      "No original-account, provider or deployment mutation",
+      "Signals remain distinct from workload failure",
+      "Cleanup cannot overwrite initial cause",
+      "No automatic replay or deadline reset",
+      "External restart initiator remains unknown"
+    ]
+  },
+  "static_checks": [
+    "git diff --check passed",
+    "ruff F checks passed"
+  ],
+  "limitations": [
+    "Docker and systemd operations are doubles in local controller tests; native signals and filesystem receipts are real.",
+    "Native trading integrations use synthetic data; no authentic-provider claims.",
+    "No host candidate/duration/release pass established. No measured production latency or reliability claim.",
+    "Mounting a new /proc was unavailable locally; root fixture rerun required only a user namespace, which succeeded."
+  ],
+  "host_restart_initiator": "UNDETERMINED",
+  "host_ready": false,
+  "connected_health": "UNVERIFIED",
+  "live_enabled": false
+}

@@ -1,0 +1,32 @@
+{
+  "provenance": "Operator-supplied status output; selected exact fields, not a new host check",
+  "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-geavq1pf",
+  "release": "b6c3b157daf1d1037ca314f7a01d4a89ad2da94d",
+  "image_id": "sha256:698efa85a0a65d43e01db2099f8ea9325e91e93046b351ea20d15205c41cba6d",
+  "status": "FAILED",
+  "worker": {
+    "Status": "exited",
+    "Running": false,
+    "OOMKilled": false,
+    "ExitCode": 1,
+    "StartedAt": "2026-12-04T02:14:30.49225971Z",
+    "FinishedAt": "2026-12-04T02:24:38.092868687Z"
+  },
+  "restart_count": 0,
+  "completed_cases": 0,
+  "active_case": "CALL",
+  "active_phase": "prepare",
+  "phase_timeout_seconds": 600,
+  "elapsed_seconds": 600.20757550298,
+  "error_class": "TimeoutError",
+  "error": "LIFECYCLE_PHASE_DEADLINE",
+  "peak_tree_rss_bytes": 296837120,
+  "memory_limit_bytes": 2147483648,
+  "application_manifest_sha256": "16ad4da6c8054b51babe94384c483ec84dee4457c15eb3a6cbb3b95f9d5aa98c",
+  "history_profile": "retained-flat-history-v1",
+  "history_input_count_at_failure": null,
+  "active_lifecycle_started": false,
+  "qualification_ready": false,
+  "provider_calls": false,
+  "live_enabled": false
+}

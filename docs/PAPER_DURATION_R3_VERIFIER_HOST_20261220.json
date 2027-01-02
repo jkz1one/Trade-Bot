@@ -1,0 +1,80 @@
+{
+  "scope": "R3_STOPPED_DIAGNOSIS_ONLY",
+  "qualified": false,
+  "step": "INSPECTED",
+  "verifier": {
+    "matching_logs": 1,
+    "log": {
+      "bytes": 743,
+      "frames": [
+        {
+          "file": "scripts/paper-soak-proof.py",
+          "line": 229
+        },
+        {
+          "file": "scripts/paper-soak-proof.py",
+          "line": 123
+        },
+        {
+          "file": "scripts/paper-soak-proof.py",
+          "line": 171
+        }
+      ],
+      "errors": [
+        {
+          "exception": "ValueError",
+          "cause": "ACTIVITY_FLAT_ACCOUNTING_REQUIRED"
+        }
+      ],
+      "printed_receipt": false
+    },
+    "isolation_matches": true,
+    "exited": true,
+    "running": false,
+    "exit_code": 1,
+    "oom_killed": false,
+    "restarts": 0,
+    "engine_error": false,
+    "elapsed_seconds": 13.537
+  },
+  "worker_progress_matches": true,
+  "qualification_recorded": false,
+  "reader": {
+    "pid": 13,
+    "owner_pid": 8,
+    "pairs": 703,
+    "reaped": true,
+    "startup_seconds": 6.126121758949012,
+    "max_pair_seconds": 2.1769328129012138
+  },
+  "worker_memory": {
+    "status": "NO_LIMIT_EVENT_RECORDED",
+    "scope": "container lifetime; not failure-phase attribution",
+    "limit_bytes": 2147483648,
+    "peak_bytes": 1547636736,
+    "peak_headroom_bytes": 599846912,
+    "minimum_headroom_percent": 20,
+    "headroom_target_met": true,
+    "events": {
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "failure_causality": "UNDETERMINED"
+  },
+  "receipt_digest_matches": true,
+  "sealed_files": {
+    "journal": {
+      "bytes": 319066112,
+      "matches": true
+    },
+    "authority": {
+      "bytes": 3194880,
+      "matches": true
+    },
+    "telemetry": {
+      "bytes": 149024768,
+      "matches": true
+    }
+  }
+}

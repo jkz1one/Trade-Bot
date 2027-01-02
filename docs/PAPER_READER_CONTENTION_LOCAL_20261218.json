@@ -1,0 +1,429 @@
+{
+  "fixture": "LOCAL_390_SECOND_STOPPED_DISPLAY",
+  "python": "3.12.16",
+  "affinity": [
+    3,
+    4
+  ],
+  "test": "authenticated_http_fixed_publication",
+  "result": {
+    "scope": "SYNTHETIC_CPU_COMPARISON_ONLY",
+    "qualified": false,
+    "clock": "TERMINAL_PUBLICATION_ONLY",
+    "published_at": "2026-10-28T14:06:30.088461+00:00",
+    "rows": [
+      {
+        "mode": "idle",
+        "duty": 0,
+        "http": 200,
+        "wall": 0.103641,
+        "cpu": 0.101745,
+        "result": "VERIFIED"
+      },
+      {
+        "mode": "shared",
+        "duty": 50,
+        "http": 200,
+        "wall": 0.169453,
+        "cpu": 0.102557,
+        "load_cpu": 1.160978,
+        "overlap": 0.167241,
+        "result": "VERIFIED"
+      },
+      {
+        "mode": "split",
+        "duty": 50,
+        "http": 200,
+        "wall": 0.11557,
+        "cpu": 0.099344,
+        "load_cpu": 1.181092,
+        "overlap": 0.115512,
+        "result": "VERIFIED"
+      },
+      {
+        "mode": "split",
+        "duty": 50,
+        "http": 200,
+        "wall": 0.088604,
+        "cpu": 0.087438,
+        "load_cpu": 1.194005,
+        "overlap": 0.088419,
+        "result": "VERIFIED"
+      },
+      {
+        "mode": "shared",
+        "duty": 50,
+        "http": 200,
+        "wall": 0.18345,
+        "cpu": 0.09587,
+        "load_cpu": 1.187682,
+        "overlap": 0.183346,
+        "result": "VERIFIED"
+      },
+      {
+        "mode": "shared",
+        "duty": 100,
+        "http": 503,
+        "wall": 2.402881,
+        "cpu": 0.057412,
+        "load_cpu": 2.366961,
+        "overlap": 2.400007,
+        "cause": "SQLITE_INTERRUPT",
+        "exception": "OperationalError",
+        "location": [
+          {
+            "file": "app/mixed/dashboard_projection.py",
+            "line": 88
+          }
+        ],
+        "result": "STORED_READ_DEADLINE"
+      },
+      {
+        "mode": "split",
+        "duty": 100,
+        "http": 200,
+        "wall": 0.123462,
+        "cpu": 0.119344,
+        "load_cpu": 2.375323,
+        "overlap": 0.123299,
+        "result": "VERIFIED"
+      },
+      {
+        "mode": "split",
+        "duty": 100,
+        "http": 200,
+        "wall": 0.114958,
+        "cpu": 0.112796,
+        "load_cpu": 2.355831,
+        "overlap": 0.114785,
+        "result": "VERIFIED"
+      },
+      {
+        "mode": "shared",
+        "duty": 100,
+        "http": 503,
+        "wall": 2.017444,
+        "cpu": 0.059423,
+        "load_cpu": 2.304646,
+        "overlap": 2.017402,
+        "cause": "SQLITE_INTERRUPT",
+        "exception": "OperationalError",
+        "location": [
+          {
+            "file": "app/mixed/dashboard_projection.py",
+            "line": 88
+          }
+        ],
+        "result": "STORED_READ_DEADLINE"
+      },
+      {
+        "mode": "idle",
+        "duty": 0,
+        "http": 200,
+        "wall": 0.105535,
+        "cpu": 0.101879,
+        "result": "VERIFIED"
+      }
+    ],
+    "fills": 4,
+    "positions": 0,
+    "finding": "SHARED_ONLY_DEADLINE_REPRODUCED"
+  },
+  "size_control": {
+    "fixture": "NEW_OWNER_9500_TEST_READER_SIZE_PADDING_EVENTS",
+    "excluded_setup_failures": [
+      "RESTORED_OR_CHANGED_EXECUTION_JOURNAL",
+      "UNAPPROVED_TABLE_ON_REOPEN"
+    ],
+    "affinity": [
+      5,
+      6
+    ],
+    "live_pair": {
+      "db_bytes": 19927040,
+      "reader_process": {
+        "pid": 10,
+        "owner_pid": 8,
+        "startup_seconds": 4.278245727000467,
+        "pairs": 1,
+        "max_pair_seconds": 0.2687632939996547,
+        "reaped": true
+      },
+      "parent_busy_cpu": 2.3766453730000006,
+      "accounting": "VERIFIED"
+    },
+    "stopped_database_bytes": 19939328,
+    "stopped_comparison": {
+      "scope": "SYNTHETIC_CPU_COMPARISON_ONLY",
+      "qualified": false,
+      "clock": "TERMINAL_PUBLICATION_ONLY",
+      "published_at": "2026-10-28T14:00:10+00:00",
+      "sequence": 0,
+      "rows": [
+        {
+          "mode": "idle",
+          "duty": 0,
+          "http": 200,
+          "wall": 0.079788,
+          "cpu": 0.079778,
+          "result": "VERIFIED"
+        },
+        {
+          "mode": "shared",
+          "duty": 50,
+          "http": 200,
+          "wall": 0.154109,
+          "cpu": 0.083749,
+          "load_cpu": 1.168193,
+          "overlap": 0.154055,
+          "result": "VERIFIED"
+        },
+        {
+          "mode": "split",
+          "duty": 50,
+          "http": 200,
+          "wall": 0.070655,
+          "cpu": 0.062994,
+          "load_cpu": 1.106771,
+          "overlap": 0.070548,
+          "result": "VERIFIED"
+        },
+        {
+          "mode": "split",
+          "duty": 50,
+          "http": 200,
+          "wall": 0.076662,
+          "cpu": 0.067031,
+          "load_cpu": 1.179887,
+          "overlap": 0.076558,
+          "result": "VERIFIED"
+        },
+        {
+          "mode": "shared",
+          "duty": 50,
+          "http": 200,
+          "wall": 0.113046,
+          "cpu": 0.067419,
+          "load_cpu": 1.137826,
+          "overlap": 0.112992,
+          "result": "VERIFIED"
+        },
+        {
+          "mode": "shared",
+          "duty": 100,
+          "http": 503,
+          "wall": 2.419337,
+          "cpu": 0.199508,
+          "load_cpu": 1.94225,
+          "overlap": 2.400245,
+          "cause": "SQLITE_INTERRUPT",
+          "exception": "OperationalError",
+          "location": [
+            {
+              "file": "app/mixed/dashboard_projection.py",
+              "line": 94
+            }
+          ],
+          "result": "STORED_READ_DEADLINE"
+        },
+        {
+          "mode": "split",
+          "duty": 100,
+          "http": 200,
+          "wall": 0.158443,
+          "cpu": 0.079728,
+          "load_cpu": 2.286156,
+          "overlap": 0.158336,
+          "result": "VERIFIED"
+        },
+        {
+          "mode": "split",
+          "duty": 100,
+          "http": 200,
+          "wall": 0.095541,
+          "cpu": 0.08349,
+          "load_cpu": 2.396408,
+          "overlap": 0.095421,
+          "result": "VERIFIED"
+        },
+        {
+          "mode": "shared",
+          "duty": 100,
+          "http": 503,
+          "wall": 2.077413,
+          "cpu": 0.133807,
+          "load_cpu": 2.269277,
+          "overlap": 2.077143,
+          "cause": "SQLITE_INTERRUPT",
+          "exception": "OperationalError",
+          "location": [
+            {
+              "file": "app/mixed/dashboard_projection.py",
+              "line": 94
+            }
+          ],
+          "result": "STORED_READ_DEADLINE"
+        },
+        {
+          "mode": "idle",
+          "duty": 0,
+          "http": 200,
+          "wall": 0.079651,
+          "cpu": 0.079644,
+          "result": "VERIFIED"
+        }
+      ],
+      "fills": 0,
+      "positions": 0,
+      "finding": "SHARED_ONLY_DEADLINE_REPRODUCED"
+    }
+  },
+  "regression": {
+    "tests": 1138,
+    "failures": 0,
+    "skips": 0,
+    "errors": 0,
+    "modules": 21,
+    "seconds": 152.988,
+    "sha256": "2c502e99fdaedd0e24b7cf0b8274faeec31148be8d3ed390757765cc33a22aa6",
+    "commands": "Installed package, isolated CPython, AnyIO plugin explicitly loaded, warnings as errors",
+    "earlier_overlapping_selections": [
+      8,
+      71
+    ]
+  },
+  "installed_reporting": {
+    "scope": "LOCAL_SYNTHETIC_390_SECONDS_NOT_DOCKER_OR_HOST",
+    "runtime": "0126433ae39f4e960718caf771af5f3d63afe969",
+    "effective_inputs_sha256": "c752d02a6c86202fff2c20df7eebbfe146428e60557b9e85e2987979bd7abcc5",
+    "overlay_sha256": {
+      "scripts/paper-soak.py": "400d489dbcd6866f029ed1cc5b2749baecd6083bc239dcf1a34a37c95cfe2b1f",
+      "scripts/paper-soak-host.py": "817ef0642131ccdf2a056a2ca5bfc793510374859e5d86af774928b27dcfdf49",
+      "scripts/paper-soak-proof.py": "0102834dd7fee2df817e3bee2236010bf71de43212a01b1f3331efcce79b7ab3",
+      "scripts/paper-soak-harness.py": "c4db7370810bbf7628e149bb36e3d82036a662ddd7157603dcd4edd4bf89ddb5",
+      "scripts/paper-session-report.py": "2ad70320f0a40cc53a33f31b16868945584a2817b39cc351def6b9c08c10ec63",
+      "tests/soak_worker.py": "1114b965b9e19b0af51eabff8d8514fedb523dd243230703658873f568da7998"
+    },
+    "identity": {
+      "application_files": 349,
+      "runtime_pins": 60,
+      "application_manifest_sha256": "4dcabd0fae3dc9df1302e9286ae4cb4c8d81cd9f7b942447604fb79f6eed7f0f",
+      "seconds": 390,
+      "seed_mib": 112,
+      "logical_cpus": 2,
+      "memory_limit_bytes": 2147483648,
+      "worker_cpu_affinity": [
+        0,
+        1
+      ]
+    },
+    "progress": {
+      "status": "PASSED",
+      "elapsed_seconds": 390.17999035899993,
+      "reader_process": {
+        "pid": 32,
+        "owner_pid": 27,
+        "startup_seconds": 3.8392462430019805,
+        "pairs": 13,
+        "max_pair_seconds": 0.23628372899838723,
+        "reaped": true
+      },
+      "dashboard_reads": 13,
+      "report_reads": 13,
+      "native_snapshot_calls": 331,
+      "native_snapshot_failures": 0,
+      "native_snapshot_max_seconds": 0.3137094869998691,
+      "peak_tree_rss_bytes": 819109888,
+      "execution": {
+        "status": "RECORDED",
+        "entry_fills": 2,
+        "exit_fills": 2,
+        "completed_round_trips": 2,
+        "carry_in_exits": 0
+      },
+      "final_accounting": "VERIFIED_FLAT",
+      "decision_coverage": {
+        "expected": 2,
+        "evaluated": 2,
+        "coverage_percent": 100.0,
+        "unmeasured_slots": [],
+        "target_met": true
+      },
+      "first_current_report_seconds": 5.368342721001682,
+      "activity_evidence": {
+        "status": "VERIFIED",
+        "profile": "same-owner-targets-v2",
+        "entry_slots": [
+          0,
+          1
+        ],
+        "running_report": {
+          "window_end": "2026-10-28T14:06:11.777313+00:00",
+          "published_at": "2026-10-28T14:06:10.637600+00:00",
+          "last_fill_at": "2026-10-28T14:05:34.087337+00:00",
+          "exit_margin_seconds": 55.912663
+        },
+        "completed_round_trips": 2,
+        "storage_profile": "row-checkpoint-v1",
+        "counts": {
+          "execution_portfolio_orders": 4,
+          "execution_model_calls": 2,
+          "execution_snapshots": 332,
+          "execution_events": 438,
+          "execution_mixed_runtime_inputs": 39,
+          "execution_option_runtime_slots": 8
+        },
+        "decision_coverage": {
+          "expected": 2,
+          "evaluated": 2,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        }
+      }
+    },
+    "last_running": {
+      "window_end": "2026-10-28T14:06:11.777313+00:00",
+      "account_total_fills": 4,
+      "run_execution": {
+        "status": "RECORDED",
+        "entry_fills": 2,
+        "exit_fills": 2,
+        "completed_round_trips": 2,
+        "carry_in_exits": 0
+      }
+    },
+    "stopped_verifier": {
+      "status": "TERMINAL_TIMING_VERIFIED",
+      "source_modified": false
+    },
+    "recheck": {
+      "orders": [
+        [
+          "BUY",
+          "2026-10-28T14:00:23.498273Z"
+        ],
+        [
+          "SELL",
+          "2026-10-28T14:00:43.564380Z"
+        ],
+        [
+          "BUY",
+          "2026-10-28T14:05:14.081697Z"
+        ],
+        [
+          "SELL",
+          "2026-10-28T14:05:34.087337Z"
+        ]
+      ],
+      "files_unchanged": 29
+    },
+    "file_sha256": {
+      "summary.json": "e1496c9344be907fae1887c8ae01ad82e6c5dfaff1ece667ad4f3b3cc125ffa8",
+      "progress.json": "7ab0567fa21bf37337a3649861dbe67a34f5280c7289edb91d24bfc5cabf5840",
+      "latest-report.json": "8552f803a01b0abc3d0bbcefcb8fd955bf4ec48150484d266c8663f8c3ab8cfd",
+      "report.json": "881313cb3eec54cd74a6c3b9c25d5f1bb503abffbf501fb91d294220e3feec6c",
+      "terminal.json": "b15ee91f3883d9b3d19a540f28ded2442dcb3d9674835ad3d8276c39e3f86512"
+    }
+  }
+}

@@ -1,0 +1,978 @@
+{
+  "version": "paper-publisher-repair-validation-v1",
+  "date_new_york": "2026-12-15",
+  "base_commit": "dca3e2d627994bf8df480154ce71040fa11e213b",
+  "failed_host_runtime": "d2bbcb729c19161062c1b6d0bc1da817c7bd2399",
+  "failed_host_image": "sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6",
+  "status": "LOCAL_REPAIR_VALIDATED_HOST_REQUALIFICATION_REQUIRED",
+  "artifact": {
+    "application_files": 346,
+    "runtime_pins": 60,
+    "application_manifest_sha256": "1af716e37ab3f045a35a017a225e26c115f7f04355b351a76c694175c9440134",
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "pydantic": "2.13.5",
+    "pydantic_core": "2.46.5",
+    "affinity": [
+      0,
+      1
+    ],
+    "network": "LOOPBACK_ONLY_NAMESPACE",
+    "isolated_python": true,
+    "noneditable_installed": true,
+    "host_cgroup_qualified": false,
+    "files_sha256": {
+      "app/mixed/dashboard_snapshot.py": "447d1b7dc6ad3ee1debb6182ab566477963b4cfb478080bd2dac55566d8476f7",
+      "app/mixed/connected_runtime.py": "2b3e9e843680f91c1f5fdafa785a4cf62185f704d1fdc4c1f9e13e617dfa7287",
+      "app/mixed/entry.py": "23b0ecf2305ca4f3399dfaf45d55b4f790df9bb0b3ac66ac4c52d96ed3878a1b",
+      "app/mixed/portfolio_admission.py": "f006e3ac67a976ab6726d2240ed5a32399376799bdf8f16d4915052c9cc419a7",
+      "app/options/entry_judgment.py": "02cf2bd3c194852ebf3d15c7517014b893ae0e7c3e65d48780d085a7ca003bdf",
+      "app/options/entry_reasoning.py": "d0db9cffdad4e4dd0729b32a1e8f725410bd5a82e475ea423933c91b74261abe",
+      "tests/accumulated_entry_check.py": "a2363268921feca77ed5fdaab38a6655833ed3e893672db56a5ff0cd65c9b8d8",
+      "tests/test_paper_activity_market.py": "4ea6af28670894e719b8f9975aefd51c8e6f6b55c46b5186e12adb4c8f47d053"
+    },
+    "parent_peak_rss_bytes": 572211200
+  },
+  "installed_wheel": {
+    "application_files": 346,
+    "wheel_sha256": "134eae5d7f472d8976630114af2a6294b879ee04300594a192f318151e4bcc32",
+    "installed_directory": "/workspace/scratch/78c1fa7aac6d/publisher-repair-20261215/env/lib/python3.12/site-packages/app"
+  },
+  "source_sha256": {
+    "app/mixed/connected_runtime.py": "2b3e9e843680f91c1f5fdafa785a4cf62185f704d1fdc4c1f9e13e617dfa7287",
+    "app/mixed/dashboard_snapshot.py": "447d1b7dc6ad3ee1debb6182ab566477963b4cfb478080bd2dac55566d8476f7",
+    "app/mixed/entry.py": "23b0ecf2305ca4f3399dfaf45d55b4f790df9bb0b3ac66ac4c52d96ed3878a1b",
+    "app/mixed/portfolio_admission.py": "f006e3ac67a976ab6726d2240ed5a32399376799bdf8f16d4915052c9cc419a7",
+    "app/options/entry_judgment.py": "02cf2bd3c194852ebf3d15c7517014b893ae0e7c3e65d48780d085a7ca003bdf",
+    "app/options/entry_reasoning.py": "d0db9cffdad4e4dd0729b32a1e8f725410bd5a82e475ea423933c91b74261abe",
+    "scripts/paper-publisher-replay.py": "707b8a567a540d5518dc6ff07f7dabd6c465f3ae140b079d93f86a5cabc4f7c3",
+    "scripts/paper-recovery-check.py": "f8a6d482579f33ebbd3d077977efa03f51f93b31acdbc000704485b8b0ef5e5a",
+    "scripts/paper-soak-host.py": "6977e3ad2334044df69a3b2e9a93a46f8f8f21150e54d902aa62b18cd10c2d9e",
+    "tests/accumulated_entry_check.py": "a2363268921feca77ed5fdaab38a6655833ed3e893672db56a5ff0cd65c9b8d8",
+    "tests/test_dashboard_snapshot.py": "cee4c6486b24024485150cf266106b579c1f48ebe3d636f3d5aa8ecfdf774b03",
+    "tests/test_mixed_runtime.py": "a68081a5a1042e301ad0007acb3902305f19efcf6fe9cb5ca6a9f45e8462b724",
+    "tests/test_paper_activity_market.py": "4ea6af28670894e719b8f9975aefd51c8e6f6b55c46b5186e12adb4c8f47d053",
+    "tests/test_paper_publisher_replay.py": "79cd75fba3d6a08d51cd01ff972a1dfa9047617a6ae8002a250542933ad16196",
+    "tests/test_paper_recovery_check.py": "19b1355b89164b5760e1b4aa6cb0232b946b2af25981b529449894beaeaec2e3",
+    "tests/test_paper_soak_host.py": "7f99bd682027da5dba62d49fa47763f3ea75b7330b98f357367d0af671ac2543",
+    "tests/test_dashboard_capture.py": "1f88d877f58a1e6959739381b2f255e7f6c820e0088465495696fea31fbc8ad5",
+    "tests/test_entry_packet_replay.py": "8a0a6bcdc059e0f11e32373f10225b184687633e4a1e632bfb631017ee1ded2c"
+  },
+  "unchanged_limits": {
+    "source_read_seconds": 0.5,
+    "capture_attempts": 3,
+    "publication_seconds": 5,
+    "observer_seconds": 2,
+    "display_bytes": 67108864,
+    "source_copy_bytes": 536870912,
+    "native_entry_plan_seconds": 5,
+    "entry_budget_transport_ratio": 2,
+    "paid_entry_cache_bytes": 33554432
+  },
+  "new_capture_limit": {
+    "estimated_retained_python_bytes": 67108864,
+    "whole_process_or_transient_peak_bound": false
+  },
+  "test_invocation": "unshare -Urn <noneditable-env>/bin/python -I -W error run_checks.py --import-mode=importlib -o pythonpath=",
+  "final_tests": [
+    {
+      "file": "final-checks.xml",
+      "sha256": "b3b3b8f40a1d14581b7d537273744aec7ab97bbcab4147c9f3328e435d637bdd",
+      "tests": 666,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "time": 284.036,
+      "cases": [
+        {
+          "test": "tests.test_dashboard_snapshot.test_cross_uid_snapshot_is_readable_by_unprivileged_dashboard_without_auth_copy",
+          "kind": "skipped",
+          "message": "Reader 10001 is not mapped in this environment: uid"
+        }
+      ]
+    },
+    {
+      "file": "scope-checks.xml",
+      "sha256": "c048bb901e6d43a08c01d8a0e1913047d063c484ef6a98137eba40b644dcea7c",
+      "tests": 81,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time": 67.349,
+      "cases": []
+    }
+  ],
+  "final_unique_passed": 726,
+  "final_unique_cases": 727,
+  "final_test_executions": 747,
+  "test_overlap_note": "The final scope suite repeats the 16 replay and four capture checks after test-only lint corrections; unique counts remove that overlap.",
+  "initial_test_results": [
+    {
+      "file": "materialization-before.xml",
+      "sha256": "b031a8794ac90e238d94fd7eceb02782f14a8cb2e354c190b258e39d90284bbb",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "time": 4.745,
+      "cases": [
+        {
+          "test": "tests.test_dashboard_capture.test_private_copy_work_releases_native_owner_before_building_tables",
+          "kind": "failure",
+          "message": "TimeoutError: Snapshot projection exceeded its read-lock bound"
+        }
+      ]
+    },
+    {
+      "file": "capture-after.xml",
+      "sha256": "371861c3cf80d7fcd59180b67646ff54c75a7413bfc7fc3caebff72d379d5da2",
+      "tests": 46,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "time": 17.538,
+      "cases": [
+        {
+          "test": "tests.test_dashboard_snapshot.test_cross_uid_snapshot_is_readable_by_unprivileged_dashboard_without_auth_copy",
+          "kind": "skipped",
+          "message": "Reader 10001 is not mapped in this environment: uid"
+        }
+      ]
+    },
+    {
+      "file": "affected.xml",
+      "sha256": "a7645f6d75218222d39b17a116904b3cb14eb283d1bcedcb6f3f94a25e381b73",
+      "tests": 300,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "time": 32.827,
+      "cases": [
+        {
+          "test": "tests.test_paper_publisher_replay.test_real_single_publication_keeps_original_owner_files",
+          "kind": "failure",
+          "message": "AssertionError: assert {'PROJECT_DISPLAY'} == {'COPY_SOURCE...JECT_DISPLAY'}\n  \n  Extra items in the right set:\n  'COPY_SOURCE'\n  Use -v to get more diff"
+        },
+        {
+          "test": "tests.test_paper_publisher_replay.test_exact_display_cap_error_is_recorded_without_raising_limit",
+          "kind": "failure",
+          "message": "AssertionError: assert 'COPY_SOURCE' == 'PROJECT_DISPLAY'\n  \n  - PROJECT_DISPLAY\n  + COPY_SOURCE"
+        }
+      ]
+    },
+    {
+      "file": "replay-focused.xml",
+      "sha256": "ce7e84692661d8874468a0d20f3788b8e33af4511afb843be7a85d990948df2f",
+      "tests": 102,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "time": 15.516,
+      "cases": [
+        {
+          "test": "tests.test_entry_packet_replay.test_replay_rejects_unchecked_nested_history_and_candidate_changes[clock-nested_instances]",
+          "kind": "failure",
+          "message": "TypeError: can't subtract offset-naive and offset-aware datetimes"
+        }
+      ]
+    }
+  ],
+  "initial_test_interpretation": [
+    "The original publisher fails the deterministic destination-delay/source-writer regression. This isolates the incorrect lock/budget boundary, not the host table or disk contribution.",
+    "The first affected suite has two outdated test expectations: diagnostic instrumentation of unused copy_source, and SQLITE_FULL rather than the new earlier memory bound. Both were corrected and are covered by final checks.",
+    "The first replay suite rejects a deliberately naive nested timestamp with TypeError before the tested validator. The test expected only ValueError; accepting both preserves the existing failure semantics. The observer already rejects either exception type."
+  ],
+  "baseline_capture_diagnostics": [
+    {
+      "file": "capture-before.json",
+      "sha256": "29b1d57ef0743aaf9c07a03d4bbb7d9e8e9518f090d336fa7bfcc35b86625a04",
+      "result": {
+        "scope": "Retained local fixtures, original 0.5s read and 5s publication limits; no host attribution beyond supplied stack",
+        "cpu_affinity": [
+          0,
+          1
+        ],
+        "records": [
+          {
+            "fixture": "entry-margin-repair/final-release/owner/options.db",
+            "source_bytes": 19865600,
+            "tables_by_bytes": [
+              [
+                "execution_option_opportunities",
+                8040448
+              ],
+              [
+                "execution_events",
+                6713344
+              ],
+              [
+                "execution_snapshots",
+                2465792
+              ],
+              [
+                "execution_portfolio_orders",
+                1060864
+              ],
+              [
+                "execution_packet_payloads",
+                479232
+              ],
+              [
+                "execution_option_decisions",
+                401408
+              ],
+              [
+                "execution_portfolio_control",
+                73728
+              ],
+              [
+                "execution_option_runtime",
+                61440
+              ],
+              [
+                "execution_option_progress",
+                28672
+              ],
+              [
+                "execution_model_calls",
+                28672
+              ],
+              [
+                "sqlite_schema",
+                24576
+              ],
+              [
+                "execution_portfolio_decisions",
+                24576
+              ]
+            ],
+            "counts": {
+              "execution_portfolio_orders": 12,
+              "execution_model_calls": 66,
+              "execution_events": 465,
+              "execution_mixed_runtime_inputs": 90,
+              "execution_option_scope_runtime_inputs": 90
+            },
+            "status": "FAILED",
+            "error": {
+              "class": "OperationalError",
+              "error": "unable to open database: file:///workspace/scratch/78c1fa7aac6d/entry-margin-repair/final-release/owner/options.db?mode=ro"
+            },
+            "elapsed_seconds": 0.000674815999900602,
+            "metrics": {
+              "attempts": 0,
+              "retries": 0
+            },
+            "steps": [],
+            "source_sha256": "8c3e3a04829f6873082f3a1d66d03c823ffde29f9913696431b08632a5fffd07",
+            "source_unchanged": true
+          },
+          {
+            "fixture": "history-paired-full-2500/owner/options.db",
+            "source_bytes": 136806400,
+            "tables_by_bytes": [
+              [
+                "execution_option_scope_runtime_inputs",
+                46096384
+              ],
+              [
+                "execution_mixed_runtime_inputs",
+                46096384
+              ],
+              [
+                "execution_snapshots",
+                41058304
+              ],
+              [
+                "execution_events",
+                2314240
+              ],
+              [
+                "sqlite_autoindex_execution_snapshots_1",
+                815104
+              ],
+              [
+                "execution_option_runtime",
+                32768
+              ],
+              [
+                "sqlite_autoindex_execution_option_scope_runtime_inputs_1",
+                28672
+              ],
+              [
+                "sqlite_schema",
+                20480
+              ],
+              [
+                "execution_option_strategy",
+                12288
+              ],
+              [
+                "execution_option_scope_watch_policy",
+                8192
+              ],
+              [
+                "sqlite_autoindex_execution_stock_orders_4",
+                4096
+              ],
+              [
+                "sqlite_autoindex_execution_stock_orders_3",
+                4096
+              ]
+            ],
+            "counts": {
+              "execution_portfolio_orders": 0,
+              "execution_model_calls": 0,
+              "execution_events": 10008,
+              "execution_mixed_runtime_inputs": 2500,
+              "execution_option_scope_runtime_inputs": 2500
+            },
+            "status": "FAILED",
+            "error": {
+              "class": "OperationalError",
+              "error": "unable to open database: file:///workspace/scratch/78c1fa7aac6d/history-paired-full-2500/owner/options.db?mode=ro"
+            },
+            "elapsed_seconds": 0.00028236099979039864,
+            "metrics": {
+              "attempts": 0,
+              "retries": 0
+            },
+            "steps": [],
+            "source_sha256": "6b1f0ea7aa2c6d9c200d589ae1ed4623deff894fc5b67a2f212fb0070a7d6332",
+            "source_unchanged": true
+          }
+        ]
+      }
+    },
+    {
+      "file": "capture-before-corrected.json",
+      "sha256": "4c17d399f22107a4dae10ad26d88a2c6f49a4572260bfd7fa59e35425dabbfbe",
+      "result": {
+        "scope": "Original limits on retained local fixtures; corrected diagnostic target connection to uri=True as production uses",
+        "cpu_affinity": [
+          0,
+          1
+        ],
+        "records": [
+          {
+            "fixture": "entry-margin-repair/final-release/owner/options.db",
+            "source_bytes": 19865600,
+            "status": "PASSED",
+            "error": null,
+            "elapsed_seconds": 0.031961195999883785,
+            "display_bytes": 19283968,
+            "metrics": {
+              "attempts": 1,
+              "retries": 0
+            },
+            "steps": [
+              {
+                "statement": "INSERT INTO main.execution_snapshots(rowid,\"snapshot_id\",\"payload\")",
+                "seconds": 0.0018153830001210736
+              },
+              {
+                "statement": "INSERT INTO main.execution_events(rowid,\"sequence\",\"occurred_at\",\"kind\",\"client_id\",\"payload\")",
+                "seconds": 0.0044212100001459476
+              },
+              {
+                "statement": "INSERT INTO main.execution_option_opportunities(rowid,\"cycle_key\",\"fingerprint\",\"started_at\",\"inputs_json\",\"status\",\"result_json\")",
+                "seconds": 0.011962464999669464
+              }
+            ],
+            "source_sha256": "8c3e3a04829f6873082f3a1d66d03c823ffde29f9913696431b08632a5fffd07",
+            "source_unchanged": true
+          },
+          {
+            "fixture": "history-paired-full-2500/owner/options.db",
+            "source_bytes": 136806400,
+            "status": "PASSED",
+            "error": null,
+            "elapsed_seconds": 0.019320039999911387,
+            "display_bytes": 3461120,
+            "metrics": {
+              "attempts": 1,
+              "retries": 0
+            },
+            "steps": [
+              {
+                "statement": "INSERT INTO main.execution_events(rowid,\"sequence\",\"occurred_at\",\"kind\",\"client_id\",\"payload\")",
+                "seconds": 0.003785528000207705
+              },
+              {
+                "statement": "INSERT INTO main.execution_option_scope_runtime_inputs(rowid,\"sequence\",\"packet_hash\",\"packet_json\",\"accepted_at\",\"action_key\",\"st",
+                "seconds": 0.00994672199976776
+              }
+            ],
+            "source_sha256": "6b1f0ea7aa2c6d9c200d589ae1ed4623deff894fc5b67a2f212fb0070a7d6332",
+            "source_unchanged": true
+          }
+        ]
+      }
+    }
+  ],
+  "baseline_capture_limit": "The first diagnostic omitted uri=True on the target connection; only the corrected records are comparable. Original code passes both retained fixtures without induced destination delay. Neither fixture is the failed host database.",
+  "loaded_attempts": [
+    {
+      "attempt": 1,
+      "result": {
+        "profile": "six-lifecycle-published-history-v2",
+        "status": "FAILED",
+        "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+        "continuous_duration_qualified": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "orders": {
+          "FILLED": 12
+        },
+        "model_calls": 66,
+        "decision_coverage": {
+          "expected": 72,
+          "evaluated": 72,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        },
+        "decision_slots": 72,
+        "total_retained_slots": 78,
+        "entries": [
+          {
+            "slot": 5977320,
+            "settlement_seconds": 0.17753,
+            "remaining_at_spawn_seconds": 4.728489,
+            "transport_seconds": 0.384058,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977332,
+            "settlement_seconds": 0.29832,
+            "remaining_at_spawn_seconds": 4.557791,
+            "transport_seconds": 0.303454,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977344,
+            "settlement_seconds": 0.402458,
+            "remaining_at_spawn_seconds": 4.388652,
+            "transport_seconds": 0.325904,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977356,
+            "settlement_seconds": 0.516984,
+            "remaining_at_spawn_seconds": 4.179633,
+            "transport_seconds": 0.34378,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977368,
+            "settlement_seconds": 0.640058,
+            "remaining_at_spawn_seconds": 3.991807,
+            "transport_seconds": 0.37692,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977380,
+            "settlement_seconds": 0.746539,
+            "remaining_at_spawn_seconds": 3.812957,
+            "transport_seconds": 0.376836,
+            "transport_status": "COMPLETE"
+          }
+        ],
+        "entry_halted_after_reopen": 1,
+        "error_class": "DatabaseError",
+        "error": "not authorized",
+        "elapsed_seconds": 61.46755541099992
+      },
+      "interpretation": "Six financial lifecycles completed; test padding was incorrectly attempted after guarded v4 migration. Native authorization correctly refused it. Moved disposable padding before migrations."
+    },
+    {
+      "attempt": 2,
+      "result": {
+        "scope": "LOCAL_WORKSPACE_ONLY",
+        "exit_code": 120,
+        "filesystem": "20 GiB workspace, zero available bytes",
+        "phase": "CAPACITY_PREPARATION",
+        "application_run_started": false,
+        "archive": "trade-bot-publisher-preparation-disk-full.tar.gz",
+        "files": {
+          "synthetic-key": {
+            "bytes": 25,
+            "sha256": "c586e4979da260fb019200e9a9bdf276e0fa3be1bab0e23a6798b8ea526870ee"
+          },
+          "result.json": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "owner/options.db-journal": {
+            "bytes": 9728,
+            "sha256": "b62437a6b932b77bc5f070babf382966ef5e3283a7346c696991deb000dd1a3f"
+          },
+          "owner/options.db": {
+            "bytes": 126717952,
+            "sha256": "f1e667ab8c1acf1e48a29cf7fd165461c470ecf28d202e816aa7395197d04b10"
+          },
+          "owner/options.db.authority.db": {
+            "bytes": 8192,
+            "sha256": "794d0d4ce80cd92a017d656927ad84f0ab3ff9a6a2e3a6ec65712533f9fb9ae9"
+          },
+          "owner/options.db.runtime.lock": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "owner/venue.db": {
+            "bytes": 8192,
+            "sha256": "027c8f5d001a930b72543150036f7704d1945df880e8d37805293a505cf70a89"
+          },
+          "owner/runtime.json": {
+            "bytes": 12398,
+            "sha256": "6a3e874d6cb4e28cf68f490f98ad82cfd7d0b20e3207ed50feaca8f2593a5008"
+          }
+        }
+      },
+      "interpretation": "Local workspace exhausted during fixture preparation, before the trading test. Retained and hash-verified archive; no host capacity inference."
+    },
+    {
+      "attempt": 3,
+      "result": {
+        "profile": "six-lifecycle-published-history-v2",
+        "status": "FAILED",
+        "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+        "continuous_duration_qualified": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "preparation_storage": {
+          "free_bytes": 143495168,
+          "required_free_bytes": 1073741824
+        },
+        "error_class": "ValueError",
+        "error": "ACCUMULATED_FIXTURE_STORAGE_REQUIRED",
+        "diagnostic_error_class": "OperationalError",
+        "elapsed_seconds": 0.00022551400024894974
+      },
+      "interpretation": "New free-space guard rejected preparation before creating the owner. Archived older generated local fixtures with verified hashes to reclaim scratch space."
+    },
+    {
+      "attempt": 4,
+      "result": {
+        "profile": "six-lifecycle-published-history-v2",
+        "status": "FAILED",
+        "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+        "continuous_duration_qualified": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "preparation_storage": {
+          "free_bytes": 1911676928,
+          "required_free_bytes": 1073741824
+        },
+        "orders": {
+          "FILLED": 12
+        },
+        "model_calls": 66,
+        "decision_coverage": {
+          "expected": 72,
+          "evaluated": 72,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        },
+        "decision_slots": 72,
+        "total_retained_slots": 78,
+        "entries": [
+          {
+            "slot": 5977320,
+            "settlement_seconds": 0.191957,
+            "remaining_at_spawn_seconds": 4.726672,
+            "transport_seconds": 0.37169,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977332,
+            "settlement_seconds": 0.278308,
+            "remaining_at_spawn_seconds": 4.581337,
+            "transport_seconds": 0.320356,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977344,
+            "settlement_seconds": 0.388614,
+            "remaining_at_spawn_seconds": 4.404772,
+            "transport_seconds": 0.333999,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977356,
+            "settlement_seconds": 0.507447,
+            "remaining_at_spawn_seconds": 4.214482,
+            "transport_seconds": 0.336791,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977368,
+            "settlement_seconds": 0.674113,
+            "remaining_at_spawn_seconds": 3.955537,
+            "transport_seconds": 0.360167,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977380,
+            "settlement_seconds": 0.744812,
+            "remaining_at_spawn_seconds": 3.828188,
+            "transport_seconds": 0.37398,
+            "transport_status": "COMPLETE"
+          }
+        ],
+        "entry_halted_after_reopen": 1,
+        "error_class": "ValueError",
+        "error": "ACCUMULATED_COLD_DASHBOARD_REQUIRED",
+        "elapsed_seconds": 78.063617539
+      },
+      "publication": {
+        "status": "FAILED",
+        "profile": "financial-publication-v1",
+        "source_padding_mib": 256,
+        "source_padding_rows": 68584,
+        "source_padding_kind": "SYNTHETIC_DIAGNOSTIC_NOT_MARKET_HISTORY",
+        "source_bytes": 284676096,
+        "writer_probes": 3,
+        "publications": [
+          {
+            "trial": 1,
+            "elapsed_seconds": 0.9254178800001682,
+            "source_capture": {
+              "attempts": 1,
+              "retries": 0,
+              "phase": "COMPLETE",
+              "read_seconds": 0.010597,
+              "materialize_seconds": 0.658882,
+              "table": "execution_row_checkpoint_binding",
+              "selected_bytes": 19010458,
+              "selected_rows": 932
+            },
+            "status": "PUBLISHED",
+            "fills": 12,
+            "held_plays": 0,
+            "display_bytes": 19288064
+          },
+          {
+            "trial": 2,
+            "elapsed_seconds": 0.860412412000187,
+            "source_capture": {
+              "attempts": 1,
+              "retries": 0,
+              "phase": "COMPLETE",
+              "read_seconds": 0.009996,
+              "materialize_seconds": 0.61876,
+              "table": "execution_row_checkpoint_binding",
+              "selected_bytes": 19010458,
+              "selected_rows": 932
+            },
+            "status": "PUBLISHED",
+            "fills": 12,
+            "held_plays": 0,
+            "display_bytes": 19288064
+          },
+          {
+            "trial": 3,
+            "elapsed_seconds": 0.822048463000101,
+            "source_capture": {
+              "attempts": 1,
+              "retries": 0,
+              "phase": "COMPLETE",
+              "read_seconds": 0.009449,
+              "materialize_seconds": 0.625257,
+              "table": "execution_row_checkpoint_binding",
+              "selected_bytes": 19010458,
+              "selected_rows": 932
+            },
+            "status": "PUBLISHED",
+            "fills": 12,
+            "held_plays": 0,
+            "display_bytes": 19288064
+          }
+        ],
+        "injected_private_delay_seconds": 0.6,
+        "cold_reader": {
+          "status": "UNAVAILABLE",
+          "accounting": null,
+          "fill_count": null,
+          "reason": "STORED_EVIDENCE_UNAVAILABLE"
+        },
+        "error_class": "ValueError",
+        "error": "ACCUMULATED_COLD_DASHBOARD_REQUIRED",
+        "source_unchanged": true
+      },
+      "interpretation": "Trade history and publication passed; fresh MixedObserver failed its unchanged two-second deadline. Changed fresh-validation replay/account/hash reuse before another attempt."
+    },
+    {
+      "attempt": 5,
+      "result": {
+        "profile": "six-lifecycle-published-history-v2",
+        "status": "ACCUMULATED_HISTORY_PASSED",
+        "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+        "continuous_duration_qualified": false,
+        "provider_calls": false,
+        "live_enabled": false,
+        "preparation_storage": {
+          "free_bytes": 1313501184,
+          "required_free_bytes": 1073741824
+        },
+        "orders": {
+          "FILLED": 12
+        },
+        "model_calls": 66,
+        "decision_coverage": {
+          "expected": 72,
+          "evaluated": 72,
+          "coverage_percent": 100.0,
+          "unmeasured_slots": [],
+          "target_met": true
+        },
+        "decision_slots": 72,
+        "total_retained_slots": 78,
+        "entries": [
+          {
+            "slot": 5977320,
+            "settlement_seconds": 0.168542,
+            "remaining_at_spawn_seconds": 4.756635,
+            "transport_seconds": 0.364986,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977332,
+            "settlement_seconds": 0.27278,
+            "remaining_at_spawn_seconds": 4.586582,
+            "transport_seconds": 0.285413,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977344,
+            "settlement_seconds": 0.37248,
+            "remaining_at_spawn_seconds": 4.420047,
+            "transport_seconds": 0.344462,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977356,
+            "settlement_seconds": 0.481272,
+            "remaining_at_spawn_seconds": 4.238915,
+            "transport_seconds": 0.365489,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977368,
+            "settlement_seconds": 0.595512,
+            "remaining_at_spawn_seconds": 4.03646,
+            "transport_seconds": 0.368411,
+            "transport_status": "COMPLETE"
+          },
+          {
+            "slot": 5977380,
+            "settlement_seconds": 0.70615,
+            "remaining_at_spawn_seconds": 3.823928,
+            "transport_seconds": 0.36544,
+            "transport_status": "COMPLETE"
+          }
+        ],
+        "entry_halted_after_reopen": 1,
+        "publication_check": {
+          "status": "FINANCIAL_PUBLICATION_PASSED",
+          "profile": "financial-publication-v1",
+          "source_padding_mib": 256,
+          "source_padding_rows": 68584,
+          "source_padding_kind": "SYNTHETIC_DIAGNOSTIC_NOT_MARKET_HISTORY",
+          "source_bytes": 284676096,
+          "writer_probes": 3,
+          "publications": [
+            {
+              "trial": 1,
+              "elapsed_seconds": 0.9292215909999868,
+              "source_capture": {
+                "attempts": 1,
+                "retries": 0,
+                "phase": "COMPLETE",
+                "read_seconds": 0.012197,
+                "materialize_seconds": 0.662436,
+                "table": "execution_row_checkpoint_binding",
+                "selected_bytes": 19010464,
+                "selected_rows": 932
+              },
+              "status": "PUBLISHED",
+              "fills": 12,
+              "held_plays": 0,
+              "display_bytes": 19288064
+            },
+            {
+              "trial": 2,
+              "elapsed_seconds": 0.8806575290000183,
+              "source_capture": {
+                "attempts": 1,
+                "retries": 0,
+                "phase": "COMPLETE",
+                "read_seconds": 0.00947,
+                "materialize_seconds": 0.617673,
+                "table": "execution_row_checkpoint_binding",
+                "selected_bytes": 19010464,
+                "selected_rows": 932
+              },
+              "status": "PUBLISHED",
+              "fills": 12,
+              "held_plays": 0,
+              "display_bytes": 19288064
+            },
+            {
+              "trial": 3,
+              "elapsed_seconds": 0.8264545040001394,
+              "source_capture": {
+                "attempts": 1,
+                "retries": 0,
+                "phase": "COMPLETE",
+                "read_seconds": 0.00997,
+                "materialize_seconds": 0.618287,
+                "table": "execution_row_checkpoint_binding",
+                "selected_bytes": 19010464,
+                "selected_rows": 932
+              },
+              "status": "PUBLISHED",
+              "fills": 12,
+              "held_plays": 0,
+              "display_bytes": 19288064
+            }
+          ],
+          "injected_private_delay_seconds": 0.6,
+          "cold_reader": {
+            "status": "OK",
+            "accounting": "VERIFIED",
+            "fill_count": 12,
+            "reason": null
+          },
+          "source_unchanged": true
+        },
+        "completed_round_trips": 6,
+        "final_accounting": "VERIFIED_FLAT",
+        "elapsed_seconds": 78.42150627899991,
+        "checkpoint_proof": {
+          "version": "execution-row-checkpoint-v1",
+          "restore": {
+            "status": "VERIFIED",
+            "authority_id": "ef7a0907-9bdb-4e52-b474-c718ca922736",
+            "generation": 608
+          },
+          "source_unchanged": true,
+          "files_sha256": {
+            "options.db": "91b8f0a5fa374bc23065b372bfd3f0882a75fdf684075ac3e31d4f4a28aa9325",
+            "options.db.authority.db": "4379e6d52b2a4014c23e62f9516d67767b0ac6edc84bca887ea171d1966ef331"
+          }
+        },
+        "parent_acceptance": true
+      },
+      "interpretation": "Final installed code completes six native lifecycles, three publications, fresh reader, cold checkpoint verification and parent acceptance."
+    }
+  ],
+  "cold_reader": {
+    "original_deadline_diagnostic": {
+      "error_class": "ValueError",
+      "error": "Database identity/deadline changed",
+      "frames": "Traceback (most recent call last):\n  File \"/workspace/scratch/78c1fa7aac6d/publisher-repair-20261215/diagnose_cold.py\", line 12, in <module>\n    with o.read() as db, localcontext(Context(prec=192)):\n         ^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py\", line 144, in __exit__\n    next(self.gen)\n  File \"/workspace/scratch/78c1fa7aac6d/publisher-repair-20261215/env/lib/python3.12/site-packages/app/options/observer.py\", line 136, in read\n    raise ValueError(\"Database identity/deadline changed\")\nValueError: Database identity/deadline changed\n",
+      "elapsed_seconds": 2.01243869200016
+    },
+    "profile": "cold-profile.prof / cold-profile.txt: deadline deliberately omitted only to diagnose full paid-entry replay. Not acceptance evidence.",
+    "reference_view_sha256": "caf98a8bfb77a25f38f547d66e8ca4b9fb0e22185d0c991f2eaa628bd4f691b3",
+    "discarded_experiment": "Inline primitive fingerprint formatting measured 2.185912257 seconds on this fixture, was slower, and was fully reverted. Final code retains original canonical hashing.",
+    "variability_experiment": {
+      "predeclared_trials": 3,
+      "process_timeout_seconds": 20,
+      "reader_deadline_seconds": 2,
+      "scope": "Fresh processes, same retained v4 published fixture, two CPU affinities, empty paid-entry cache at each start. Tests full projection equality and unchanged source; not a percentile or reliability claim.",
+      "trials": [
+        {
+          "trial": 1,
+          "elapsed_seconds": 1.7208726030003163,
+          "status": "OK",
+          "reason": null,
+          "accounting": "VERIFIED",
+          "fills": 12,
+          "cost_records": 69,
+          "known_cost": "1.00132",
+          "matches_original_full_projection": true,
+          "source_unchanged": true,
+          "retained_proof_entries": 66,
+          "retained_proof_bytes": 8734211,
+          "cache_limit_bytes": 33554432
+        },
+        {
+          "trial": 2,
+          "elapsed_seconds": 1.8500414119998823,
+          "status": "OK",
+          "reason": null,
+          "accounting": "VERIFIED",
+          "fills": 12,
+          "cost_records": 69,
+          "known_cost": "1.00132",
+          "matches_original_full_projection": true,
+          "source_unchanged": true,
+          "retained_proof_entries": 66,
+          "retained_proof_bytes": 8734211,
+          "cache_limit_bytes": 33554432
+        },
+        {
+          "trial": 3,
+          "elapsed_seconds": 1.6645302169999923,
+          "status": "OK",
+          "reason": null,
+          "accounting": "VERIFIED",
+          "fills": 12,
+          "cost_records": 69,
+          "known_cost": "1.00132",
+          "matches_original_full_projection": true,
+          "source_unchanged": true,
+          "retained_proof_entries": 66,
+          "retained_proof_bytes": 8734211,
+          "cache_limit_bytes": 33554432
+        }
+      ]
+    }
+  },
+  "lint": {
+    "baseline_diagnostics": 31,
+    "current_diagnostics": 30,
+    "introduced_diagnostics": 0,
+    "comparison_sha256": "69560d08d6297edecd48faafecdbc53d9bc33762c3372b6b3c230ed03289fcba",
+    "scope": "Changed Python files compared by rule/message to base commit. Existing repository lint findings remain."
+  },
+  "implementing_agent_review": {
+    "independent_human_audit": false,
+    "correctness": "Selected native rows and checkpoint use one read transaction. Destination creation starts only after rollback/detach. The private checkpoint, source inode/configuration, full accounting, receipt, fsync and atomic replace checks remain.",
+    "concurrency_and_recovery": "Bounded read retries release locks, discard failed captures and never reuse old rows. Tests permit native exclusive writes during destination work and prohibit mixing generations. Failed publication keeps the last installed display and pending evidence. Reopen requires the existing review/recovery path.",
+    "accounting_and_authority": "Every original stored model charge and request/receipt binding is checked. JSON-mode nested fields are freshly parsed; Python model instances retain defensive reparse against unchecked model_copy. Candidate-specific admission and original public admission paths remain. No order authority or cross-call cache was introduced.",
+    "protection_and_failure": "Publication fault continues to fence entry while independent protection remains active; durable failure records include copied phase/capture diagnostics. Status sanitization whitelists bounded values.",
+    "performance_and_complexity": "Moves private writes outside native lease and removes repeated account reconstruction/hashing within a single validation. Adds disposable selected-row allocation with explicit estimate/deadline checks, not another persistent cache or database protocol.",
+    "early_gate": "Versioned short financial-history proof now requires publication and a fresh reader from at least 256 MiB synthetic capacity source before dense recovery/endurance. Old receipts do not satisfy the new profile.",
+    "known_limits": [
+      "Local two-CPU affinity is not the host Docker CPU quota or 2-GiB cgroup.",
+      "The padded source contains real fixture financial rows but synthetic page volume; dense retained-market history remains a separate CALL/PUT gate.",
+      "Selected-row memory is estimated; transient decoding and SQLite buffers consume additional memory.",
+      "Cold local reader margin is 0.15-0.34 seconds in three trials, not a host latency guarantee.",
+      "The stored Scope observer capacity deadline remains open before Scope promotion.",
+      "Cross-UID reader check was skipped because UID 10001 is unmapped in the local namespace."
+    ]
+  },
+  "qualification": {
+    "target_host_executed": false,
+    "continuous_duration_passed": false,
+    "production_image_passed": false,
+    "copied_account_migration_passed": false,
+    "authentic_provider_passed": false,
+    "full_release_qualified": false,
+    "trading_ready": false,
+    "live_enabled": false,
+    "deployment_changed": false
+  },
+  "evidence_root": "/workspace/scratch/78c1fa7aac6d/publisher-repair-20261215",
+  "artifact_hashes": {
+    "final-result.json": "2f9202f9c5bc9063fe3be141962a20cbc62062c636302d1fb477828edadffd6e",
+    "final-artifact.json": "796b3997ab29ac68cf318dcdec828f787c47eb64b95481486f06591802ada63c",
+    "loaded-final.log": "2f9202f9c5bc9063fe3be141962a20cbc62062c636302d1fb477828edadffd6e",
+    "cold-profile.txt": "16b11a9f46b9b3c05b02e45aacbadc4ba3a46faaa8389502e87cae5634c72b18",
+    "local-archive-record.json": "7e8241b4322d168fa6684161854e687f1ccae6c9ba62e607d10b38348b57fb26"
+  }
+}

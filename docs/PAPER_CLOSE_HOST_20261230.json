@@ -1,0 +1,162 @@
+{
+  "window_end": "2026-12-30T20:59:10.287256+00:00",
+  "container_exit_code": 0,
+  "cycle_outcomes": [
+    {
+      "count": 55,
+      "reason": [],
+      "status": [
+        "COMPLETE"
+      ]
+    },
+    {
+      "count": 3,
+      "reason": [
+        "OPTION_RUNTIME_FEED_UNAVAILABLE"
+      ],
+      "status": [
+        "SKIPPED"
+      ]
+    },
+    {
+      "count": 11,
+      "reason": [
+        "RUNTIME_SLOT_NOT_OBSERVED"
+      ],
+      "status": [
+        "SKIPPED"
+      ]
+    }
+  ],
+  "decision_count": 55,
+  "decision_reason_counts": [
+    {
+      "decisions": 55,
+      "first_at": "2026-12-30T15:01:36.428166+00:00",
+      "last_at": "2026-12-30T19:30:08.267782+00:00",
+      "reason": [
+        "NO_ADMITTED_CONTRACT"
+      ]
+    }
+  ],
+  "run_issues": [
+    "COLLECTOR_FAILURES_RECORDED"
+  ],
+  "run_execution": {
+    "carry_in_exits": 0,
+    "completed_round_trips": 0,
+    "entry_fills": 0,
+    "exit_fills": 0,
+    "status": "RECORDED"
+  },
+  "model_spending": {
+    "budgets": {
+      "daily_budget": "1",
+      "total_budget": "5"
+    },
+    "costs": {
+      "account_total": {
+        "settled_cost": "0",
+        "unknown_calls": 0
+      },
+      "day": {
+        "settled_cost": "0",
+        "unknown_calls": 0
+      },
+      "run": {
+        "settled_cost": "0",
+        "unknown_calls": 0
+      }
+    },
+    "day": "2026-12-30",
+    "status": "COMPLETE",
+    "timezone": "America/New_York"
+  },
+  "flat_feed_recoveries": 2,
+  "session": "2026-12-30",
+  "attempt_recovery": {
+    "matched_in_run": 0,
+    "unresolved_at_last_snapshot": 0
+  },
+  "collector": {
+    "attempts": {
+      "DELIVERED": 2064,
+      "FAILED": 73
+    },
+    "sampled": 13,
+    "sample_groups": [
+      {
+        "codes": [
+          "SOURCE_CLOCK_CHECK"
+        ],
+        "error": "ValueError",
+        "stage": null,
+        "causes": [],
+        "location": [
+          "app/mixed/continuous_feed.py",
+          919
+        ],
+        "count": 13
+      }
+    ]
+  },
+  "status": "SAVED_REPORT",
+  "live_enabled": false,
+  "reasons": [
+    "BOUNDED_SESSION_ENDED"
+  ],
+  "model_calls": {
+    "attempts": 0,
+    "unsettled": 0
+  },
+  "free_bytes": 7348031488,
+  "coverage": {
+    "scheduled": 72,
+    "missing": 9,
+    "slots": {
+      "COMPLETE": 55,
+      "SKIPPED": 8
+    },
+    "decisions": 55,
+    "by_symbol": {
+      "SPY": {
+        "scans": 55,
+        "no_setup": 48,
+        "confirmed_scans": 7,
+        "PUT_delta_only": 7,
+        "PUT_delta_high": 7
+      },
+      "QQQ": {
+        "scans": 55,
+        "no_setup": 48,
+        "confirmed_scans": 7,
+        "PUT_delta_only": 6,
+        "PUT_delta_high": 6,
+        "PUT_other_block": 1
+      }
+    },
+    "other_blocks": [
+      [
+        "2026-12-30T16:40:16.212148+00:00",
+        "QQQ",
+        "PUT",
+        [
+          "INVENTORY_BINDING_COVERAGE_OR_FRESHNESS"
+        ]
+      ]
+    ]
+  },
+  "account": {
+    "status": "STOPPED_VIEW_FLAT",
+    "positions": 0,
+    "unresolved": 0,
+    "occupied_plays": 0,
+    "unknown_costs": 0,
+    "fill_count": 0,
+    "cash": "1000",
+    "settled_cash": "1000",
+    "reserved_cash": "0",
+    "captured_at": "2026-12-30T20:59:08.506228+00:00",
+    "published_at": "2026-12-30T20:59:09.049506+00:00"
+  }
+}

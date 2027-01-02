@@ -1,0 +1,158 @@
+{
+  "evidence_kind": "OPERATOR_SUPPLIED_COMPACT_STATUS",
+  "observed_at": "2026-12-16T18:34:11.265752+00:00",
+  "candidate": {
+    "status": "FAILED",
+    "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+    "harness_release": "0126433ae39f4e960718caf771af5f3d63afe969",
+    "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+    "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-wo6jkjco",
+    "stage_evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-8jhxpi2p",
+    "active_stage": "history-recovery",
+    "error_class": "ValueError",
+    "reason": "CONTROLLER_FAILED",
+    "created_at": "2026-12-16T17:55:07.477464+00:00",
+    "updated_at": "2026-12-16T18:10:58.321677+00:00"
+  },
+  "worker": {
+    "Status": "exited",
+    "Running": false,
+    "OOMKilled": false,
+    "ExitCode": 1,
+    "restart_count": 0,
+    "StartedAt": "2026-12-16T17:56:23.0554535Z",
+    "FinishedAt": "2026-12-16T18:10:53.802541744Z"
+  },
+  "workload": {
+    "status": "FAILED",
+    "active_case": "FINANCIAL_HISTORY",
+    "error_class": "ModuleNotFoundError"
+  },
+  "history_progress": {
+    "status": "PREPARED",
+    "stage": "COMPLETE",
+    "planned_inputs": 2500,
+    "planned_snapshots": 10000,
+    "completed_inputs": 2500,
+    "completed_snapshots": 10000,
+    "history_committed": true,
+    "elapsed_seconds": 620.1143568311818
+  },
+  "financial_workload": {
+    "status": "INTEGRATED_HISTORY_PASSED",
+    "elapsed_seconds": 860.0816112270113,
+    "final_accounting": "VERIFIED_FLAT",
+    "orders": {
+      "FILLED": 12
+    },
+    "model_calls": 66,
+    "decision_slots": 72,
+    "completed_round_trips": 6
+  },
+  "last_observation": {
+    "status": "VERIFIED",
+    "started_at": "2026-10-28T19:55:02.215221+00:00",
+    "started_monotonic": 1369175.85093092,
+    "publication_seconds": 1.0890065210405737,
+    "source_capture": {
+      "attempts": 1,
+      "retries": 0,
+      "phase": "COMPLETE",
+      "read_seconds": 0.054119,
+      "materialize_seconds": 0.052328,
+      "table": "execution_row_checkpoint_binding",
+      "selected_rows": 13431,
+      "selected_bytes": 21819392
+    },
+    "fills": 12,
+    "verification_worker": {
+      "status": "VERIFIED",
+      "pid": 21,
+      "seconds": 0.5339317840989679,
+      "held_plays": 0,
+      "fills": 12
+    },
+    "verification_worker_startup_seconds": 3.9488034448586404,
+    "read_seconds": 0.6152686118148267,
+    "dashboard_status": "OK",
+    "dashboard_reason": null,
+    "reader_pid": 10,
+    "reader_started_monotonic": 1369176.940332054,
+    "reader_finished_monotonic": 1369177.554897394,
+    "account_fills": 12,
+    "finished_monotonic": 1369177.555219208
+  },
+  "entries": [
+    {
+      "transport_status": "COMPLETE",
+      "transport_seconds": 0.685619,
+      "remaining_at_spawn_seconds": 4.467163
+    },
+    {
+      "transport_status": "COMPLETE",
+      "transport_seconds": 0.639327,
+      "remaining_at_spawn_seconds": 3.823505
+    },
+    {
+      "transport_status": "COMPLETE",
+      "transport_seconds": 0.669136,
+      "remaining_at_spawn_seconds": 3.742187
+    },
+    {
+      "transport_status": "COMPLETE",
+      "transport_seconds": 0.666009,
+      "remaining_at_spawn_seconds": 3.418892
+    },
+    {
+      "transport_status": "COMPLETE",
+      "transport_seconds": 0.726818,
+      "remaining_at_spawn_seconds": 2.697918
+    },
+    {
+      "transport_status": "COMPLETE",
+      "transport_seconds": 0.786272,
+      "remaining_at_spawn_seconds": 2.429885
+    }
+  ],
+  "derived": {
+    "minimum_entry_budget_ratio": 3.0903872959993492,
+    "required_entry_budget_ratio": 2,
+    "all_six_entry_margins_pass": true
+  },
+  "unverified": [
+    "container-lifetime memory headroom",
+    "CALL/PUT recovery for this image",
+    "entry and repeated-entry stages",
+    "continuous duration",
+    "authentic-provider operation",
+    "full release"
+  ],
+  "host_traceback": "REQUESTED_NOT_YET_SUPPLIED",
+  "local_reproduction": {
+    "python": "3.12.16",
+    "command_mode": "-I -W error",
+    "before_fix": "FAILED: ModuleNotFoundError: No module named soak_memory at scripts/paper-recovery-check.py:481",
+    "after_fix": "PASSED",
+    "scope": "actual parent worker with fixture workload results and fixture cgroup values; not a Docker resource qualification"
+  },
+  "validation": [
+    {
+      "selection": [
+        "tests/test_paper_recovery_check.py"
+      ],
+      "passed": 124,
+      "seconds": 7.88
+    },
+    {
+      "selection": [
+        "tests/test_paper_candidate_check.py",
+        "tests/test_paper_artifact_imports.py"
+      ],
+      "passed": 76,
+      "seconds": 8.02
+    }
+  ],
+  "application_changed": false,
+  "live_enabled": false,
+  "full_release_qualified": false
+}

@@ -1,0 +1,220 @@
+{
+  "source": "Operator-supplied paper-follow status, December 15, 2026. No direct host access, new host execution or stopped-account verification was performed.",
+  "follow_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-follow-ewgdqr88",
+  "observation": {
+    "version": "paper-follow-v1",
+    "helper_release": "1a89c1ba99676a50da743157a9511c66d9a46c3a",
+    "checkout": "/opt/trade-bot-dashboard",
+    "candidate_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-ewgdqr88",
+    "candidate_helper_release": "d2bbcb729c19161062c1b6d0bc1da817c7bd2399",
+    "candidate_artifact_selection": "BUILD",
+    "release": "d2bbcb729c19161062c1b6d0bc1da817c7bd2399",
+    "runtime_checkout": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-ewgdqr88/source",
+    "image_id": "sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6",
+    "unit": "trade-bot-release-gate-ewgdqr88.service",
+    "provider_session": "2026-12-15",
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "full_release_qualified": false,
+    "trading_ready": false,
+    "connected_health": "UNVERIFIED",
+    "paused_installation_only": true,
+    "supported_strategy": "DEGEN",
+    "supported_universe": [
+      "SPY",
+      "QQQ"
+    ],
+    "enrollment_modified": false,
+    "status": "FAILED",
+    "stages": [
+      {
+        "stage": "candidate",
+        "status": "BOUNDED_CHECKS_PASSED"
+      },
+      {
+        "stage": "reporting",
+        "status": "ENTRY_GATE_PASSED",
+        "execution": {
+          "status": "RECORDED",
+          "entry_fills": 2,
+          "exit_fills": 2,
+          "completed_round_trips": 2,
+          "carry_in_exits": 0
+        }
+      }
+    ],
+    "active_stage": "duration",
+    "controller_timeout_seconds": 33180,
+    "created_at": "2026-12-15T05:43:24.426687+00:00",
+    "updated_at": "2026-12-15T10:51:49.483542+00:00",
+    "reporting_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-_vwd8aqb",
+    "duration_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-fcklt6qs",
+    "error_class": "ValueError",
+    "reason": "CONTROLLER_FAILED",
+    "current": {
+      "status": "FAILED",
+      "reason": "SOAK_EXIT_OR_ASSERTION_FAILURE",
+      "planned_seconds": 21480,
+      "progress": {
+        "status": "FAILED",
+        "elapsed_seconds": 18096.412809869973,
+        "native_snapshot_calls": 10017,
+        "native_snapshot_failures": 0,
+        "native_snapshot_max_seconds": 0.451224850025028,
+        "capture_attempts": 1808,
+        "peak_tree_rss_bytes": 1005420544,
+        "source_database_bytes": 247730176,
+        "report_copy_storage": "EVIDENCE_DIRECTORY",
+        "decision_coverage": null,
+        "execution": null,
+        "final_accounting": null,
+        "activity_evidence": null,
+        "fixture_entry_failure": null,
+        "failure_class": "ValueError",
+        "failure": "SOAK_DASHBOARD_UNAVAILABLE"
+      },
+      "activity_input_check": {
+        "status": "ELIGIBLE_SYNTHETIC_SCHEDULE",
+        "scope": "SYNTHETIC_INPUT_SCHEDULE_ONLY",
+        "samples_checked": 12,
+        "failure_sample": null
+      }
+    }
+  },
+  "interpretation": {
+    "duration": "FAILED_AT_DASHBOARD_OBSERVATION",
+    "root_cause": "PUBLISHER_NATIVE_SOURCE_PROJECTION_READ_LOCK_DEADLINE_RETRIES_EXHAUSTED",
+    "production_image_migration_provider": "NOT_REACHED_BY_THIS_FOLLOW_RUN",
+    "duration_trade_count": "LAST_SUCCESSFUL_OBSERVATION_RECORDS_SIX_ROUND_TRIPS_AND_TWELVE_FILLS",
+    "stopped_accounting": "NOT_VERIFIED_BY_LAST_SUCCESSFUL_REPORT",
+    "host_memory_pressure": "NO_MAX_OOM_OR_OOM_KILL_EVENT_RECORDED; PEAK_1116233728_OF_2147483648",
+    "native_snapshot_success": "DOES_NOT_ESTABLISH_DASHBOARD_PUBLICATION_OR_READER_SUCCESS",
+    "action": "Repair bounded source capture; prove loaded publication and failure handling before new duration qualification.",
+    "exact_table_or_host_IO_cause": "NOT_CAPTURED_IN_OLD_ARTIFACT"
+  },
+  "retained_diagnostic_source": "Operator-supplied direct reads of progress.json, latest-report.json and worker.log, December 15, 2026; not a new host execution.",
+  "retained_diagnostics": {
+    "progress.json": {
+      "status": "FAILED",
+      "failure": "SOAK_DASHBOARD_UNAVAILABLE",
+      "dashboard_failure": {
+        "http_status": 503,
+        "reason": "SNAPSHOT_GUARD_UNAVAILABLE"
+      },
+      "failure_evidence": [
+        {
+          "phase": "OBSERVATION",
+          "error_class": "ValueError",
+          "frames": []
+        },
+        {
+          "phase": "SHUTDOWN",
+          "error_class": "ComponentFailure",
+          "frames": [
+            {
+              "file": "app/mixed/connected_runtime.py",
+              "line": 696
+            }
+          ],
+          "components": [
+            {
+              "component": "PUBLISHER",
+              "stage": "RUNNING",
+              "error_class": "TimeoutError",
+              "frames": [
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 662
+                },
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 283
+                },
+                {
+                  "file": "app/mixed/connected_runtime.py",
+                  "line": 273
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 408
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 435
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 189
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 159
+                },
+                {
+                  "file": "app/mixed/dashboard_snapshot.py",
+                  "line": 112
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "fixture_entry_failure": null,
+      "dashboard_reads": 592,
+      "report_reads": 592,
+      "entry_model_calls": 61,
+      "cgroup_memory": {
+        "status": "OBSERVED",
+        "scope": "mounted cgroup v2, including file/tmpfs charges",
+        "current_bytes": 1060073472,
+        "peak_bytes": 1116233728,
+        "max_bytes": 2147483648,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "stat": {
+          "anon": 499097600,
+          "file": 524259328,
+          "kernel": 36392960,
+          "pagetables": 1355776,
+          "sock": 0,
+          "shmem": 0,
+          "slab": 34932800
+        }
+      }
+    },
+    "latest-report.json": {
+      "window_end": "2026-10-28T19:01:06.986274+00:00",
+      "run_execution": {
+        "status": "RECORDED",
+        "entry_fills": 6,
+        "exit_fills": 6,
+        "completed_round_trips": 6,
+        "carry_in_exits": 0
+      },
+      "account_total_fills": 12,
+      "runtime_evidence": {
+        "heartbeat": "FRESH",
+        "heartbeat_at": "2026-10-28T19:00:59.572923+00:00",
+        "heartbeat_age_seconds": 7.413351,
+        "heartbeat_max_age_seconds": 20,
+        "feed": "FRESH",
+        "feed_at": "2026-10-28T19:00:51.268701+00:00",
+        "feed_age_seconds": 15.717573,
+        "feed_max_age_seconds": 30
+      },
+      "runtime_failures": [],
+      "publication_failures": [],
+      "run_issues": null
+    },
+    "worker_traceback": {
+      "await": "tests/soak_worker.py:669 asyncio.to_thread(inspect)",
+      "raised": "tests/soak_worker.py:624 ValueError: SOAK_DASHBOARD_UNAVAILABLE"
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "provenance": "Operator-supplied status output; server files were not independently accessed by the implementing agent.",
+  "candidate_evidence": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-ewgdqr88",
+  "candidate": {
+    "version": "paper-candidate-check-v1",
+    "status": "BOUNDED_CHECKS_PASSED",
+    "release": "d2bbcb729c19161062c1b6d0bc1da817c7bd2399",
+    "checkout": "/opt/trade-bot-dashboard",
+    "unit": "trade-bot-candidate-ewgdqr88.service",
+    "stages": [
+      {
+        "stage": "history-recovery",
+        "status": "HISTORY_RECOVERY_PASSED",
+        "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-1x4a81xd"
+      },
+      {
+        "stage": "entry",
+        "status": "ENTRY_GATE_PASSED",
+        "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-nbdmyr_p"
+      },
+      {
+        "stage": "entry-repeat",
+        "status": "ENTRY_SERIES_PASSED",
+        "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-yhxmq0tc"
+      }
+    ],
+    "harness_release": "d2bbcb729c19161062c1b6d0bc1da817c7bd2399",
+    "runtime_checkout": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-ewgdqr88/source",
+    "artifact_selection": "BUILD",
+    "storage_profile": "row-checkpoint-v1",
+    "controller_timeout_seconds": 8400,
+    "created_at": "2026-12-15T01:11:44.883119+00:00",
+    "live_enabled": false,
+    "daily_paper_resumed": false,
+    "full_release_qualified": false,
+    "active_stage": null,
+    "updated_at": "2026-12-15T02:22:58.556901+00:00",
+    "image_id": "sha256:6ef9af42bba7a3399ca642cf9cf4a3481c01a6e8b59a4be2f7199c68e9b02ab6",
+    "observed_at": "2026-12-15T05:21:27.708238+00:00",
+    "verified_stages": [
+      {
+        "stage": "history-recovery",
+        "status": "HISTORY_RECOVERY_PASSED",
+        "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-1x4a81xd",
+        "receipt_sha256": "4754bebc546d119dfc305b9938b275c59027f53f4d375c173b3c05a1131c9166"
+      },
+      {
+        "stage": "entry",
+        "status": "ENTRY_GATE_PASSED",
+        "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-nbdmyr_p",
+        "receipt_sha256": "f523a0547dbf8424a9677665fee74232347c543495579c269c0b5349e4f0bec6"
+      },
+      {
+        "stage": "entry-repeat",
+        "status": "ENTRY_SERIES_PASSED",
+        "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-d2bbcb729c19-yhxmq0tc",
+        "receipt_sha256": "0c4216e4db7a509ed6d268a1f975d15821b23caaa5d4e08b5638192aa91f2afa"
+      }
+    ]
+  },
+  "earlier_progress_observed_at": "2026-12-15T01:22:36.206300+00:00",
+  "earlier_financial_history": {
+    "profile": "six-lifecycle-real-entry-clock-v1",
+    "status": "ACCUMULATED_HISTORY_PASSED",
+    "clock": "REAL_ELAPSED_WITH_SYNTHETIC_INTERSLOT_JUMPS",
+    "continuous_duration_qualified": false,
+    "provider_calls": false,
+    "live_enabled": false,
+    "orders": {"FILLED": 12},
+    "model_calls": 66,
+    "decision_coverage": {
+      "expected": 72,
+      "evaluated": 72,
+      "coverage_percent": 100.0,
+      "unmeasured_slots": [],
+      "target_met": true
+    },
+    "decision_slots": 72,
+    "total_retained_slots": 78,
+    "entries": [
+      {"slot": 5977320, "settlement_seconds": 0.358711, "remaining_at_spawn_seconds": 4.466787, "transport_seconds": 0.555001, "transport_status": "COMPLETE"},
+      {"slot": 5977332, "settlement_seconds": 0.767474, "remaining_at_spawn_seconds": 3.906657, "transport_seconds": 0.642668, "transport_status": "COMPLETE"},
+      {"slot": 5977344, "settlement_seconds": 0.909983, "remaining_at_spawn_seconds": 3.477876, "transport_seconds": 0.553143, "transport_status": "COMPLETE"},
+      {"slot": 5977356, "settlement_seconds": 1.120195, "remaining_at_spawn_seconds": 3.276261, "transport_seconds": 0.616784, "transport_status": "COMPLETE"},
+      {"slot": 5977368, "settlement_seconds": 1.417513, "remaining_at_spawn_seconds": 2.759568, "transport_seconds": 0.584006, "transport_status": "COMPLETE"},
+      {"slot": 5977380, "settlement_seconds": 1.713778, "remaining_at_spawn_seconds": 2.378432, "transport_seconds": 0.584746, "transport_status": "COMPLETE"}
+    ],
+    "entry_halted_after_reopen": 1,
+    "completed_round_trips": 6,
+    "final_accounting": "VERIFIED_FLAT",
+    "elapsed_seconds": 139.9491829460021,
+    "checkpoint_proof": {
+      "version": "execution-row-checkpoint-v1",
+      "restore": {
+        "status": "VERIFIED",
+        "authority_id": "51d794a0-f5d8-403c-9a0b-5afd1925e776",
+        "generation": 600
+      },
+      "source_unchanged": true,
+      "files_sha256": {
+        "options.db": "875e784d10540cc0cfb239ffe79ec1c8f437a1336e6479fc0dbe8a7a59dba456",
+        "options.db.authority.db": "75673591b0183f59b18c206659f2b01e31c5e27c7d6a1fd75dfed1636794cfee"
+      }
+    }
+  },
+  "limits": [
+    "Three terminal stage receipts are reported verified by the retained host helper; their files and container logs were not separately supplied.",
+    "The early six-lifecycle check uses synthetic interslot jumps. It is distinct from continuous duration and the dense flat-history recovery cases.",
+    "Reporting activity, duration, production-image, copied-account migration and authentic-provider gates on this image remain pending.",
+    "This is DEGEN fixture evidence, not connected PAPER operation, Scope readiness, strategy economics or LIVE authorization."
+  ]
+}

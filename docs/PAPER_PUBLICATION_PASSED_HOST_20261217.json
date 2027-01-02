@@ -1,0 +1,145 @@
+{
+  "version": "paper-candidate-check-v1",
+  "status": "BOUNDED_CHECKS_PASSED",
+  "release": "0126433ae39f4e960718caf771af5f3d63afe969",
+  "checkout": "/opt/trade-bot-dashboard",
+  "unit": "trade-bot-candidate-txlcy3pb.service",
+  "stages": [
+    {
+      "stage": "history-recovery",
+      "status": "HISTORY_RECOVERY_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-o5urwb8_"
+    },
+    {
+      "stage": "entry",
+      "status": "ENTRY_GATE_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-265cmng2"
+    },
+    {
+      "stage": "entry-repeat",
+      "status": "ENTRY_SERIES_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-_yk8txm1"
+    }
+  ],
+  "harness_release": "4555787eabd0a439fcf7e330afbea040f2e6c9dd",
+  "runtime_checkout": "/var/lib/trade-bot-paper-soak/trade-bot-candidate-txlcy3pb/runtime",
+  "artifact_selection": "PINNED_IMAGE",
+  "storage_profile": "row-checkpoint-v1",
+  "controller_timeout_seconds": 9000,
+  "created_at": "2026-12-17T20:49:15.269218+00:00",
+  "live_enabled": false,
+  "daily_paper_resumed": false,
+  "full_release_qualified": false,
+  "image_id": "sha256:ac2738fce3ec56a41743985993341162c3371480d4a59a764fff3f99bca48cec",
+  "active_stage": null,
+  "updated_at": "2026-12-17T22:12:59.188842+00:00",
+  "observed_at": "2026-12-18T03:30:55.090542+00:00",
+  "verified_stages": [
+    {
+      "stage": "history-recovery",
+      "status": "HISTORY_RECOVERY_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-recovery-check-o5urwb8_",
+      "receipt_sha256": "bb982cf4e76d15d045ac3e33b10b15a1ccab953a74234227cbbab08c86611478"
+    },
+    {
+      "stage": "entry",
+      "status": "ENTRY_GATE_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-265cmng2",
+      "receipt_sha256": "e6af2dd4a9f1dd144e4f8751a2ce7c1678c2c0f7fa42723f00b75cdc16858512"
+    },
+    {
+      "stage": "entry-repeat",
+      "status": "ENTRY_SERIES_PASSED",
+      "evidence_directory": "/var/lib/trade-bot-paper-soak/trade-bot-offline-soak-0126433ae39f-_yk8txm1",
+      "receipt_sha256": "005a94bef425883c08d499a3c3d24448f0b0702246788efa8b4c882a5c3b7234"
+    }
+  ],
+  "history_measurements": {
+    "decision_slots": 72,
+    "model_calls": 66,
+    "completed_round_trips": 6,
+    "overlapping_steps": 90,
+    "reader_overlapping_steps": 77,
+    "orders": {
+      "FILLED": 12
+    },
+    "max_read_seconds": 0.6921061920002103,
+    "max_read_observation": 90,
+    "max_publication_seconds": 1.5354113860521466,
+    "max_capture_seconds": 0.100199,
+    "entry_attempts": 6,
+    "last_entry": {
+      "slot": 5977380,
+      "transport_status": "COMPLETE",
+      "remaining_at_spawn_seconds": 2.502637,
+      "transport_seconds": 0.656405
+    },
+    "min_completed_budget_ratio": 3.812641585606447,
+    "min_completed_budget_slot": 5977380,
+    "final_accounting": "VERIFIED_FLAT",
+    "first_current_report_seconds": {
+      "CALL": 5.794771,
+      "PUT": 5.878291
+    },
+    "startup_publication_waits": {
+      "CALL": 2,
+      "PUT": 2
+    },
+    "observation_count": 90,
+    "memory_limit_bytes": 2147483648,
+    "lifetime_peak_bytes_at_phase": {
+      "seed": 1259618304,
+      "setup": 1429970944,
+      "financial": 1429970944,
+      "CALL": 1477935104,
+      "PUT": 1477935104
+    }
+  },
+  "entry_measurements": {
+    "entry": [
+      {
+        "peak_bytes": 851353600,
+        "first_current_report_seconds": 5.867994495900348,
+        "report_reads": 11,
+        "remaining_at_spawn_seconds": 4.456696,
+        "transport_seconds": 0.671502
+      }
+    ],
+    "entry-repeat": [
+      {
+        "peak_bytes": 857616384,
+        "first_current_report_seconds": 5.111565808998421,
+        "report_reads": 11,
+        "remaining_at_spawn_seconds": 4.576103,
+        "transport_seconds": 0.61708
+      },
+      {
+        "peak_bytes": 1136787456,
+        "first_current_report_seconds": 5.641982611035928,
+        "report_reads": 11,
+        "remaining_at_spawn_seconds": 4.490125,
+        "transport_seconds": 0.678142
+      },
+      {
+        "peak_bytes": 1389539328,
+        "first_current_report_seconds": 5.748030808987096,
+        "report_reads": 11,
+        "remaining_at_spawn_seconds": 4.325054,
+        "transport_seconds": 0.79434
+      }
+    ]
+  },
+  "storage_forecast": {
+    "observed_at": "2026-12-17T21:54:03.312056+00:00",
+    "stage": "entry-repeat",
+    "status": "SCENARIO_FITS",
+    "available_bytes": 12540399616,
+    "available_inodes": 8278486,
+    "planned_growth_bytes": 2147483648,
+    "planned_inodes": 8192,
+    "projected_available_bytes": 10392915968,
+    "projected_available_inodes": 8270294,
+    "reserve_bytes": 2147483648,
+    "reserve_inodes": 16384
+  }
+}
