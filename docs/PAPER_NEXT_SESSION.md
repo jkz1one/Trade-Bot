@@ -38,22 +38,18 @@ January 1: the retained day is reconciled. The operator receipt confirms
 account with $1,000 cash/settled and zero reserved, zero provider calls.
 No recovery repeat. The timer and approval remained intact.
 
-The operator approved permanent reporter maintenance. Run the current
-pinned `paper-report-install.py` from the fetched development commit
-before January 4 08:50 ET. It must install exactly 6d5cca1, whose only
-change from 247bdcf is the already-proven reporter file. It checks the
-actual stopped CLI under the scheduler's 40-second bound, retained flat
-account, unchanged runtime/image, existing approved evidence, unchanged
-units and no active worker before committing the helper binding. Returns
-PAPER_REPORT_INSTALL. REPORTER_INSTALLED confirms the patch, not a new
-runtime or fresh provider qualification. No pause, resume, data deletion,
-manual worker launch or timer restart. A BLOCKED result is not a successful
-installation. Retain the receipt and return it before further changes.
-Original image and provider approval remain historical and unchanged.
+[The January 1 host receipt](PAPER_REPORT_REPAIR_HOST_20270101.json)
+confirms REPORTER_INSTALLED, phase COMPLETE, verified_stopped_report=true,
+helper 6d5cca1, runtime 8c2890c, flat account, zero provider calls, original
+release gate unchanged and daily timer unchanged active. Keep the installed
+patch. No further install or recovery command is necessary. The next
+scheduled preparation is Monday January 4 at 09:00 ET. No pause, resume,
+data deletion, manual launch or timer restart. No new runtime or provider
+qualification is implied by the successful stopped-report verification.
 
 The staged 6af426b image still needs the full offline qualification and
 fresh market-hours provider evidence before any runtime installation.
-After permanent reporter maintenance, the old staged preflight's exact
+The permanent reporter maintenance succeeded; the old staged preflight's exact
 247bdcf and ancestry checks need adjustment for the verified reporter-only
 lineage. Do not invoke that preflight unchanged. Keep the existing evidence,
 schedule and runtime until the next reviewed action.

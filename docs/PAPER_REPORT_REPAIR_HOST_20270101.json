@@ -1,0 +1,62 @@
+{
+  "source": "Operator-supplied SSH output, January 1, 2027 (America/New_York).",
+  "recovery_revision": "3e992289c8c471607e08ae6164edc9293d5a45ba",
+  "recovery": {
+    "account": {
+      "captured_at": "2026-12-31T20:59:11.889102+00:00",
+      "cash": "1000",
+      "fill_count": 0,
+      "occupied_plays": 0,
+      "positions": 0,
+      "published_at": "2026-12-31T20:59:12.456877+00:00",
+      "reserved_cash": "0",
+      "settled_cash": "1000",
+      "status": "STOPPED_VIEW_FLAT",
+      "unknown_costs": 0,
+      "unresolved": 0
+    },
+    "controller_status": "STOPPED",
+    "cycle_outcomes": [
+      {"count": 72, "reason": [], "status": ["COMPLETE"]},
+      {"count": 6, "reason": ["RUNTIME_SLOT_NOT_OBSERVED"], "status": ["SKIPPED"]}
+    ],
+    "day_done": true,
+    "decision_count": 72,
+    "live_enabled": false,
+    "phase": "COMPLETE",
+    "provider_calls": 0,
+    "report_saved": true,
+    "run_execution": {
+      "carry_in_exits": 0,
+      "completed_round_trips": 0,
+      "entry_fills": 0,
+      "exit_fills": 0,
+      "status": "RECORDED"
+    },
+    "run_issues": [],
+    "status": "RECONCILED"
+  },
+  "recovery_repeat": {
+    "live_enabled": false,
+    "phase": "PRECHECK",
+    "provider_calls": 0,
+    "reason": "EXACT_UNFINISHED_SESSION_REQUIRED",
+    "report_saved": false,
+    "status": "BLOCKED"
+  },
+  "installer_revision": "b68d92cfb0a452c345c2b8c788faefd4461cd6a3",
+  "installation": {
+    "account": "STOPPED_VIEW_FLAT",
+    "daily_timer": "UNCHANGED_ACTIVE",
+    "decision_count": 72,
+    "helper_release": "6d5cca127a18300b428634e78d0bf6d1084753c0",
+    "live_enabled": false,
+    "next_prepare_utc": "2027-01-04T14:00:00+00:00",
+    "phase": "COMPLETE",
+    "provider_calls": 0,
+    "release_gate": "ORIGINAL_UNCHANGED",
+    "runtime_release": "8c2890c9cf369b08de0655115f5cb25b10ba1ffd",
+    "status": "REPORTER_INSTALLED",
+    "verified_stopped_report": true
+  }
+}

@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.375. January 1, 2027, New York. Acceptance still requires a
+Version 1.376. January 1, 2027, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -221,8 +221,12 @@ reserved cash and STOPPED_VIEW_FLAT. The day is done. Provider calls zero.
 This is a verified close after manual reporting repair, not an
 uninterrupted operational acceptance session. The operator authorized
 permanent [reporter-only maintenance](DELIVERY_PLAN.md#january-1--permanent-reporter-maintenance).
-The isolated patch is 6d5cca1 on the original approved helper; installation
-is prepared, not yet observed. Offline clock qualification and connected
+[The host receipt](PAPER_REPORT_REPAIR_HOST_20270101.json)
+confirms REPORTER_INSTALLED, phase COMPLETE, verified stopped report, helper
+6d5cca1, unchanged runtime 8c2890c and original gate, flat account, zero
+provider calls, unchanged active timer. January 4 preparation is 09:00 ET.
+The original repeated recovery correctly refused an already completed day.
+No further recovery or reinstall. Offline clock qualification and connected
 acceptance remain open. LIVE remains disabled.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)

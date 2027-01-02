@@ -1472,10 +1472,15 @@ worker start, credential reads, database migration or provider requests.
 Local check: five maintenance cases passed (verified transition,
 rollback on changed report, unrelated binding change, attention and
 diagnostic-only comparison); all six existing reporter/reconcile cases
-also passed, including the actual oversized SQLite regression. The host
-installed-report verification is still pending. This is a self-reviewed
-implementation with mocked host operations, not an independent audit or
-new provider qualification. Retain the prior clock build, but do not run
+also passed, including the actual oversized SQLite regression. Actual
+host operation is now observed in the [operator receipt](PAPER_REPORT_REPAIR_HOST_20270101.json):
+REPORTER_INSTALLED, COMPLETE, verified stopped report, flat account,
+72 decisions, zero provider calls, original gate and active timer
+unchanged, helper 6d5cca1 and runtime 8c2890c. Next preparation is Jan 4
+14:00 UTC (09:00 ET). The redundant prior recovery refused with
+EXACT_UNFINISHED_SESSION_REQUIRED without saving anything. This is a
+successful exact reporter installation, not a new provider qualification
+or uninterrupted trading acceptance. Retain the prior clock build, but do not run
 its old preflight until its ancestry binding is updated for this
 maintenance-only reporter lineage. Do not relax its runtime qualification,
 capacity or provider gates.
