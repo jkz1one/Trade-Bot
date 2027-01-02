@@ -1423,6 +1423,63 @@ not run here. Host success requires the genuine stopped report, flat account,
 and completed day. A blocked result must identify the new failure, not be
 repeated unchanged.
 
+## January 1 — permanent reporter maintenance
+
+The operator actually ran the 3e99228 close reconciler, which reported
+RECONCILED, day_done=true, controller STOPPED, 72 decisions, six opening
+SKIPPED, zero fills and no run issues. The signed account confirmed
+STOPPED_VIEW_FLAT with $1,000 cash and settled, zero reserve, positions,
+occupied plays, unknown costs and unresolved quantities. Provider calls
+were zero. This host result verifies the narrow stopped repair on the real
+database and completed day, not two consecutive uninterrupted sessions.
+
+The operator explicitly requested the permanent fix. Do not reinstall or
+requalify the whole staged runtime simply for this reporter defect. The
+separately pinned maintenance tree 6d5cca1 has parent 247bdcf and differs
+only in scripts/paper-session-report.py, blob 429c9e2, identical to the
+successful 3e99228 host remediation. The current branch has other runtime
+and helper changes, so switching directly to it would invalidate the
+existing approval. Instead use this single-file maintenance tree, made
+reachable through a second parent of the development commit, without
+changing the approved runtime, image, provider authorization, catalog,
+risk, models, dashboard, systemd units or timer.
+
+The existing normal release gates remain mandatory for any subsequent
+runtime or broader helper release; the narrow post-approval maintenance
+receipt explicitly retains the original evidence as historical and does
+not represent fresh provider authorization. The installed controller
+already verifies the current helper inventory and exact image every tick.
+The authorized installer verifies the original binding and historical
+release bundle and image evidence fingerprints, then reuses that checker
+for the exact file-only delta. It requires the original reconciled stopped
+worker, no other connected worker, no holds, flat signed account and a
+safe window before January 4 preparation. It takes the existing release,
+dashboard, daily and connected locks; the [flock semantics](https://man7.org/linux/man-pages/man2/flock.2.html)
+keep competing guarded operations excluded. Detached
+[git switch](https://git-scm.com/docs/git-switch) is allowed only on the
+clean expected checkout and never forced. Re-run the exact installed
+reporter CLI under the controller's existing 40-second timeout and
+compare every output field except potentially deadline-dependent diagnostic
+telemetry. Do not overwrite saved history. Hold the owner lease through
+the atomic config commit. Persist the previous config, exact qualified
+reporter and new binding before committing; postcheck the real Backend
+verifier. Retain historical gate evidence unchanged, and add a separate
+reporter_maintenance receipt reference. Ordinary failures restore only the
+previous checkout/config under the locks; an interrupted switch before
+config commit leaves the original verifier fail closed. No pause/resume,
+worker start, credential reads, database migration or provider requests.
+
+Local check: five maintenance cases passed (verified transition,
+rollback on changed report, unrelated binding change, attention and
+diagnostic-only comparison); all six existing reporter/reconcile cases
+also passed, including the actual oversized SQLite regression. The host
+installed-report verification is still pending. This is a self-reviewed
+implementation with mocked host operations, not an independent audit or
+new provider qualification. Retain the prior clock build, but do not run
+its old preflight until its ancestry binding is updated for this
+maintenance-only reporter lineage. Do not relax its runtime qualification,
+capacity or provider gates.
+
 ## Rule for changing this plan
 
 Follow this sequence unless new evidence establishes a more efficient, logical

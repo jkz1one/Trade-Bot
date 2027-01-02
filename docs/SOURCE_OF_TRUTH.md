@@ -1,6 +1,6 @@
 # Autonomous Compounding Trader: source of truth
 
-Version 1.374. January 1, 2027, New York. Acceptance still requires a
+Version 1.375. January 1, 2027, New York. Acceptance still requires a
 complete session with reconciled trades, adequate operating margin and
 demonstrated recovery from expected failures.
 
@@ -214,10 +214,16 @@ with a 512 MiB cap. Root had 5.9 GiB available; the soak volume had 39 GiB.
 [Stopped close recovery](DELIVERY_PLAN.md#january-1--stopped-report-capacity-repair)
 reuses the stopped owner lease, native SQLite read transactions and the
 installed close transition. Six local regression cases passed, including a
-collector over 512 MiB with unchanged database hashes. The fetched repair
-is not installed and the host reconciliation is not yet verified.
-December 31 close, offline qualification and connected acceptance remain
-open. LIVE remains disabled.
+collector over 512 MiB with unchanged database hashes. The January 1 operator's PAPER_RECOVERY result confirms RECONCILED,
+72 COMPLETE and six warm-up SKIPPED, zero fills, no run issues, no
+unresolved or occupied positions, $1,000 cash and settled cash, zero
+reserved cash and STOPPED_VIEW_FLAT. The day is done. Provider calls zero.
+This is a verified close after manual reporting repair, not an
+uninterrupted operational acceptance session. The operator authorized
+permanent [reporter-only maintenance](DELIVERY_PLAN.md#january-1--permanent-reporter-maintenance).
+The isolated patch is 6d5cca1 on the original approved helper; installation
+is prepared, not yet observed. Offline clock qualification and connected
+acceptance remain open. LIVE remains disabled.
 
 The [reporting storage preview](PAPER_REPORTING_FORECAST_HOST_20261217.json)
 showed 10.94 GiB available and projected 4.94 GiB after planned growth,

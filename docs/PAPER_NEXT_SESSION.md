@@ -33,29 +33,30 @@ The [clock image](PAPER_CLOCK_BUILD_HOST_20261231.json) is staged. Do not
 repeat the build. Preserve /root/paper-strike-20261231 and the journal.
 No retry of the pre-start probe. No change to the daily timer.
 
-The January 1 operator results confirm the December 31 container exited 0,
-the unfinished daily record still has a CURRENT_SESSION_REPORT, and the
-controller retries with CalledProcessError. The standalone stopped report
-returned REPORT_SOURCE_COPY_CAPACITY. The collector is 594,173,952 bytes,
-above the 512 MiB private-copy limit. Do not delete evidence or repeat the
-same report. Run the fetched, pinned `paper-close-reconcile.py` once before
-January 4 09:00 ET. It excludes the scheduler via its existing lock, checks the
-installed bindings, reads the exact stopped session with bounded native read
-transactions and verifies the signed flat stopped account. It then uses the
-installed controller's stopped reconciliation to save the report and day
-state. No provider requests, launch, resume, checkout or installation.
-Keep the timer and existing approval unchanged. Return the PAPER_RECOVERY
-line. RECONCILED is required before planning maintenance; a blocked receipt
-is not a close. The permanent reporter change is not yet installed and
-requires qualification as part of the next helper release.
+January 1: the retained day is reconciled. The operator receipt confirms
+72 COMPLETE, six warm-up SKIPPED, zero fills, no run issues, a flat
+account with $1,000 cash/settled and zero reserved, zero provider calls.
+No recovery repeat. The timer and approval remained intact.
 
-Only after reviewing that close, a clean detached helper can run
-`scripts/paper-clock-offline.py --check-only`. It verifies the staged
-image, stopped account, storage, next preparation and maintenance window.
-PREFLIGHT_ONLY reports the full required window and any planned delay.
-It cannot wait for maintenance, pause, reserve, start a worker or qualify the image.
-Retain any BLOCKED reason and stop. Do not run --pause-and-qualify as
-part of this review. Preserve the existing approval and installed checkout.
+The operator approved permanent reporter maintenance. Run the current
+pinned `paper-report-install.py` from the fetched development commit
+before January 4 08:50 ET. It must install exactly 6d5cca1, whose only
+change from 247bdcf is the already-proven reporter file. It checks the
+actual stopped CLI under the scheduler's 40-second bound, retained flat
+account, unchanged runtime/image, existing approved evidence, unchanged
+units and no active worker before committing the helper binding. Returns
+PAPER_REPORT_INSTALL. REPORTER_INSTALLED confirms the patch, not a new
+runtime or fresh provider qualification. No pause, resume, data deletion,
+manual worker launch or timer restart. A BLOCKED result is not a successful
+installation. Retain the receipt and return it before further changes.
+Original image and provider approval remain historical and unchanged.
+
+The staged 6af426b image still needs the full offline qualification and
+fresh market-hours provider evidence before any runtime installation.
+After permanent reporter maintenance, the old staged preflight's exact
+247bdcf and ancestry checks need adjustment for the verified reporter-only
+lineage. Do not invoke that preflight unchanged. Keep the existing evidence,
+schedule and runtime until the next reviewed action.
 
 To pause the schedule, use the installed controller from the project checkout.
 Run `python3 -IB /opt/trade-bot-dashboard/scripts/paper-daily.py pause`. A new pause invalidates approval.
